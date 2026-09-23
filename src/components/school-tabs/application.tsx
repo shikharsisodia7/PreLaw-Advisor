@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { currentCycle } from "@/lib/cycles";
+import { humanize } from "@/lib/status";
+import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
+import { CreateApplicationForm } from "@/components/workspace/create-application-form";
+import { SectionHeading, type TabProps } from "./shared";
+
+export function ApplicationTab({ school, ctx, signedIn }: TabProps) {
+  const cycle = currentCycle();
+  const cycles = [cycle.label, `${cycle.entryYear}-${cycle.entryYear + 1}`];
+  if (!signedIn) {
+    return (
+      <div className="max-w-xl rounded-xl border border-border bg-surface p-6">
+        <h2 className="text-xl font-semibold">Track your application to {school.name}</h2>
+        <p className="mt-2 text-sm text-fg-muted">
+          Create a free account to build a checklist from the school&rsquo;s verified requirements, track essays, recommenders, deadlines, decisions and
+          scholarship offers — all private to you.
+        </p>
+        <div className="mt-4 flex gap-2">
+          <ButtonLink href={`/sign-up?next=/schools/${school.slug}?tab=application`}>Create account</ButtonLink>
+          <ButtonLink variant="secondary" href={`/sign-in?next=/schools/${school.slug}?tab=application`}>
+            Sign in
+          </ButtonLink>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="grid gap-8 lg:grid-cols-2">
+      <section aria-labelledby="mine-h">
+        <SectionHeading id="mine-h">Your applications to this school</SectionHeading>
+        {ctx?.applications.length ? (
+          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {ctx.applications.map((a) => (
+              <li key={a.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                <span>
+                  {a.cycleLabel} · {a.track === "part_time" ? "Part-time" : "Full-time"} <Badge className="ml-1">{humanize(a.status)}</Badge>
+                </span>
+                <Link href={`/applications/${a.id}`} className="font-medium text-primary hover:underline">
+                  Open workspace →
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-fg-muted">You haven&rsquo;t started an application to this school yet.</p>
+        )}
+      </section>
+      <section aria-labelledby="new-h">
+        <SectionHeading id="new-h">Start an application</SectionHeading>
+        <CreateApplicationForm slug={school.slug} cycles={cycles} partTimeAvailable={!!school.offersPartTime} />
+        <p className="mt-3 text-xs text-fg-muted">
+          PreLaw Advisor is a planning tool — it never submits anything to a law school. Checklist items are generated only from requirements verified
+          against the school&rsquo;s official sources; you can add your own items too.
+        </p>
+      </section>
+    </div>
+  );
+}
