@@ -206,7 +206,8 @@ export async function askAdvisor(
       records,
     });
   }
-  const model = process.env.AI_MODEL ?? "anthropic/claude-sonnet-5";
+  // Default is a model available on the AI Gateway free tier (no paid credits required).
+  const model = process.env.AI_MODEL ?? "google/gemini-2.5-flash";
   try {
     const { generateText } = await import("ai");
     const context = records
@@ -219,10 +220,12 @@ export async function askAdvisor(
       model,
       system: SYSTEM,
       prompt: `Records:\n${context || "(no records — no schools selected)"}\n\nStudent question: ${p.data.question}`,
-      maxOutputTokens: 700,
+      // Reasoning models spend part of this budget before answering.
+      maxOutputTokens: 2048,
       temperature: 0.2,
       abortSignal: AbortSignal.timeout(45_000),
     });
+    if (!text.trim()) throw new Error("empty model response");
     return ok({ answer: text.trim(), generated: true, model, records });
   } catch (err) {
     console.error("Advisor generation failed", err instanceof Error ? err.message : "unknown");

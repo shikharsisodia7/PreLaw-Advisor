@@ -117,3 +117,26 @@ test("spoofed file types are rejected", async ({ page }) => {
   await page.getByRole("button", { name: "Upload document" }).click();
   await expect(page.getByText(/do not look like a valid PDF/)).toBeVisible();
 });
+
+test("the advisor answers from cited records about saved schools", async ({ page }) => {
+  await signUp(page, "advisor");
+  await page.goto(`/schools/${SCHOOL}`);
+  await page.getByRole("button", { name: /^Save Santa Clara/ }).click();
+  await expect(page.getByRole("button", { name: /^Saved/ }).first()).toBeVisible();
+  await page.goto("/advisor");
+  await page.getByRole("checkbox", { name: /Santa Clara/ }).check();
+  await page
+    .getByLabel("Your question")
+    .fill("What was the median LSAT for the latest entering class?");
+  await page.getByRole("button", { name: "Ask" }).click();
+  // Either a generated explanation or the documented fallback — both must show the sourced records.
+  await expect(page.getByRole("heading", { name: /^(Generated explanation|Answer)$/ })).toBeVisible(
+    { timeout: 60_000 },
+  );
+  await expect(
+    page.getByText("Santa Clara University Law School — ABA required disclosures"),
+  ).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(
+    /chance of admission|probability of admission/i,
+  );
+});

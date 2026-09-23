@@ -40,7 +40,7 @@ Deploy with Git integration or `vercel deploy --prod`. The build command is `nex
 - `/` shows live dataset counts. `/schools` lists all schools, and `/schools/<slug>` shows sourced figures.
 - Security headers: `curl -sI https://<domain>/ | grep -i content-security-policy`.
 - Sign up, create an application, upload a document, then sign in as a second user and confirm the first user's URLs 404.
-- `E2E_BASE_URL=https://<domain> npm run test:e2e` runs the Playwright suite against the deployment. The admin-grant step needs direct database access.
+- `E2E_BASE_URL=https://<domain> npm run test:e2e` runs the Playwright suite against the deployment. The admin-grant step needs direct database access. Once email is configured, sign-up requires email verification, so run the signed-in specs against an environment without `RESEND_API_KEY` (local or a preview), and only the public specs (`public.spec.ts`, `mobile.spec.ts`) against production.
 
 ## Refreshing data
 
