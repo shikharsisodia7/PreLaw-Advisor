@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-23T19:39:57.996Z",
+  "generatedAt": "2026-09-23T21:01:50.255Z",
   "cycle": "2026-2027",
   "latestYears": {
     "aba509": 2025,
@@ -14,7 +14,7 @@
     "aba_provisional": 3
   },
   "percentages": {
-    "schoolBasics": 96,
+    "schoolBasics": 98,
     "current509": 99,
     "historical509": 98.5,
     "employment": 98.5,
@@ -853,9 +853,9 @@
     {
       "slug": "lewis-and-clark-law-school",
       "name": "Lewis & Clark Law School",
-      "state": null,
+      "state": "OR",
       "accreditationStatus": "aba_approved",
-      "schoolBasics": false,
+      "schoolBasics": true,
       "current509": true,
       "historical509": true,
       "employment": true,
@@ -1783,9 +1783,9 @@
     {
       "slug": "the-university-of-toledo-college-of-law",
       "name": "The University of Toledo College of Law",
-      "state": null,
+      "state": "OH",
       "accreditationStatus": "aba_approved",
-      "schoolBasics": false,
+      "schoolBasics": true,
       "current509": true,
       "historical509": true,
       "employment": true,
@@ -2368,9 +2368,9 @@
     {
       "slug": "university-of-new-mexico-school-of-law",
       "name": "University of New Mexico School of Law",
-      "state": null,
+      "state": "NM",
       "accreditationStatus": "aba_approved",
-      "schoolBasics": false,
+      "schoolBasics": true,
       "current509": true,
       "historical509": true,
       "employment": true,
@@ -2488,9 +2488,9 @@
     {
       "slug": "university-of-puerto-rico",
       "name": "University of Puerto Rico",
-      "state": null,
+      "state": "PR",
       "accreditationStatus": "aba_approved",
-      "schoolBasics": false,
+      "schoolBasics": true,
       "current509": true,
       "historical509": true,
       "employment": true,
@@ -2997,5 +2997,5 @@
     }
   ],
   "complete": false,
-  "summaryText": "PreLaw Advisor data coverage — 2026-09-23 (cycle 2026-2027)\nActive schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)\nLatest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026\n  School basics (name, city, state, website)                  96.0%\n  Current Standard 509 admissions statistics                  99.0%\n  Historical 509 (≥ 2 report years)                           98.5%\n  Latest employment outcomes                                  98.5%\n  Latest bar-passage outcomes                                 98.5%\n  Current-cycle admissions requirements (verified)             0.0%\n  Current-cycle application deadline (verified)                0.0%\n  Current tuition / cost data                                 99.0%\n  Identity + latest facts traceable to verified sources       99.0%\nDataset is NOT complete: at least one core dimension is below 99%."
+  "summaryText": "PreLaw Advisor data coverage — 2026-09-23 (cycle 2026-2027)\nActive schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)\nLatest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026\n  School basics (name, city, state, website)                  98.0%\n  Current Standard 509 admissions statistics                  99.0%\n  Historical 509 (≥ 2 report years)                           98.5%\n  Latest employment outcomes                                  98.5%\n  Latest bar-passage outcomes                                 98.5%\n  Current-cycle admissions requirements (verified)             0.0%\n  Current-cycle application deadline (verified)                0.0%\n  Current tuition / cost data                                 99.0%\n  Identity + latest facts traceable to verified sources       99.0%\nDataset is NOT complete: at least one core dimension is below 99%."
 }

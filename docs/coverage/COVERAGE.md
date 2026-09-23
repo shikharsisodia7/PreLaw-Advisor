@@ -1,12 +1,12 @@
 # Data coverage report
 
-Generated 2026-09-23T19:39:57.996Z for application cycle **2026-2027**. Produced by `npm run data:coverage`; ✓ means the data is present **and verified**, — means missing, unverified or not yet collected.
+Generated 2026-09-23T21:01:50.255Z for application cycle **2026-2027**. Produced by `npm run data:coverage`; ✓ means the data is present **and verified**, — means missing, unverified or not yet collected.
 
 ```
 PreLaw Advisor data coverage — 2026-09-23 (cycle 2026-2027)
 Active schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)
 Latest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026
-  School basics (name, city, state, website)                  96.0%
+  School basics (name, city, state, website)                  98.0%
   Current Standard 509 admissions statistics                  99.0%
   Historical 509 (≥ 2 report years)                           98.5%
   Latest employment outcomes                                  98.5%
@@ -75,7 +75,7 @@ Dataset is NOT complete: at least one core dimension is below 99%.
 | LMU Loyola Law School | CA | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | LSU Paul M. Hebert Law Center | LA | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | Levin College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
-| Lewis & Clark Law School |  | — | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
+| Lewis & Clark Law School | OR | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | Liberty School of Law | VA | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | Lincoln Memorial University Duncan School of Law | TN | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | Louis D. Brandeis School of Law | KY | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
@@ -137,7 +137,7 @@ Dataset is NOT complete: at least one core dimension is below 99%.
 | The University of Alabama School of Law | AL | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | The University of Chicago Law School | IL | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | The University of Iowa College of Law | IA | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
-| The University of Toledo College of Law |  | — | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
+| The University of Toledo College of Law | OH | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | The University of Tulsa College of Law | OK | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | Thomas M. Cooley Law School | MI | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | Thomas R. Kline School of Law of Duquesne University | PA | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
@@ -176,7 +176,7 @@ Dataset is NOT complete: at least one core dimension is below 99%.
 | University of Missouri School of Law | MO | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | University of Nebraska College of Law | NE | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | University of New Hampshire Franklin Pierce School of Law | NH | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
-| University of New Mexico School of Law |  | — | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
+| University of New Mexico School of Law | NM | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | University of North Carolina School of Law | NC | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | University of North Dakota School of Law | ND | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | University of North Texas Dallas College of Law | TX | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
@@ -184,7 +184,7 @@ Dataset is NOT complete: at least one core dimension is below 99%.
 | University of Oregon School of Law | OR | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | University of Pennsylvania Carey Law School | PA | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | University of Pittsburgh School of Law | PA | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
-| University of Puerto Rico |  | — | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
+| University of Puerto Rico | PR | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | University of Richmond School of Law | VA | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | University of San Diego, School of Law | CA | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
 | University of San Francisco School of Law | CA | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | ✓ |
