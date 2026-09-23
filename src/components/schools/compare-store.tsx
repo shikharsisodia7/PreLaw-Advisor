@@ -1,0 +1,134 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useSyncExternalStore } from "react";
+import { Columns3, Plus, X, Check } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+/**
+ * Comparison selection (up to 4 schools) kept in localStorage — a per-viewer convenience.
+ * The comparison page itself is driven by the URL (?schools=a,b,c), so it is shareable.
+ */
+const KEY = "pla-compare";
+export const MAX_COMPARE = 4;
+type Item = { slug: string; name: string };
+
+function read(): Item[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x?.slug === "string" && typeof x?.name === "string").slice(0, MAX_COMPARE) : [];
+  } catch {
+    return [];
+  }
+}
+
+let cache: Item[] | null = null;
+let cacheRaw: string | null = null;
+function snapshot(): Item[] {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(KEY);
+  } catch {
+    raw = null;
+  }
+  if (cache === null || raw !== cacheRaw) {
+    cacheRaw = raw;
+    cache = read();
+  }
+  return cache;
+}
+const EMPTY: Item[] = [];
+
+function write(items: Item[]) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(items.slice(0, MAX_COMPARE)));
+  } catch {
+    // Storage unavailable: selection will not persist.
+  }
+  window.dispatchEvent(new Event("pla-compare"));
+}
+
+function subscribe(cb: () => void) {
+  window.addEventListener("pla-compare", cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener("pla-compare", cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+export function useCompare() {
+  const items = useSyncExternalStore(subscribe, snapshot, () => EMPTY);
+  const toggle = useCallback((item: Item) => {
+    const cur = read();
+    if (cur.some((c) => c.slug === item.slug)) write(cur.filter((c) => c.slug !== item.slug));
+    else if (cur.length < MAX_COMPARE) write([...cur, item]);
+  }, []);
+  const clear = useCallback(() => write([]), []);
+  return { items, toggle, clear };
+}
+
+export function CompareToggle({ slug, name, compact = false }: { slug: string; name: string; compact?: boolean }) {
+  const { items, toggle } = useCompare();
+  const selected = items.some((i) => i.slug === slug);
+  const full = !selected && items.length >= MAX_COMPARE;
+  return (
+    <button
+      type="button"
+      onClick={() => toggle({ slug, name })}
+      disabled={full}
+      aria-pressed={selected}
+      title={full ? `You can compare up to ${MAX_COMPARE} schools` : undefined}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-lg border text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50",
+        compact ? "h-8 px-2.5" : "h-10 px-3.5",
+        selected ? "border-info/40 bg-info-soft text-info" : "border-border-strong bg-surface text-fg hover:bg-surface-muted",
+      )}
+    >
+      {selected ? <Check className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
+      <span>{selected ? "Comparing" : "Compare"}</span>
+      <span className="sr-only"> {name}</span>
+    </button>
+  );
+}
+
+export function CompareTray() {
+  const { items, toggle, clear } = useCompare();
+  if (items.length === 0) return null;
+  const href = `/compare?schools=${items.map((i) => i.slug).join(",")}`;
+  return (
+    <div role="region" aria-label="Schools selected for comparison" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 shadow-card backdrop-blur">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
+        <Columns3 className="h-5 w-5 text-fg-muted" aria-hidden />
+        <span className="text-sm font-medium">
+          Compare ({items.length}/{MAX_COMPARE}):
+        </span>
+        <ul className="flex flex-1 flex-wrap gap-1.5">
+          {items.map((i) => (
+            <li key={i.slug}>
+              <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted py-0.5 pr-1 pl-2.5 text-xs">
+                <span className="max-w-[12rem] truncate">{i.name}</span>
+                <button type="button" onClick={() => toggle(i)} className="rounded-full p-0.5 hover:bg-border" aria-label={`Remove ${i.name} from comparison`}>
+                  <X className="h-3 w-3" aria-hidden />
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={clear} className="text-sm text-fg-muted hover:text-fg">
+          Clear
+        </button>
+        <Link
+          href={href}
+          aria-disabled={items.length < 2}
+          className={cn(
+            "rounded-lg px-4 py-2 text-sm font-medium",
+            items.length < 2 ? "pointer-events-none bg-surface-muted text-fg-muted" : "bg-primary text-on-primary hover:bg-primary-strong",
+          )}
+        >
+          {items.length < 2 ? "Add one more" : "Compare now"}
+        </Link>
+      </div>
+    </div>
+  );
+}

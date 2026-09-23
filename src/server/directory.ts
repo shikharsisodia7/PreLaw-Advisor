@@ -1,0 +1,226 @@
+import "server-only";
+import { sql, type SQL } from "drizzle-orm";
+import { z } from "zod";
+import { getDb } from "@/lib/db/client";
+import { currentCycle } from "@/lib/cycles";
+import { statesInRegion } from "@/lib/geo";
+import type { DirectoryFilters } from "@/lib/search-parse";
+
+export const PAGE_SIZE = 24;
+
+export const SORTS = {
+  name: { label: "Name (A–Z)", col: "name", dir: "asc" },
+  lsat_desc: { label: "Median LSAT (high to low)", col: "lsat_50", dir: "desc" },
+  lsat_asc: { label: "Median LSAT (low to high)", col: "lsat_50", dir: "asc" },
+  gpa_desc: { label: "Median GPA (high to low)", col: "gpa_50", dir: "desc" },
+  gpa_asc: { label: "Median GPA (low to high)", col: "gpa_50", dir: "asc" },
+  tuition_asc: { label: "Resident tuition (low to high)", col: "ft_resident_tuition", dir: "asc" },
+  tuition_desc: { label: "Resident tuition (high to low)", col: "ft_resident_tuition", dir: "desc" },
+  acceptance_desc: { label: "Acceptance rate (high to low)", col: "acceptance_rate", dir: "desc" },
+  acceptance_asc: { label: "Acceptance rate (low to high)", col: "acceptance_rate", dir: "asc" },
+  bar_desc: { label: "First-time bar passage (high to low)", col: "first_time_pass_pct", dir: "desc" },
+  employment_desc: { label: "FT/LT bar-passage-required jobs (high to low)", col: "bar_req_ft_lt_pct", dir: "desc" },
+  class_desc: { label: "First-year class size (large to small)", col: "first_year_enrollment", dir: "desc" },
+  class_asc: { label: "First-year class size (small to large)", col: "first_year_enrollment", dir: "asc" },
+} as const;
+export type SortKey = keyof typeof SORTS;
+
+const num = z.coerce.number().finite();
+const bool = z.enum(["1", "true"]).transform(() => true);
+
+/** Parse URL search params into validated filters (unknown/invalid values are dropped). */
+export function filtersFromParams(sp: Record<string, string | string[] | undefined>): { filters: DirectoryFilters; sort: SortKey; page: number } {
+  const one = (k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
+  const many = (k: string) => {
+    const v = sp[k];
+    const arr = Array.isArray(v) ? v : v ? v.split(",") : [];
+    return arr.map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z]{2}$/.test(s));
+  };
+  const f: DirectoryFilters = {};
+  const q = one("q")?.slice(0, 120).trim();
+  if (q) f.q = q;
+  const states = many("state");
+  if (states.length) f.states = states.slice(0, 10);
+  const region = one("region");
+  if (region && ["Northeast", "Midwest", "South", "West", "Territories"].includes(region)) f.region = region as DirectoryFilters["region"];
+  const status = one("status");
+  if (status && ["aba_approved", "aba_provisional", "aba_probation", "aba_teach_out"].includes(status)) f.status = status as DirectoryFilters["status"];
+  const type = one("type");
+  if (type === "public" || type === "private") f.type = type;
+  for (const k of ["partTime", "fullTime", "distance", "greReported", "earlyDecision"] as const) {
+    if (bool.safeParse(one(k)).success) f[k] = true;
+  }
+  const ranges: [keyof DirectoryFilters, number, number][] = [
+    ["lsatMin", 120, 180],
+    ["lsatMax", 120, 180],
+    ["gpaMin", 0, 4.33],
+    ["gpaMax", 0, 4.33],
+    ["tuitionMin", 0, 200_000],
+    ["tuitionMax", 0, 200_000],
+    ["grantsPctMin", 0, 100],
+    ["classMin", 0, 2000],
+    ["classMax", 0, 2000],
+    ["barPassMin", 0, 100],
+    ["employmentPctMin", 0, 100],
+  ];
+  for (const [k, lo, hi] of ranges) {
+    const raw = one(k);
+    if (raw === undefined || raw === "") continue;
+    const p = num.safeParse(raw);
+    if (p.success && p.data >= lo && p.data <= hi) (f as Record<string, unknown>)[k] = p.data;
+  }
+  const program = one("program")?.slice(0, 60).trim();
+  if (program) f.program = program;
+  const sortRaw = one("sort") ?? "name";
+  const sort = (sortRaw in SORTS ? sortRaw : "name") as SortKey;
+  const page = Math.max(1, Math.min(500, Number.parseInt(one("page") ?? "1", 10) || 1));
+  return { filters: f, sort, page };
+}
+
+export function filtersToParams(f: DirectoryFilters, extra: Record<string, string | undefined> = {}): string {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(f)) {
+    if (v === undefined || v === null || v === "" || v === false) continue;
+    if (Array.isArray(v)) {
+      if (v.length) p.set(k === "states" ? "state" : k, v.join(","));
+    } else p.set(k, v === true ? "1" : String(v));
+  }
+  for (const [k, v] of Object.entries(extra)) if (v) p.set(k, v);
+  return p.toString();
+}
+
+function whereClauses(f: DirectoryFilters): SQL[] {
+  const w: SQL[] = [sql`d.directory_status = 'active'`];
+  const cycle = currentCycle().label;
+  if (f.q) {
+    const like = `%${f.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+    w.push(sql`(to_tsvector('english', coalesce(d.search_text, '')) @@ plainto_tsquery('english', ${f.q}) OR d.search_text ILIKE ${like})`);
+  }
+  const states = new Set(f.states ?? []);
+  if (f.region) {
+    const inRegion = statesInRegion(f.region);
+    if (states.size) {
+      for (const s of [...states]) if (!inRegion.includes(s)) states.delete(s);
+      if (!states.size) w.push(sql`false`);
+    } else inRegion.forEach((s) => states.add(s));
+  }
+  if (states.size) w.push(sql`d.state IN (${sql.join([...states].map((s) => sql`${s}`), sql`, `)})`);
+  if (f.status) w.push(sql`d.accreditation_status = ${f.status}`);
+  if (f.type) w.push(sql`d.institution_type = ${f.type}`);
+  if (f.partTime) w.push(sql`d.offers_part_time = true`);
+  if (f.fullTime) w.push(sql`d.offers_full_time = true`);
+  if (f.distance) w.push(sql`d.offers_distance_jd = true`);
+  if (f.greReported) w.push(sql`coalesce(d.gre_enrollees, 0) > 0`);
+  if (f.earlyDecision) {
+    w.push(sql`EXISTS (SELECT 1 FROM application_deadlines ad JOIN admissions_cycles c ON c.id = ad.cycle_id
+      WHERE ad.law_school_id = d.id AND c.label = ${cycle} AND ad.kind IN ('early_decision','early_decision_2') AND ad.verification_status = 'verified')`);
+  }
+  if (f.lsatMin !== undefined) w.push(sql`d.lsat_50 >= ${f.lsatMin}`);
+  if (f.lsatMax !== undefined) w.push(sql`d.lsat_50 <= ${f.lsatMax}`);
+  if (f.gpaMin !== undefined) w.push(sql`d.gpa_50 >= ${f.gpaMin}`);
+  if (f.gpaMax !== undefined) w.push(sql`d.gpa_50 <= ${f.gpaMax}`);
+  if (f.tuitionMin !== undefined) w.push(sql`d.ft_resident_tuition >= ${f.tuitionMin}`);
+  if (f.tuitionMax !== undefined) w.push(sql`d.ft_resident_tuition <= ${f.tuitionMax}`);
+  if (f.grantsPctMin !== undefined) w.push(sql`d.receiving_grants_pct >= ${f.grantsPctMin}`);
+  if (f.classMin !== undefined) w.push(sql`d.first_year_enrollment >= ${f.classMin}`);
+  if (f.classMax !== undefined) w.push(sql`d.first_year_enrollment <= ${f.classMax}`);
+  if (f.barPassMin !== undefined) w.push(sql`d.first_time_pass_pct >= ${f.barPassMin}`);
+  if (f.employmentPctMin !== undefined) w.push(sql`d.bar_req_ft_lt_pct >= ${f.employmentPctMin}`);
+  if (f.program) {
+    w.push(sql`EXISTS (SELECT 1 FROM programs p WHERE p.law_school_id = d.id AND p.verification_status = 'verified'
+      AND to_tsvector('english', p.name || ' ' || coalesce(p.description, '')) @@ plainto_tsquery('english', ${f.program}))`);
+  }
+  return w;
+}
+
+export type DirectoryRow = {
+  id: string;
+  slug: string;
+  name: string;
+  city: string | null;
+  state: string | null;
+  institution_type: string | null;
+  accreditation_status: string;
+  offers_part_time: boolean | null;
+  offers_distance_jd: boolean | null;
+  stats_year: number | null;
+  applications: number | null;
+  acceptance_rate: string | null;
+  first_year_enrollment: number | null;
+  lsat_25: number | null;
+  lsat_50: number | null;
+  lsat_75: number | null;
+  gpa_25: string | null;
+  gpa_50: string | null;
+  gpa_75: string | null;
+  gre_enrollees: number | null;
+  tuition_year: string | null;
+  ft_resident_tuition: string | null;
+  ft_nonresident_tuition: string | null;
+  receiving_grants_pct: string | null;
+  first_time_pass_pct: string | null;
+  bar_year: number | null;
+  bar_class: number | null;
+  bar_req_ft_lt_pct: string | null;
+  employment_class: number | null;
+};
+
+export async function searchDirectory(f: DirectoryFilters, sort: SortKey, page: number) {
+  const db = getDb();
+  const where = sql.join(whereClauses(f), sql` AND `);
+  const s = SORTS[sort];
+  const order = sql.raw(`d.${s.col} ${s.dir === "asc" ? "ASC" : "DESC"} NULLS LAST, d.name ASC`);
+  const offset = (page - 1) * PAGE_SIZE;
+  const [rows, count] = await Promise.all([
+    db.execute<DirectoryRow>(sql`
+      SELECT d.id, d.slug, d.name, d.city, d.state, d.institution_type, d.accreditation_status, d.offers_part_time, d.offers_distance_jd,
+        d.stats_year, d.applications, d.acceptance_rate, d.first_year_enrollment, d.lsat_25, d.lsat_50, d.lsat_75,
+        d.gpa_25, d.gpa_50, d.gpa_75, d.gre_enrollees, d.tuition_year, d.ft_resident_tuition, d.ft_nonresident_tuition,
+        d.receiving_grants_pct, d.first_time_pass_pct, d.bar_year, d.bar_class, d.bar_req_ft_lt_pct, d.employment_class
+      FROM school_directory d WHERE ${where} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${offset}`),
+    db.execute<{ n: string }>(sql`SELECT count(*)::text AS n FROM school_directory d WHERE ${where}`),
+  ]);
+  return { rows: rows.rows, total: Number(count.rows[0]?.n ?? 0) };
+}
+
+/** Facet counts shown next to filters so users see how much verified data each covers. */
+export async function directoryFacets() {
+  const db = getDb();
+  const cycle = currentCycle().label;
+  const r = await db.execute<{
+    total: string;
+    part_time: string;
+    distance: string;
+    gre: string;
+    ed_verified: string;
+    public: string;
+    private: string;
+    provisional: string;
+  }>(sql`
+    SELECT count(*)::text AS total,
+      count(*) FILTER (WHERE offers_part_time)::text AS part_time,
+      count(*) FILTER (WHERE offers_distance_jd)::text AS distance,
+      count(*) FILTER (WHERE coalesce(gre_enrollees,0) > 0)::text AS gre,
+      (SELECT count(DISTINCT ad.law_school_id) FROM application_deadlines ad JOIN admissions_cycles c ON c.id = ad.cycle_id
+        WHERE c.label = ${cycle} AND ad.kind IN ('early_decision','early_decision_2') AND ad.verification_status = 'verified')::text AS ed_verified,
+      count(*) FILTER (WHERE institution_type = 'public')::text AS public,
+      count(*) FILTER (WHERE institution_type = 'private')::text AS private,
+      count(*) FILTER (WHERE accreditation_status = 'aba_provisional')::text AS provisional
+    FROM school_directory WHERE directory_status = 'active'`);
+  const x = r.rows[0]!;
+  const states = await db.execute<{ state: string; n: string }>(
+    sql`SELECT state, count(*)::text AS n FROM law_schools WHERE directory_status = 'active' AND state IS NOT NULL GROUP BY state ORDER BY state`,
+  );
+  return {
+    total: Number(x.total),
+    partTime: Number(x.part_time),
+    distance: Number(x.distance),
+    gre: Number(x.gre),
+    edVerified: Number(x.ed_verified),
+    public: Number(x.public),
+    private: Number(x.private),
+    provisional: Number(x.provisional),
+    states: states.rows.map((s) => ({ state: s.state, count: Number(s.n) })),
+    cycle,
+  };
+}

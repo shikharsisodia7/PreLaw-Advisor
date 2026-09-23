@@ -1,0 +1,458 @@
+import { eq, isNotNull } from "drizzle-orm";
+import {
+  aba509Basics,
+  admissionsStatistics,
+  attritionStatistics,
+  conditionalScholarshipStatistics,
+  costOfAttendanceComponents,
+  curricularStatistics,
+  enrollmentStatistics,
+  facultyStatistics,
+  lawSchools,
+  scholarshipStatistics,
+  transferStatistics,
+  tuitionCosts,
+} from "@/db/schema";
+import { fetch509Compilation, fetch509SectionList, fetchSchoolList, compilation509Url } from "../aba/api";
+import {
+  parseAttrition,
+  parseBasics,
+  parseCurricular,
+  parseEnrollment,
+  parseFaculty,
+  parseFirstYearClass,
+  parseGrants,
+  parseTransfers,
+  parseTuition,
+  PARSER_VERSION_509,
+  SECTION_NAMES,
+  SUPPORTED_509_YEARS,
+  type SectionKey,
+} from "../aba/parse509";
+import { readWorkbook, type Sheet } from "../aba/workbook";
+import { SOURCES } from "../sources";
+import type { PgColumn } from "drizzle-orm/pg-core";
+import {
+  applyRecord,
+  ensureDataSource,
+  fetchFailureToError,
+  flush,
+  preload,
+  recordError,
+  saveSnapshot,
+  type RunContext,
+} from "../store";
+import {
+  checkRange,
+  checkSum,
+  gpaChecks,
+  lsatChecks,
+  nonNegative,
+  percentCheck,
+  checkOrderedPercentiles,
+  type CheckResult,
+} from "../validate";
+import { latestYearWithSchools } from "./schools";
+
+export type Aba509Options = { years: number[]; school?: string };
+
+/** Join key between compilation rows and the ABA school list (case/punctuation-insensitive). */
+export function disclosureKey(name: string): string {
+  return name.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+/** Map compilation school names to law_schools ids via that year's ABA school list. */
+export async function schoolResolver(ctx: RunContext, kind: "509" | "employment" | "bar", year: number, filter?: string) {
+  const { schools } = await fetchSchoolList(kind, year);
+  const codeByName = new Map(schools.map((s) => [disclosureKey(s.schoolName), s.schoolCode]));
+  const rows = await ctx.db
+    .select({ id: lawSchools.id, code: lawSchools.abaSchoolCode, slug: lawSchools.slug, name: lawSchools.name })
+    .from(lawSchools)
+    .where(isNotNull(lawSchools.abaSchoolCode));
+  const byCode = new Map(rows.map((r) => [r.code!, r]));
+  const f = filter?.toLowerCase();
+  let notInDirectory = 0;
+  const unknown = new Set<string>();
+  return {
+    listSize: schools.length,
+    resolve(schoolName: string): { id: string; code: number } | null {
+      const code = codeByName.get(disclosureKey(schoolName));
+      if (code === undefined) {
+        if (!/^z-?sample/i.test(schoolName)) unknown.add(schoolName);
+        return null;
+      }
+      const row = byCode.get(code);
+      if (!row) {
+        notInDirectory++;
+        return null;
+      }
+      if (f && !(String(code) === f || row.slug.includes(f) || row.name.toLowerCase().includes(f))) return null;
+      return { id: row.id, code };
+    },
+    stats: () => ({ notInDirectory, unknownNames: [...unknown] }),
+  };
+}
+
+const PARSERS: Record<SectionKey, true> = {
+  basics: true,
+  firstYear: true,
+  curricular: true,
+  faculty: true,
+  enrollment: true,
+  grants: true,
+  tuition: true,
+  attrition: true,
+  transfers: true,
+};
+
+export async function runAba509Job(ctx: RunContext, opts: Aba509Options) {
+  const src = await ensureDataSource(ctx.db, SOURCES.aba509);
+  let years = opts.years;
+  if (years.length === 0) {
+    const latest = await latestYearWithSchools("509", new Date().getFullYear());
+    if (!latest) {
+      await recordError(ctx, { stage: "fetch", code: "no_school_list", message: "No ABA 509 school list available" });
+      return {};
+    }
+    years = [latest.year];
+  }
+  const summary: Record<string, unknown> = {};
+
+  for (const year of years) {
+    if (year < SUPPORTED_509_YEARS.min) {
+      await recordError(ctx, {
+        stage: "parse",
+        code: "unsupported_layout",
+        message: `509 compilations before ${SUPPORTED_509_YEARS.min} use a different section layout that this parser does not import.`,
+        details: { year },
+      });
+      continue;
+    }
+    const resolver = await schoolResolver(ctx, "509", year, opts.school);
+    const { sections } = await fetch509SectionList(year);
+    ctx.log(`509 ${year}: ${resolver.listSize} schools, ${sections.length} sections`);
+    const yearSummary: Record<string, number> = {};
+
+    for (const key of Object.keys(PARSERS) as SectionKey[]) {
+      const sectionName = SECTION_NAMES[key];
+      if (!sections.includes(sectionName)) {
+        await recordError(ctx, { stage: "fetch", code: "section_missing", message: `Section "${sectionName}" not offered for ${year}` });
+        continue;
+      }
+      const res = await fetch509Compilation(year, sectionName);
+      if (!res.ok) {
+        await recordError(ctx, fetchFailureToError(res));
+        continue;
+      }
+      const snapshotId = await saveSnapshot(ctx, {
+        dataSourceId: src,
+        fetched: res,
+        title: `ABA Standard 509 compilation — ${sectionName} (${year})`,
+        effectiveYear: year,
+        parserVersion: PARSER_VERSION_509,
+      });
+      let sheets: Sheet[];
+      try {
+        sheets = await readWorkbook(res.body);
+      } catch (err) {
+        await recordError(ctx, { stage: "parse", code: "xlsx", message: String(err), sourceUrl: compilation509Url(year, sectionName) });
+        continue;
+      }
+      try {
+        await preloadSection(ctx, key, year);
+        yearSummary[key] = await importSection(ctx, key, sheets[0]!, year, snapshotId, resolver);
+        await flush(ctx);
+      } catch (err) {
+        await recordError(ctx, {
+          stage: "parse",
+          code: `section_${key}`,
+          message: err instanceof Error ? err.message : String(err),
+          sourceUrl: compilation509Url(year, sectionName),
+        });
+      }
+    }
+    const st = resolver.stats();
+    summary[String(year)] = { ...yearSummary, schoolsNotInCurrentDirectory: st.notInDirectory, unresolvedNames: st.unknownNames };
+  }
+  return summary;
+}
+
+type Resolver = Awaited<ReturnType<typeof schoolResolver>>;
+
+async function preloadSection(ctx: RunContext, key: SectionKey, year: number) {
+  const byYear = <T extends { reportYear: PgColumn }>(t: T) => eq(t.reportYear, year);
+  switch (key) {
+    case "basics":
+      return preload(ctx, aba509Basics, ["lawSchoolId", "reportYear"], byYear(aba509Basics));
+    case "firstYear":
+      return preload(ctx, admissionsStatistics, ["lawSchoolId", "reportYear", "cohort"], byYear(admissionsStatistics));
+    case "enrollment":
+      return preload(ctx, enrollmentStatistics, ["lawSchoolId", "reportYear"], byYear(enrollmentStatistics));
+    case "grants":
+      return preload(ctx, scholarshipStatistics, ["lawSchoolId", "reportYear", "cohort"], byYear(scholarshipStatistics));
+    case "tuition": {
+      const ay = `${year}-${year + 1}`;
+      await preload(ctx, tuitionCosts, ["lawSchoolId", "academicYear", "track", "residency", "basis"], eq(tuitionCosts.academicYear, ay));
+      await preload(
+        ctx,
+        costOfAttendanceComponents,
+        ["lawSchoolId", "academicYear", "component", "track", "residency", "label"],
+        eq(costOfAttendanceComponents.academicYear, ay),
+      );
+      return preload(ctx, conditionalScholarshipStatistics, ["lawSchoolId", "reportYear", "academicYear"], byYear(conditionalScholarshipStatistics));
+    }
+    case "attrition":
+      return preload(ctx, attritionStatistics, ["lawSchoolId", "reportYear", "jdLevel"], byYear(attritionStatistics));
+    case "transfers":
+      return preload(ctx, transferStatistics, ["lawSchoolId", "reportYear"], byYear(transferStatistics));
+    case "faculty":
+      return preload(ctx, facultyStatistics, ["lawSchoolId", "reportYear"], byYear(facultyStatistics));
+    case "curricular":
+      return preload(ctx, curricularStatistics, ["lawSchoolId", "reportYear"], byYear(curricularStatistics));
+  }
+}
+
+async function importSection(
+  ctx: RunContext,
+  key: SectionKey,
+  sheet: Sheet,
+  year: number,
+  snapshotId: string | null,
+  resolver: Resolver,
+): Promise<number> {
+  let n = 0;
+  const base = { snapshotId, parserVersion: PARSER_VERSION_509 };
+  switch (key) {
+    case "basics":
+      for (const { schoolName, record } of parseBasics(sheet)) {
+        const s = resolver.resolve(schoolName);
+        if (!s) continue;
+        await applyRecord(ctx, {
+          ...base,
+          table: aba509Basics,
+          tableName: "aba509_basics",
+          key: { lawSchoolId: s.id, reportYear: year },
+          values: record,
+          lawSchoolId: s.id,
+          checks: [nonNegative("application_fee", record.applicationFeeAmount), checkRange("credit_hours", record.creditHoursRequired, 60, 120)],
+        });
+        // The school type (public/private) comes from the school's own 509 report.
+        const type = record.schoolType?.toLowerCase();
+        if (type === "public" || type === "private") {
+          await ctx.db.update(lawSchools).set({ institutionType: type }).where(eq(lawSchools.id, s.id));
+        }
+        n++;
+      }
+      break;
+    case "firstYear":
+      for (const { schoolName, record } of parseFirstYearClass(sheet)) {
+        const s = resolver.resolve(schoolName);
+        if (!s) continue;
+        for (const c of record) {
+          const checks: CheckResult[] = [
+            ...lsatChecks(c.lsat25, c.lsat50, c.lsat75),
+            ...gpaChecks(c.gpa25, c.gpa50, c.gpa75),
+            percentCheck("acceptance_rate", c.acceptanceRate),
+            nonNegative("applications", c.applications),
+            nonNegative("offers", c.offers),
+            ...(["greVerbal", "greQuant"] as const).flatMap((g) => [
+              checkRange(`${g}_25`, c[`${g}25`], 130, 170),
+              checkRange(`${g}_50`, c[`${g}50`], 130, 170),
+              checkRange(`${g}_75`, c[`${g}75`], 130, 170),
+              checkOrderedPercentiles(`${g}_ordered`, c[`${g}25`], c[`${g}50`], c[`${g}75`]),
+            ]),
+            checkRange("gre_writing_50", c.greWriting50, 0, 6),
+          ];
+          if (c.cohort === "all") {
+            checks.push(checkSum("first_year_total", [c.enrolleesFromPool, c.otherFirstYearEnrollees], c.firstYearEnrollment));
+            if (c.applications !== null && c.offers !== null && c.offers > c.applications) {
+              checks.push({ rule: "offers_le_applications", passed: false, message: `${c.offers} offers > ${c.applications} applications` });
+            }
+          }
+          const { cohort, ...values } = c;
+          await applyRecord(ctx, {
+            ...base,
+            table: admissionsStatistics,
+            tableName: "admissions_statistics",
+            key: { lawSchoolId: s.id, reportYear: year, cohort },
+            values,
+            lawSchoolId: s.id,
+            checks,
+          });
+        }
+        // A school offering a program is evidenced by reported first-year enrollment in it.
+        const ft = record.find((r) => r.cohort === "full_time");
+        if (ft) await ctx.db.update(lawSchools).set({ offersFullTime: true }).where(eq(lawSchools.id, s.id));
+        n++;
+      }
+      break;
+    case "enrollment":
+      for (const { schoolName, record } of parseEnrollment(sheet)) {
+        const s = resolver.resolve(schoolName);
+        if (!s) continue;
+        await applyRecord(ctx, {
+          ...base,
+          table: enrollmentStatistics,
+          tableName: "enrollment_statistics",
+          key: { lawSchoolId: s.id, reportYear: year },
+          values: record,
+          lawSchoolId: s.id,
+          checks: [checkSum("jd_total", [record.jd1, record.jd2, record.jd3, record.jd4], record.totalJd), nonNegative("total_jd", record.totalJd)],
+        });
+        n++;
+      }
+      break;
+    case "grants":
+      for (const { schoolName, record } of parseGrants(sheet)) {
+        const s = resolver.resolve(schoolName);
+        if (!s) continue;
+        for (const g of record) {
+          const { cohort, ...values } = g;
+          await applyRecord(ctx, {
+            ...base,
+            table: scholarshipStatistics,
+            tableName: "scholarship_statistics",
+            key: { lawSchoolId: s.id, reportYear: year, cohort },
+            values,
+            lawSchoolId: s.id,
+            checks: [
+              checkSum("grant_buckets", [g.lessThanHalf, g.halfToFull, g.fullTuition, g.moreThanFull], g.receivingGrants),
+              percentCheck("receiving_pct", g.receivingGrantsPct),
+              checkOrderedPercentiles("grant_ordered", g.grant25, g.grant50, g.grant75),
+              nonNegative("grant_25", g.grant25),
+            ],
+          });
+        }
+        n++;
+      }
+      break;
+    case "tuition":
+      for (const { schoolName, record } of parseTuition(sheet, year)) {
+        const s = resolver.resolve(schoolName);
+        if (!s) continue;
+        for (const t of record.tuition) {
+          await applyRecord(ctx, {
+            ...base,
+            table: tuitionCosts,
+            tableName: "tuition_costs",
+            key: { lawSchoolId: s.id, academicYear: record.academicYear, track: t.track, residency: t.residency, basis: t.basis },
+            values: { reportYear: year, tuition: t.tuition, fees: t.fees, tuitionGuarantee: record.tuitionGuarantee },
+            lawSchoolId: s.id,
+            checks: [nonNegative("tuition", t.tuition), nonNegative("fees", t.fees), checkRange("tuition_plausible", t.tuition, 0, t.basis === "annual" ? 150_000 : 10_000)],
+          });
+        }
+        for (const l of record.living) {
+          await applyRecord(ctx, {
+            ...base,
+            table: costOfAttendanceComponents,
+            tableName: "cost_of_attendance_components",
+            key: {
+              lawSchoolId: s.id,
+              academicYear: record.academicYear,
+              component: l.component,
+              track: "full_time",
+              residency: "any",
+              label: l.label,
+            },
+            values: { amount: l.amount, isSchoolEstimate: true },
+            lawSchoolId: s.id,
+            checks: [nonNegative("living", l.amount), checkRange("living_plausible", l.amount, 0, 150_000)],
+          });
+        }
+        for (const cs of record.conditional) {
+          await applyRecord(ctx, {
+            ...base,
+            table: conditionalScholarshipStatistics,
+            tableName: "conditional_scholarship_statistics",
+            key: { lawSchoolId: s.id, reportYear: year, academicYear: cs.academicYear },
+            values: {
+              offersConditionalScholarships: record.offersConditionalScholarships,
+              studentsReceiving: cs.studentsReceiving,
+              reducedOrEliminated: cs.reducedOrEliminated,
+            },
+            lawSchoolId: s.id,
+            checks: [
+              nonNegative("receiving", cs.studentsReceiving),
+              cs.studentsReceiving !== null && cs.reducedOrEliminated !== null && cs.reducedOrEliminated > cs.studentsReceiving
+                ? { rule: "reduced_le_receiving", passed: false, message: `${cs.reducedOrEliminated} > ${cs.studentsReceiving}` }
+                : { rule: "reduced_le_receiving", passed: true },
+            ],
+          });
+        }
+        n++;
+      }
+      break;
+    case "attrition":
+      for (const { schoolName, record } of parseAttrition(sheet)) {
+        const s = resolver.resolve(schoolName);
+        if (!s) continue;
+        for (const a of record) {
+          const { jdLevel, ...values } = a;
+          await applyRecord(ctx, {
+            ...base,
+            table: attritionStatistics,
+            tableName: "attrition_statistics",
+            key: { lawSchoolId: s.id, reportYear: year, jdLevel },
+            values,
+            lawSchoolId: s.id,
+            checks: [percentCheck("academic_pct", a.academicPct), percentCheck("other_pct", a.otherPct), nonNegative("academic", a.academic)],
+          });
+        }
+        n++;
+      }
+      break;
+    case "transfers":
+      for (const { schoolName, record } of parseTransfers(sheet)) {
+        const s = resolver.resolve(schoolName);
+        if (!s) continue;
+        await applyRecord(ctx, {
+          ...base,
+          table: transferStatistics,
+          tableName: "transfer_statistics",
+          key: { lawSchoolId: s.id, reportYear: year },
+          values: record,
+          lawSchoolId: s.id,
+          checks: [...gpaChecks(record.transferGpa25, record.transferGpa50, record.transferGpa75), nonNegative("in", record.transfersIn)],
+        });
+        n++;
+      }
+      break;
+    case "faculty":
+      for (const { schoolName, record } of parseFaculty(sheet)) {
+        const s = resolver.resolve(schoolName);
+        if (!s) continue;
+        await applyRecord(ctx, {
+          ...base,
+          table: facultyStatistics,
+          tableName: "faculty_statistics",
+          key: { lawSchoolId: s.id, reportYear: year },
+          values: record,
+          lawSchoolId: s.id,
+          checks: [checkSum("faculty_total", [record.fullTimeFaculty, record.nonFullTimeFaculty], record.totalFaculty)],
+        });
+        n++;
+      }
+      break;
+    case "curricular":
+      for (const { schoolName, record } of parseCurricular(sheet)) {
+        const s = resolver.resolve(schoolName);
+        if (!s) continue;
+        await applyRecord(ctx, {
+          ...base,
+          table: curricularStatistics,
+          tableName: "curricular_statistics",
+          key: { lawSchoolId: s.id, reportYear: year },
+          values: record,
+          lawSchoolId: s.id,
+          checks: [
+            record.clinicPositionsAvailable !== null && record.clinicPositionsFilled !== null && record.clinicPositionsFilled > record.clinicPositionsAvailable
+              ? { rule: "clinic_filled_le_available", passed: false, message: `${record.clinicPositionsFilled} > ${record.clinicPositionsAvailable}` }
+              : { rule: "clinic_filled_le_available", passed: true },
+          ],
+        });
+        n++;
+      }
+      break;
+  }
+  return n;
+}

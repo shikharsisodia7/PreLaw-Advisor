@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * PreLaw Advisor design tokens. Neutrals carry ~85% of the interface; the brand red is an
+ * accent used sparingly (primary action + one emphasis per screen). All text pairs meet
+ * WCAG AA contrast in both themes.
+ */
+:root {
+  --bg: #faf8f5;
+  --surface: #ffffff;
+  --surface-muted: #f2efeb;
+  --fg: #242424;
+  --fg-muted: #5f5f5f;
+  --border: #dedad4;
+  --border-strong: #c9c3bb;
+  --primary: #9d2235;
+  --primary-strong: #74182a;
+  --primary-deep: #4d101c;
+  --primary-soft: #f7e9eb;
+  --on-primary: #ffffff;
+  --success: #1f6f43;
+  --success-soft: #e6f2eb;
+  --warning: #8a5a00;
+  --warning-soft: #fdf3dc;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --info: #1d4f7a;
+  --info-soft: #e8f0f7;
+  --focus: #9d2235;
+  --shadow: 0 1px 2px rgb(36 36 36 / 0.06), 0 4px 16px rgb(36 36 36 / 0.05);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #141213;
+  --surface: #1c191a;
+  --surface-muted: #242021;
+  --fg: #f2efeb;
+  --fg-muted: #b3aca7;
+  --border: #36302f;
+  --border-strong: #4a4240;
+  --primary: #e8808e;
+  --primary-strong: #f2a6b0;
+  --primary-deep: #f7c7cd;
+  --primary-soft: #3a1c22;
+  --on-primary: #1a0a0d;
+  --success: #6fcf97;
+  --success-soft: #12291d;
+  --warning: #f2c46d;
+  --warning-soft: #2e2410;
+  --danger: #ff8a7a;
+  --danger-soft: #331613;
+  --info: #8fbde6;
+  --info-soft: #14222e;
+  --focus: #f2a6b0;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-deep: var(--primary-deep);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: var(--font-display), ui-serif, Georgia, "Times New Roman", serif;
+  --shadow-card: var(--shadow);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-feature-settings: "kern", "liga";
+    line-height: 1.55;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--primary-soft);
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-muted) 0px, var(--border) 60px, var(--surface-muted) 120px);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 6px;
+}
+
+.sr-only-focusable:not(:focus):not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -1,0 +1,226 @@
+import { normalizeSchoolName } from "../normalize";
+
+export const PARSER_VERSION_COUNCIL_LIST = "aba-council-list-v1";
+
+export const COUNCIL_LIST_BASE =
+  "https://www.americanbar.org/groups/legal_education/accreditation/approved-law-schools";
+
+export const COUNCIL_PAGES = {
+  alphabetical: `${COUNCIL_LIST_BASE}/alphabetical/`,
+  partTime: `${COUNCIL_LIST_BASE}/part-time/`,
+  distanceJd: `${COUNCIL_LIST_BASE}/distance-education/distance-education-jd-programs/`,
+} as const;
+
+export type CouncilStatus = "aba_approved" | "aba_provisional" | "aba_probation" | "aba_teach_out";
+
+export type CouncilEntry = {
+  listName: string;
+  approvalYear: number | null;
+  status: CouncilStatus;
+  markers: string[];
+  note: string | null;
+};
+
+/** Reduce an HTML page to its visible text lines. */
+export function htmlToLines(html: string): string[] {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<(br|\/p|\/li|\/div|\/h\d|\/tr)\b[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&#39;|&rsquo;|&#8217;/g, "'")
+    .replace(/&quot;/g, '"')
+    .split("\n")
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+}
+
+/**
+ * Parse the ABA "Council-Approved Law Schools in Alphabetical Order" page.
+ * Markers published on the page: "+" provisionally approved, "*" probation,
+ * "**" on a teach-out plan.
+ */
+export function parseAlphabeticalList(lines: string[]): CouncilEntry[] {
+  const start = lines.findIndex((l) => /in Alphabetical Order/i.test(l));
+  const end = lines.findIndex((l, i) => i > start && /^\+\s*Provisionally approved/i.test(l));
+  if (start < 0 || end < 0) throw new Error("Alphabetical list markers not found — page layout changed?");
+  const out: CouncilEntry[] = [];
+  for (const raw of lines.slice(start + 1, end)) {
+    const line = raw.trim();
+    if (/^[A-Z]$/.test(line)) continue; // letter headings
+    const yearGroup = /\(([^)]*\d{4}[^)]*)\)/.exec(line);
+    if (!yearGroup) continue;
+    const years = [...yearGroup[1]!.matchAll(/\d{4}/g)].map((m) => Number(m[0]));
+    const nameEnd = Math.min(
+      ...[line.indexOf("("), line.indexOf("+"), line.indexOf("*")].filter((i) => i >= 0),
+    );
+    const listName = line.slice(0, nameEnd).trim();
+    const markerText = line.replace(/\([^)]*\)/g, "");
+    const stars = (markerText.match(/\*/g) ?? []).length;
+    const plus = markerText.includes("+");
+    const status: CouncilStatus = stars >= 2 ? "aba_teach_out" : stars === 1 ? "aba_probation" : plus ? "aba_provisional" : "aba_approved";
+    const extra = [...line.matchAll(/\(([^)]*)\)/g)].map((m) => m[1]!).filter((g) => !/^\d{4}$/.test(g.trim()));
+    out.push({
+      listName,
+      approvalYear: years.length ? years[years.length - 1]! : null,
+      status,
+      markers: [...(plus ? ["+"] : []), ...(stars ? ["*".repeat(stars)] : [])],
+      note: extra.length ? extra.join("; ") : null,
+    });
+  }
+  return out;
+}
+
+/**
+ * Parse a simple list page (e.g. part-time programs). The heading text also appears in the
+ * site navigation, so the list starts at the LAST occurrence of the heading.
+ */
+export function parseSimpleList(lines: string[], startPattern: RegExp, endPattern: RegExp): string[] {
+  let start = -1;
+  lines.forEach((l, i) => {
+    if (startPattern.test(l)) start = i;
+  });
+  if (start < 0) throw new Error(`List start ${startPattern} not found — page layout changed?`);
+  const rel = lines.slice(start + 1).findIndex((l) => endPattern.test(l));
+  const body = lines.slice(start + 1, rel < 0 ? undefined : start + 1 + rel);
+  return body.filter((l) => !/^[A-Z]$/.test(l) && l.length > 2);
+}
+
+/** Part-time program list page. */
+export function parsePartTimeList(lines: string[]): string[] {
+  const out = parseSimpleList(lines, /With Approved Part-Time Programs/i, /^Legal Education and Admissions to the Bar Section$/i);
+  if (out.length < 20) throw new Error(`Part-time list suspiciously short (${out.length})`);
+  return out;
+}
+
+/** Distance-education J.D. programs page (the acquiescence list, before the footnotes). */
+export function parseDistanceJdList(lines: string[]): { name: string; fullyOnline: boolean; hasFullAndPartTime: boolean }[] {
+  let start = -1;
+  lines.forEach((l, i) => {
+    if (/with Acquiescence for Distance Education J\.?D\.? Programs/i.test(l)) start = i;
+  });
+  const end = lines.findIndex((l, i) => i > start && /^\*\s*Law schools with both/i.test(l));
+  if (start < 0 || end < 0) throw new Error("Distance-education list markers not found");
+  const out = lines
+    .slice(start + 1, end)
+    .filter((l) => /(law|school|college|university)/i.test(l) && !/^(The|A law school|Additionally)/.test(l))
+    .map((l) => ({
+      name: l.replace(/[*+]/g, "").replace(/\s*\([^)]*\)\s*$/, "").trim(),
+      fullyOnline: l.includes("+"),
+      hasFullAndPartTime: l.includes("*"),
+    }));
+  if (out.length < 3) throw new Error(`Distance-education list suspiciously short (${out.length})`);
+  return out;
+}
+
+// ── Name matching ───────────────────────────────────────────────────────────
+
+const STATE_WORDS: Record<string, string> = {
+  "little rock": "arkansas little rock",
+};
+
+/** Abbreviations used on ABA lists, expanded token-wise before comparison. */
+const ABBREVIATIONS: Record<string, string[]> = {
+  unt: ["north", "texas"],
+  p: [],
+  r: [],
+  pr: ["puerto", "rico"],
+};
+
+/** Tokens that identify an institution (location/proper nouns), ignoring filler words. */
+export function nameTokens(name: string): string[] {
+  let s = name;
+  // "Akron, University of" / "AKRON, THE UNIVERSITY OF" → "University of Akron"
+  const comma = /^([^,]+),\s*(the\s+)?(university|college)(\s+of)?(.*)$/i.exec(s);
+  if (comma) s = `${comma[3]} of ${comma[1]} ${comma[5] ?? ""}`;
+  s = s.replace(/\s[-–|]\s/g, " ");
+  const norm = normalizeSchoolName(s.replace(/\bP\.\s?R\.?(?=\s|$)/gi, "PR"));
+  const expanded = STATE_WORDS[norm] ?? norm;
+  return expanded
+    .split(" ")
+    .flatMap((t) => ABBREVIATIONS[t] ?? [t])
+    .filter((t) => t && !["and", "for", "a", "de", "du", "iit", "jr", "inc"].includes(t));
+}
+
+function compact(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export type MatchCandidate<T> = { key: T; names: string[]; approvalYear?: number | null };
+
+/**
+ * Similarity between a list name and one candidate name: the better of (share of the list
+ * name's tokens found in the candidate) and (share of the candidate's tokens found in the
+ * list name), minus a small penalty for unmatched extra tokens.
+ */
+export function nameScore(a: string, b: string): number {
+  const at = nameTokens(a);
+  const bt = nameTokens(b);
+  if (!at.length || !bt.length) return 0;
+  const bs = new Set(bt);
+  const as = new Set(at);
+  const hitsA = at.filter((t) => bs.has(t)).length;
+  const hitsB = bt.filter((t) => as.has(t)).length;
+  const extra = at.filter((t) => !bs.has(t)).length + bt.filter((t) => !as.has(t)).length;
+  return Math.max(hitsA / at.length, hitsB / bt.length) - Math.min(extra, 8) * 0.01;
+}
+
+function candidateScore<T>(listName: string, c: MatchCandidate<T>, approvalYear?: number | null): number {
+  // An exact full-name match (e.g. "New York Law School") outranks a token-only tie
+  // ("New York University").
+  const base = Math.max(...c.names.map((n) => nameScore(listName, n) + (compact(n) === compact(listName) ? 0.2 : 0)));
+  // The "approved since" year printed on 509 reports is school-entered and often differs
+  // from the Council list by a year or more, so it is only a tie-breaker, never a veto.
+  const diff = approvalYear && c.approvalYear ? Math.abs(approvalYear - c.approvalYear) : null;
+  const yearAdj = diff === null ? 0 : diff === 0 ? 0.1 : diff <= 3 ? 0.05 : 0;
+  return base + yearAdj;
+}
+
+/** Best unambiguous single match (used for secondary lists). */
+export function matchByTokens<T>(
+  listName: string,
+  candidates: MatchCandidate<T>[],
+  opts: { approvalYear?: number | null; minScore?: number } = {},
+): { key: T; score: number } | null {
+  const scored = candidates
+    .map((c) => ({ key: c.key, score: candidateScore(listName, c, opts.approvalYear) }))
+    .sort((a, b) => b.score - a.score);
+  const [first, second] = scored;
+  if (!first || first.score < (opts.minScore ?? 0.8)) return null;
+  if (second && Math.abs(first.score - second.score) < 0.001) return null; // ambiguous
+  return first;
+}
+
+/**
+ * Globally assign list entries to candidates: all (entry, candidate) pairs above the
+ * threshold are ranked by score and assigned greedily, each side used at most once. This
+ * prevents an early generic entry ("Washington University") from claiming the record a
+ * later, more specific entry ("George Washington") matches better.
+ */
+export function assignEntries<T>(
+  entries: { name: string; approvalYear?: number | null }[],
+  candidates: MatchCandidate<T>[],
+  minScore = 0.8,
+): Map<number, T> {
+  const pairs: { e: number; key: T; score: number }[] = [];
+  entries.forEach((entry, e) => {
+    for (const c of candidates) {
+      const score = candidateScore(entry.name, c, entry.approvalYear);
+      if (score >= minScore) pairs.push({ e, key: c.key, score });
+    }
+  });
+  pairs.sort((a, b) => b.score - a.score);
+  const byEntry = new Map<number, T>();
+  const usedKeys = new Set<T>();
+  for (const p of pairs) {
+    if (byEntry.has(p.e) || usedKeys.has(p.key)) continue;
+    // Skip if this entry has another unassigned candidate with an identical score (ambiguous).
+    const tie = pairs.some((q) => q.e === p.e && q.key !== p.key && !usedKeys.has(q.key) && Math.abs(q.score - p.score) < 0.001);
+    if (tie) continue;
+    byEntry.set(p.e, p.key);
+    usedKeys.add(p.key);
+  }
+  return byEntry;
+}

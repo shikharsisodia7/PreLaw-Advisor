@@ -1,0 +1,418 @@
+import {
+  boolean,
+  check,
+  customType,
+  date,
+  index,
+  integer,
+  numeric,
+  pgTable,
+  text,
+  time,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { authUser } from "./auth";
+import {
+  applicationStatus,
+  checklistSource,
+  checklistStatus,
+  deadlineKind,
+  decisionOutcome,
+  documentKind,
+  essayKind,
+  essayStatus,
+  ftPtPreference,
+  programTrack,
+  recommendationStatus,
+  savedSchoolStatus,
+  scholarshipType,
+  userDeadlineSource,
+} from "./enums";
+import { admissionsCycles, applicationDeadlines, essayPrompts } from "./admissions";
+import { lawSchools } from "./schools";
+
+/*
+ * Every table in this file is private applicant data. Each carries `user_id` directly (even
+ * child tables) so Postgres row-level security can enforce ownership with a single equality
+ * check, independent of application code. See drizzle/0001_rls.sql.
+ */
+
+const owner = () =>
+  text("user_id")
+    .notNull()
+    .references(() => authUser.id, { onDelete: "cascade" });
+
+const timestamps = () => ({
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const applicantProfiles = pgTable(
+  "applicant_profiles",
+  {
+    userId: owner().primaryKey(),
+    fullName: text("full_name"),
+    graduationYear: integer("graduation_year"),
+    undergraduateInstitution: text("undergraduate_institution"),
+    undergraduateMajor: text("undergraduate_major"),
+    casGpa: numeric("cas_gpa", { precision: 4, scale: 2, mode: "number" }),
+    selfReportedGpa: numeric("self_reported_gpa", { precision: 4, scale: 2, mode: "number" }),
+    cycleId: uuid("cycle_id").references(() => admissionsCycles.id),
+    preferredRegions: text("preferred_regions").array().notNull().default(sql`'{}'::text[]`),
+    preferredStates: text("preferred_states").array().notNull().default(sql`'{}'::text[]`),
+    careerInterests: text("career_interests").array().notNull().default(sql`'{}'::text[]`),
+    ftPtPreference: ftPtPreference("ft_pt_preference"),
+    desiredStartYear: integer("desired_start_year"),
+    annualBudget: numeric("annual_budget", { precision: 10, scale: 0, mode: "number" }),
+    notes: text("notes"),
+    ...timestamps(),
+  },
+  (t) => [
+    check("profile_gpa_range", sql`(${t.casGpa} is null or ${t.casGpa} between 0 and 4.33)`),
+    check("profile_sr_gpa_range", sql`(${t.selfReportedGpa} is null or ${t.selfReportedGpa} between 0 and 4.33)`),
+  ],
+);
+
+export const applicantTestScores = pgTable(
+  "applicant_test_scores",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    test: text("test").notNull(), // lsat | gre
+    lsatScore: integer("lsat_score"),
+    greVerbal: integer("gre_verbal"),
+    greQuant: integer("gre_quant"),
+    greWriting: numeric("gre_writing", { precision: 2, scale: 1, mode: "number" }),
+    testDate: date("test_date"),
+    isPlanned: boolean("is_planned").notNull().default(false),
+    ...timestamps(),
+  },
+  (t) => [
+    index("applicant_test_scores_user_idx").on(t.userId),
+    check("test_kind", sql`${t.test} in ('lsat','gre')`),
+    check("lsat_range", sql`(${t.lsatScore} is null or ${t.lsatScore} between 120 and 180)`),
+    check("gre_verbal_range", sql`(${t.greVerbal} is null or ${t.greVerbal} between 130 and 170)`),
+    check("gre_quant_range", sql`(${t.greQuant} is null or ${t.greQuant} between 130 and 170)`),
+    check("gre_writing_range", sql`(${t.greWriting} is null or ${t.greWriting} between 0 and 6)`),
+  ],
+);
+
+export const savedSchools = pgTable(
+  "saved_schools",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    lawSchoolId: uuid("law_school_id")
+      .notNull()
+      .references(() => lawSchools.id, { onDelete: "cascade" }),
+    status: savedSchoolStatus("status").notNull().default("researching"),
+    notes: text("notes"),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex("saved_schools_uq").on(t.userId, t.lawSchoolId)],
+);
+
+export const savedSchoolStatusHistory = pgTable(
+  "saved_school_status_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    savedSchoolId: uuid("saved_school_id")
+      .notNull()
+      .references(() => savedSchools.id, { onDelete: "cascade" }),
+    fromStatus: savedSchoolStatus("from_status"),
+    toStatus: savedSchoolStatus("to_status").notNull(),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("saved_school_status_history_idx").on(t.savedSchoolId, t.changedAt)],
+);
+
+export const applications = pgTable(
+  "applications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    lawSchoolId: uuid("law_school_id")
+      .notNull()
+      .references(() => lawSchools.id, { onDelete: "cascade" }),
+    cycleId: uuid("cycle_id")
+      .notNull()
+      .references(() => admissionsCycles.id),
+    track: programTrack("track").notNull().default("full_time"),
+    status: applicationStatus("status").notNull().default("planning"),
+    earlyDecision: boolean("early_decision").notNull().default(false),
+    submittedOn: date("submitted_on"),
+    completedOn: date("completed_on"),
+    applicationFee: numeric("application_fee", { precision: 8, scale: 2, mode: "number" }),
+    feeWaived: boolean("fee_waived").notNull().default(false),
+    feePaid: boolean("fee_paid").notNull().default(false),
+    notes: text("notes"),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex("applications_uq").on(t.userId, t.lawSchoolId, t.cycleId, t.track),
+    index("applications_user_idx").on(t.userId, t.status),
+  ],
+);
+
+export const applicationStatusHistory = pgTable(
+  "application_status_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    fromStatus: applicationStatus("from_status"),
+    toStatus: applicationStatus("to_status").notNull(),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("application_status_history_idx").on(t.applicationId, t.changedAt)],
+);
+
+export const applicationChecklistItems = pgTable(
+  "application_checklist_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    source: checklistSource("source").notNull(),
+    /** Stable key for generated items (e.g. "essay:<promptId>") so regeneration is idempotent. */
+    requirementKey: text("requirement_key"),
+    title: text("title").notNull(),
+    description: text("description"),
+    status: checklistStatus("status").notNull().default("not_started"),
+    dueDate: date("due_date"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    ...timestamps(),
+  },
+  (t) => [
+    index("checklist_items_app_idx").on(t.applicationId, t.sortOrder),
+    uniqueIndex("checklist_items_req_uq").on(t.applicationId, t.requirementKey),
+  ],
+);
+
+export const userEssays = pgTable(
+  "user_essays",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    title: text("title").notNull(),
+    kind: essayKind("kind").notNull(),
+    customKind: text("custom_kind"),
+    isMaster: boolean("is_master").notNull().default(false),
+    promptText: text("prompt_text"),
+    sourceUrl: text("source_url"),
+    wordLimit: integer("word_limit"),
+    characterLimit: integer("character_limit"),
+    pageLimit: numeric("page_limit", { precision: 4, scale: 1, mode: "number" }),
+    status: essayStatus("status").notNull().default("not_started"),
+    ...timestamps(),
+  },
+  (t) => [index("user_essays_user_idx").on(t.userId, t.updatedAt)],
+);
+
+export const essayVersions = pgTable(
+  "essay_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    essayId: uuid("essay_id")
+      .notNull()
+      .references(() => userEssays.id, { onDelete: "cascade" }),
+    versionNumber: integer("version_number").notNull(),
+    content: text("content").notNull(),
+    wordCount: integer("word_count").notNull(),
+    characterCount: integer("character_count").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("essay_versions_uq").on(t.essayId, t.versionNumber)],
+);
+
+/** Reuse one essay across applications without duplicating its text. */
+export const essaySchoolLinks = pgTable(
+  "essay_school_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    essayId: uuid("essay_id")
+      .notNull()
+      .references(() => userEssays.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    essayPromptId: uuid("essay_prompt_id").references(() => essayPrompts.id, { onDelete: "set null" }),
+    complete: boolean("complete").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("essay_school_links_uq").on(t.essayId, t.applicationId)],
+);
+
+export const recommenders = pgTable(
+  "recommenders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    name: text("name").notNull(),
+    relationship: text("relationship"),
+    organization: text("organization"),
+    email: text("email"),
+    status: recommendationStatus("status").notNull().default("planned"),
+    requestedOn: date("requested_on"),
+    targetDate: date("target_date"),
+    completedOn: date("completed_on"),
+    notes: text("notes"),
+    ...timestamps(),
+  },
+  (t) => [index("recommenders_user_idx").on(t.userId)],
+);
+
+/** Which applications a recommender's letter is assigned to. */
+export const recommendationTracking = pgTable(
+  "recommendation_tracking",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    recommenderId: uuid("recommender_id")
+      .notNull()
+      .references(() => recommenders.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    assigned: boolean("assigned").notNull().default(false),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("recommendation_tracking_uq").on(t.recommenderId, t.applicationId)],
+);
+
+export const userDocuments = pgTable(
+  "user_documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    kind: documentKind("kind").notNull(),
+    title: text("title").notNull(),
+    originalFileName: text("original_file_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    byteSize: integer("byte_size").notNull(),
+    sha256: text("sha256").notNull(),
+    /** Opaque, unguessable object key; never exposed as a public URL. */
+    storageKey: text("storage_key").notNull().unique(),
+    applicationId: uuid("application_id").references(() => applications.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("user_documents_user_idx").on(t.userId, t.createdAt),
+    check("document_size_limit", sql`${t.byteSize} > 0 and ${t.byteSize} <= 10485760`),
+  ],
+);
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/** File bytes for the "database" storage driver (private; RLS-protected like every user table). */
+export const userDocumentBlobs = pgTable("user_document_blobs", {
+  documentId: uuid("document_id")
+    .primaryKey()
+    .references(() => userDocuments.id, { onDelete: "cascade" }),
+  userId: owner(),
+  content: bytea("content").notNull(),
+});
+
+export const userDeadlines = pgTable(
+  "user_deadlines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    applicationId: uuid("application_id").references(() => applications.id, { onDelete: "cascade" }),
+    lawSchoolId: uuid("law_school_id").references(() => lawSchools.id, { onDelete: "cascade" }),
+    officialDeadlineId: uuid("official_deadline_id").references(() => applicationDeadlines.id, {
+      onDelete: "set null",
+    }),
+    source: userDeadlineSource("source").notNull().default("user"),
+    kind: deadlineKind("kind").notNull(),
+    title: text("title").notNull(),
+    dueDate: date("due_date").notNull(),
+    dueTime: time("due_time"),
+    timeZone: text("time_zone"),
+    notes: text("notes"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    ...timestamps(),
+  },
+  (t) => [
+    index("user_deadlines_user_idx").on(t.userId, t.dueDate),
+    uniqueIndex("user_deadlines_official_uq").on(t.userId, t.officialDeadlineId),
+  ],
+);
+
+export const admissionsDecisions = pgTable(
+  "admissions_decisions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .unique()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    outcome: decisionOutcome("outcome").notNull(),
+    decisionDate: date("decision_date"),
+    depositDeadline: date("deposit_deadline"),
+    depositAmount: numeric("deposit_amount", { precision: 10, scale: 2, mode: "number" }),
+    depositPaid: boolean("deposit_paid").notNull().default(false),
+    depositPaidOn: date("deposit_paid_on"),
+    secondDepositDeadline: date("second_deposit_deadline"),
+    secondDepositAmount: numeric("second_deposit_amount", { precision: 10, scale: 2, mode: "number" }),
+    withdrawalDate: date("withdrawal_date"),
+    notes: text("notes"),
+    ...timestamps(),
+  },
+  (t) => [
+    check("deposit_nonnegative", sql`(${t.depositAmount} is null or ${t.depositAmount} >= 0)`),
+  ],
+);
+
+export const userScholarshipOffers = pgTable(
+  "user_scholarship_offers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    name: text("name"),
+    type: scholarshipType("type").notNull(),
+    annualAmount: numeric("annual_amount", { precision: 10, scale: 0, mode: "number" }).notNull(),
+    years: integer("years").notNull().default(3),
+    isConditional: boolean("is_conditional").notNull().default(false),
+    conditionDetails: text("condition_details"),
+    renewalConditions: text("renewal_conditions"),
+    offeredOn: date("offered_on"),
+    notes: text("notes"),
+    ...timestamps(),
+  },
+  (t) => [
+    index("user_scholarship_offers_app_idx").on(t.applicationId),
+    check("scholarship_nonnegative", sql`${t.annualAmount} >= 0`),
+    check("scholarship_years", sql`${t.years} between 1 and 6`),
+  ],
+);
+
+export const userNotes = pgTable(
+  "user_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    lawSchoolId: uuid("law_school_id").references(() => lawSchools.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id").references(() => applications.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    ...timestamps(),
+  },
+  (t) => [index("user_notes_user_idx").on(t.userId, t.updatedAt)],
+);
+

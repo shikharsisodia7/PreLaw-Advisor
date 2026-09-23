@@ -1,0 +1,51 @@
+import type { SourceDef } from "./store";
+import { ABA_DISCLOSURES_SITE } from "./aba/api";
+import { COUNCIL_LIST_BASE } from "./aba/councilList";
+
+/** Every external data source PreLaw Advisor ingests from. */
+export const SOURCES = {
+  abaCouncilList: {
+    key: "aba_council_list",
+    organization: "American Bar Association, Section of Legal Education and Admissions to the Bar",
+    title: "Council-Approved Law Schools",
+    homepageUrl: `${COUNCIL_LIST_BASE}/`,
+    description:
+      "The ABA Council's official lists of approved and provisionally approved law schools, including status markers for probation and teach-out plans, part-time programs and distance-education J.D. programs.",
+    usageNotes: "Public listing. Used for accreditation status and program-format facts only.",
+  },
+  aba509: {
+    key: "aba_509",
+    organization: "American Bar Association, Section of Legal Education and Admissions to the Bar",
+    title: "ABA Required Disclosures — Standard 509 Information Reports",
+    homepageUrl: `${ABA_DISCLOSURES_SITE}/Disclosure509.aspx`,
+    description:
+      "Standard 509 consumer information that every ABA-approved law school must disclose: admissions, tuition and living expenses, grants and scholarships, enrollment, attrition, transfers, faculty and curriculum.",
+    usageNotes: "Official public-disclosure data published by the ABA for consumer use.",
+  },
+  abaEmployment: {
+    key: "aba_employment",
+    organization: "American Bar Association, Section of Legal Education and Admissions to the Bar",
+    title: "ABA Required Disclosures — Employment Outcomes",
+    homepageUrl: `${ABA_DISCLOSURES_SITE}/EmploymentOutcomes.aspx`,
+    description: "Graduate employment outcomes reported under ABA Standard 509, per graduating class.",
+    usageNotes: "Official public-disclosure data published by the ABA for consumer use.",
+  },
+  abaBar: {
+    key: "aba_bar_passage",
+    organization: "American Bar Association, Section of Legal Education and Admissions to the Bar",
+    title: "ABA Required Disclosures — Bar Passage Outcomes",
+    homepageUrl: `${ABA_DISCLOSURES_SITE}/BarPassageOutcomes.aspx`,
+    description: "First-time and two-year ultimate bar passage outcomes reported under ABA Standard 316.",
+    usageNotes: "Official public-disclosure data published by the ABA for consumer use.",
+  },
+  schoolWebsite: {
+    key: "school_official_website",
+    organization: "Individual law schools",
+    title: "Official law school admissions websites",
+    homepageUrl: "https://www.americanbar.org/groups/legal_education/accreditation/approved-law-schools/",
+    description:
+      "Each law school's own admissions, application, tuition and financial-aid pages, used for cycle-specific application requirements and deadlines.",
+    usageNotes:
+      "Crawled politely (robots.txt respected, rate-limited, identified user agent). Extracted values enter the review queue before publication.",
+  },
+} satisfies Record<string, SourceDef>;

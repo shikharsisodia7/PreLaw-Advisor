@@ -1,0 +1,278 @@
+/**
+ * Polite HTTP client for ingestion and crawling.
+ *
+ * - identifies itself with a descriptive User-Agent
+ * - enforces a minimum interval between requests to the same host
+ * - bounds concurrency globally
+ * - times out, retries transient failures with exponential backoff (never 4xx other than 429)
+ * - checks content type and size before returning a body
+ * - consults robots.txt for crawl targets (structured official APIs are called explicitly)
+ *
+ * A failed fetch is returned as a typed failure — callers must record it as an ingestion
+ * error, never as evidence that data does not exist.
+ */
+
+export const USER_AGENT =
+  process.env.CRAWLER_USER_AGENT ??
+  "PreLawAdvisorBot/1.0 (+https://github.com/shikharsisodia7/PreLaw-Advisor; educational research; polite crawler)";
+
+export type FetchSuccess = {
+  ok: true;
+  url: string;
+  finalUrl: string;
+  status: number;
+  contentType: string;
+  body: Buffer;
+  retrievedAt: Date;
+};
+
+export type FetchFailure = {
+  ok: false;
+  url: string;
+  status: number | null;
+  code:
+    | "timeout"
+    | "network"
+    | "http_error"
+    | "content_type"
+    | "too_large"
+    | "robots_disallowed"
+    | "invalid_url";
+  message: string;
+};
+
+export type FetchResult = FetchSuccess | FetchFailure;
+
+export type FetchOptions = {
+  timeoutMs?: number;
+  retries?: number;
+  maxBytes?: number;
+  accept?: RegExp; // allowed content types
+  respectRobots?: boolean;
+  minHostIntervalMs?: number;
+  headers?: Record<string, string>;
+};
+
+const hostLastRequest = new Map<string, number>();
+const robotsCache = new Map<string, Promise<RobotsRules>>();
+let active = 0;
+const waiters: (() => void)[] = [];
+const MAX_CONCURRENCY = Number(process.env.CRAWLER_CONCURRENCY ?? 4);
+
+async function acquire(): Promise<void> {
+  if (active < MAX_CONCURRENCY) {
+    active++;
+    return;
+  }
+  await new Promise<void>((resolve) => waiters.push(resolve));
+  active++;
+}
+
+function release(): void {
+  active--;
+  waiters.shift()?.();
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function throttleHost(host: string, minIntervalMs: number): Promise<void> {
+  const last = hostLastRequest.get(host) ?? 0;
+  const wait = last + minIntervalMs - Date.now();
+  hostLastRequest.set(host, Math.max(Date.now(), last + minIntervalMs));
+  if (wait > 0) await sleep(wait);
+}
+
+// ── robots.txt ──────────────────────────────────────────────────────────────
+
+export type RobotsRules = { allow: string[]; disallow: string[]; crawlDelayMs: number | null };
+
+/** Parse robots.txt, returning the rules that apply to our agent (or `*`). */
+export function parseRobots(text: string, agentToken = "prelawadvisorbot"): RobotsRules {
+  type Group = { agents: string[]; allow: string[]; disallow: string[]; delay: number | null };
+  const groups: Group[] = [];
+  let current: Group | null = null;
+  let lastWasAgent = false;
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.replace(/#.*$/, "").trim();
+    if (!line) continue;
+    const idx = line.indexOf(":");
+    if (idx < 0) continue;
+    const field = line.slice(0, idx).trim().toLowerCase();
+    const value = line.slice(idx + 1).trim();
+    if (field === "user-agent") {
+      if (!current || !lastWasAgent) {
+        current = { agents: [], allow: [], disallow: [], delay: null };
+        groups.push(current);
+      }
+      current.agents.push(value.toLowerCase());
+      lastWasAgent = true;
+      continue;
+    }
+    lastWasAgent = false;
+    if (!current) continue;
+    if (field === "allow" && value) current.allow.push(value);
+    else if (field === "disallow" && value) current.disallow.push(value);
+    else if (field === "crawl-delay") {
+      const n = Number(value);
+      if (Number.isFinite(n) && n >= 0) current.delay = n * 1000;
+    }
+  }
+  const specific = groups.find((g) => g.agents.some((a) => a !== "*" && agentToken.includes(a)));
+  const wildcard = groups.find((g) => g.agents.includes("*"));
+  const g = specific ?? wildcard;
+  return g
+    ? { allow: g.allow, disallow: g.disallow, crawlDelayMs: g.delay }
+    : { allow: [], disallow: [], crawlDelayMs: null };
+}
+
+function patternToRegex(pattern: string): RegExp {
+  const anchored = pattern.endsWith("$");
+  const body = (anchored ? pattern.slice(0, -1) : pattern)
+    .split("*")
+    .map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .join(".*");
+  return new RegExp(`^${body}${anchored ? "$" : ""}`);
+}
+
+/** Longest-match semantics (RFC 9309): the most specific matching rule wins; ties allow. */
+export function isPathAllowed(rules: RobotsRules, pathWithQuery: string): boolean {
+  let best: { len: number; allow: boolean } | null = null;
+  for (const [list, allow] of [
+    [rules.allow, true],
+    [rules.disallow, false],
+  ] as const) {
+    for (const p of list) {
+      if (patternToRegex(p).test(pathWithQuery)) {
+        const len = p.length;
+        if (!best || len > best.len || (len === best.len && allow)) best = { len, allow };
+      }
+    }
+  }
+  return best ? best.allow : true;
+}
+
+async function getRobots(origin: string): Promise<RobotsRules> {
+  let p = robotsCache.get(origin);
+  if (!p) {
+    p = (async () => {
+      try {
+        const res = await fetch(`${origin}/robots.txt`, {
+          headers: { "User-Agent": USER_AGENT },
+          signal: AbortSignal.timeout(10_000),
+        });
+        // 4xx → no restrictions (RFC 9309); 5xx/network → be conservative for this run.
+        if (res.status >= 500) return { allow: [], disallow: ["/"], crawlDelayMs: null };
+        if (!res.ok) return { allow: [], disallow: [], crawlDelayMs: null };
+        return parseRobots(await res.text());
+      } catch {
+        return { allow: [], disallow: ["/"], crawlDelayMs: null };
+      }
+    })();
+    robotsCache.set(origin, p);
+  }
+  return p;
+}
+
+export async function robotsAllows(url: string): Promise<boolean> {
+  const u = new URL(url);
+  const rules = await getRobots(u.origin);
+  return isPathAllowed(rules, u.pathname + u.search);
+}
+
+// ── fetch ───────────────────────────────────────────────────────────────────
+
+export async function politeFetch(url: string, opts: FetchOptions = {}): Promise<FetchResult> {
+  const {
+    timeoutMs = 45_000,
+    retries = 3,
+    maxBytes = 25 * 1024 * 1024,
+    accept,
+    respectRobots = false,
+    minHostIntervalMs = 1_000,
+    headers = {},
+  } = opts;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("protocol");
+  } catch {
+    return { ok: false, url, status: null, code: "invalid_url", message: `Invalid URL: ${url}` };
+  }
+
+  let hostInterval = minHostIntervalMs;
+  if (respectRobots) {
+    const rules = await getRobots(parsed.origin);
+    if (!isPathAllowed(rules, parsed.pathname + parsed.search)) {
+      return { ok: false, url, status: null, code: "robots_disallowed", message: "Disallowed by robots.txt" };
+    }
+    if (rules.crawlDelayMs) hostInterval = Math.max(hostInterval, Math.min(rules.crawlDelayMs, 30_000));
+  }
+
+  let lastFailure: FetchFailure | null = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (attempt > 0) await sleep(Math.min(1_000 * 2 ** attempt, 20_000) + Math.random() * 500);
+    await acquire();
+    try {
+      await throttleHost(parsed.host, hostInterval);
+      const res = await fetch(url, {
+        headers: { "User-Agent": USER_AGENT, Accept: "*/*", ...headers },
+        redirect: "follow",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      const contentType = res.headers.get("content-type") ?? "";
+      if (!res.ok) {
+        lastFailure = {
+          ok: false,
+          url,
+          status: res.status,
+          code: "http_error",
+          message: `HTTP ${res.status} ${res.statusText}`,
+        };
+        await res.body?.cancel();
+        if (res.status === 429 || res.status >= 500) continue;
+        return lastFailure;
+      }
+      if (accept && !accept.test(contentType)) {
+        await res.body?.cancel();
+        return {
+          ok: false,
+          url,
+          status: res.status,
+          code: "content_type",
+          message: `Unexpected content type "${contentType}"`,
+        };
+      }
+      const declared = Number(res.headers.get("content-length") ?? 0);
+      if (declared > maxBytes) {
+        await res.body?.cancel();
+        return { ok: false, url, status: res.status, code: "too_large", message: `Body ${declared} > ${maxBytes}` };
+      }
+      const body = Buffer.from(await res.arrayBuffer());
+      if (body.byteLength > maxBytes) {
+        return { ok: false, url, status: res.status, code: "too_large", message: `Body exceeds ${maxBytes}` };
+      }
+      return {
+        ok: true,
+        url,
+        finalUrl: res.url || url,
+        status: res.status,
+        contentType,
+        body,
+        retrievedAt: new Date(),
+      };
+    } catch (err) {
+      const isTimeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      lastFailure = {
+        ok: false,
+        url,
+        status: null,
+        code: isTimeout ? "timeout" : "network",
+        message: err instanceof Error ? err.message : String(err),
+      };
+    } finally {
+      release();
+    }
+  }
+  return lastFailure ?? { ok: false, url, status: null, code: "network", message: "Unknown failure" };
+}

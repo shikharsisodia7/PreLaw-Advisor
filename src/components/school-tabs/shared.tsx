@@ -1,0 +1,74 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import type { School, userContextForSchool } from "@/server/school";
+
+export type TabProps = {
+  school: School;
+  sp: { year?: string; cycle?: string; empYear?: string; barYear?: string };
+  ctx: Awaited<ReturnType<typeof userContextForSchool>> | null;
+  signedIn: boolean;
+};
+
+/** Year selector rendered as links (works without JavaScript, shareable URLs). */
+export function YearPicker({
+  school,
+  tab,
+  param,
+  years,
+  selected,
+  label,
+  format = (y) => String(y),
+}: {
+  school: School;
+  tab: string;
+  param: string;
+  years: (number | string)[];
+  selected: number | string | null;
+  label: string;
+  format?: (y: number | string) => string;
+}) {
+  if (years.length <= 1) return null;
+  return (
+    <nav aria-label={label} className="flex flex-wrap items-center gap-1.5 text-sm">
+      <span className="mr-1 text-fg-muted">{label}:</span>
+      {years.map((y) => (
+        <Link
+          key={y}
+          href={`/schools/${school.slug}?tab=${tab}&${param}=${encodeURIComponent(String(y))}`}
+          aria-current={String(y) === String(selected) ? "true" : undefined}
+          className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-fg-muted hover:bg-surface-muted aria-[current=true]:border-primary aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong"
+        >
+          {format(y)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function SectionHeading({ children, id, source }: { children: ReactNode; id?: string; source?: ReactNode }) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <h2 id={id} className="text-xl font-semibold">
+        {children}
+      </h2>
+      {source}
+    </div>
+  );
+}
+
+export function KeyValue({ items }: { items: { k: ReactNode; v: ReactNode }[] }) {
+  return (
+    <dl className="divide-y divide-border rounded-xl border border-border bg-surface">
+      {items.map((it, i) => (
+        <div key={i} className="grid grid-cols-1 gap-1 px-4 py-3 text-sm sm:grid-cols-[14rem_1fr] sm:gap-4">
+          <dt className="text-fg-muted">{it.k}</dt>
+          <dd className="text-fg">{it.v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function Note({ children }: { children: ReactNode }) {
+  return <p className="mt-3 text-xs leading-relaxed text-fg-muted">{children}</p>;
+}
