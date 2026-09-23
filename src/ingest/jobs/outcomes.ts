@@ -115,6 +115,8 @@ export async function runEmploymentJob(ctx: RunContext, opts: OutcomeOptions) {
             `${o.category}_breakdown`,
             [o.ftLt, o.ftSt, o.ptLt, o.ptSt],
             o.dimension === "location" ? null : o.total,
+            // Some schools report a category total without the FT/PT × LT/ST breakdown.
+            { breakdownOptional: true },
           ),
         ),
       ];

@@ -71,17 +71,27 @@ export function nonNegative(rule: string, value: number | null | undefined): Che
   return value >= 0 ? { rule, passed: true } : { rule, passed: false, message: `${value} < 0` };
 }
 
-/** Sum of parts must equal the stated total (when all are present). */
+/**
+ * Sum of parts must match the stated total (when all are present).
+ *
+ * The ABA's own tables routinely disagree with their totals by a unit or two (rounding,
+ * late corrections), so a gap within max(2, 1% of the total) passes; a parse error such as
+ * a misaligned column produces far larger gaps. With `breakdownOptional`, all-zero parts
+ * mean the school did not report the breakdown at all, which is not a contradiction.
+ */
 export function checkSum(
   rule: string,
   parts: (number | null | undefined)[],
   total: number | null | undefined,
+  opts: { breakdownOptional?: boolean } = {},
 ): CheckResult {
   if (total === null || total === undefined || parts.some((p) => p === null || p === undefined)) {
     return { rule, passed: true };
   }
   const sum = (parts as number[]).reduce((a, b) => a + b, 0);
-  return sum === total
+  if (opts.breakdownOptional && sum === 0) return { rule, passed: true };
+  const tolerance = total === 0 ? 0 : Math.max(2, Math.round(total * 0.01));
+  return Math.abs(sum - total) <= tolerance
     ? { rule, passed: true }
     : { rule, passed: false, message: `parts sum ${sum} ≠ total ${total}` };
 }

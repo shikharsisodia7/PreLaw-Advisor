@@ -37,6 +37,8 @@ export type RunContext = {
   preloaded: Map<PgTable, Map<string, Values>>;
   /** Buffered inserts, flushed in batches (parents before children, in first-seen order). */
   buffer: Map<PgTable, Values[]>;
+  /** Natural keys (JSON) of pending whole-record candidates, loaded once per table per run. */
+  pendingRecordKeys?: Map<string, Set<string>>;
 };
 
 type Values = Record<string, unknown>;
@@ -72,6 +74,60 @@ function bufferInsert(ctx: RunContext, table: PgTable, row: Values) {
     ctx.buffer.set(table, rows);
   }
   rows.push(row);
+}
+
+/**
+ * Keep the review queue to one open item per (record, field). A newer run's finding
+ * supersedes the older pending one; a value an administrator already rejected is not
+ * re-queued. Returns false when the candidate should not be created.
+ */
+async function prepareCandidateSlot(
+  db: Database,
+  tableName: string,
+  entityKey: Record<string, unknown>,
+  field: string,
+  newValue: unknown,
+): Promise<boolean> {
+  const key = JSON.stringify(entityKey);
+  const value = JSON.stringify(newValue ?? null);
+  const rejected = await db.execute(sql`
+    select 1 from candidate_changes
+    where entity_table = ${tableName} and entity_key = ${key}::jsonb and field = ${field}
+      and status = 'rejected' and new_value = ${value}::jsonb
+    limit 1`);
+  if (rejected.rows.length) return false;
+  await db.execute(sql`
+    update candidate_changes set status = 'superseded'
+    where entity_table = ${tableName} and entity_key = ${key}::jsonb and field = ${field}
+      and status = 'pending'`);
+  return true;
+}
+
+/** A record that now passes validation closes any older pending candidate for the same key. */
+async function supersedeResolvedRecordCandidate(
+  ctx: RunContext,
+  tableName: string,
+  entityKey: Record<string, unknown>,
+) {
+  ctx.pendingRecordKeys ??= new Map();
+  let keys = ctx.pendingRecordKeys.get(tableName);
+  if (!keys) {
+    const rows = await ctx.db.execute<{ k: string }>(sql`
+      select entity_key::text as k from candidate_changes
+      where entity_table = ${tableName} and field = '__record__' and status = 'pending'`);
+    keys = new Set(rows.rows.map((r) => r.k));
+    ctx.pendingRecordKeys.set(tableName, keys);
+  }
+  if (!keys.size) return;
+  const key = JSON.stringify(entityKey);
+  const normalized = (await ctx.db.execute<{ k: string }>(sql`select ${key}::jsonb::text as k`))
+    .rows[0]!.k;
+  if (!keys.has(normalized)) return;
+  await ctx.db.execute(sql`
+    update candidate_changes set status = 'superseded'
+    where entity_table = ${tableName} and entity_key = ${key}::jsonb
+      and field = '__record__' and status = 'pending'`);
+  keys.delete(normalized);
 }
 
 /** The underlying Postgres message (drizzle wraps driver errors as "Failed query: …"). */
@@ -407,6 +463,10 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
     if (!passed) {
       // Canonical tables hold only validated or admin-approved rows. A new record that fails
       // validation lives solely in the review queue until an administrator decides on it.
+      const newValue = { ...a.values, ...(a.children ? { _children: a.children } : {}) };
+      if (!(await prepareCandidateSlot(db, a.tableName, entityKey, "__record__", newValue))) {
+        return { id: null, action: "pending" };
+      }
       ctx.counters.candidates++;
       const cand = {
         runId: ctx.runId,
@@ -415,7 +475,7 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
         entityKey,
         field: "__record__",
         oldValue: null,
-        newValue: { ...a.values, ...(a.children ? { _children: a.children } : {}) },
+        newValue,
         snapshotId: a.snapshotId,
         evidenceExcerpt: a.evidence ?? null,
         confidence: a.confidence ?? 1,
@@ -429,6 +489,7 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
     }
     // Client-generated ids let the row, its revision, verification and candidate records be
     // written in batches.
+    await supersedeResolvedRecordCandidate(ctx, a.tableName, entityKey);
     const id = crypto.randomUUID();
     const row: Values = { id, ...a.key, ...a.values };
     if (provenance) {
@@ -493,6 +554,13 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
   let pending = 0;
   for (const field of changed) {
     const canApply = passed && !protectedFields.has(field);
+    if (
+      !canApply &&
+      !(await prepareCandidateSlot(db, a.tableName, { ...entityKey, id }, field, a.values[field]))
+    ) {
+      pending++;
+      continue;
+    }
     const [cand] = await db
       .insert(candidateChanges)
       .values({

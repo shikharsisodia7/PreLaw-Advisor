@@ -314,7 +314,8 @@ async function importSection(
           lawSchoolId: s.id,
           checks: [
             nonNegative("application_fee", record.applicationFeeAmount),
-            checkRange("credit_hours", record.creditHoursRequired, 60, 120),
+            // Quarter-system schools report up to ~135 units.
+            checkRange("credit_hours", record.creditHoursRequired, 60, 150),
           ],
         });
         // The school type (public/private) comes from the school's own 509 report.

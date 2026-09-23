@@ -192,3 +192,65 @@ describe("change-detecting upsert", () => {
     await finishRun(ctx, {});
   });
 });
+
+describe("review queue hygiene", () => {
+  const failing = (lsat50: number) => ({
+    values: stat(lsat50),
+    // 25th > 50th: fails the ordering rule, so the record is queued instead of inserted.
+    checks: lsatChecks(160, lsat50, 158),
+  });
+
+  it("keeps one open item per record, respects rejections, and closes items that later pass", async () => {
+    const db = getDb();
+    const school = (await createSchool()).id;
+    const key = { lawSchoolId: school, reportYear: 2019, cohort: "all" };
+    const base = {
+      table: admissionsStatistics,
+      tableName: "admissions_statistics",
+      key,
+      lawSchoolId: school,
+      snapshotId: null,
+    };
+    const open = () =>
+      db
+        .select()
+        .from(candidateChanges)
+        .where(
+          and(eq(candidateChanges.lawSchoolId, school), eq(candidateChanges.status, "pending")),
+        );
+
+    const run1 = await startRun(db, "aba509", {}, { log: () => undefined });
+    expect((await applyRecord(run1, { ...base, ...failing(155) })).action).toBe("pending");
+    await finishRun(run1);
+    const run2 = await startRun(db, "aba509", {}, { log: () => undefined });
+    await applyRecord(run2, { ...base, ...failing(155) });
+    await finishRun(run2);
+    const afterRerun = await open();
+    expect(afterRerun).toHaveLength(1);
+
+    // An administrator rejects it; the same value is not queued again on the next refresh.
+    await db
+      .update(candidateChanges)
+      .set({ status: "rejected" })
+      .where(eq(candidateChanges.id, afterRerun[0]!.id));
+    const run3 = await startRun(db, "aba509", {}, { log: () => undefined });
+    await applyRecord(run3, { ...base, ...failing(155) });
+    await finishRun(run3);
+    expect(await open()).toHaveLength(0);
+
+    // A different failing value is new evidence and is queued.
+    const run4 = await startRun(db, "aba509", {}, { log: () => undefined });
+    await applyRecord(run4, { ...base, ...failing(156) });
+    await finishRun(run4);
+    expect(await open()).toHaveLength(1);
+
+    // Once the source publishes a valid record, it is inserted and the open item closes.
+    const run5 = await startRun(db, "aba509", {}, { log: () => undefined });
+    expect(
+      (await applyRecord(run5, { ...base, values: stat(154), checks: lsatChecks(150, 154, 158) }))
+        .action,
+    ).toBe("inserted");
+    await finishRun(run5);
+    expect(await open()).toHaveLength(0);
+  });
+});

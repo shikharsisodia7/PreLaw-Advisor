@@ -155,3 +155,36 @@ describe("Retry-After parsing", () => {
     expect(retryAfterMs(null, now)).toBe(0);
   });
 });
+
+describe("admissions extraction precision (real crawled sentences)", () => {
+  const ex = (html: string) => extractAdmissions(htmlToText(`<main>${html}</main>`));
+  it("reads a letter range as required minimum and maximum", () => {
+    const f = ex(
+      "<p>Submit two to four letters of recommendation, no more than two years old, through CAS.</p>",
+    );
+    expect(f.recommendations[0]?.value).toEqual({ required: 2, max: 4 });
+  });
+  it("treats recommended-but-not-required letters as zero required", () => {
+    const f = ex(
+      "<p>We highly recommend (but do not require) that you submit at least one letter of recommendation.</p>",
+    );
+    expect(f.recommendations[0]?.value.required).toBe(0);
+  });
+  it("still reads a plain requirement with a maximum", () => {
+    const f = ex(
+      "<p>The Admissions Committee requires one letter of recommendation but will accept up to three letters of recommendation.</p>",
+    );
+    expect(f.recommendations[0]?.value).toEqual({ required: 1, max: 3 });
+  });
+  it("ignores FAQ questions, scholarship/transfer rolling text and ACT/SAT pathways", () => {
+    const f = ex(
+      "<p>Should I take the LSAT or GRE?</p>" +
+        "<p>Initial scholarship offers are made on a rolling basis starting in early December.</p>" +
+        "<p>Decisions regarding transfer applications are made on a rolling basis.</p>" +
+        "<p>Applicants who scored in the 85th percentile on the ACT or SAT may be admitted without the LSAT if required coursework is complete.</p>",
+    );
+    expect(f.rolling).toHaveLength(0);
+    expect(f.lsatRequiredOrAccepted).toHaveLength(0);
+    expect(f.greAccepted).toHaveLength(0);
+  });
+});

@@ -220,6 +220,8 @@ export function extractAdmissions(text: string): AdmissionsFindings {
     optionalEssays: [],
   };
   for (const s of sentences(text)) {
+    // FAQ headings ("Should I take the LSAT or GRE?") pose questions; they state no policy.
+    if (s.trim().endsWith("?")) continue;
     const t = s.toLowerCase();
     const ev = snippet(s);
 
@@ -281,13 +283,50 @@ export function extractAdmissions(text: string): AdmissionsFindings {
     if (
       /\blsat\b/.test(t) &&
       /(required|must (take|submit)|accept)/.test(t) &&
-      !/not required/.test(t)
+      !/not required/.test(t) &&
+      // Undergraduate ACT/SAT pathways (e.g. 3+3 programs) are not the J.D. test policy.
+      // (case-sensitive acronyms, so "sat for the LSAT" still counts).
+      !/\bACT\b|\bSAT\b/.test(s)
     ) {
       f.lsatRequiredOrAccepted.push({ value: true, evidence: ev, confidence: 0.7 });
     }
 
     // Letters of recommendation.
-    if (/letters? of recommendation|recommendation letters?|letters? of reference/.test(t)) {
+    const lettersOptional =
+      /(recommend(ed)?|encourage[ds]?|welcome[ds]?)[^.]{0,30}\b(but|though)\b[^.]{0,20}\bnot require|(are|is) (optional|not required)|not required|optional (letters?|recommendations?)/.test(
+        t,
+      );
+    const range =
+      /\b(one|two|three|four|[1-4])\s*(?:to|-|–|or)\s*(two|three|four|five|six|[2-6])\s+(?:\(\d\)\s*)?(?:letters?|recommendations?)/i.exec(
+        s,
+      );
+    if (
+      /letters? of recommendation|recommendation letters?|letters? of reference/.test(t) &&
+      lettersOptional
+    ) {
+      const max =
+        /(?:up to|no more than|maximum of|a maximum of)\s+(one|two|three|four|five|six|[1-6])\s+(?:letters?|recommendations?)/i.exec(
+          s,
+        );
+      f.recommendations.push({
+        value: { required: 0, max: max ? (NUMBER_WORDS[max[1]!.toLowerCase()] ?? null) : null },
+        evidence: ev,
+        confidence: 0.7,
+      });
+    } else if (
+      range &&
+      /letters? of recommendation|recommendation letters?|letters? of reference|letters?/.test(t)
+    ) {
+      // "two to four letters": the lower bound is required, the upper bound is the maximum.
+      f.recommendations.push({
+        value: {
+          required: NUMBER_WORDS[range[1]!.toLowerCase()] ?? null,
+          max: NUMBER_WORDS[range[2]!.toLowerCase()] ?? null,
+        },
+        evidence: ev,
+        confidence: 0.75,
+      });
+    } else if (/letters? of recommendation|recommendation letters?|letters? of reference/.test(t)) {
       const req =
         /(?:at least|minimum of|a minimum of|require[sd]?|submit|two|three|one)\s*\(?(one|two|three|four|[1-4])?\)?\s*(?:\(\d\)\s*)?(?:letters? of recommendation|recommendation letters?|letters? of reference)/i.exec(
           s,
@@ -352,7 +391,9 @@ export function extractAdmissions(text: string): AdmissionsFindings {
     ) {
       f.interviews.push({ value: ev, evidence: ev, confidence: 0.6 });
     }
-    if (/rolling (admissions?|basis)/.test(t))
+    // Scholarship offers and transfer decisions on a rolling basis say nothing about J.D.
+    // admissions.
+    if (/rolling (admissions?|basis)/.test(t) && !/scholarship|transfer|financial aid/.test(t))
       f.rolling.push({ value: true, evidence: ev, confidence: 0.75 });
     if (
       /(optional|diversity|why [a-z]+|supplemental) (essay|statement)|statement of (diversity|perspective)|addend(um|a)/.test(

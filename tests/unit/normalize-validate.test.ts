@@ -83,7 +83,14 @@ describe("validators", () => {
   });
   it("reconciles subtotals only when every part is present", () => {
     expect(checkSum("s", [105, 14, 2, 1, 0, 1, 0, 4, 5, 1], 133).passed).toBe(true);
-    expect(checkSum("s", [100, 20], 121).passed).toBe(false);
+    // ABA rounding noise (within max(2, 1%)) passes; a misaligned column does not.
+    expect(checkSum("s", [100, 20], 121).passed).toBe(true);
+    expect(checkSum("s", [100, 20], 123).passed).toBe(false);
+    expect(checkSum("s", [511], 635).passed).toBe(false);
+    expect(checkSum("s", [3], 0).passed).toBe(false);
+    // An unreported breakdown is only accepted where the caller says it is optional.
+    expect(checkSum("s", [0, 0, 0, 0], 6).passed).toBe(false);
+    expect(checkSum("s", [0, 0, 0, 0], 6, { breakdownOptional: true }).passed).toBe(true);
     expect(checkSum("s", [100, null], 121).passed).toBe(true);
   });
   it("reconciles bar pass rates within rounding", () => {

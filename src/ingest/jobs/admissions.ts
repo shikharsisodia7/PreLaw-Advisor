@@ -116,42 +116,12 @@ async function importAbaReportedRequirements(ctx: RunContext, opts: AdmissionsOp
       });
       deadlines++;
     }
-    // Month/day without a year: never assign a year automatically.
-    if (parsed.partial.length && inWindow.length === 0) {
-      partial++;
-      await applyRecord(ctx, {
-        table: applicationDeadlines,
-        tableName: "application_deadlines",
-        key: {
-          lawSchoolId: b.lawSchoolId,
-          cycleId: cycle.id,
-          track: "full_time",
-          kind: "regular",
-          label: "Application deadline (as reported to the ABA)",
-        },
-        values: {
-          deadlineDate: null,
-          deadlineTime: null,
-          timeZone: null,
-          binding: null,
-          notes: `ABA 509 text: “${b.applicationDeadlineText}” (no year stated)`,
-          sourceUrl: null,
-        },
-        lawSchoolId: b.lawSchoolId,
-        snapshotId: b.snapshotId,
-        parserVersion: PARSER_VERSION_ADMISSIONS,
-        evidence: b.applicationDeadlineText,
-        checks: [
-          {
-            rule: "deadline_year_not_stated",
-            passed: false,
-            message: `Report text "${b.applicationDeadlineText}" gives no year; a reviewer must confirm the date`,
-          },
-        ],
-      });
-    }
+    // Month/day without a year: never assign a year automatically. The ABA text itself is
+    // published verbatim (with its source) on the school's Requirements tab, so no dated
+    // deadline row or review item is created.
+    if (parsed.partial.length && inWindow.length === 0) partial++;
   }
-  return { requirements, deadlines, undatedDeadlinesSentToReview: partial };
+  return { requirements, deadlines, undatedDeadlinesShownAsReportedText: partial };
 }
 
 // ── Stage 2: current-cycle crawl of official admissions pages ────────────────
