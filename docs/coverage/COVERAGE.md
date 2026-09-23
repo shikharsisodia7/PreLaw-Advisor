@@ -1,6 +1,6 @@
 # Data coverage report
 
-Generated 2026-09-23T21:01:50.255Z for application cycle **2026-2027**. Produced by `npm run data:coverage`; ✓ means the data is present **and verified**, — means missing, unverified or not yet collected.
+Generated 2026-09-23T23:14:26.562Z for application cycle **2026-2027**. Produced by `npm run data:coverage`; ✓ means the data is present **and verified**, — means missing, unverified or not yet collected.
 
 ```
 PreLaw Advisor data coverage — 2026-09-23 (cycle 2026-2027)

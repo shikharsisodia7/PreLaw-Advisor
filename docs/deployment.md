@@ -44,4 +44,15 @@ Deploy with Git integration or `vercel deploy --prod`. The build command is `nex
 
 ## Refreshing data
 
+Hosted free-tier databases cannot hold the raw source archive (PDF/XLSX evidence), so the reference deployment ingests locally and copies the public data up:
+
+```bash
+npm run data:refresh            # plus data:admissions etc., against the local Docker database
+bash scripts/db/sync-public-data.sh .env.neon-prod
+```
+
+The script replaces only public reference tables (never accounts or workspaces), strips binary snapshot bytes (hashes and URLs are kept), and runs in one transaction that re-validates every foreign key. It refuses to run once production has admin review activity, because the copy would overwrite those decisions. After that point, run the data jobs directly against production (`PRELAW_ENV_FILE=.env.neon-prod`) and review new items in the admin console.
+
+### Scheduled refreshes
+
 Run the data jobs on a schedule from a trusted machine or CI runner with the production `DATABASE_URL` (see [ingestion.md](ingestion.md)). New candidate changes appear in **Admin → Review queue**.
