@@ -25,6 +25,7 @@ type DirRow = {
   first_year_enrollment: number | null;
   ft_resident_tuition: string | null;
   ft_nonresident_tuition: string | null;
+  ft_resident_per_credit: string | null;
   tuition_year: string | null;
   receiving_grants_pct: string | null;
   grants_year: number | null;
@@ -96,11 +97,20 @@ export async function OverviewTab({ school, ctx }: TabProps) {
               value={
                 dir?.ft_resident_tuition ? (
                   fmt.usd(Number(dir.ft_resident_tuition))
+                ) : dir?.ft_resident_per_credit ? (
+                  <>
+                    {fmt.usd(Number(dir.ft_resident_per_credit))}
+                    <span className="text-fg-muted text-base font-normal"> / credit</span>
+                  </>
                 ) : (
                   <Missing reason="not_published" />
                 )
               }
-              sub={dir?.tuition_year ? `Full-time, ${dir.tuition_year}` : undefined}
+              sub={
+                dir?.tuition_year
+                  ? `Full-time, ${dir.tuition_year}${!dir.ft_resident_tuition && dir.ft_resident_per_credit ? " · billed per credit" : ""}`
+                  : undefined
+              }
             />
             <StatTile
               label="First-time bar passage"

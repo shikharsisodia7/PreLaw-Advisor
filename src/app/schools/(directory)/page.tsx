@@ -571,6 +571,8 @@ function ResultsTable({
               <td className="num px-3 py-3 text-right">
                 {r.ft_resident_tuition ? (
                   money(r.ft_resident_tuition)
+                ) : r.ft_resident_per_credit ? (
+                  <>{money(r.ft_resident_per_credit)} / credit</>
                 ) : (
                   <Missing reason="not_published" />
                 )}
@@ -652,6 +654,8 @@ function ResultsCards({
               <dd className="num">
                 {r.ft_resident_tuition ? (
                   money(r.ft_resident_tuition)
+                ) : r.ft_resident_per_credit ? (
+                  <>{money(r.ft_resident_per_credit)} / credit</>
                 ) : (
                   <Missing reason="not_published" />
                 )}

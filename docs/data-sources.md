@@ -28,7 +28,7 @@ The current admissions cycle runs Aug 1 – Jul 31 (`src/lib/cycles.ts`). Requir
 
 - A missing value renders as **"Not reported"**, never 0 or a blank that looks like 0.
 - Every figure shows a source citation (source name, URL, report year, retrieval time) via `SourceCitation`.
-- Only `verified` rows are shown publicly. `pending` / `needs_review` data stays in the admin queue.
+- Only `verified` rows are shown publicly. `pending_review` and `unverified` data stays out of public pages.
 - Percentile positioning is descriptive ("at or above the median") and never a probability.
 - Comparison never declares a winner, and nothing is ranked.
 

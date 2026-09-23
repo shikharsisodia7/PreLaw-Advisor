@@ -197,6 +197,7 @@ export type DirectoryRow = {
   tuition_year: string | null;
   ft_resident_tuition: string | null;
   ft_nonresident_tuition: string | null;
+  ft_resident_per_credit: string | null;
   receiving_grants_pct: string | null;
   first_time_pass_pct: string | null;
   bar_year: number | null;
@@ -215,7 +216,7 @@ export async function searchDirectory(f: DirectoryFilters, sort: SortKey, page: 
     db.execute<DirectoryRow>(sql`
       SELECT d.id, d.slug, d.name, d.city, d.state, d.institution_type, d.accreditation_status, d.offers_part_time, d.offers_distance_jd,
         d.stats_year, d.applications, d.acceptance_rate, d.first_year_enrollment, d.lsat_25, d.lsat_50, d.lsat_75,
-        d.gpa_25, d.gpa_50, d.gpa_75, d.gre_enrollees, d.tuition_year, d.ft_resident_tuition, d.ft_nonresident_tuition,
+        d.gpa_25, d.gpa_50, d.gpa_75, d.gre_enrollees, d.tuition_year, d.ft_resident_tuition, d.ft_nonresident_tuition, d.ft_resident_per_credit,
         d.receiving_grants_pct, d.first_time_pass_pct, d.bar_year, d.bar_class, d.bar_req_ft_lt_pct, d.employment_class
       FROM school_directory d WHERE ${where} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${offset}`),
     db.execute<{ n: string }>(

@@ -199,6 +199,18 @@ export default async function ComparePage({
       },
       { label: "Resident tuition (FT)", render: (c) => usd(c.d.ft_resident_tuition) },
       { label: "Nonresident tuition (FT)", render: (c) => usd(c.d.ft_nonresident_tuition) },
+      {
+        label: "Per-credit tuition (FT, resident / nonresident)",
+        render: (c) =>
+          c.d.ft_resident_per_credit || c.d.ft_nonresident_per_credit ? (
+            <>
+              {usd(c.d.ft_resident_per_credit)} / {usd(c.d.ft_nonresident_per_credit)}
+            </>
+          ) : (
+            dash
+          ),
+        note: "Shown when the school reports full-time tuition per credit rather than per year.",
+      },
       { label: "Fees (FT resident)", render: (c) => usd(c.d.ft_resident_fees) },
       {
         label: "Living off campus (estimate)",

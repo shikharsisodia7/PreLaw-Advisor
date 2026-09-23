@@ -77,7 +77,9 @@ async function buildRecords(
           : null,
         d.ft_resident_tuition !== null
           ? `full-time tuition ${d.tuition_year}: resident $${d.ft_resident_tuition}, nonresident $${d.ft_nonresident_tuition ?? "not reported"}`
-          : "tuition: not published",
+          : d.ft_resident_per_credit !== null
+            ? `full-time tuition ${d.tuition_year} is billed per credit: resident $${d.ft_resident_per_credit}/credit, nonresident $${d.ft_nonresident_per_credit ?? "not reported"}/credit`
+            : "tuition: not published",
         d.first_time_pass_pct !== null
           ? `first-time bar passage ${d.first_time_pass_pct}% (class of ${d.bar_class}; weighted jurisdiction average ${d.weighted_jurisdiction_pct}%)`
           : null,

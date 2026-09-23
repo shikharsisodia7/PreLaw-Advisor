@@ -5,18 +5,18 @@ The production target is **Vercel** (Node.js runtime / Fluid Compute) plus a man
 ## 1. Database
 
 1. Create a Postgres database. On Neon, use the pooled connection string for the app.
-2. Apply migrations from a trusted machine:
+2. Apply migrations from a trusted machine. Keep production credentials in a file Next.js never auto-loads (for example `.env.neon-prod`). **Do not** name it `.env.production.local`: `next start` loads that file ahead of `.env.local`, so local production builds and E2E runs would silently hit the production database.
    ```bash
-   PRELAW_ENV_FILE=.env.production.local npm run db:migrate
+   PRELAW_ENV_FILE=.env.neon-prod npm run db:migrate
    ```
 3. Load data. Ingestion is a CLI job, not a web request:
    ```bash
-   PRELAW_ENV_FILE=.env.production.local npm run data:refresh
-   PRELAW_ENV_FILE=.env.production.local npm run data:aba509 -- --years 2017-2024
-   PRELAW_ENV_FILE=.env.production.local npm run data:employment -- --years 2011-2024
-   PRELAW_ENV_FILE=.env.production.local npm run data:bar -- --years 2018-2025
-   PRELAW_ENV_FILE=.env.production.local npm run data:admissions
-   PRELAW_ENV_FILE=.env.production.local npm run data:coverage
+   PRELAW_ENV_FILE=.env.neon-prod npm run data:refresh
+   PRELAW_ENV_FILE=.env.neon-prod npm run data:aba509 -- --years 2017-2024
+   PRELAW_ENV_FILE=.env.neon-prod npm run data:employment -- --years 2011-2024
+   PRELAW_ENV_FILE=.env.neon-prod npm run data:bar -- --years 2018-2025
+   PRELAW_ENV_FILE=.env.neon-prod npm run data:admissions
+   PRELAW_ENV_FILE=.env.neon-prod npm run data:coverage
    ```
    Alternatively, copy a verified local database with `pg_dump --no-owner --no-privileges` of the public-data tables. Never copy `auth_*` or workspace tables between environments.
 4. Grant the first admin after they sign up: `PRELAW_ENV_FILE=… npm run admin:grant -- email@example.com`.

@@ -36,6 +36,13 @@
       "when": 1790183519189,
       "tag": "0004_directory_view",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790183520189,
+      "tag": "0005_directory_tuition_latest",
+      "breakpoints": true
     }
   ]
 }
