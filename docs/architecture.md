@@ -1,0 +1,39 @@
+# Architecture
+
+```
+            ┌──────────────────────── Next.js 16 (App Router, Node runtime) ───────────────────────┐
+ browser ──►│ proxy.ts (optimistic auth redirect, x-pathname)                                      │
+            │ Server Components (pages) ── src/server/* loaders ─┐                                  │
+            │ Server Actions (src/server/actions/*) ─────────────┼─► withUserScope(userId) ──► RLS  │
+            │ Route handlers (/api/auth, /api/documents, /api/deadlines/calendar)                  │
+            └─────────────────────────────────────────────────────┼────────────────────────────────┘
+                                                                  ▼
+                                                   PostgreSQL (Drizzle ORM, SQL migrations)
+                                                                  ▲
+            ┌───────────── CLI (scripts/data/cli.ts, tsx) ─────────┴─────────────┐
+            │ src/ingest/jobs/* → politeFetch (robots, backoff) → parsers →      │
+            │ applyRecord (change detection, revisions, candidate changes)       │
+            └────────────────────────────────────────────────────────────────────┘
+```
+
+## Layers
+
+| Path | Responsibility |
+| --- | --- |
+| `src/app` | Routes. `(auth)`, `(info)`, `(workspace)` (signed-in), `admin`, `schools`, `compare`, `api`. |
+| `src/components` | UI primitives (`ui`), data display with provenance (`data`), layout, school tabs, workspace widgets. |
+| `src/server` | Server-only loaders (`directory.ts`, `school.ts`, `workspace-queries.ts`, `checklist.ts`, `costs.ts`) and Server Actions. Every action validates input with Zod and runs inside `withUserScope`. Admin actions call `assertAdmin` and write `admin_audit_log`. |
+| `src/lib` | Pure domain logic: positioning (percentile bands, no probabilities), costs, date-only deadlines, cycles, deterministic search parsing, iCalendar, safe redirects, storage, rate limiting. Unit tested. |
+| `src/db/schema` | Drizzle schema: auth, provenance, schools + fact tables, admissions, workspace. |
+| `src/ingest` | Fetching, parsing, validation and the change-detecting store. Used only by the CLI. |
+| `drizzle/` | SQL migrations, including RLS policies and the `school_directory` view. |
+
+## Key decisions
+
+- **Provenance on every fact.** Each fact row carries `source_id`, `source_url`, `retrieved_at`, `report_year` and a `verification_status`. The UI renders only `verified` values, each with a source citation. See [data-sources.md](data-sources.md).
+- **Multi-year history, never overwritten.** Facts are keyed by (school, report year[, category]). Changed values create a `record_revisions` row, and prior years stay queryable and selectable in the UI.
+- **Human review for anything uncertain.** Records that fail validation, fields protected by a manual override, and all crawled current-cycle requirements become `candidate_changes` for the admin queue. They are never silently published.
+- **Authorization in depth.** `proxy.ts` only redirects visitors with no cookie. Every page, action and route handler re-checks the session. Private tables are protected by Postgres RLS, so a query that forgets a `WHERE user_id = …` still returns nothing. See [security.md](security.md).
+- **Server-rendered, form-first UI.** Most mutations are `<form action={serverAction}>` with redirect + flash messages, so they work without client JavaScript. Client components are limited to interactive widgets (essay editor autosave, compare tray, cost calculator, uploader, advisor chat, theme).
+- **Date-only deadlines.** Deadlines are `date` columns with an optional published time and IANA zone. They are never converted through UTC, and the calendar export uses all-day `VALUE=DATE` events.
+- **No rankings, no predictions.** Comparison is side-by-side with no winner. Positioning is descriptive, against published percentiles only.

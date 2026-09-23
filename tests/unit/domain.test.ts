@@ -6,6 +6,7 @@ import { checklistProgress, humanize, savedStatusForApplication } from "@/lib/st
 import { currentCycle, cycleForAba509Report, parseCycleLabel } from "@/lib/cycles";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { regionForState, resolveState, statesInRegion } from "@/lib/geo";
+import { buildIcs, escapeIcsText, foldIcsLine } from "@/lib/ics";
 
 describe("percentile positioning (descriptive only)", () => {
   const p = { p25: 151, p50: 154, p75: 157 };
@@ -122,5 +123,26 @@ describe("geography", () => {
     expect(regionForState("DC")).toBe("South");
     expect(resolveState("california")).toBe("CA");
     expect(statesInRegion("Northeast")).toContain("NY");
+  });
+});
+
+describe("iCalendar export (date-only deadlines)", () => {
+  const now = new Date("2026-09-23T12:00:00Z");
+  it("emits all-day VALUE=DATE events that never shift across time zones", () => {
+    const ics = buildIcs([{ uid: "a1", date: "2026-12-31", summary: "Yale: Regular decision" }], { calendarName: "Test", now });
+    expect(ics).toContain("DTSTART;VALUE=DATE:20261231\r\n");
+    expect(ics).toContain("DTEND;VALUE=DATE:20270101\r\n"); // exclusive end rolls the year
+    expect(ics).toContain("DTSTAMP:20260923T120000Z");
+    expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
+    expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
+  });
+  it("escapes text and folds long lines at 75 octets without splitting characters", () => {
+    expect(escapeIcsText("a,b;c\\d\ne")).toBe("a\\,b\\;c\\\\d\\ne");
+    const folded = foldIcsLine(`SUMMARY:${"é".repeat(60)}`);
+    for (const l of folded.split("\r\n")) expect(new TextEncoder().encode(l).length).toBeLessThanOrEqual(75);
+    expect(folded.replace(/\r\n /g, "")).toBe(`SUMMARY:${"é".repeat(60)}`);
+  });
+  it("rejects malformed dates instead of guessing", () => {
+    expect(() => buildIcs([{ uid: "x", date: "12/31/2026", summary: "x" }], { calendarName: "T", now })).toThrow();
   });
 });

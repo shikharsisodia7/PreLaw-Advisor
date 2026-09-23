@@ -76,11 +76,19 @@ export default async function DeadlinesPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-3xl font-semibold">Deadlines</h1>
-        <p className="mt-1 text-sm text-fg-muted">
-          Dates are calendar days. When a school publishes only a date, no time is shown — confirm exact cut-off times on the school&rsquo;s site.
-        </p>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-semibold">Deadlines</h1>
+          <p className="mt-1 text-sm text-fg-muted">
+            Dates are calendar days. When a school publishes only a date, no time is shown — confirm exact cut-off times on the school&rsquo;s site.
+          </p>
+        </div>
+        {upcoming.length ? (
+          // Plain anchor: a file download, not a client-side navigation.
+          <a href="/api/deadlines/calendar" download className="inline-flex h-10 shrink-0 items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-surface-muted">
+            Export to calendar (.ics)
+          </a>
+        ) : null}
       </header>
       <FlashMessage sp={sp} />
 

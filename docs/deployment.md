@@ -1,0 +1,47 @@
+# Deployment
+
+The production target is **Vercel** (Node.js runtime / Fluid Compute) plus a managed **PostgreSQL** (Neon in the reference deployment; any Postgres 15+ with `CREATEROLE` for the migrating user works).
+
+## 1. Database
+
+1. Create a Postgres database. On Neon, use the pooled connection string for the app.
+2. Apply migrations from a trusted machine:
+   ```bash
+   PRELAW_ENV_FILE=.env.production.local npm run db:migrate
+   ```
+3. Load data. Ingestion is a CLI job, not a web request:
+   ```bash
+   PRELAW_ENV_FILE=.env.production.local npm run data:refresh
+   PRELAW_ENV_FILE=.env.production.local npm run data:aba509 -- --years 2017-2024
+   PRELAW_ENV_FILE=.env.production.local npm run data:employment -- --years 2011-2024
+   PRELAW_ENV_FILE=.env.production.local npm run data:bar -- --years 2018-2025
+   PRELAW_ENV_FILE=.env.production.local npm run data:admissions
+   PRELAW_ENV_FILE=.env.production.local npm run data:coverage
+   ```
+   Alternatively, copy a verified local database with `pg_dump --no-owner --no-privileges` of the public-data tables. Never copy `auth_*` or workspace tables between environments.
+4. Grant the first admin after they sign up: `PRELAW_ENV_FILE=… npm run admin:grant -- email@example.com`.
+
+## 2. Vercel project
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Pooled Postgres URL (Sensitive) |
+| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` (Sensitive) |
+| `BETTER_AUTH_URL` | `https://<production domain>` |
+| `TRUSTED_ORIGINS` | Optional extra origins, e.g. a custom domain during cut-over |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Enables verification and reset email. Without them, reset links are only logged, so set them before real users sign up. |
+| `STORAGE_*` | Optional S3-compatible private bucket. Without it, documents are stored in Postgres (`database` driver, 4 MB limit). |
+| `AI_GATEWAY_API_KEY` | Optional. On Vercel the AI advisor authenticates with OIDC automatically once AI Gateway is enabled for the team. |
+
+Deploy with Git integration or `vercel deploy --prod`. The build command is `next build`, and no `vercel.json` is required.
+
+## 3. Verify
+
+- `/` shows live dataset counts. `/schools` lists all schools, and `/schools/<slug>` shows sourced figures.
+- Security headers: `curl -sI https://<domain>/ | grep -i content-security-policy`.
+- Sign up, create an application, upload a document, then sign in as a second user and confirm the first user's URLs 404.
+- `E2E_BASE_URL=https://<domain> npm run test:e2e` runs the Playwright suite against the deployment. The admin-grant step needs direct database access.
+
+## Refreshing data
+
+Run the data jobs on a schedule from a trusted machine or CI runner with the production `DATABASE_URL` (see [ingestion.md](ingestion.md)). New candidate changes appear in **Admin → Review queue**.

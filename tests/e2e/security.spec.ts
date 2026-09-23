@@ -62,3 +62,8 @@ test("admin area is denied to regular users and available to granted admins", as
   await page.goto("/admin");
   await expect(page).toHaveURL(/sign-in/);
 });
+
+test("calendar export requires a session", async ({ request }) => {
+  const res = await request.get("/api/deadlines/calendar");
+  expect(res.status()).toBe(401);
+});

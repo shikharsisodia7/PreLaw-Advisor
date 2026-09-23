@@ -64,6 +64,11 @@ test("an applicant can run a full application workflow", async ({ page }) => {
   await page.getByRole("button", { name: "Add deadline" }).click();
   await expect(page.getByText("Deadline added.")).toBeVisible();
   await expect(page.getByText("No time published").first()).toBeVisible();
+  const ics = await page.request.get("/api/deadlines/calendar");
+  expect(ics.headers()["content-type"]).toContain("text/calendar");
+  const body = await ics.text();
+  expect(body).toContain("DTSTART;VALUE=DATE:20270115");
+  expect(body).toContain("Scholarship essay due");
 
   // Decision + scholarship offer
   await page.goto(appUrl);

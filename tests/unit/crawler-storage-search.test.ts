@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { extractAdmissions, findDates, htmlToText, parseAba509DeadlineText } from "@/ingest/admissions/extract";
 import { registrableDomain, scoreLinks } from "@/ingest/admissions/discover";
-import { isPathAllowed, parseRobots } from "@/ingest/http";
+import { isPathAllowed, parseRobots, retryAfterMs } from "@/ingest/http";
 import { FileValidationError, safeFileName, validateUpload } from "@/lib/storage";
 import { parseSearchQuery } from "@/lib/search-parse";
 import { zipSync, strToU8 } from "fflate";
@@ -106,5 +106,16 @@ describe("natural-language search → inspectable filters", () => {
   it("keeps unrecognised words as plain text search", () => {
     expect(parseSearchQuery("Loyola").filters.q).toBe("loyola");
     expect(parseSearchQuery("Washington University").filters.states).toBeUndefined();
+  });
+});
+
+describe("Retry-After parsing", () => {
+  it("reads delta-seconds and HTTP dates, ignoring garbage", () => {
+    const now = Date.parse("2026-09-23T12:00:00Z");
+    expect(retryAfterMs("30", now)).toBe(30_000);
+    expect(retryAfterMs("Wed, 23 Sep 2026 12:00:10 GMT", now)).toBe(10_000);
+    expect(retryAfterMs("Wed, 23 Sep 2026 11:00:00 GMT", now)).toBe(0);
+    expect(retryAfterMs("soon", now)).toBe(0);
+    expect(retryAfterMs(null, now)).toBe(0);
   });
 });

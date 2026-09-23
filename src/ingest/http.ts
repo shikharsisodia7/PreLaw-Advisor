@@ -4,7 +4,9 @@
  * - identifies itself with a descriptive User-Agent
  * - enforces a minimum interval between requests to the same host
  * - bounds concurrency globally
- * - times out, retries transient failures with exponential backoff (never 4xx other than 429)
+ * - times out, retries transient failures with exponential backoff (never 4xx other than 429),
+ *   waiting at least Retry-After and giving up when a server asks for more than a minute
+ * - honors robots.txt Crawl-delay (capped at 30s)
  * - checks content type and size before returning a body
  * - consults robots.txt for crawl targets (structured official APIs are called explicitly)
  *
@@ -14,7 +16,7 @@
 
 export const USER_AGENT =
   process.env.CRAWLER_USER_AGENT ??
-  "PreLawAdvisorBot/1.0 (+https://github.com/shikharsisodia7/PreLaw-Advisor; educational research; polite crawler)";
+  "PreLawAdvisorBot/1.0 (educational research; polite crawler; honors robots.txt)";
 
 export type FetchSuccess = {
   ok: true;
@@ -74,6 +76,17 @@ function release(): void {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const RETRY_AFTER_CAP_MS = 60_000;
+
+/** Parse a Retry-After header (delta-seconds or HTTP-date) into milliseconds; 0 when absent. */
+export function retryAfterMs(header: string | null, now = Date.now()): number {
+  if (!header) return 0;
+  const v = header.trim();
+  if (/^\d+$/.test(v)) return Number(v) * 1000;
+  const at = Date.parse(v);
+  return Number.isNaN(at) ? 0 : Math.max(0, at - now);
+}
 
 async function throttleHost(host: string, minIntervalMs: number): Promise<void> {
   const last = hostLastRequest.get(host) ?? 0;
@@ -210,8 +223,9 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
   }
 
   let lastFailure: FetchFailure | null = null;
+  let retryAfter = 0;
   for (let attempt = 0; attempt <= retries; attempt++) {
-    if (attempt > 0) await sleep(Math.min(1_000 * 2 ** attempt, 20_000) + Math.random() * 500);
+    if (attempt > 0) await sleep(Math.max(retryAfter, Math.min(1_000 * 2 ** attempt, 20_000) + Math.random() * 500));
     await acquire();
     try {
       await throttleHost(parsed.host, hostInterval);
@@ -230,6 +244,9 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
           message: `HTTP ${res.status} ${res.statusText}`,
         };
         await res.body?.cancel();
+        retryAfter = retryAfterMs(res.headers.get("retry-after"));
+        // A server asking for a long pause is respected by giving up, not by hammering sooner.
+        if (retryAfter > RETRY_AFTER_CAP_MS) return lastFailure;
         if (res.status === 429 || res.status >= 500) continue;
         return lastFailure;
       }

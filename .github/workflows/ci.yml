@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build
+        run: npm run build
+        env:
+          # The build never connects to the database; these only satisfy configuration checks.
+          DATABASE_URL: postgres://build:build@localhost:5432/build
+          BETTER_AUTH_SECRET: ci-build-only-secret-not-used-at-runtime-000000
+          BETTER_AUTH_URL: http://localhost:3000
+      - name: Dependency audit (production, high+)
+        run: npm run audit:deps
+
+  integration:
+    name: Integration tests (Postgres, RLS, IDOR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: prelaw
+          POSTGRES_PASSWORD: prelaw
+          POSTGRES_DB: prelaw_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U prelaw" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://prelaw:prelaw@localhost:5432/prelaw_test
+      BETTER_AUTH_SECRET: ci-test-secret-0000000000000000000000000000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:integration
+
+# End-to-end tests (npm run test:e2e) need a database loaded with ABA data, so they run
+# locally or against a deployment with E2E_BASE_URL rather than on every push.
