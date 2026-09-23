@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { saveEssayVersion } from "@/server/actions/workspace";
 import { Button } from "@/components/ui/button";
 import { FormMessage, Input } from "@/components/ui/form";
@@ -31,15 +31,23 @@ export function EssayEditor({
   const [pending, start] = useTransition();
   const router = useRouter();
 
-  // Restore an unsaved local draft (per-browser convenience only).
-  useEffect(() => {
-    try {
-      const d = localStorage.getItem(draftKey);
-      if (d && d !== initial) setText(d);
-    } catch {
-      /* storage unavailable */
-    }
-  }, [draftKey, initial]);
+  // An unsaved draft kept in this browser (per-viewer convenience only); offered, never auto-applied.
+  const storedDraft = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("storage", cb);
+      return () => window.removeEventListener("storage", cb);
+    },
+    () => {
+      try {
+        return localStorage.getItem(draftKey);
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+  const [draftDismissed, setDraftDismissed] = useState(false);
+  const offerDraft = !draftDismissed && storedDraft !== null && storedDraft !== initial && storedDraft !== text;
 
   useEffect(() => {
     try {
@@ -76,6 +84,15 @@ export function EssayEditor({
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_16rem]">
       <div className="space-y-3">
+        {offerDraft ? (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-info/25 bg-info-soft px-3 py-2 text-sm text-info">
+            <span>You have unsaved changes from a previous visit in this browser.</span>
+            <span className="flex gap-2">
+              <button type="button" className="font-medium underline" onClick={() => { setText(storedDraft!); setDraftDismissed(true); }}>Restore draft</button>
+              <button type="button" className="underline" onClick={() => setDraftDismissed(true)}>Dismiss</button>
+            </span>
+          </div>
+        ) : null}
         <label htmlFor="essay-text" className="sr-only">
           Essay text
         </label>

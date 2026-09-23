@@ -28,6 +28,22 @@ const STATUS_HELP: Record<string, string> = {
 
 type Rec = typeof recommenders.$inferSelect;
 
+// Module scope: inline server actions may only close over serializable values, not functions.
+function toInput(fd: FormData) {
+  return {
+    id: str(fd, "id") || undefined,
+    name: str(fd, "name"),
+    relationship: str(fd, "relationship"),
+    organization: str(fd, "organization"),
+    email: str(fd, "email"),
+    status: str(fd, "status") as (typeof RECOMMENDATION_STATUSES)[number],
+    requestedOn: str(fd, "requestedOn"),
+    targetDate: str(fd, "targetDate"),
+    completedOn: str(fd, "completedOn"),
+    notes: str(fd, "notes"),
+  };
+}
+
 function RecForm({ rec, action }: { rec?: Rec; action: (fd: FormData) => Promise<void> }) {
   const p = rec?.id ?? "new";
   return (
@@ -65,18 +81,6 @@ export default async function RecommendersPage({ searchParams }: { searchParams:
       .innerJoin(lawSchools, eq(lawSchools.id, applications.lawSchoolId)),
   }));
 
-  const toInput = (fd: FormData) => ({
-    id: str(fd, "id") || undefined,
-    name: str(fd, "name"),
-    relationship: str(fd, "relationship"),
-    organization: str(fd, "organization"),
-    email: str(fd, "email"),
-    status: str(fd, "status") as (typeof RECOMMENDATION_STATUSES)[number],
-    requestedOn: str(fd, "requestedOn"),
-    targetDate: str(fd, "targetDate"),
-    completedOn: str(fd, "completedOn"),
-    notes: str(fd, "notes"),
-  });
   async function onSave(fd: FormData) {
     "use server";
     backWith("/recommenders", await saveRecommender(toInput(fd)), "Recommender saved.");

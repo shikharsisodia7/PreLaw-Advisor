@@ -41,6 +41,25 @@ const STATE_NAME_RE = Object.keys(STATE_NAMES)
  * as "NE" is never mistaken for Nebraska). A street that shares the line
  * ("2925 Campus Green Dr, Cincinnati Ohio 45221") is split off.
  */
+const STREET_SUFFIX = String.raw`(?:St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Way|Pkwy|Parkway|Ln|Lane|Pl|Place|Ct|Court|Sq|Square|Hwy|Highway|Terrace|Circle|Mall)\.?`;
+const STREET_TAIL = String.raw`(?:\s+(?:NE|NW|SE|SW|N|S|E|W)\.?)?(?:\s+(?:Ste\.?|Suite|MS|MSC|Room|Rm\.?|Box|#)\s*[\w-]+)*`;
+const CITY_WORDS = String.raw`([A-Z][A-Za-z.'’-]*(?:\s+[A-Z][A-Za-z.'’-]*){0,2})`;
+const STREET_CITY_RE = new RegExp(String.raw`^(.*\b${STREET_SUFFIX}${STREET_TAIL})\s+${CITY_WORDS}$`);
+// Suffix-first street names ("Ave. Universidad Ste. 701 San Juan"): split after the unit number.
+const UNIT_CITY_RE = new RegExp(String.raw`^(.*\b(?:Ste\.?|Suite|MS|MSC|Room|Rm\.?|Box|#)\s*\d[\w-]*)\s+${CITY_WORDS}$`);
+
+/**
+ * Street and city printed on one line without a comma between them ("10101 S Terwilliger Blvd
+ * Portland", "1117 Stanford NE; MSC11 6070; Albuquerque"). Splits on semicolons, else after the
+ * last street suffix (plus any suite/mail-stop). Returns null rather than guessing.
+ */
+function splitStreetFromCity(s: string): { street: string; city: string } | null {
+  const semi = s.split(";").map((p) => p.trim()).filter(Boolean);
+  if (semi.length > 1 && !/\d/.test(semi[semi.length - 1]!)) return { street: semi.slice(0, -1).join(", "), city: semi[semi.length - 1]! };
+  const m = STREET_CITY_RE.exec(s) ?? UNIT_CITY_RE.exec(s);
+  return m ? { street: m[1]!.trim(), city: m[2]!.trim() } : null;
+}
+
 export function parseCityLine(
   line: string,
 ): { city: string; state: string; postalCode: string | null; streetPrefix: string | null } | null {
@@ -62,6 +81,13 @@ export function parseCityLine(
     if (parts.length > 1 && /\d/.test(parts[0]!)) {
       cityPart = parts[parts.length - 1]!;
       streetPrefix = parts.slice(0, -1).join(", ");
+    }
+    if (/^\d/.test(cityPart)) {
+      const split = splitStreetFromCity(cityPart);
+      if (split) {
+        cityPart = split.city;
+        streetPrefix = [streetPrefix, split.street].filter(Boolean).join(", ");
+      }
     }
     if (/^\d/.test(cityPart) || cityPart.length < 2) continue;
     return { city: cityPart, state: st, postalCode: m[3] ? (m[4] ? `${m[3]}-${m[4]}` : m[3]) : null, streetPrefix };

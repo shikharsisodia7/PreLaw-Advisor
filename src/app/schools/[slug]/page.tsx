@@ -28,7 +28,8 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
   const school = await getSchoolBySlug(slug);
-  if (!school) return { title: "School not found" };
+  // Runs before streaming starts, so unknown slugs get a real 404 status.
+  if (!school) notFound();
   const loc = [school.city, stateName(school.state)].filter(Boolean).join(", ");
   return {
     title: school.name,

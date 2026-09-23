@@ -125,7 +125,7 @@ const bucket = () => {
 
 // ── Local driver ────────────────────────────────────────────────────────────
 
-const LOCAL_ROOT = path.resolve(process.cwd(), process.env.STORAGE_LOCAL_DIR ?? ".data/storage");
+const LOCAL_ROOT = path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.STORAGE_LOCAL_DIR ?? ".data/storage");
 
 function localPath(key: string): string {
   const p = path.resolve(LOCAL_ROOT, key);

@@ -1,0 +1,58 @@
+import { desc, eq } from "drizzle-orm";
+import { ingestionErrors, ingestionRuns, lawSchools } from "@/db/schema";
+import { getDb } from "@/lib/db/client";
+import { Badge } from "@/components/ui/badge";
+
+export const dynamic = "force-dynamic";
+
+export default async function RunsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  const db = getDb();
+  const runs = await db.select().from(ingestionRuns).orderBy(desc(ingestionRuns.startedAt)).limit(50);
+  const selected = runs.find((r) => r.id === sp.run) ?? runs[0];
+  const errors = selected
+    ? await db
+        .select({ e: ingestionErrors, school: lawSchools.name })
+        .from(ingestionErrors)
+        .leftJoin(lawSchools, eq(lawSchools.id, ingestionErrors.lawSchoolId))
+        .where(eq(ingestionErrors.runId, selected.id))
+        .orderBy(desc(ingestionErrors.createdAt))
+        .limit(200)
+    : [];
+  return (
+    <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
+      <ul className="max-h-[75vh] divide-y divide-border overflow-y-auto rounded-xl border border-border bg-surface text-sm">
+        {runs.map((r) => (
+          <li key={r.id}>
+            <a href={`/admin/runs?run=${r.id}`} aria-current={r.id === selected?.id ? "true" : undefined} className="block px-3 py-2 hover:bg-surface-muted aria-[current=true]:bg-primary-soft">
+              <div className="flex justify-between"><span className="font-medium">{r.job}{r.dryRun ? " (dry run)" : ""}</span><Badge tone={r.status === "succeeded" ? "success" : r.status === "partial" ? "warning" : r.status === "running" ? "info" : "danger"}>{r.status}</Badge></div>
+              <div className="text-xs text-fg-muted">{new Date(r.startedAt).toLocaleString("en-US")} · {r.errorCount} errors</div>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {selected ? (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-border bg-surface p-4 text-sm">
+            <h2 className="text-lg font-semibold">{selected.job} run</h2>
+            <p className="text-fg-muted">Started {new Date(selected.startedAt).toLocaleString("en-US")}{selected.finishedAt ? ` · finished ${new Date(selected.finishedAt).toLocaleString("en-US")}` : " · still running"} · triggered by {selected.triggeredBy}</p>
+            <p className="mt-2">Seen {selected.recordsSeen.toLocaleString()} · inserted {selected.recordsInserted.toLocaleString()} · updated {selected.recordsUpdated.toLocaleString()} · unchanged {selected.recordsUnchanged.toLocaleString()} · candidates {selected.candidatesCreated.toLocaleString()} · errors {selected.errorCount}</p>
+            <details className="mt-2"><summary className="cursor-pointer text-primary">Summary &amp; parameters</summary><pre className="mt-2 max-h-72 overflow-auto rounded bg-surface-muted p-2 text-xs">{JSON.stringify({ params: selected.params, summary: selected.summary }, null, 2)}</pre></details>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+            <table className="w-full min-w-[40rem] text-xs">
+              <caption className="sr-only">Errors in this run</caption>
+              <thead className="bg-surface-muted text-left text-fg-muted"><tr><th scope="col" className="px-3 py-2">Stage/code</th><th scope="col" className="px-3 py-2">School</th><th scope="col" className="px-3 py-2">Message</th><th scope="col" className="px-3 py-2">HTTP</th></tr></thead>
+              <tbody className="divide-y divide-border">
+                {errors.map(({ e, school }) => (
+                  <tr key={e.id}><td className="px-3 py-1.5 font-mono">{e.stage}/{e.code}</td><td className="px-3 py-1.5">{school ?? "—"}</td><td className="px-3 py-1.5 break-all">{e.message}{e.sourceUrl ? <span className="block text-fg-muted">{e.sourceUrl}</span> : null}</td><td className="px-3 py-1.5">{e.httpStatus ?? ""}</td></tr>
+                ))}
+                {errors.length === 0 ? <tr><td colSpan={4} className="px-3 py-3 text-fg-muted">No errors.</td></tr> : null}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : <p className="text-fg-muted">No runs yet.</p>}
+    </div>
+  );
+}

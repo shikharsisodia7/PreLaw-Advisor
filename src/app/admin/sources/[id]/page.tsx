@@ -1,0 +1,64 @@
+import { notFound } from "next/navigation";
+import { eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { dataSources, sourceSnapshots } from "@/db/schema";
+import { getDb } from "@/lib/db/client";
+import { htmlToText } from "@/ingest/admissions/extract";
+import { safeExternalUrl } from "@/components/data/source";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Source inspection. Archived content is rendered only as escaped plain text (never as HTML),
+ * so crawled pages cannot inject markup or scripts into the admin console.
+ */
+export default async function SnapshotPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!z.string().uuid().safeParse(id).success) notFound();
+  const db = getDb();
+  const row = (
+    await db
+      .select({ s: sourceSnapshots, org: dataSources.organization })
+      .from(sourceSnapshots)
+      .innerJoin(dataSources, eq(dataSources.id, sourceSnapshots.dataSourceId))
+      .where(eq(sourceSnapshots.id, id))
+      .limit(1)
+  )[0];
+  if (!row) notFound();
+  const { s } = row;
+  let raw = s.rawContent;
+  if (!raw && s.rawReference?.startsWith("snapshot:")) {
+    const ref = s.rawReference.slice(9);
+    if (z.string().uuid().safeParse(ref).success) raw = (await db.select({ c: sourceSnapshots.rawContent }).from(sourceSnapshots).where(eq(sourceSnapshots.id, ref)).limit(1))[0]?.c ?? null;
+  }
+  let preview = "Binary content (spreadsheet or PDF) — open the official source to view it.";
+  if (raw && /html|text|json/i.test(s.contentType ?? "")) {
+    const text = raw.toString("utf8");
+    preview = /html/i.test(s.contentType ?? "") ? htmlToText(text) : text;
+    preview = preview.slice(0, 20000);
+  }
+  const used = await db.execute<{ t: string; n: number }>(sql`
+    select 'admissions_statistics' as t, count(*)::int as n from admissions_statistics where snapshot_id = ${id}
+    union all select 'employment_reports', count(*)::int from employment_reports where snapshot_id = ${id}
+    union all select 'bar_passage_reports', count(*)::int from bar_passage_reports where snapshot_id = ${id}
+    union all select 'tuition_costs', count(*)::int from tuition_costs where snapshot_id = ${id}
+    union all select 'candidate_changes', count(*)::int from candidate_changes where snapshot_id = ${id}`);
+  const href = safeExternalUrl(s.url);
+  return (
+    <div className="space-y-4">
+      <h2 className="text-xl font-semibold">{s.title}</h2>
+      <dl className="grid gap-x-6 gap-y-1 rounded-xl border border-border bg-surface p-4 text-sm sm:grid-cols-2">
+        <div><dt className="inline text-fg-muted">Organization: </dt><dd className="inline">{row.org}</dd></div>
+        <div><dt className="inline text-fg-muted">Retrieved: </dt><dd className="inline">{new Date(s.retrievedAt).toLocaleString("en-US")}</dd></div>
+        <div><dt className="inline text-fg-muted">HTTP: </dt><dd className="inline">{s.httpStatus ?? "—"} · {s.contentType ?? "—"}</dd></div>
+        <div><dt className="inline text-fg-muted">Size: </dt><dd className="inline">{s.byteSize?.toLocaleString() ?? "—"} bytes</dd></div>
+        <div><dt className="inline text-fg-muted">Effective: </dt><dd className="inline">{s.effectiveCycle ?? s.effectiveYear ?? "—"}</dd></div>
+        <div><dt className="inline text-fg-muted">Parser: </dt><dd className="inline">{s.parserVersion ?? "—"}</dd></div>
+        <div className="sm:col-span-2 break-all"><dt className="inline text-fg-muted">SHA-256: </dt><dd className="inline font-mono text-xs">{s.contentHash}</dd></div>
+        <div className="sm:col-span-2 break-all"><dt className="inline text-fg-muted">URL: </dt><dd className="inline">{href ? <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{s.url}</a> : s.url}</dd></div>
+      </dl>
+      <p className="text-sm text-fg-muted">Records citing this snapshot: {used.rows.filter((u) => u.n).map((u) => `${u.t} (${u.n})`).join(", ") || "none"}</p>
+      <pre className="max-h-[60vh] overflow-auto rounded-xl border border-border bg-surface p-4 text-xs whitespace-pre-wrap">{preview}</pre>
+    </div>
+  );
+}

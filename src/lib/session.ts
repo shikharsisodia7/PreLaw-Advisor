@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { userRoles } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
@@ -18,6 +18,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     const u = session.user;
     return { id: u.id, email: u.email, name: u.name, emailVerified: u.emailVerified };
   } catch (err) {
+    // Let Next.js control-flow errors (dynamic rendering, redirects) propagate.
+    unstable_rethrow(err);
     console.error("Session lookup failed", err instanceof Error ? err.message : "unknown");
     return null;
   }

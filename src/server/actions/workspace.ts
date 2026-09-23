@@ -37,9 +37,12 @@ const optDate = z
   .optional()
   .nullable()
   .transform((s) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null));
+// `.optional()` before the transform: in Zod 4 a union containing undefined is still a
+// required object key once transformed.
 const optNum = (min: number, max: number) =>
   z
-    .union([z.literal(""), z.null(), z.undefined(), z.coerce.number()])
+    .union([z.literal(""), z.null(), z.coerce.number()])
+    .optional()
     .transform((v) => (v === "" || v === null || v === undefined ? null : v))
     .refine((v) => v === null || (Number.isFinite(v) && v >= min && v <= max), { message: `Must be between ${min} and ${max}` });
 

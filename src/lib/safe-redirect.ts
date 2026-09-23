@@ -12,7 +12,6 @@ export function safeRedirectPath(input: string | null | undefined, fallback = "/
   }
   if (!value.startsWith("/")) return fallback;
   if (value.startsWith("//") || value.startsWith("/\\")) return fallback;
-  // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
   if (/[\\\u0000-\u001f\u007f]/.test(value)) return fallback;
   if (/^\/+[a-z][a-z0-9+.-]*:/i.test(value)) return fallback;
   try {

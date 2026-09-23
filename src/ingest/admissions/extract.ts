@@ -235,7 +235,8 @@ export function extractAdmissions(text: string): AdmissionsFindings {
       }
     }
 
-    if (/\b(r[eé]sum[eé]|curriculum vitae|cv)\b/.test(t) && /(required|must|submit|include|should)/.test(t) && !/optional/.test(t)) {
+    // Explicit lookarounds: "\b" does not treat accented letters (é) as word characters.
+    if (/(?<![a-z])(r[eé]sum[eé]|curriculum vitae|cv)(?![a-z])/.test(t) && /(required|must|submit|include|should)/.test(t) && !/optional/.test(t)) {
       f.resumeRequired.push({ value: true, evidence: ev, confidence: 0.65 });
     }
     if (/credential assembly service|\bcas\b report|\blsac cas\b|through (the )?cas\b/.test(t) && /(require|must|through|register|subscri)/.test(t)) {
