@@ -28,7 +28,10 @@ export const MAX_DOCUMENT_BYTES = Number(process.env.DOCUMENT_MAX_BYTES ?? 4 * 1
 
 export const ALLOWED_TYPES: Record<string, { mime: string[]; label: string }> = {
   pdf: { mime: ["application/pdf"], label: "PDF" },
-  docx: { mime: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"], label: "Word (.docx)" },
+  docx: {
+    mime: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+    label: "Word (.docx)",
+  },
   png: { mime: ["image/png"], label: "PNG image" },
   jpg: { mime: ["image/jpeg"], label: "JPEG image" },
   jpeg: { mime: ["image/jpeg"], label: "JPEG image" },
@@ -65,7 +68,11 @@ function sniffMatches(ext: string, bytes: Uint8Array): boolean {
     case "docx": {
       if (!starts([0x50, 0x4b, 0x03, 0x04])) return false;
       try {
-        const names = Object.keys(unzipSync(bytes, { filter: (f) => f.name === "word/document.xml" || f.name === "[Content_Types].xml" }));
+        const names = Object.keys(
+          unzipSync(bytes, {
+            filter: (f) => f.name === "word/document.xml" || f.name === "[Content_Types].xml",
+          }),
+        );
         return names.includes("word/document.xml") && names.includes("[Content_Types].xml");
       } catch {
         return false;
@@ -77,23 +84,39 @@ function sniffMatches(ext: string, bytes: Uint8Array): boolean {
 }
 
 /** Validate extension, declared MIME type, size and actual content signature. */
-export function validateUpload(fileName: string, declaredMime: string, bytes: Uint8Array): ValidatedFile {
+export function validateUpload(
+  fileName: string,
+  declaredMime: string,
+  bytes: Uint8Array,
+): ValidatedFile {
   const ext = path.extname(fileName).slice(1).toLowerCase();
   const allowed = ALLOWED_TYPES[ext];
-  if (!allowed) throw new FileValidationError("Unsupported file type. Upload a PDF, Word (.docx), PNG or JPEG file.");
-  if (!allowed.mime.includes(declaredMime)) throw new FileValidationError("The file's type does not match its extension.");
+  if (!allowed)
+    throw new FileValidationError(
+      "Unsupported file type. Upload a PDF, Word (.docx), PNG or JPEG file.",
+    );
+  if (!allowed.mime.includes(declaredMime))
+    throw new FileValidationError("The file's type does not match its extension.");
   if (bytes.byteLength === 0) throw new FileValidationError("The file is empty.");
   if (bytes.byteLength > MAX_DOCUMENT_BYTES) {
-    throw new FileValidationError(`Files must be ${Math.floor(MAX_DOCUMENT_BYTES / 1024 / 1024)} MB or smaller.`);
+    throw new FileValidationError(
+      `Files must be ${Math.floor(MAX_DOCUMENT_BYTES / 1024 / 1024)} MB or smaller.`,
+    );
   }
-  if (!sniffMatches(ext, bytes)) throw new FileValidationError("The file's contents do not look like a valid " + allowed.label + ".");
+  if (!sniffMatches(ext, bytes))
+    throw new FileValidationError(
+      "The file's contents do not look like a valid " + allowed.label + ".",
+    );
   const sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
   return { ext, mime: allowed.mime[0]!, size: bytes.byteLength, sha256 };
 }
 
 /** Safe display file name (no path components, limited charset/length). */
 export function safeFileName(name: string): string {
-  const base = path.basename(name).replace(/[^\w.\- ()]/g, "_").slice(0, 120);
+  const base = path
+    .basename(name)
+    .replace(/[^\w.\- ()]/g, "_")
+    .slice(0, 120);
   return base || "document";
 }
 
@@ -125,7 +148,10 @@ const bucket = () => {
 
 // ── Local driver ────────────────────────────────────────────────────────────
 
-const LOCAL_ROOT = path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.STORAGE_LOCAL_DIR ?? ".data/storage");
+const LOCAL_ROOT = path.resolve(
+  /* turbopackIgnore: true */ process.cwd(),
+  process.env.STORAGE_LOCAL_DIR ?? ".data/storage",
+);
 
 function localPath(key: string): string {
   const p = path.resolve(LOCAL_ROOT, key);
@@ -136,15 +162,31 @@ function localPath(key: string): string {
 // ── Operations ──────────────────────────────────────────────────────────────
 
 /** Store bytes for a document row that the caller has already created for `userId`. */
-export async function putObject(userId: string, documentId: string, key: string, bytes: Uint8Array, mime: string) {
+export async function putObject(
+  userId: string,
+  documentId: string,
+  key: string,
+  bytes: Uint8Array,
+  mime: string,
+) {
   const driver = storageDriver();
   if (driver === "s3") {
     const { PutObjectCommand } = await import("@aws-sdk/client-s3");
-    await (await s3()).send(
-      new PutObjectCommand({ Bucket: bucket(), Key: key, Body: bytes, ContentType: mime, ServerSideEncryption: process.env.STORAGE_S3_SSE === "0" ? undefined : "AES256" }),
+    await (
+      await s3()
+    ).send(
+      new PutObjectCommand({
+        Bucket: bucket(),
+        Key: key,
+        Body: bytes,
+        ContentType: mime,
+        ServerSideEncryption: process.env.STORAGE_S3_SSE === "0" ? undefined : "AES256",
+      }),
     );
   } else if (driver === "database") {
-    await withUserScope(userId, (tx) => tx.insert(userDocumentBlobs).values({ documentId, userId, content: Buffer.from(bytes) }));
+    await withUserScope(userId, (tx) =>
+      tx.insert(userDocumentBlobs).values({ documentId, userId, content: Buffer.from(bytes) }),
+    );
   } else {
     const p = localPath(key);
     await fs.mkdir(path.dirname(p), { recursive: true });
@@ -158,7 +200,9 @@ export async function deleteObject(userId: string, documentId: string, key: stri
     const { DeleteObjectCommand } = await import("@aws-sdk/client-s3");
     await (await s3()).send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
   } else if (driver === "database") {
-    await withUserScope(userId, (tx) => tx.delete(userDocumentBlobs).where(eq(userDocumentBlobs.documentId, documentId)));
+    await withUserScope(userId, (tx) =>
+      tx.delete(userDocumentBlobs).where(eq(userDocumentBlobs.documentId, documentId)),
+    );
   } else {
     await fs.rm(localPath(key), { force: true });
   }
@@ -174,7 +218,10 @@ export async function deleteAllUserObjects(userId: string) {
     try {
       await deleteObject(userId, d.id, d.key);
     } catch (err) {
-      console.error("Failed to delete stored object during account deletion", { documentId: d.id, error: err instanceof Error ? err.message : "unknown" });
+      console.error("Failed to delete stored object during account deletion", {
+        documentId: d.id,
+        error: err instanceof Error ? err.message : "unknown",
+      });
     }
   }
 }
@@ -190,10 +237,18 @@ function signingSecret(): string {
 }
 
 export function signDownloadToken(userId: string, documentId: string, expiresAt: number): string {
-  return crypto.createHmac("sha256", signingSecret()).update(`${userId}:${documentId}:${expiresAt}`).digest("base64url");
+  return crypto
+    .createHmac("sha256", signingSecret())
+    .update(`${userId}:${documentId}:${expiresAt}`)
+    .digest("base64url");
 }
 
-export function verifyDownloadToken(userId: string, documentId: string, expiresAt: number, token: string): boolean {
+export function verifyDownloadToken(
+  userId: string,
+  documentId: string,
+  expiresAt: number,
+  token: string,
+): boolean {
   if (!Number.isFinite(expiresAt) || expiresAt < Math.floor(Date.now() / 1000)) return false;
   const expected = Buffer.from(signDownloadToken(userId, documentId, expiresAt));
   const given = Buffer.from(token);
@@ -204,9 +259,20 @@ export function verifyDownloadToken(userId: string, documentId: string, expiresA
  * Create a short-lived download URL for a document the user owns. Ownership is checked here
  * (through RLS) and again when the URL is used.
  */
-export async function createDownloadUrl(userId: string, documentId: string): Promise<string | null> {
-  const doc = await withUserScope(userId, async (tx) =>
-    (await tx.select().from(userDocuments).where(and(eq(userDocuments.id, documentId), eq(userDocuments.userId, userId))).limit(1))[0],
+export async function createDownloadUrl(
+  userId: string,
+  documentId: string,
+): Promise<string | null> {
+  const doc = await withUserScope(
+    userId,
+    async (tx) =>
+      (
+        await tx
+          .select()
+          .from(userDocuments)
+          .where(and(eq(userDocuments.id, documentId), eq(userDocuments.userId, userId)))
+          .limit(1)
+      )[0],
   );
   if (!doc) return null;
   const driver = storageDriver();
@@ -229,11 +295,23 @@ export async function createDownloadUrl(userId: string, documentId: string): Pro
 }
 
 /** Read bytes for the database/local drivers (after the route has verified the signature). */
-export async function readObject(userId: string, documentId: string, key: string): Promise<Buffer | null> {
+export async function readObject(
+  userId: string,
+  documentId: string,
+  key: string,
+): Promise<Buffer | null> {
   const driver = storageDriver();
   if (driver === "database") {
-    const row = await withUserScope(userId, async (tx) =>
-      (await tx.select({ content: userDocumentBlobs.content }).from(userDocumentBlobs).where(eq(userDocumentBlobs.documentId, documentId)).limit(1))[0],
+    const row = await withUserScope(
+      userId,
+      async (tx) =>
+        (
+          await tx
+            .select({ content: userDocumentBlobs.content })
+            .from(userDocumentBlobs)
+            .where(eq(userDocumentBlobs.documentId, documentId))
+            .limit(1)
+        )[0],
     );
     return row?.content ?? null;
   }

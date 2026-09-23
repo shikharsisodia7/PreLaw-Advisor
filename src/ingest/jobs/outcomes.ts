@@ -1,6 +1,17 @@
 import { eq, inArray, sql } from "drizzle-orm";
-import { barPassageOutcomes, barPassageReports, employmentOutcomes, employmentReports } from "@/db/schema";
-import { barCompilationUrl, BAR_SECTIONS, employmentCompilationUrl, fetchBarCompilation, fetchEmploymentCompilation } from "../aba/api";
+import {
+  barPassageOutcomes,
+  barPassageReports,
+  employmentOutcomes,
+  employmentReports,
+} from "@/db/schema";
+import {
+  barCompilationUrl,
+  BAR_SECTIONS,
+  employmentCompilationUrl,
+  fetchBarCompilation,
+  fetchEmploymentCompilation,
+} from "../aba/api";
 import {
   classifyBarSheets,
   parseEmploymentSheet,
@@ -37,7 +48,11 @@ export async function runEmploymentJob(ctx: RunContext, opts: OutcomeOptions) {
   if (years.length === 0) {
     const latest = await latestYearWithSchools("employment", new Date().getFullYear());
     if (!latest) {
-      await recordError(ctx, { stage: "fetch", code: "no_school_list", message: "No ABA employment school list available" });
+      await recordError(ctx, {
+        stage: "fetch",
+        code: "no_school_list",
+        message: "No ABA employment school list available",
+      });
       return {};
     }
     years = [latest.year];
@@ -61,28 +76,47 @@ export async function runEmploymentJob(ctx: RunContext, opts: OutcomeOptions) {
       const sheets = await readWorkbook(res.body);
       rows = parseEmploymentSheet(sheets[0]!);
     } catch (err) {
-      await recordError(ctx, { stage: "parse", code: "employment_sheet", message: String(err), sourceUrl: employmentCompilationUrl(year) });
+      await recordError(ctx, {
+        stage: "parse",
+        code: "employment_sheet",
+        message: String(err),
+        sourceUrl: employmentCompilationUrl(year),
+      });
       continue;
     }
     const resolver = await schoolResolver(ctx, "employment", year, opts.school);
-    await preload(ctx, employmentReports, ["lawSchoolId", "reportYear"], eq(employmentReports.reportYear, year));
+    await preload(
+      ctx,
+      employmentReports,
+      ["lawSchoolId", "reportYear"],
+      eq(employmentReports.reportYear, year),
+    );
     await preload(
       ctx,
       employmentOutcomes,
       ["reportId", "dimension", "category"],
-      inArray(employmentOutcomes.reportId, sql`(select id from employment_reports where report_year = ${year})`),
+      inArray(
+        employmentOutcomes.reportId,
+        sql`(select id from employment_reports where report_year = ${year})`,
+      ),
     );
     let imported = 0;
     for (const { schoolName, record } of rows) {
       const s = resolver.resolve(schoolName);
       if (!s) continue;
-      const statusParts = STATUS_CATEGORIES_FOR_TOTAL.map((c) => record.outcomes.find((o) => o.category === c)?.total).filter(
-        (v): v is number => v !== undefined && v !== null,
-      );
+      const statusParts = STATUS_CATEGORIES_FOR_TOTAL.map(
+        (c) => record.outcomes.find((o) => o.category === c)?.total,
+      ).filter((v): v is number => v !== undefined && v !== null);
       const checks: CheckResult[] = [
         checkSum("status_sum_equals_graduates", statusParts, record.totalGraduates),
         nonNegative("total_graduates", record.totalGraduates),
-        ...record.outcomes.map((o) => checkSum(`${o.category}_breakdown`, [o.ftLt, o.ftSt, o.ptLt, o.ptSt], o.dimension === "location" ? null : o.total)),
+        ...record.outcomes.map((o) =>
+          checkSum(
+            `${o.category}_breakdown`,
+            [o.ftLt, o.ftSt, o.ptLt, o.ptSt],
+            o.dimension === "location" ? null : o.total,
+          ),
+        ),
       ];
       // ABA employment report year N describes the class that graduated in year N
       // (measured roughly ten months after graduation).
@@ -122,7 +156,11 @@ export async function runEmploymentJob(ctx: RunContext, opts: OutcomeOptions) {
     }
     await flush(ctx);
     const st = resolver.stats();
-    summary[String(year)] = { imported, schoolsNotInCurrentDirectory: st.notInDirectory, unresolvedNames: st.unknownNames };
+    summary[String(year)] = {
+      imported,
+      schoolsNotInCurrentDirectory: st.notInDirectory,
+      unresolvedNames: st.unknownNames,
+    };
     ctx.log(`employment ${year}: ${imported} schools`);
   }
   return summary;
@@ -141,7 +179,11 @@ export async function runBarJob(ctx: RunContext, opts: OutcomeOptions) {
   if (years.length === 0) {
     const latest = await latestYearWithSchools("bar", new Date().getFullYear());
     if (!latest) {
-      await recordError(ctx, { stage: "fetch", code: "no_school_list", message: "No ABA bar-passage school list available" });
+      await recordError(ctx, {
+        stage: "fetch",
+        code: "no_school_list",
+        message: "No ABA bar-passage school list available",
+      });
       return {};
     }
     years = [latest.year];
@@ -149,12 +191,20 @@ export async function runBarJob(ctx: RunContext, opts: OutcomeOptions) {
   const summary: Record<string, unknown> = {};
   for (const year of years) {
     const resolver = await schoolResolver(ctx, "bar", year, opts.school);
-    await preload(ctx, barPassageReports, ["lawSchoolId", "reportYear", "kind"], eq(barPassageReports.reportYear, year));
+    await preload(
+      ctx,
+      barPassageReports,
+      ["lawSchoolId", "reportYear", "kind"],
+      eq(barPassageReports.reportYear, year),
+    );
     await preload(
       ctx,
       barPassageOutcomes,
       ["reportId", "jurisdiction"],
-      inArray(barPassageOutcomes.reportId, sql`(select id from bar_passage_reports where report_year = ${year})`),
+      inArray(
+        barPassageOutcomes.reportId,
+        sql`(select id from bar_passage_reports where report_year = ${year})`,
+      ),
     );
     const yearSummary: Record<string, number> = {};
 
@@ -175,9 +225,11 @@ export async function runBarJob(ctx: RunContext, opts: OutcomeOptions) {
         // bundle an earlier cohort as an extra sheet; only the matching cohort is imported so
         // no cohort is attributed to the wrong report year.
         const main =
-          firstTime.find((s) => sheetSuffixYear(s) === year - 1) ?? (firstTime.length === 1 ? firstTime[0] : undefined);
+          firstTime.find((s) => sheetSuffixYear(s) === year - 1) ??
+          (firstTime.length === 1 ? firstTime[0] : undefined);
         if (!main) throw new Error(`No first-time sheet for graduates of ${year - 1}`);
-        const juris = jurisdiction.find((s) => sheetSuffixYear(s) === sheetSuffixYear(main)) ?? jurisdiction[0];
+        const juris =
+          jurisdiction.find((s) => sheetSuffixYear(s) === sheetSuffixYear(main)) ?? jurisdiction[0];
         const jurRows = juris ? parseJurisdictionSheet(juris) : [];
         let n = 0;
         for (const { schoolName, record } of parseFirstTimeBarSheet(main)) {
@@ -190,8 +242,16 @@ export async function runBarJob(ctx: RunContext, opts: OutcomeOptions) {
             percentCheck("jurisdiction_pct", record.weightedJurisdictionPct),
             ...(jr.length
               ? [
-                  checkSum("jurisdiction_takers", jr.map((j) => j.takers), record.takers),
-                  checkSum("jurisdiction_passers", jr.map((j) => j.passers), record.passers),
+                  checkSum(
+                    "jurisdiction_takers",
+                    jr.map((j) => j.takers),
+                    record.takers,
+                  ),
+                  checkSum(
+                    "jurisdiction_passers",
+                    jr.map((j) => j.passers),
+                    record.passers,
+                  ),
                 ]
               : []),
           ];
@@ -205,7 +265,11 @@ export async function runBarJob(ctx: RunContext, opts: OutcomeOptions) {
             snapshotId,
             parserVersion: PARSER_VERSION_BAR,
             checks,
-            children: { table: "bar_passage_outcomes", foreignKey: "reportId", rows: jr.map((j) => ({ ...j })) },
+            children: {
+              table: "bar_passage_outcomes",
+              foreignKey: "reportId",
+              rows: jr.map((j) => ({ ...j })),
+            },
           });
           if (report.id) {
             for (const j of jr) {
@@ -225,7 +289,12 @@ export async function runBarJob(ctx: RunContext, opts: OutcomeOptions) {
         }
         yearSummary.firstTime = n;
       } catch (err) {
-        await recordError(ctx, { stage: "parse", code: "bar_first_time", message: String(err), sourceUrl: barCompilationUrl(year, BAR_SECTIONS.firstTime) });
+        await recordError(ctx, {
+          stage: "parse",
+          code: "bar_first_time",
+          message: String(err),
+          sourceUrl: barCompilationUrl(year, BAR_SECTIONS.firstTime),
+        });
       }
     }
 
@@ -252,23 +321,39 @@ export async function runBarJob(ctx: RunContext, opts: OutcomeOptions) {
               table: barPassageReports,
               tableName: "bar_passage_reports",
               key: { lawSchoolId: s.id, reportYear: year, kind: "ultimate" },
-              values: { graduationYear, ...values, measurementPeriod: "Within two years of graduation" },
+              values: {
+                graduationYear,
+                ...values,
+                measurementPeriod: "Within two years of graduation",
+              },
               lawSchoolId: s.id,
               snapshotId,
               parserVersion: PARSER_VERSION_BAR,
-              checks: [checkPassRate("ultimate_rate", record.takers, record.passers, record.passPct), percentCheck("pass_pct", record.passPct)],
+              checks: [
+                checkPassRate("ultimate_rate", record.takers, record.passers, record.passPct),
+                percentCheck("pass_pct", record.passPct),
+              ],
             });
             n++;
           }
         }
         yearSummary.ultimate = n;
       } catch (err) {
-        await recordError(ctx, { stage: "parse", code: "bar_ultimate", message: String(err), sourceUrl: barCompilationUrl(year, BAR_SECTIONS.ultimate) });
+        await recordError(ctx, {
+          stage: "parse",
+          code: "bar_ultimate",
+          message: String(err),
+          sourceUrl: barCompilationUrl(year, BAR_SECTIONS.ultimate),
+        });
       }
     }
     await flush(ctx);
     const st = resolver.stats();
-    summary[String(year)] = { ...yearSummary, schoolsNotInCurrentDirectory: st.notInDirectory, unresolvedNames: st.unknownNames };
+    summary[String(year)] = {
+      ...yearSummary,
+      schoolsNotInCurrentDirectory: st.notInDirectory,
+      unresolvedNames: st.unknownNames,
+    };
     ctx.log(`bar ${year}: ${JSON.stringify(yearSummary)}`);
   }
   return summary;

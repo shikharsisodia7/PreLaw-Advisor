@@ -30,13 +30,13 @@ export function YearPicker({
   if (years.length <= 1) return null;
   return (
     <nav aria-label={label} className="flex flex-wrap items-center gap-1.5 text-sm">
-      <span className="mr-1 text-fg-muted">{label}:</span>
+      <span className="text-fg-muted mr-1">{label}:</span>
       {years.map((y) => (
         <Link
           key={y}
           href={`/schools/${school.slug}?tab=${tab}&${param}=${encodeURIComponent(String(y))}`}
           aria-current={String(y) === String(selected) ? "true" : undefined}
-          className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-fg-muted hover:bg-surface-muted aria-[current=true]:border-primary aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong"
+          className="border-border text-fg-muted hover:bg-surface-muted aria-[current=true]:border-primary aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-full border px-2.5 py-0.5 text-xs font-medium"
         >
           {format(y)}
         </Link>
@@ -45,7 +45,15 @@ export function YearPicker({
   );
 }
 
-export function SectionHeading({ children, id, source }: { children: ReactNode; id?: string; source?: ReactNode }) {
+export function SectionHeading({
+  children,
+  id,
+  source,
+}: {
+  children: ReactNode;
+  id?: string;
+  source?: ReactNode;
+}) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
       <h2 id={id} className="text-xl font-semibold">
@@ -58,9 +66,12 @@ export function SectionHeading({ children, id, source }: { children: ReactNode; 
 
 export function KeyValue({ items }: { items: { k: ReactNode; v: ReactNode }[] }) {
   return (
-    <dl className="divide-y divide-border rounded-xl border border-border bg-surface">
+    <dl className="divide-border border-border bg-surface divide-y rounded-xl border">
       {items.map((it, i) => (
-        <div key={i} className="grid grid-cols-1 gap-1 px-4 py-3 text-sm sm:grid-cols-[14rem_1fr] sm:gap-4">
+        <div
+          key={i}
+          className="grid grid-cols-1 gap-1 px-4 py-3 text-sm sm:grid-cols-[14rem_1fr] sm:gap-4"
+        >
           <dt className="text-fg-muted">{it.k}</dt>
           <dd className="text-fg">{it.v}</dd>
         </div>
@@ -70,5 +81,5 @@ export function KeyValue({ items }: { items: { k: ReactNode; v: ReactNode }[] })
 }
 
 export function Note({ children }: { children: ReactNode }) {
-  return <p className="mt-3 text-xs leading-relaxed text-fg-muted">{children}</p>;
+  return <p className="text-fg-muted mt-3 text-xs leading-relaxed">{children}</p>;
 }

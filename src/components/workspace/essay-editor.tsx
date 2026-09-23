@@ -47,7 +47,8 @@ export function EssayEditor({
     () => null,
   );
   const [draftDismissed, setDraftDismissed] = useState(false);
-  const offerDraft = !draftDismissed && storedDraft !== null && storedDraft !== initial && storedDraft !== text;
+  const offerDraft =
+    !draftDismissed && storedDraft !== null && storedDraft !== initial && storedDraft !== text;
 
   useEffect(() => {
     try {
@@ -85,11 +86,25 @@ export function EssayEditor({
     <div className="grid gap-6 lg:grid-cols-[1fr_16rem]">
       <div className="space-y-3">
         {offerDraft ? (
-          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-info/25 bg-info-soft px-3 py-2 text-sm text-info">
+          <div
+            role="status"
+            className="border-info/25 bg-info-soft text-info flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
+          >
             <span>You have unsaved changes from a previous visit in this browser.</span>
             <span className="flex gap-2">
-              <button type="button" className="font-medium underline" onClick={() => { setText(storedDraft!); setDraftDismissed(true); }}>Restore draft</button>
-              <button type="button" className="underline" onClick={() => setDraftDismissed(true)}>Dismiss</button>
+              <button
+                type="button"
+                className="font-medium underline"
+                onClick={() => {
+                  setText(storedDraft!);
+                  setDraftDismissed(true);
+                }}
+              >
+                Restore draft
+              </button>
+              <button type="button" className="underline" onClick={() => setDraftDismissed(true)}>
+                Dismiss
+              </button>
             </span>
           </div>
         ) : null}
@@ -100,54 +115,81 @@ export function EssayEditor({
           id="essay-text"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="block min-h-[26rem] w-full rounded-xl border border-border-strong bg-surface p-4 font-serif text-[1.02rem] leading-relaxed text-fg focus:border-primary focus:ring-2 focus:ring-primary/25 focus:outline-none"
+          className="border-border-strong bg-surface text-fg focus:border-primary focus:ring-primary/25 block min-h-[26rem] w-full rounded-xl border p-4 font-serif text-[1.02rem] leading-relaxed focus:ring-2 focus:outline-none"
           placeholder="Write or paste your draft…"
           maxLength={200000}
         />
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm" aria-live="polite">
-          <span className={cn("num", overWords && "font-semibold text-danger")}>
-            {words.toLocaleString()} words{wordLimit ? ` / ${wordLimit.toLocaleString()} limit` : ""}
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 text-sm"
+          aria-live="polite"
+        >
+          <span className={cn("num", overWords && "text-danger font-semibold")}>
+            {words.toLocaleString()} words
+            {wordLimit ? ` / ${wordLimit.toLocaleString()} limit` : ""}
           </span>
-          <span className={cn("num", overChars && "font-semibold text-danger")}>
-            {chars.toLocaleString()} characters{characterLimit ? ` / ${characterLimit.toLocaleString()}` : ""}
+          <span className={cn("num", overChars && "text-danger font-semibold")}>
+            {chars.toLocaleString()} characters
+            {characterLimit ? ` / ${characterLimit.toLocaleString()}` : ""}
           </span>
-          {pageLimit ? <span className="text-fg-muted">Page limit: {pageLimit} (check formatting in your final document)</span> : null}
+          {pageLimit ? (
+            <span className="text-fg-muted">
+              Page limit: {pageLimit} (check formatting in your final document)
+            </span>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-48 flex-1">
-            <label htmlFor="version-note" className="mb-1 block text-xs text-fg-muted">
+            <label htmlFor="version-note" className="text-fg-muted mb-1 block text-xs">
               Version note (optional)
             </label>
-            <Input id="version-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="e.g. tightened opening" />
+            <Input
+              id="version-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={300}
+              placeholder="e.g. tightened opening"
+            />
           </div>
           <Button type="button" onClick={save} disabled={pending || !dirty}>
             {pending ? "Saving…" : dirty ? "Save version" : "No changes"}
           </Button>
         </div>
         {msg ? <FormMessage tone={msg.tone}>{msg.text}</FormMessage> : null}
-        {dirty ? <p className="text-xs text-fg-muted">Unsaved changes are kept in this browser until you save a version.</p> : null}
+        {dirty ? (
+          <p className="text-fg-muted text-xs">
+            Unsaved changes are kept in this browser until you save a version.
+          </p>
+        ) : null}
       </div>
       <aside>
         <h2 className="mb-2 text-sm font-semibold">Version history</h2>
         {versions.length ? (
           <ol className="max-h-[28rem] space-y-1.5 overflow-y-auto text-sm">
             {versions.map((v) => (
-              <li key={v.n} className="rounded-lg border border-border bg-surface px-3 py-2">
+              <li key={v.n} className="border-border bg-surface rounded-lg border px-3 py-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">v{v.n}</span>
-                  <button type="button" className="text-xs text-primary hover:underline" onClick={() => setText(v.content)}>
+                  <button
+                    type="button"
+                    className="text-primary text-xs hover:underline"
+                    onClick={() => setText(v.content)}
+                  >
                     Restore
                   </button>
                 </div>
-                <p className="text-xs text-fg-muted">
-                  {new Date(v.at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {v.words} words
+                <p className="text-fg-muted text-xs">
+                  {new Date(v.at).toLocaleString("en-US", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}{" "}
+                  · {v.words} words
                 </p>
                 {v.note ? <p className="text-xs">{v.note}</p> : null}
               </li>
             ))}
           </ol>
         ) : (
-          <p className="text-sm text-fg-muted">No saved versions yet.</p>
+          <p className="text-fg-muted text-sm">No saved versions yet.</p>
         )}
       </aside>
     </div>

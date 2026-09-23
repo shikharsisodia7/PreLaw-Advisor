@@ -32,10 +32,23 @@ export const APPLICATION_STATUSES = [
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
-export const CHECKLIST_STATUSES = ["not_started", "in_progress", "ready", "submitted", "complete", "not_applicable"] as const;
+export const CHECKLIST_STATUSES = [
+  "not_started",
+  "in_progress",
+  "ready",
+  "submitted",
+  "complete",
+  "not_applicable",
+] as const;
 export type ChecklistStatus = (typeof CHECKLIST_STATUSES)[number];
 
-export const RECOMMENDATION_STATUSES = ["planned", "requested", "confirmed", "submitted", "complete"] as const;
+export const RECOMMENDATION_STATUSES = [
+  "planned",
+  "requested",
+  "confirmed",
+  "submitted",
+  "complete",
+] as const;
 export type RecommendationStatus = (typeof RECOMMENDATION_STATUSES)[number];
 
 export const ESSAY_STATUSES = ["not_started", "drafting", "revising", "final"] as const;
@@ -96,10 +109,24 @@ export function savedStatusForApplication(s: ApplicationStatus): SavedStatus {
   }
 }
 
-export function toneForStatus(s: string): "neutral" | "primary" | "success" | "warning" | "danger" | "info" {
-  if (["admitted", "deposited", "attending", "complete", "final", "submitted"].includes(s)) return "success";
+export function toneForStatus(
+  s: string,
+): "neutral" | "primary" | "success" | "warning" | "danger" | "info" {
+  if (["admitted", "deposited", "attending", "complete", "final", "submitted"].includes(s))
+    return "success";
   if (["rejected", "withdrawn"].includes(s)) return "danger";
-  if (["waitlisted", "interview", "under_review", "requested", "confirmed", "ready", "revising"].includes(s)) return "warning";
+  if (
+    [
+      "waitlisted",
+      "interview",
+      "under_review",
+      "requested",
+      "confirmed",
+      "ready",
+      "revising",
+    ].includes(s)
+  )
+    return "warning";
   if (["in_progress", "drafting", "applying", "considering"].includes(s)) return "info";
   return "neutral";
 }

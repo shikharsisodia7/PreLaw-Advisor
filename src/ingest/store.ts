@@ -77,7 +77,9 @@ function bufferInsert(ctx: RunContext, table: PgTable, row: Values) {
 /** The underlying Postgres message (drizzle wraps driver errors as "Failed query: …"). */
 export function dbErrorMessage(err: unknown): string {
   const e = err as { cause?: { message?: string; detail?: string }; message?: string };
-  const cause = e?.cause?.message ? `${e.cause.message}${e.cause.detail ? ` (${e.cause.detail})` : ""}` : null;
+  const cause = e?.cause?.message
+    ? `${e.cause.message}${e.cause.detail ? ` (${e.cause.detail})` : ""}`
+    : null;
   return cause ?? (e?.message ?? String(err)).split("\nparams:")[0]!.slice(0, 300);
 }
 
@@ -108,7 +110,11 @@ export async function flush(ctx: RunContext) {
               code: "insert_failed",
               message: dbErrorMessage(err),
               lawSchoolId: (row.lawSchoolId as string | undefined) ?? null,
-              details: { row: JSON.parse(JSON.stringify(row, (_k, v) => (Buffer.isBuffer(v) ? "<bytes>" : v))) },
+              details: {
+                row: JSON.parse(
+                  JSON.stringify(row, (_k, v) => (Buffer.isBuffer(v) ? "<bytes>" : v)),
+                ),
+              },
             });
           }
         }
@@ -118,14 +124,23 @@ export async function flush(ctx: RunContext) {
 }
 
 function keyJson(key: Values): string {
-  return JSON.stringify(Object.keys(key).sort().map((k) => [k, normalizeForCompare(key[k])]));
+  return JSON.stringify(
+    Object.keys(key)
+      .sort()
+      .map((k) => [k, normalizeForCompare(key[k])]),
+  );
 }
 
 /**
  * Bulk-load existing rows for `table` matching `where`, so `applyRecord` can resolve keys in
  * memory. Every key later applied for this table MUST fall inside `where`.
  */
-export async function preload(ctx: RunContext, table: PgTable, keyFields: string[], where: SQL | undefined) {
+export async function preload(
+  ctx: RunContext,
+  table: PgTable,
+  keyFields: string[],
+  where: SQL | undefined,
+) {
   const rows = (await ctx.db.select().from(table).where(where)) as Values[];
   const map = new Map<string, Values>();
   for (const r of rows) map.set(keyJson(Object.fromEntries(keyFields.map((k) => [k, r[k]]))), r);
@@ -136,7 +151,11 @@ export function clearPreload(ctx: RunContext, table: PgTable) {
   ctx.preloaded.delete(table);
 }
 
-export async function finishRun(ctx: RunContext, summary: Record<string, unknown> = {}, failed = false) {
+export async function finishRun(
+  ctx: RunContext,
+  summary: Record<string, unknown> = {},
+  failed = false,
+) {
   if (!failed) await flush(ctx);
   const c = ctx.counters;
   const status = failed ? "failed" : c.errors > 0 ? "partial" : "succeeded";
@@ -205,7 +224,10 @@ export type SourceDef = {
 };
 
 export async function ensureDataSource(db: Database, def: SourceDef): Promise<string> {
-  const existing = await db.select({ id: dataSources.id }).from(dataSources).where(eq(dataSources.key, def.key));
+  const existing = await db
+    .select({ id: dataSources.id })
+    .from(dataSources)
+    .where(eq(dataSources.key, def.key));
   if (existing[0]) {
     await db
       .update(dataSources)
@@ -250,9 +272,12 @@ export async function saveSnapshot(
   const prior = await ctx.db
     .select({ id: sourceSnapshots.id })
     .from(sourceSnapshots)
-    .where(and(eq(sourceSnapshots.contentHash, hash), sql`${sourceSnapshots.rawContent} is not null`))
+    .where(
+      and(eq(sourceSnapshots.contentHash, hash), sql`${sourceSnapshots.rawContent} is not null`),
+    )
     .limit(1);
-  const archive = (args.archive ?? true) && args.fetched.body.byteLength <= MAX_ARCHIVED_BYTES && !prior[0];
+  const archive =
+    (args.archive ?? true) && args.fetched.body.byteLength <= MAX_ARCHIVED_BYTES && !prior[0];
   const [row] = await ctx.db
     .insert(sourceSnapshots)
     .values({
@@ -315,7 +340,10 @@ export type ApplyArgs = {
   children?: { table: string; foreignKey: string; rows: Values[] };
 };
 
-export type ApplyResult = { id: string | null; action: "inserted" | "updated" | "unchanged" | "pending" };
+export type ApplyResult = {
+  id: string | null;
+  action: "inserted" | "updated" | "unchanged" | "pending";
+};
 
 function whereKey(table: PgTable, key: Values): SQL {
   const cols = getTableColumns(table);
@@ -327,7 +355,11 @@ function whereKey(table: PgTable, key: Values): SQL {
   return and(...parts)!;
 }
 
-async function activeOverrideFields(db: Database, tableName: string, entityId: string): Promise<Set<string>> {
+async function activeOverrideFields(
+  db: Database,
+  tableName: string,
+  entityId: string,
+): Promise<Set<string>> {
   const rows = await db
     .select({ field: manualOverrides.field })
     .from(manualOverrides)
@@ -358,7 +390,10 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
   const cache = ctx.preloaded.get(a.table);
   let existing: Values | undefined;
   if (cache) existing = cache.get(keyJson(a.key));
-  else existing = ((await db.select().from(a.table).where(whereKey(a.table, a.key)).limit(1)) as Values[])[0];
+  else
+    existing = (
+      (await db.select().from(a.table).where(whereKey(a.table, a.key)).limit(1)) as Values[]
+    )[0];
   const now = new Date();
   const entityKey = Object.fromEntries(
     Object.entries(a.key).map(([k, v]) => [k, v === null || typeof v === "number" ? v : String(v)]),
@@ -404,7 +439,12 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
       row.confidence = a.confidence ?? 1;
     }
     const write = (table: PgTable, values: Values) =>
-      cache ? (bufferInsert(ctx, table, values), Promise.resolve()) : db.insert(table).values(values as never).then(() => undefined);
+      cache
+        ? (bufferInsert(ctx, table, values), Promise.resolve())
+        : db
+            .insert(table)
+            .values(values as never)
+            .then(() => undefined);
     await write(a.table, row);
     cache?.set(keyJson(a.key), row);
     ctx.counters.inserted++;
@@ -434,7 +474,9 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
   }
 
   const id = String(existing.id);
-  const changed = Object.keys(a.values).filter((f) => cols[f] && !valuesEqual(existing[f], a.values[f]));
+  const changed = Object.keys(a.values).filter(
+    (f) => cols[f] && !valuesEqual(existing[f], a.values[f]),
+  );
   if (changed.length === 0) {
     ctx.counters.unchanged++;
     return { id, action: "unchanged" };
@@ -465,7 +507,9 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
         evidenceExcerpt: a.evidence ?? null,
         confidence: a.confidence ?? 1,
         validationPassed: passed,
-        validationErrors: protectedFields.has(field) ? [...errs, "field protected by manual override"] : errs,
+        validationErrors: protectedFields.has(field)
+          ? [...errs, "field protected by manual override"]
+          : errs,
         status: canApply ? "auto_approved" : "pending",
       })
       .returning({ id: candidateChanges.id });
@@ -497,7 +541,10 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
         patch.verifiedAt = now;
       }
     }
-    await db.update(a.table).set(patch as never).where(eq(cols.id!, existing.id as never));
+    await db
+      .update(a.table)
+      .set(patch as never)
+      .where(eq(cols.id!, existing.id as never));
     Object.assign(existing, patch);
     ctx.counters.updated++;
   }

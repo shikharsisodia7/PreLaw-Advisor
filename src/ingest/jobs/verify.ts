@@ -53,30 +53,95 @@ export async function runVerifyJob(ctx: RunContext) {
   }
 
   // Latest years available across the directory.
-  const [latest509] = await db.select({ y: max(admissionsStatistics.reportYear) }).from(admissionsStatistics);
-  const [latestEmp] = await db.select({ y: max(employmentReports.reportYear) }).from(employmentReports);
-  const [latestBar] = await db.select({ y: max(barPassageReports.reportYear) }).from(barPassageReports);
+  const [latest509] = await db
+    .select({ y: max(admissionsStatistics.reportYear) })
+    .from(admissionsStatistics);
+  const [latestEmp] = await db
+    .select({ y: max(employmentReports.reportYear) })
+    .from(employmentReports);
+  const [latestBar] = await db
+    .select({ y: max(barPassageReports.reportYear) })
+    .from(barPassageReports);
 
   const schools = await db
-    .select({ id: lawSchools.id, name: lawSchools.name, code: lawSchools.abaSchoolCode, website: lawSchools.websiteUrl, status: lawSchools.directoryStatus })
+    .select({
+      id: lawSchools.id,
+      name: lawSchools.name,
+      code: lawSchools.abaSchoolCode,
+      website: lawSchools.websiteUrl,
+      status: lawSchools.directoryStatus,
+    })
     .from(lawSchools);
   const stale: { school: string; missing: string[] }[] = [];
   for (const s of schools) {
     if (s.status !== "active" || s.code === null) continue;
     const missing: string[] = [];
     const has = async (q: Promise<unknown[]>) => (await q).length > 0;
-    if (latest509?.y && !(await has(db.select({ id: admissionsStatistics.id }).from(admissionsStatistics).where(and(eq(admissionsStatistics.lawSchoolId, s.id), eq(admissionsStatistics.reportYear, latest509.y))).limit(1))))
+    if (
+      latest509?.y &&
+      !(await has(
+        db
+          .select({ id: admissionsStatistics.id })
+          .from(admissionsStatistics)
+          .where(
+            and(
+              eq(admissionsStatistics.lawSchoolId, s.id),
+              eq(admissionsStatistics.reportYear, latest509.y),
+            ),
+          )
+          .limit(1),
+      ))
+    )
       missing.push(`509 ${latest509.y}`);
-    if (latestEmp?.y && !(await has(db.select({ id: employmentReports.id }).from(employmentReports).where(and(eq(employmentReports.lawSchoolId, s.id), eq(employmentReports.reportYear, latestEmp.y))).limit(1))))
+    if (
+      latestEmp?.y &&
+      !(await has(
+        db
+          .select({ id: employmentReports.id })
+          .from(employmentReports)
+          .where(
+            and(
+              eq(employmentReports.lawSchoolId, s.id),
+              eq(employmentReports.reportYear, latestEmp.y),
+            ),
+          )
+          .limit(1),
+      ))
+    )
       missing.push(`employment ${latestEmp.y}`);
-    if (latestBar?.y && !(await has(db.select({ id: barPassageReports.id }).from(barPassageReports).where(and(eq(barPassageReports.lawSchoolId, s.id), eq(barPassageReports.reportYear, latestBar.y))).limit(1))))
+    if (
+      latestBar?.y &&
+      !(await has(
+        db
+          .select({ id: barPassageReports.id })
+          .from(barPassageReports)
+          .where(
+            and(
+              eq(barPassageReports.lawSchoolId, s.id),
+              eq(barPassageReports.reportYear, latestBar.y),
+            ),
+          )
+          .limit(1),
+      ))
+    )
       missing.push(`bar ${latestBar.y}`);
     if (missing.length) {
       stale.push({ school: s.name, missing });
-      await recordError(ctx, { stage: "validate", code: "stale_school_data", message: `${s.name} is missing ${missing.join(", ")}`, lawSchoolId: s.id });
+      await recordError(ctx, {
+        stage: "validate",
+        code: "stale_school_data",
+        message: `${s.name} is missing ${missing.join(", ")}`,
+        lawSchoolId: s.id,
+      });
     }
     const url = validUrl("website_url", s.website);
-    if (!url.passed) await recordError(ctx, { stage: "validate", code: "invalid_url", message: `${s.name}: ${url.message}`, lawSchoolId: s.id });
+    if (!url.passed)
+      await recordError(ctx, {
+        stage: "validate",
+        code: "invalid_url",
+        message: `${s.name}: ${url.message}`,
+        lawSchoolId: s.id,
+      });
   }
 
   // Snapshot URLs must be valid absolute URLs.
@@ -84,12 +149,23 @@ export async function runVerifyJob(ctx: RunContext) {
     sql`select id, url from ${sourceSnapshots} where url !~ '^https?://[^/]+'`,
   );
   for (const r of badSnapshots.rows) {
-    await recordError(ctx, { stage: "validate", code: "invalid_snapshot_url", message: `Snapshot ${r.id} has invalid URL ${r.url}` });
+    await recordError(ctx, {
+      stage: "validate",
+      code: "invalid_snapshot_url",
+      message: `Snapshot ${r.id} has invalid URL ${r.url}`,
+    });
   }
 
   // Deadlines must fall within (or shortly before) their cycle.
   const deadlines = await db
-    .select({ id: applicationDeadlines.id, lawSchoolId: applicationDeadlines.lawSchoolId, date: applicationDeadlines.deadlineDate, starts: admissionsCycles.startsOn, ends: admissionsCycles.endsOn, label: admissionsCycles.label })
+    .select({
+      id: applicationDeadlines.id,
+      lawSchoolId: applicationDeadlines.lawSchoolId,
+      date: applicationDeadlines.deadlineDate,
+      starts: admissionsCycles.startsOn,
+      ends: admissionsCycles.endsOn,
+      label: admissionsCycles.label,
+    })
     .from(applicationDeadlines)
     .innerJoin(admissionsCycles, eq(applicationDeadlines.cycleId, admissionsCycles.id));
   for (const d of deadlines) {
@@ -99,27 +175,55 @@ export async function runVerifyJob(ctx: RunContext) {
     latestAllowed.setUTCMonth(latestAllowed.getUTCMonth() + 2);
     const dt = new Date(`${d.date}T00:00:00Z`);
     if (dt < earliest || dt > latestAllowed) {
-      await recordError(ctx, { stage: "validate", code: "deadline_outside_cycle", message: `Deadline ${d.date} is outside cycle ${d.label}`, lawSchoolId: d.lawSchoolId });
+      await recordError(ctx, {
+        stage: "validate",
+        code: "deadline_outside_cycle",
+        message: `Deadline ${d.date} is outside cycle ${d.label}`,
+        lawSchoolId: d.lawSchoolId,
+      });
     }
   }
 
   // Defence in depth: re-check stored admissions statistics.
   const stats = await db
-    .select({ id: admissionsStatistics.id, lawSchoolId: admissionsStatistics.lawSchoolId, year: admissionsStatistics.reportYear, cohort: admissionsStatistics.cohort, l25: admissionsStatistics.lsat25, l50: admissionsStatistics.lsat50, l75: admissionsStatistics.lsat75, g25: admissionsStatistics.gpa25, g50: admissionsStatistics.gpa50, g75: admissionsStatistics.gpa75, status: admissionsStatistics.verificationStatus })
+    .select({
+      id: admissionsStatistics.id,
+      lawSchoolId: admissionsStatistics.lawSchoolId,
+      year: admissionsStatistics.reportYear,
+      cohort: admissionsStatistics.cohort,
+      l25: admissionsStatistics.lsat25,
+      l50: admissionsStatistics.lsat50,
+      l75: admissionsStatistics.lsat75,
+      g25: admissionsStatistics.gpa25,
+      g50: admissionsStatistics.gpa50,
+      g75: admissionsStatistics.gpa75,
+      status: admissionsStatistics.verificationStatus,
+    })
     .from(admissionsStatistics);
   let statFailures = 0;
   for (const s of stats) {
     if (s.status !== "verified") continue;
-    const bad = [...lsatChecks(s.l25, s.l50, s.l75), ...gpaChecks(s.g25, s.g50, s.g75)].filter((c) => !c.passed);
+    const bad = [...lsatChecks(s.l25, s.l50, s.l75), ...gpaChecks(s.g25, s.g50, s.g75)].filter(
+      (c) => !c.passed,
+    );
     if (bad.length) {
       statFailures++;
-      await recordError(ctx, { stage: "validate", code: "stored_stat_invalid", message: `${s.year}/${s.cohort}: ${bad.map((b) => b.rule).join(", ")}`, lawSchoolId: s.lawSchoolId });
+      await recordError(ctx, {
+        stage: "validate",
+        code: "stored_stat_invalid",
+        message: `${s.year}/${s.cohort}: ${bad.map((b) => b.rule).join(", ")}`,
+        lawSchoolId: s.lawSchoolId,
+      });
     }
   }
 
   return {
     statusCounts,
-    latestYears: { aba509: latest509?.y ?? null, employment: latestEmp?.y ?? null, bar: latestBar?.y ?? null },
+    latestYears: {
+      aba509: latest509?.y ?? null,
+      employment: latestEmp?.y ?? null,
+      bar: latestBar?.y ?? null,
+    },
     staleSchools: stale.length,
     statFailures,
     deadlinesChecked: deadlines.length,

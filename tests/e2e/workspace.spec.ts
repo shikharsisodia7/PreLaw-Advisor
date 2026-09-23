@@ -28,7 +28,9 @@ test("an applicant can run a full application workflow", async ({ page }) => {
   await page.getByRole("button", { name: "Add to my applications" }).click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]{36}/);
   const appUrl = page.url();
-  await expect(page.getByText("Read the school's official application instructions", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Read the school's official application instructions", { exact: true }),
+  ).toBeVisible();
 
   // Custom checklist item + status
   await page.getByLabel("Add your own item").fill("Ask for résumé feedback");
@@ -45,7 +47,9 @@ test("an applicant can run a full application workflow", async ({ page }) => {
   await page.getByLabel("Word limit").fill("20");
   await page.getByRole("button", { name: "Create essay" }).click();
   await expect(page).toHaveURL(/\/essays\/[0-9a-f-]{36}/);
-  await page.getByLabel("Essay text").fill("I first understood the law when my family faced an eviction notice.");
+  await page
+    .getByLabel("Essay text")
+    .fill("I first understood the law when my family faced an eviction notice.");
   await page.getByRole("button", { name: "Save version" }).click();
   await expect(page.getByText("Saved as version 1.")).toBeVisible();
   await page.getByRole("button", { name: "Use" }).first().click();
@@ -91,7 +95,10 @@ test("an applicant can run a full application workflow", async ({ page }) => {
   await page.getByLabel("Title").fill("Résumé v1");
   await page.getByRole("button", { name: "Upload document" }).click();
   await expect(page.getByRole("link", { name: "Résumé v1" })).toBeVisible();
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Résumé v1" }).click()]);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Résumé v1" }).click(),
+  ]);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/);
 
   // Dashboard summarizes it all

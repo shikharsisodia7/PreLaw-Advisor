@@ -16,7 +16,11 @@ type Item = { slug: string; name: string };
 function read(): Item[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(v) ? v.filter((x) => typeof x?.slug === "string" && typeof x?.name === "string").slice(0, MAX_COMPARE) : [];
+    return Array.isArray(v)
+      ? v
+          .filter((x) => typeof x?.slug === "string" && typeof x?.name === "string")
+          .slice(0, MAX_COMPARE)
+      : [];
   } catch {
     return [];
   }
@@ -68,7 +72,15 @@ export function useCompare() {
   return { items, toggle, clear };
 }
 
-export function CompareToggle({ slug, name, compact = false }: { slug: string; name: string; compact?: boolean }) {
+export function CompareToggle({
+  slug,
+  name,
+  compact = false,
+}: {
+  slug: string;
+  name: string;
+  compact?: boolean;
+}) {
   const { items, toggle } = useCompare();
   const selected = items.some((i) => i.slug === slug);
   const full = !selected && items.length >= MAX_COMPARE;
@@ -82,10 +94,16 @@ export function CompareToggle({ slug, name, compact = false }: { slug: string; n
       className={cn(
         "inline-flex items-center gap-1.5 rounded-lg border text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50",
         compact ? "h-8 px-2.5" : "h-10 px-3.5",
-        selected ? "border-info/40 bg-info-soft text-info" : "border-border-strong bg-surface text-fg hover:bg-surface-muted",
+        selected
+          ? "border-info/40 bg-info-soft text-info"
+          : "border-border-strong bg-surface text-fg hover:bg-surface-muted",
       )}
     >
-      {selected ? <Check className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
+      {selected ? (
+        <Check className="h-4 w-4" aria-hidden />
+      ) : (
+        <Plus className="h-4 w-4" aria-hidden />
+      )}
       <span>{selected ? "Comparing" : "Compare"}</span>
       <span className="sr-only"> {name}</span>
     </button>
@@ -97,25 +115,34 @@ export function CompareTray() {
   if (items.length === 0) return null;
   const href = `/compare?schools=${items.map((i) => i.slug).join(",")}`;
   return (
-    <div role="region" aria-label="Schools selected for comparison" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 shadow-card backdrop-blur">
+    <div
+      role="region"
+      aria-label="Schools selected for comparison"
+      className="border-border bg-surface/95 shadow-card fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur"
+    >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
-        <Columns3 className="h-5 w-5 text-fg-muted" aria-hidden />
+        <Columns3 className="text-fg-muted h-5 w-5" aria-hidden />
         <span className="text-sm font-medium">
           Compare ({items.length}/{MAX_COMPARE}):
         </span>
         <ul className="flex flex-1 flex-wrap gap-1.5">
           {items.map((i) => (
             <li key={i.slug}>
-              <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted py-0.5 pr-1 pl-2.5 text-xs">
+              <span className="border-border bg-surface-muted inline-flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-2.5 text-xs">
                 <span className="max-w-[12rem] truncate">{i.name}</span>
-                <button type="button" onClick={() => toggle(i)} className="rounded-full p-0.5 hover:bg-border" aria-label={`Remove ${i.name} from comparison`}>
+                <button
+                  type="button"
+                  onClick={() => toggle(i)}
+                  className="hover:bg-border rounded-full p-0.5"
+                  aria-label={`Remove ${i.name} from comparison`}
+                >
                   <X className="h-3 w-3" aria-hidden />
                 </button>
               </span>
             </li>
           ))}
         </ul>
-        <button type="button" onClick={clear} className="text-sm text-fg-muted hover:text-fg">
+        <button type="button" onClick={clear} className="text-fg-muted hover:text-fg text-sm">
           Clear
         </button>
         <Link
@@ -123,7 +150,9 @@ export function CompareTray() {
           aria-disabled={items.length < 2}
           className={cn(
             "rounded-lg px-4 py-2 text-sm font-medium",
-            items.length < 2 ? "pointer-events-none bg-surface-muted text-fg-muted" : "bg-primary text-on-primary hover:bg-primary-strong",
+            items.length < 2
+              ? "bg-surface-muted text-fg-muted pointer-events-none"
+              : "bg-primary text-on-primary hover:bg-primary-strong",
           )}
         >
           {items.length < 2 ? "Add one more" : "Compare now"}

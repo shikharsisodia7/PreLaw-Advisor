@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { extractAdmissions, findDates, htmlToText, parseAba509DeadlineText } from "@/ingest/admissions/extract";
+import {
+  extractAdmissions,
+  findDates,
+  htmlToText,
+  parseAba509DeadlineText,
+} from "@/ingest/admissions/extract";
 import { registrableDomain, scoreLinks } from "@/ingest/admissions/discover";
 import { isPathAllowed, parseRobots, retryAfterMs } from "@/ingest/http";
 import { FileValidationError, safeFileName, validateUpload } from "@/lib/storage";
@@ -37,7 +42,13 @@ describe("admissions extraction", () => {
     expect(priority?.value.year).toBeNull();
   });
   it("reads ABA-reported deadline text", () => {
-    expect(parseAba509DeadlineText("03/31/2026 and 11/30/2026")).toMatchObject({ complete: [{ month: 3, day: 31, year: 2026 }, { month: 11, day: 30, year: 2026 }], partial: [] });
+    expect(parseAba509DeadlineText("03/31/2026 and 11/30/2026")).toMatchObject({
+      complete: [
+        { month: 3, day: 31, year: 2026 },
+        { month: 11, day: 30, year: 2026 },
+      ],
+      partial: [],
+    });
     expect(parseAba509DeadlineText("June 30").partial).toEqual([{ month: 6, day: 30 }]);
     expect(parseAba509DeadlineText("Rolling").rolling).toBe(true);
     expect(findDates("13/45/2026")).toEqual([]);
@@ -53,7 +64,9 @@ describe("admissions extraction", () => {
 });
 
 describe("robots.txt", () => {
-  const rules = parseRobots("User-agent: *\nDisallow: /private\nAllow: /private/public\nCrawl-delay: 5\n\nUser-agent: PreLawAdvisorBot\nDisallow: /nobots");
+  const rules = parseRobots(
+    "User-agent: *\nDisallow: /private\nAllow: /private/public\nCrawl-delay: 5\n\nUser-agent: PreLawAdvisorBot\nDisallow: /nobots",
+  );
   it("uses the most specific agent group and longest match", () => {
     expect(isPathAllowed(rules, "/nobots/page")).toBe(false);
     expect(isPathAllowed(rules, "/private/x")).toBe(true); // specific group has no /private rule
@@ -68,16 +81,39 @@ describe("document validation", () => {
   const pdf = strToU8("%PDF-1.7\n1 0 obj\n");
   it("accepts real PDFs and DOCX files", () => {
     expect(validateUpload("resume.pdf", "application/pdf", pdf).ext).toBe("pdf");
-    const docx = zipSync({ "[Content_Types].xml": strToU8("<Types/>"), "word/document.xml": strToU8("<w:document/>") });
-    expect(validateUpload("essay.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", docx).ext).toBe("docx");
+    const docx = zipSync({
+      "[Content_Types].xml": strToU8("<Types/>"),
+      "word/document.xml": strToU8("<w:document/>"),
+    });
+    expect(
+      validateUpload(
+        "essay.docx",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        docx,
+      ).ext,
+    ).toBe("docx");
   });
   it("rejects spoofed, empty, oversized and disallowed files", () => {
-    expect(() => validateUpload("evil.pdf", "application/pdf", strToU8("MZ\x90\x00 not a pdf"))).toThrow(FileValidationError);
-    expect(() => validateUpload("x.exe", "application/octet-stream", pdf)).toThrow(FileValidationError);
+    expect(() =>
+      validateUpload("evil.pdf", "application/pdf", strToU8("MZ\x90\x00 not a pdf")),
+    ).toThrow(FileValidationError);
+    expect(() => validateUpload("x.exe", "application/octet-stream", pdf)).toThrow(
+      FileValidationError,
+    );
     expect(() => validateUpload("x.pdf", "text/html", pdf)).toThrow(FileValidationError);
-    expect(() => validateUpload("x.pdf", "application/pdf", new Uint8Array())).toThrow(FileValidationError);
-    expect(() => validateUpload("big.pdf", "application/pdf", new Uint8Array(20 * 1024 * 1024).fill(0x25))).toThrow(FileValidationError);
-    expect(() => validateUpload("x.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", zipSync({ "a.txt": strToU8("x") }))).toThrow(FileValidationError);
+    expect(() => validateUpload("x.pdf", "application/pdf", new Uint8Array())).toThrow(
+      FileValidationError,
+    );
+    expect(() =>
+      validateUpload("big.pdf", "application/pdf", new Uint8Array(20 * 1024 * 1024).fill(0x25)),
+    ).toThrow(FileValidationError);
+    expect(() =>
+      validateUpload(
+        "x.docx",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        zipSync({ "a.txt": strToU8("x") }),
+      ),
+    ).toThrow(FileValidationError);
   });
   it("sanitizes file names", () => {
     expect(safeFileName("../../etc/passwd")).toBe("passwd");

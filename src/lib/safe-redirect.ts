@@ -2,7 +2,10 @@
  * Only allow same-origin relative paths as post-login redirect targets. Rejects absolute
  * URLs, protocol-relative URLs ("//evil.com"), backslash tricks and control characters.
  */
-export function safeRedirectPath(input: string | null | undefined, fallback = "/dashboard"): string {
+export function safeRedirectPath(
+  input: string | null | undefined,
+  fallback = "/dashboard",
+): string {
   if (!input || typeof input !== "string") return fallback;
   let value = input.trim();
   try {

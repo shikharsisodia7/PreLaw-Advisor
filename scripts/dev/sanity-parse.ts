@@ -30,7 +30,10 @@ import { checkPassRate, checkSum, gpaChecks, lsatChecks } from "@/ingest/validat
 const dir = process.argv[2]!;
 
 async function main() {
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".xlsx")).sort();
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".xlsx"))
+    .sort();
   for (const f of files) {
     const buf = fs.readFileSync(path.join(dir, f));
     const sheets = await readWorkbook(buf);
@@ -40,7 +43,9 @@ async function main() {
         const rows = parseEmploymentSheet(sheets[0]!);
         let bad = 0;
         for (const { schoolName, record } of rows) {
-          const parts = STATUS_CATEGORIES_FOR_TOTAL.map((cat) => record.outcomes.find((o) => o.category === cat)?.total ?? null);
+          const parts = STATUS_CATEGORIES_FOR_TOTAL.map(
+            (cat) => record.outcomes.find((o) => o.category === cat)?.total ?? null,
+          );
           const present = parts.filter((p) => p !== null) as number[];
           const res = checkSum("status_sum", present, record.totalGraduates);
           if (!res.passed) {
@@ -49,33 +54,56 @@ async function main() {
           }
         }
         const cats = new Set(rows.flatMap((r) => r.record.outcomes.map((o) => o.category)));
-        console.log(`${f}: ${rows.length} schools, ${cats.size} categories, ${bad} status-sum mismatches`);
+        console.log(
+          `${f}: ${rows.length} schools, ${cats.size} categories, ${bad} status-sum mismatches`,
+        );
       } else if (f.startsWith("bar_")) {
         const { firstTime, jurisdiction, ultimate } = classifyBarSheets(sheets);
         for (const s of firstTime) {
           const rows = parseFirstTimeBarSheet(s);
-          const bad = rows.filter((r) => !checkPassRate("p", r.record.takers, r.record.passers, r.record.passPct).passed);
-          console.log(`${f} [${s.name}] first-time: ${rows.length} schools, grad ${rows[0]?.record.graduationYear}, ${bad.length} rate mismatches`);
-          bad.slice(0, 2).forEach((b) => console.log("   ", b.schoolName, b.record.takers, b.record.passers, b.record.passPct));
+          const bad = rows.filter(
+            (r) => !checkPassRate("p", r.record.takers, r.record.passers, r.record.passPct).passed,
+          );
+          console.log(
+            `${f} [${s.name}] first-time: ${rows.length} schools, grad ${rows[0]?.record.graduationYear}, ${bad.length} rate mismatches`,
+          );
+          bad
+            .slice(0, 2)
+            .forEach((b) =>
+              console.log("   ", b.schoolName, b.record.takers, b.record.passers, b.record.passPct),
+            );
         }
-        for (const s of jurisdiction) console.log(`${f} [${s.name}] jurisdictions: ${parseJurisdictionSheet(s).length}`);
+        for (const s of jurisdiction)
+          console.log(`${f} [${s.name}] jurisdictions: ${parseJurisdictionSheet(s).length}`);
         for (const s of ultimate) {
           const rows = parseUltimateBarSheet(s);
-          const bad = rows.filter((r) => !checkPassRate("p", r.record.takers, r.record.passers, r.record.passPct).passed);
-          console.log(`${f} [${s.name}] ultimate: ${rows.length} schools, grad ${rows[0]?.record.graduationYear}, ${bad.length} rate mismatches`);
+          const bad = rows.filter(
+            (r) => !checkPassRate("p", r.record.takers, r.record.passers, r.record.passPct).passed,
+          );
+          console.log(
+            `${f} [${s.name}] ultimate: ${rows.length} schools, grad ${rows[0]?.record.graduationYear}, ${bad.length} rate mismatches`,
+          );
         }
       } else if (f.startsWith("509_") && year >= 2017) {
         const s = sheets[0]!;
-        const pick = <T,>(rows: { schoolName: string; record: T }[]) => rows.find((r) => /akron/i.test(r.schoolName))?.record;
+        const pick = <T>(rows: { schoolName: string; record: T }[]) =>
+          rows.find((r) => /akron/i.test(r.schoolName))?.record;
         if (f.includes("First_Year")) {
           const rows = parseFirstYearClass(s);
           const bad = rows.flatMap((r) =>
-            r.record.flatMap((c) => [...lsatChecks(c.lsat25, c.lsat50, c.lsat75), ...gpaChecks(c.gpa25, c.gpa50, c.gpa75)].filter((x) => !x.passed).map((x) => `${r.schoolName}/${c.cohort}: ${x.rule} ${x.message}`)),
+            r.record.flatMap((c) =>
+              [...lsatChecks(c.lsat25, c.lsat50, c.lsat75), ...gpaChecks(c.gpa25, c.gpa50, c.gpa75)]
+                .filter((x) => !x.passed)
+                .map((x) => `${r.schoolName}/${c.cohort}: ${x.rule} ${x.message}`),
+            ),
           );
           const withLsat = rows.filter((r) => r.record[0]?.lsat50).length;
           const withGre = rows.filter((r) => r.record[0]?.greVerbal50).length;
           const withPt = rows.filter((r) => r.record.some((c) => c.cohort === "part_time")).length;
-          console.log(`${f}: ${rows.length} schools, lsat50 ${withLsat}, greV50 ${withGre}, pt ${withPt}, ${bad.length} check failures`, JSON.stringify(pick(rows)?.[0] ?? null).slice(0, 260));
+          console.log(
+            `${f}: ${rows.length} schools, lsat50 ${withLsat}, greV50 ${withGre}, pt ${withPt}, ${bad.length} check failures`,
+            JSON.stringify(pick(rows)?.[0] ?? null).slice(0, 260),
+          );
           bad.slice(0, 3).forEach((b) => console.log("   ", b));
         } else if (f.includes("Tuition")) {
           const rows = parseTuition(s, year);

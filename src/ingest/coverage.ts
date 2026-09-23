@@ -40,7 +40,12 @@ export type SchoolCoverage = {
 export type CoverageReport = {
   generatedAt: string;
   cycle: string;
-  latestYears: { aba509: number | null; employment: number | null; bar: number | null; tuitionAcademicYear: string | null };
+  latestYears: {
+    aba509: number | null;
+    employment: number | null;
+    bar: number | null;
+    tuitionAcademicYear: string | null;
+  };
   schoolCount: number;
   byStatus: Record<string, number>;
   percentages: Record<CoverageDimension, number>;
@@ -70,7 +75,12 @@ type Row = {
 export async function buildCoverageReport(db: Database): Promise<CoverageReport> {
   const cycle = currentCycle();
   const latest = (
-    await db.execute<{ y509: number | null; yemp: number | null; ybar: number | null; ay: string | null }>(sql`
+    await db.execute<{
+      y509: number | null;
+      yemp: number | null;
+      ybar: number | null;
+      ay: string | null;
+    }>(sql`
       select
         (select max(report_year) from admissions_statistics where verification_status = 'verified') as y509,
         (select max(report_year) from employment_reports where verification_status = 'verified') as yemp,
@@ -111,24 +121,41 @@ export async function buildCoverageReport(db: Database): Promise<CoverageReport>
   }));
 
   const pct = (d: CoverageDimension) =>
-    schools.length ? Math.round((schools.filter((s) => s[d]).length / schools.length) * 1000) / 10 : 0;
-  const percentages = Object.fromEntries(COVERAGE_DIMENSIONS.map((d) => [d, pct(d)])) as Record<CoverageDimension, number>;
+    schools.length
+      ? Math.round((schools.filter((s) => s[d]).length / schools.length) * 1000) / 10
+      : 0;
+  const percentages = Object.fromEntries(COVERAGE_DIMENSIONS.map((d) => [d, pct(d)])) as Record<
+    CoverageDimension,
+    number
+  >;
   const byStatus: Record<string, number> = {};
-  for (const s of schools) byStatus[s.accreditationStatus] = (byStatus[s.accreditationStatus] ?? 0) + 1;
+  for (const s of schools)
+    byStatus[s.accreditationStatus] = (byStatus[s.accreditationStatus] ?? 0) + 1;
   const complete = COVERAGE_DIMENSIONS.every((d) => percentages[d] >= 99);
 
   const summaryText = [
     `PreLaw Advisor data coverage — ${new Date().toISOString().slice(0, 10)} (cycle ${cycle.label})`,
-    `Active schools: ${schools.length} (${Object.entries(byStatus).map(([k, v]) => `${k}: ${v}`).join(", ")})`,
+    `Active schools: ${schools.length} (${Object.entries(byStatus)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join(", ")})`,
     `Latest verified years: 509 ${latest.y509 ?? "—"}, employment ${latest.yemp ?? "—"}, bar ${latest.ybar ?? "—"}, tuition ${latest.ay ?? "—"}`,
-    ...COVERAGE_DIMENSIONS.map((d) => `  ${DIMENSION_LABELS[d].padEnd(58)} ${percentages[d].toFixed(1).padStart(5)}%`),
-    complete ? "Dataset meets the coverage bar on every dimension." : "Dataset is NOT complete: at least one core dimension is below 99%.",
+    ...COVERAGE_DIMENSIONS.map(
+      (d) => `  ${DIMENSION_LABELS[d].padEnd(58)} ${percentages[d].toFixed(1).padStart(5)}%`,
+    ),
+    complete
+      ? "Dataset meets the coverage bar on every dimension."
+      : "Dataset is NOT complete: at least one core dimension is below 99%.",
   ].join("\n");
 
   return {
     generatedAt: new Date().toISOString(),
     cycle: cycle.label,
-    latestYears: { aba509: latest.y509, employment: latest.yemp, bar: latest.ybar, tuitionAcademicYear: latest.ay },
+    latestYears: {
+      aba509: latest.y509,
+      employment: latest.yemp,
+      bar: latest.ybar,
+      tuitionAcademicYear: latest.ay,
+    },
     schoolCount: schools.length,
     byStatus,
     percentages,
@@ -138,7 +165,10 @@ export async function buildCoverageReport(db: Database): Promise<CoverageReport>
   };
 }
 
-export async function writeCoverageFiles(report: CoverageReport, out: { json: string; md: string }): Promise<string[]> {
+export async function writeCoverageFiles(
+  report: CoverageReport,
+  out: { json: string; md: string },
+): Promise<string[]> {
   await fs.mkdir(path.dirname(out.json), { recursive: true });
   await fs.mkdir(path.dirname(out.md), { recursive: true });
   await fs.writeFile(out.json, JSON.stringify(report, null, 2));
@@ -154,7 +184,10 @@ export async function writeCoverageFiles(report: CoverageReport, out: { json: st
     ``,
     `| School | State | ${COVERAGE_DIMENSIONS.map((d) => DIMENSION_LABELS[d].split(" (")[0]).join(" | ")} |`,
     `|---|---|${COVERAGE_DIMENSIONS.map(() => ":-:").join("|")}|`,
-    ...report.schools.map((s) => `| ${s.name} | ${s.state ?? ""} | ${COVERAGE_DIMENSIONS.map((d) => yes(s[d])).join(" | ")} |`),
+    ...report.schools.map(
+      (s) =>
+        `| ${s.name} | ${s.state ?? ""} | ${COVERAGE_DIMENSIONS.map((d) => yes(s[d])).join(" | ")} |`,
+    ),
     ``,
   ].join("\n");
   await fs.writeFile(out.md, md);

@@ -48,13 +48,45 @@ export type AdmissionsFindings = {
 };
 
 const MONTHS: Record<string, number> = {
-  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6,
-  jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11,
-  november: 11, dec: 12, december: 12,
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
 };
 
 const NUMBER_WORDS: Record<string, number> = {
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  "1": 1,
+  "2": 2,
+  "3": 3,
+  "4": 4,
+  "5": 5,
+  "6": 6,
 };
 
 /** Visible text from HTML, one block per line, scripts/styles/nav removed. */
@@ -63,7 +95,10 @@ export function htmlToText(html: string): string {
     .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<(nav|header|footer)\b[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<(br|\/p|\/li|\/div|\/h\d|\/tr|\/td|\/th|\/section|\/article|\/dt|\/dd)\b[^>]*>/gi, "\n")
+    .replace(
+      /<(br|\/p|\/li|\/div|\/h\d|\/tr|\/td|\/th|\/section|\/article|\/dt|\/dd)\b[^>]*>/gi,
+      "\n",
+    )
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;|&#160;/g, " ")
     .replace(/&amp;/g, "&")
@@ -95,7 +130,9 @@ const DATE_RE = new RegExp(
   "gi",
 );
 
-export function findDates(s: string): { month: number; day: number; year: number | null; index: number }[] {
+export function findDates(
+  s: string,
+): { month: number; day: number; year: number | null; index: number }[] {
   const out: { month: number; day: number; year: number | null; index: number }[] = [];
   for (const m of s.matchAll(DATE_RE)) {
     let month: number;
@@ -117,18 +154,36 @@ export function findDates(s: string): { month: number; day: number; year: number
   return out;
 }
 
-function classifyDeadline(s: string): { kind: DeadlineFinding["kind"]; label: string; binding: boolean | null } | null {
+function classifyDeadline(
+  s: string,
+): { kind: DeadlineFinding["kind"]; label: string; binding: boolean | null } | null {
   const t = s.toLowerCase();
   const binding = /\bnon-?binding\b/.test(t) ? false : /\bbinding\b/.test(t) ? true : null;
-  if (/early decision ii|early decision 2|ed ?ii\b/.test(t)) return { kind: "early_decision_2", label: "Early Decision II", binding };
-  if (/early decision|\bed deadline/.test(t)) return { kind: "early_decision", label: "Early Decision", binding };
-  if (/priority (application )?deadline|priority consideration|apply by .* priority/.test(t)) return { kind: "priority", label: "Priority deadline", binding: null };
-  if (/scholarship/.test(t) && /deadline|by/.test(t)) return { kind: "scholarship", label: "Scholarship deadline", binding: null };
-  if (/fafsa|financial aid/.test(t) && /deadline|by|priority/.test(t)) return { kind: "financial_aid", label: "Financial aid deadline", binding: null };
-  if (/seat deposit|enrollment deposit|deposit (is )?due/.test(t)) return { kind: "seat_deposit", label: "Seat deposit", binding: null };
-  if (/application (opens|will open|becomes available)|applications? (open|available) (on|beginning)/.test(t)) return { kind: "application_open", label: "Application opens", binding: null };
-  if (/final (application )?deadline|last day to apply/.test(t)) return { kind: "final", label: "Final deadline", binding: null };
-  if (/(application|regular|filing) deadline|deadline (to|for) (apply|submit|applications?)|applications? (are |is )?due|must be (submitted|received) by|deadline is/.test(t))
+  if (/early decision ii|early decision 2|ed ?ii\b/.test(t))
+    return { kind: "early_decision_2", label: "Early Decision II", binding };
+  if (/early decision|\bed deadline/.test(t))
+    return { kind: "early_decision", label: "Early Decision", binding };
+  if (/priority (application )?deadline|priority consideration|apply by .* priority/.test(t))
+    return { kind: "priority", label: "Priority deadline", binding: null };
+  if (/scholarship/.test(t) && /deadline|by/.test(t))
+    return { kind: "scholarship", label: "Scholarship deadline", binding: null };
+  if (/fafsa|financial aid/.test(t) && /deadline|by|priority/.test(t))
+    return { kind: "financial_aid", label: "Financial aid deadline", binding: null };
+  if (/seat deposit|enrollment deposit|deposit (is )?due/.test(t))
+    return { kind: "seat_deposit", label: "Seat deposit", binding: null };
+  if (
+    /application (opens|will open|becomes available)|applications? (open|available) (on|beginning)/.test(
+      t,
+    )
+  )
+    return { kind: "application_open", label: "Application opens", binding: null };
+  if (/final (application )?deadline|last day to apply/.test(t))
+    return { kind: "final", label: "Final deadline", binding: null };
+  if (
+    /(application|regular|filing) deadline|deadline (to|for) (apply|submit|applications?)|applications? (are |is )?due|must be (submitted|received) by|deadline is/.test(
+      t,
+    )
+  )
     return { kind: "regular", label: "Application deadline", binding: null };
   return null;
 }
@@ -170,12 +225,20 @@ export function extractAdmissions(text: string): AdmissionsFindings {
 
     // Application fee.
     if (/application fee/.test(t)) {
-      if (/\bno application fee\b|application fee (is )?(waived for all|not required)|there is no (application )?fee|free to apply/.test(t)) {
+      if (
+        /\bno application fee\b|application fee (is )?(waived for all|not required)|there is no (application )?fee|free to apply/.test(
+          t,
+        )
+      ) {
         f.applicationFee.push({ value: 0, evidence: ev, confidence: 0.85 });
       } else {
-        const m = /application fee[^.$]{0,60}?\$\s?(\d{1,3})(?:\.00)?\b|\$\s?(\d{1,3})(?:\.00)?\s+(?:non-?refundable\s+)?application fee/i.exec(s);
+        const m =
+          /application fee[^.$]{0,60}?\$\s?(\d{1,3})(?:\.00)?\b|\$\s?(\d{1,3})(?:\.00)?\s+(?:non-?refundable\s+)?application fee/i.exec(
+            s,
+          );
         const amt = m ? Number(m[1] ?? m[2]) : null;
-        if (amt !== null && amt >= 0 && amt <= 250) f.applicationFee.push({ value: amt, evidence: ev, confidence: 0.8 });
+        if (amt !== null && amt >= 0 && amt <= 250)
+          f.applicationFee.push({ value: amt, evidence: ev, confidence: 0.8 });
       }
       if (/fee waiver/.test(t)) f.feeWaiver.push({ value: ev, evidence: ev, confidence: 0.7 });
     } else if (/fee waiver/.test(t)) f.feeWaiver.push({ value: ev, evidence: ev, confidence: 0.6 });
@@ -197,9 +260,17 @@ export function extractAdmissions(text: string): AdmissionsFindings {
 
     // Tests.
     if (/\bgre\b/.test(t)) {
-      if (/(do(es)? not|will not|cannot|can't|doesn't|no longer) accept(s)? (the )?gre|gre (is|scores are) not accepted/.test(t)) {
+      if (
+        /(do(es)? not|will not|cannot|can't|doesn't|no longer) accept(s)? (the )?gre|gre (is|scores are) not accepted/.test(
+          t,
+        )
+      ) {
         f.greAccepted.push({ value: false, evidence: ev, confidence: 0.8 });
-      } else if (/accept(s|ed)? (either )?(the )?(lsat,? )?(or )?(the )?gre|gre (in lieu of|instead of|as an alternative)|(lsat|gre) or (the )?(gre|lsat)|gre (scores )?(are|is) (also )?accepted|submit (a )?gre/.test(t)) {
+      } else if (
+        /accept(s|ed)? (either )?(the )?(lsat,? )?(or )?(the )?gre|gre (in lieu of|instead of|as an alternative)|(lsat|gre) or (the )?(gre|lsat)|gre (scores )?(are|is) (also )?accepted|submit (a )?gre/.test(
+          t,
+        )
+      ) {
         f.greAccepted.push({ value: true, evidence: ev, confidence: 0.8 });
       }
     }
@@ -207,27 +278,49 @@ export function extractAdmissions(text: string): AdmissionsFindings {
       const neg = /(do(es)? not|will not|no longer) accept/.test(t);
       f.jdNextAccepted.push({ value: !neg, evidence: ev, confidence: 0.75 });
     }
-    if (/\blsat\b/.test(t) && /(required|must (take|submit)|accept)/.test(t) && !/not required/.test(t)) {
+    if (
+      /\blsat\b/.test(t) &&
+      /(required|must (take|submit)|accept)/.test(t) &&
+      !/not required/.test(t)
+    ) {
       f.lsatRequiredOrAccepted.push({ value: true, evidence: ev, confidence: 0.7 });
     }
 
     // Letters of recommendation.
     if (/letters? of recommendation|recommendation letters?|letters? of reference/.test(t)) {
-      const req = /(?:at least|minimum of|a minimum of|require[sd]?|submit|two|three|one)\s*\(?(one|two|three|four|[1-4])?\)?\s*(?:\(\d\)\s*)?(?:letters? of recommendation|recommendation letters?|letters? of reference)/i.exec(s);
-      const max = /(?:up to|no more than|maximum of|a maximum of)\s+(one|two|three|four|five|six|[1-6])\s+(?:letters?|recommendations?)/i.exec(s);
-      const reqN = req?.[1] ? NUMBER_WORDS[req[1].toLowerCase()] ?? null : (() => {
-        const m = /\b(one|two|three|four|[1-4])\s+(?:\(\d\)\s*)?(?:letters? of recommendation|recommendation letters?|letters? of reference)/i.exec(s);
-        return m ? NUMBER_WORDS[m[1]!.toLowerCase()] ?? null : null;
-      })();
-      const maxN = max ? NUMBER_WORDS[max[1]!.toLowerCase()] ?? null : null;
+      const req =
+        /(?:at least|minimum of|a minimum of|require[sd]?|submit|two|three|one)\s*\(?(one|two|three|four|[1-4])?\)?\s*(?:\(\d\)\s*)?(?:letters? of recommendation|recommendation letters?|letters? of reference)/i.exec(
+          s,
+        );
+      const max =
+        /(?:up to|no more than|maximum of|a maximum of)\s+(one|two|three|four|five|six|[1-6])\s+(?:letters?|recommendations?)/i.exec(
+          s,
+        );
+      const reqN = req?.[1]
+        ? (NUMBER_WORDS[req[1].toLowerCase()] ?? null)
+        : (() => {
+            const m =
+              /\b(one|two|three|four|[1-4])\s+(?:\(\d\)\s*)?(?:letters? of recommendation|recommendation letters?|letters? of reference)/i.exec(
+                s,
+              );
+            return m ? (NUMBER_WORDS[m[1]!.toLowerCase()] ?? null) : null;
+          })();
+      const maxN = max ? (NUMBER_WORDS[max[1]!.toLowerCase()] ?? null) : null;
       if (reqN !== null || maxN !== null) {
-        f.recommendations.push({ value: { required: reqN, max: maxN }, evidence: ev, confidence: 0.7 });
+        f.recommendations.push({
+          value: { required: reqN, max: maxN },
+          evidence: ev,
+          confidence: 0.7,
+        });
       }
     }
 
     // Personal statement length.
     if (/personal statement/.test(t)) {
-      const m = /(?:no more than|not (?:to )?exceed|maximum of|limit(?:ed)? to|up to)?\s*(one|two|three|four|[1-4])(?:\s*(?:-|–|to)\s*(one|two|three|four|[1-4]))?\s*(?:\(\d\)\s*)?(?:double-spaced\s+|typed\s+)?pages?/i.exec(s);
+      const m =
+        /(?:no more than|not (?:to )?exceed|maximum of|limit(?:ed)? to|up to)?\s*(one|two|three|four|[1-4])(?:\s*(?:-|–|to)\s*(one|two|three|four|[1-4]))?\s*(?:\(\d\)\s*)?(?:double-spaced\s+|typed\s+)?pages?/i.exec(
+          s,
+        );
       if (m) {
         const hi = m[2] ?? m[1]!;
         const n = NUMBER_WORDS[hi.toLowerCase()];
@@ -236,21 +329,36 @@ export function extractAdmissions(text: string): AdmissionsFindings {
     }
 
     // Explicit lookarounds: "\b" does not treat accented letters (é) as word characters.
-    if (/(?<![a-z])(r[eé]sum[eé]|curriculum vitae|cv)(?![a-z])/.test(t) && /(required|must|submit|include|should)/.test(t) && !/optional/.test(t)) {
+    if (
+      /(?<![a-z])(r[eé]sum[eé]|curriculum vitae|cv)(?![a-z])/.test(t) &&
+      /(required|must|submit|include|should)/.test(t) &&
+      !/optional/.test(t)
+    ) {
       f.resumeRequired.push({ value: true, evidence: ev, confidence: 0.65 });
     }
-    if (/credential assembly service|\bcas\b report|\blsac cas\b|through (the )?cas\b/.test(t) && /(require|must|through|register|subscri)/.test(t)) {
+    if (
+      /credential assembly service|\bcas\b report|\blsac cas\b|through (the )?cas\b/.test(t) &&
+      /(require|must|through|register|subscri)/.test(t)
+    ) {
       f.casRequired.push({ value: true, evidence: ev, confidence: 0.75 });
     }
     if (/early decision/.test(t)) {
       const binding = /\bnon-?binding\b/.test(t) ? false : /\bbinding\b/.test(t) ? true : null;
       f.earlyDecision.push({ value: { binding }, evidence: ev, confidence: 0.7 });
     }
-    if (/\binterviews?\b/.test(t) && /(admission|applicant|invit|by invitation|offer|conduct)/.test(t)) {
+    if (
+      /\binterviews?\b/.test(t) &&
+      /(admission|applicant|invit|by invitation|offer|conduct)/.test(t)
+    ) {
       f.interviews.push({ value: ev, evidence: ev, confidence: 0.6 });
     }
-    if (/rolling (admissions?|basis)/.test(t)) f.rolling.push({ value: true, evidence: ev, confidence: 0.75 });
-    if (/(optional|diversity|why [a-z]+|supplemental) (essay|statement)|statement of (diversity|perspective)|addend(um|a)/.test(t)) {
+    if (/rolling (admissions?|basis)/.test(t))
+      f.rolling.push({ value: true, evidence: ev, confidence: 0.75 });
+    if (
+      /(optional|diversity|why [a-z]+|supplemental) (essay|statement)|statement of (diversity|perspective)|addend(um|a)/.test(
+        t,
+      )
+    ) {
       f.optionalEssays.push({ value: ev, evidence: ev, confidence: 0.6 });
     }
   }
@@ -276,7 +384,11 @@ export function parseAba509DeadlineText(text: string | null | undefined): {
   partial: { month: number; day: number }[];
   rolling: boolean;
 } {
-  const out = { complete: [] as { month: number; day: number; year: number }[], partial: [] as { month: number; day: number }[], rolling: false };
+  const out = {
+    complete: [] as { month: number; day: number; year: number }[],
+    partial: [] as { month: number; day: number }[],
+    rolling: false,
+  };
   if (!text) return out;
   if (/rolling/i.test(text)) out.rolling = true;
   for (const d of findDates(text)) {

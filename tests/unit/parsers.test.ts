@@ -2,17 +2,75 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseBasics, parseFirstYearClass, parseGrants, parseTuition } from "@/ingest/aba/parse509";
-import { classifyBarSheets, parseEmploymentSheet, parseUltimateBarSheet, STATUS_CATEGORIES_FOR_TOTAL } from "@/ingest/aba/parseOutcomes";
+import {
+  classifyBarSheets,
+  parseEmploymentSheet,
+  parseUltimateBarSheet,
+  STATUS_CATEGORIES_FOR_TOTAL,
+} from "@/ingest/aba/parseOutcomes";
 import { readWorkbook, type Sheet } from "@/ingest/aba/workbook";
 import { parseCityLine, parseIdentity, normalizeWebsite } from "@/ingest/aba/parseIdentity";
-import { assignEntries, nameTokens, parseAlphabeticalList, parsePartTimeList } from "@/ingest/aba/councilList";
+import {
+  assignEntries,
+  nameTokens,
+  parseAlphabeticalList,
+  parsePartTimeList,
+} from "@/ingest/aba/councilList";
 
-const sheet = (headers: string[], rows: (string | number | null)[][]): Sheet => ({ name: "t", headers, rows });
+const sheet = (headers: string[], rows: (string | number | null)[][]): Sheet => ({
+  name: "t",
+  headers,
+  rows,
+});
 
 describe("Standard 509 first-year class across header generations", () => {
   it("reads the 2025 layout and omits the part-time cohort when none enrolled", () => {
-    const h = ["SchoolName", "Applications", "Offers", "AcceptanceRate", "Enrollees", "OtherFirstYearEnrollees", "TotalEnrollees", "FTEnrollees", "PTEnrollees", "All75thPercentileLSAT", "All50thPercentileLSAT", "All25thPercentileLSAT", "PT50thPercentileLSAT", "All75thPercentileUGPA", "All50thPercentileUGPA", "All25thPercentileUGPA", "FT50thPercentileLSAT", "FT75thPercentileLSAT", "FT25thPercentileLSAT"];
-    const [row] = parseFirstYearClass(sheet(h, [["Alabama, The University of", 1748, 448, 25.63, 137, 3, "140", "140", "0", "168", "167", "161", "0.00", "4.05", "3.97", "3.76", "167", "168", "161"]]));
+    const h = [
+      "SchoolName",
+      "Applications",
+      "Offers",
+      "AcceptanceRate",
+      "Enrollees",
+      "OtherFirstYearEnrollees",
+      "TotalEnrollees",
+      "FTEnrollees",
+      "PTEnrollees",
+      "All75thPercentileLSAT",
+      "All50thPercentileLSAT",
+      "All25thPercentileLSAT",
+      "PT50thPercentileLSAT",
+      "All75thPercentileUGPA",
+      "All50thPercentileUGPA",
+      "All25thPercentileUGPA",
+      "FT50thPercentileLSAT",
+      "FT75thPercentileLSAT",
+      "FT25thPercentileLSAT",
+    ];
+    const [row] = parseFirstYearClass(
+      sheet(h, [
+        [
+          "Alabama, The University of",
+          1748,
+          448,
+          25.63,
+          137,
+          3,
+          "140",
+          "140",
+          "0",
+          "168",
+          "167",
+          "161",
+          "0.00",
+          "4.05",
+          "3.97",
+          "3.76",
+          "167",
+          "168",
+          "161",
+        ],
+      ]),
+    );
     expect(row!.schoolName).toBe("Alabama, The University of");
     const cohorts = row!.record.map((c) => c.cohort);
     expect(cohorts).toEqual(["all", "full_time"]);
@@ -22,8 +80,23 @@ describe("Standard 509 first-year class across header generations", () => {
     expect(all.applications).toBe(1748);
   });
   it("reads the 2018 layout (percentile words before cohort)", () => {
-    const h = ["School List", "Completed Apps", "Offer", "Acceptence Rate", "Total FY class ALL", "Total FY class FT", "Total FY class PT", "75th percentile LSAT ALL", "50th percentile LSAT ALL", "25th percentile LSAT ALL", "50th percentile UGPA ALL", "50th percentile LSAT PT"];
-    const [row] = parseFirstYearClass(sheet(h, [["AKRON, UNIVERSITY OF", 791, 384, 48.55, 143, 110, 33, 156, 153, 151, 3.28, 152]]));
+    const h = [
+      "School List",
+      "Completed Apps",
+      "Offer",
+      "Acceptence Rate",
+      "Total FY class ALL",
+      "Total FY class FT",
+      "Total FY class PT",
+      "75th percentile LSAT ALL",
+      "50th percentile LSAT ALL",
+      "25th percentile LSAT ALL",
+      "50th percentile UGPA ALL",
+      "50th percentile LSAT PT",
+    ];
+    const [row] = parseFirstYearClass(
+      sheet(h, [["AKRON, UNIVERSITY OF", 791, 384, 48.55, 143, 110, 33, 156, 153, 151, 3.28, 152]]),
+    );
     expect(row!.record.map((c) => c.cohort)).toEqual(["all", "full_time", "part_time"]);
     expect(row!.record[0]!.lsat50).toBe(153);
     expect(row!.record[2]!.lsat50).toBe(152);
@@ -32,55 +105,158 @@ describe("Standard 509 first-year class across header generations", () => {
 
 describe("Standard 509 other sections", () => {
   it("parses basics and fee amounts", () => {
-    const [b] = parseBasics(sheet(["SchoolName", "SchoolType", "AppDeadline", "AppFee", "RequiredCreditHours"], [["X", "Public", "03/31/2026", "$40", "90"]]));
-    expect(b!.record).toMatchObject({ schoolType: "Public", applicationFeeAmount: 40, creditHoursRequired: 90 });
+    const [b] = parseBasics(
+      sheet(
+        ["SchoolName", "SchoolType", "AppDeadline", "AppFee", "RequiredCreditHours"],
+        [["X", "Public", "03/31/2026", "$40", "90"]],
+      ),
+    );
+    expect(b!.record).toMatchObject({
+      schoolType: "Public",
+      applicationFeeAmount: 40,
+      creditHoursRequired: 90,
+    });
   });
   it("parses tuition with the ABA's mislabelled per-credit fee column and conditional-scholarship years", () => {
-    const h = ["SchoolName", "FT_Resident_Annual", "FTRS_AnnualFees", "FT_NonResident_Annual", "FTNRS_AnnualFees", "FT_Resident_Credit", "FTRS_PerCredit_AnnualFees", "FT_NonResident_Credit", "FTRS_PerCredit_AnnualFees1", "Living_Off_Campus", "Living_At_Military", "OfferScholorships", "EnteringScholarships_24_25", "ReducedScholarships_24_25"];
-    const [t] = parseTuition(sheet(h, [["X", "$22,359", "$4,290", "$30,000", "$4,390", "$745", "$1,000", "$900", "$1,100", "$5,500", "$0", "Y", "12", "3"]]), 2025);
+    const h = [
+      "SchoolName",
+      "FT_Resident_Annual",
+      "FTRS_AnnualFees",
+      "FT_NonResident_Annual",
+      "FTNRS_AnnualFees",
+      "FT_Resident_Credit",
+      "FTRS_PerCredit_AnnualFees",
+      "FT_NonResident_Credit",
+      "FTRS_PerCredit_AnnualFees1",
+      "Living_Off_Campus",
+      "Living_At_Military",
+      "OfferScholorships",
+      "EnteringScholarships_24_25",
+      "ReducedScholarships_24_25",
+    ];
+    const [t] = parseTuition(
+      sheet(h, [
+        [
+          "X",
+          "$22,359",
+          "$4,290",
+          "$30,000",
+          "$4,390",
+          "$745",
+          "$1,000",
+          "$900",
+          "$1,100",
+          "$5,500",
+          "$0",
+          "Y",
+          "12",
+          "3",
+        ],
+      ]),
+      2025,
+    );
     expect(t!.record.academicYear).toBe("2025-2026");
-    const ftNrCredit = t!.record.tuition.find((x) => x.track === "full_time" && x.residency === "nonresident" && x.basis === "per_credit");
+    const ftNrCredit = t!.record.tuition.find(
+      (x) => x.track === "full_time" && x.residency === "nonresident" && x.basis === "per_credit",
+    );
     expect(ftNrCredit).toMatchObject({ tuition: 900, fees: 1100 });
     expect(t!.record.living.map((l) => l.component)).toEqual(["living_off_campus"]); // $0 military is not a published amount
-    expect(t!.record.conditional).toEqual([{ academicYear: "2024-2025", studentsReceiving: 12, reducedOrEliminated: 3 }]);
+    expect(t!.record.conditional).toEqual([
+      { academicYear: "2024-2025", studentsReceiving: 12, reducedOrEliminated: 3 },
+    ]);
     expect(t!.record.offersConditionalScholarships).toBe(true);
   });
   it("parses grants for both header generations", () => {
-    const [g] = parseGrants(sheet(["School List", "Total # total  students #", "Total  # receiving grants total #", "Less than half tuition total #", "Total # of students FT #", "FT 50th percentile grant amount"], [["X", 434, 366, 225, 290, "10,000"]]));
-    expect(g!.record[0]).toMatchObject({ cohort: "all", totalStudents: 434, receivingGrants: 366, lessThanHalf: 225 });
+    const [g] = parseGrants(
+      sheet(
+        [
+          "School List",
+          "Total # total  students #",
+          "Total  # receiving grants total #",
+          "Less than half tuition total #",
+          "Total # of students FT #",
+          "FT 50th percentile grant amount",
+        ],
+        [["X", 434, 366, 225, 290, "10,000"]],
+      ),
+    );
+    expect(g!.record[0]).toMatchObject({
+      cohort: "all",
+      totalStudents: 434,
+      receivingGrants: 366,
+      lessThanHalf: 225,
+    });
     expect(g!.record[1]).toMatchObject({ cohort: "full_time", grant50: 10000 });
   });
 });
 
 describe("employment and bar parsers", () => {
   it("keeps every ABA status category and reconciles to total graduates", () => {
-    const h = ["SchoolName", "Employed_BarAdmissionRequiredFTLT", "Employed_BarAdmissionRequiredTotal", "Employed_JDAdvantageTotal", "Employed_LawSchoolTotal", "Employed_ProfessionPositionTotal", "Employed_OtherPositionTotal", "Employed_UndeterminableTotal", "EnrolledInGraduateStudiesTotal", "EmployedStartDateDeferredTotal", "UnEmployedNotSeekingTotal", "UnEmployedSeekingTotal", "EmploymentStatusUnknownTotal", "Total_GraduatesTotal", "FirstLargestEmployment", "FirstLargestEmploymentTotal"];
-    const [r] = parseEmploymentSheet(sheet(h, [["X", 100, 105, 14, 3, 2, 1, 0, 1, 0, 4, 5, 1, 136, "OHIO", 94]]));
+    const h = [
+      "SchoolName",
+      "Employed_BarAdmissionRequiredFTLT",
+      "Employed_BarAdmissionRequiredTotal",
+      "Employed_JDAdvantageTotal",
+      "Employed_LawSchoolTotal",
+      "Employed_ProfessionPositionTotal",
+      "Employed_OtherPositionTotal",
+      "Employed_UndeterminableTotal",
+      "EnrolledInGraduateStudiesTotal",
+      "EmployedStartDateDeferredTotal",
+      "UnEmployedNotSeekingTotal",
+      "UnEmployedSeekingTotal",
+      "EmploymentStatusUnknownTotal",
+      "Total_GraduatesTotal",
+      "FirstLargestEmployment",
+      "FirstLargestEmploymentTotal",
+    ];
+    const [r] = parseEmploymentSheet(
+      sheet(h, [["X", 100, 105, 14, 3, 2, 1, 0, 1, 0, 4, 5, 1, 136, "OHIO", 94]]),
+    );
     const cats = r!.record.outcomes.map((o) => o.category);
     expect(cats).toContain("law_school_funded");
-    const sum = STATUS_CATEGORIES_FOR_TOTAL.map((c) => r!.record.outcomes.find((o) => o.category === c)?.total ?? 0).reduce((a, b) => a + b, 0);
+    const sum = STATUS_CATEGORIES_FOR_TOTAL.map(
+      (c) => r!.record.outcomes.find((o) => o.category === c)?.total ?? 0,
+    ).reduce((a, b) => a + b, 0);
     expect(sum).toBe(r!.record.totalGraduates);
     expect(r!.record.outcomes.find((o) => o.dimension === "location")?.label).toBe("Ohio");
   });
   it("reads a real ABA ultimate bar-passage workbook (namespaced SpreadsheetML)", async () => {
-    const buf = fs.readFileSync(path.join(import.meta.dirname, "../fixtures/aba-bar-ultimate-2026.xlsx"));
+    const buf = fs.readFileSync(
+      path.join(import.meta.dirname, "../fixtures/aba-bar-ultimate-2026.xlsx"),
+    );
     const sheets = await readWorkbook(buf);
     const { ultimate } = classifyBarSheets(sheets);
     expect(ultimate).toHaveLength(1);
     const rows = parseUltimateBarSheet(ultimate[0]!);
     expect(rows.length).toBeGreaterThan(190);
     const akron = rows.find((r) => /akron/i.test(r.schoolName))!;
-    expect(akron.record).toMatchObject({ graduationYear: 2023, graduates: 120, takers: 118, passers: 105, passPct: 88.98 });
+    expect(akron.record).toMatchObject({
+      graduationYear: 2023,
+      graduates: 120,
+      takers: 118,
+      passers: 105,
+      passPct: 88.98,
+    });
   });
 });
 
 describe("509 identity parsing", () => {
   it("parses a standard header", () => {
-    const t = "The University of Akron School of Law - 2025 Standard 509 Information Report\n150 University Avenue\nAkron, OH 44325-2901\n(330) 972-7331 https://www.uakron.edu/law\nhttps://www.abarequireddisclosures.org Report Generated on: 09-23-2026 Council Approved Since 1961\nThe Basics";
-    expect(parseIdentity(t)).toMatchObject({ officialName: "The University of Akron School of Law", city: "Akron", state: "OH", postalCode: "44325-2901", approvalYear: 1961, websiteUrl: "https://www.uakron.edu/law" });
+    const t =
+      "The University of Akron School of Law - 2025 Standard 509 Information Report\n150 University Avenue\nAkron, OH 44325-2901\n(330) 972-7331 https://www.uakron.edu/law\nhttps://www.abarequireddisclosures.org Report Generated on: 09-23-2026 Council Approved Since 1961\nThe Basics";
+    expect(parseIdentity(t)).toMatchObject({
+      officialName: "The University of Akron School of Law",
+      city: "Akron",
+      state: "OH",
+      postalCode: "44325-2901",
+      approvalYear: 1961,
+      websiteUrl: "https://www.uakron.edu/law",
+    });
   });
   it("handles wrapped titles and bare www websites", () => {
-    const t = "Sandra Day O'Connor College of Law at Arizona State University - 2025 Standard 509\nInformation Report\nMail Code 9520\n111 E. Taylor Street\nPhoenix, AZ 85004-4457\n(480) 965-6181 www.law.asu.edu\nhttps://www.abarequireddisclosures.org Council Approved Since 1969";
+    const t =
+      "Sandra Day O'Connor College of Law at Arizona State University - 2025 Standard 509\nInformation Report\nMail Code 9520\n111 E. Taylor Street\nPhoenix, AZ 85004-4457\n(480) 965-6181 www.law.asu.edu\nhttps://www.abarequireddisclosures.org Council Approved Since 1969";
     const id = parseIdentity(t)!;
     expect(id.officialName).toBe("Sandra Day O'Connor College of Law at Arizona State University");
     expect(id.city).toBe("Phoenix");
@@ -88,17 +264,43 @@ describe("509 identity parsing", () => {
   });
   it("parses city lines in several real formats without mistaking street suffixes for states", () => {
     expect(parseCityLine("Spokane WA 99220-3528")).toMatchObject({ city: "Spokane", state: "WA" });
-    expect(parseCityLine("Coral Gables, Florida 33146")).toMatchObject({ city: "Coral Gables", state: "FL" });
-    expect(parseCityLine("2925 Campus Green Dr, Cincinnati Ohio 45221")).toMatchObject({ city: "Cincinnati", state: "OH", streetPrefix: "2925 Campus Green Dr" });
-    expect(parseCityLine("Washington, D.C. 20064")).toMatchObject({ city: "Washington", state: "DC" });
+    expect(parseCityLine("Coral Gables, Florida 33146")).toMatchObject({
+      city: "Coral Gables",
+      state: "FL",
+    });
+    expect(parseCityLine("2925 Campus Green Dr, Cincinnati Ohio 45221")).toMatchObject({
+      city: "Cincinnati",
+      state: "OH",
+      streetPrefix: "2925 Campus Green Dr",
+    });
+    expect(parseCityLine("Washington, D.C. 20064")).toMatchObject({
+      city: "Washington",
+      state: "DC",
+    });
     // Street and city on one line with no separating comma (real 2025 report headers).
-    expect(parseCityLine("10101 S Terwilliger Blvd Portland OR 97219")).toMatchObject({ city: "Portland", state: "OR", streetPrefix: "10101 S Terwilliger Blvd" });
-    expect(parseCityLine("1117 Stanford NE; MSC11 6070; Albuquerque, NM 87131-0001")).toMatchObject({ city: "Albuquerque", state: "NM", postalCode: "87131-0001" });
-    expect(parseCityLine("2801 West Bancroft St MS 507 Toledo, OH 43606")).toMatchObject({ city: "Toledo", state: "OH", streetPrefix: "2801 West Bancroft St MS 507" });
-    expect(parseCityLine("7 Ave. Universidad Ste. 701 San Juan, PR 00924-2527")).toMatchObject({ city: "San Juan", state: "PR" });
+    expect(parseCityLine("10101 S Terwilliger Blvd Portland OR 97219")).toMatchObject({
+      city: "Portland",
+      state: "OR",
+      streetPrefix: "10101 S Terwilliger Blvd",
+    });
+    expect(parseCityLine("1117 Stanford NE; MSC11 6070; Albuquerque, NM 87131-0001")).toMatchObject(
+      { city: "Albuquerque", state: "NM", postalCode: "87131-0001" },
+    );
+    expect(parseCityLine("2801 West Bancroft St MS 507 Toledo, OH 43606")).toMatchObject({
+      city: "Toledo",
+      state: "OH",
+      streetPrefix: "2801 West Bancroft St MS 507",
+    });
+    expect(parseCityLine("7 Ave. Universidad Ste. 701 San Juan, PR 00924-2527")).toMatchObject({
+      city: "San Juan",
+      state: "PR",
+    });
     // A bare street with no city stays unparsed rather than guessed.
     expect(parseCityLine("250 Joralemon Street")).toBeNull();
-    expect(parseCityLine("120 Tremont Street, Boston, MA, 02108")).toMatchObject({ city: "Boston", state: "MA" });
+    expect(parseCityLine("120 Tremont Street, Boston, MA, 02108")).toMatchObject({
+      city: "Boston",
+      state: "MA",
+    });
     expect(parseCityLine("4340 Connecticut Avenue NE")).toBeNull();
     expect(normalizeWebsite("javascript:alert(1)")).toBeNull();
   });
@@ -106,7 +308,19 @@ describe("509 identity parsing", () => {
 
 describe("ABA Council lists", () => {
   it("parses status markers from the alphabetical list", () => {
-    const lines = ["Council-Approved Law Schools in Alphabetical Order", "A", "Akron (1961)", "G", "Golden Gate (1956) **", "High Point + (2026)", "Jacksonville (2024) +", "X", "Example (2000) *", "Western State (1998-2004; 2005)", "+ Provisionally approved"];
+    const lines = [
+      "Council-Approved Law Schools in Alphabetical Order",
+      "A",
+      "Akron (1961)",
+      "G",
+      "Golden Gate (1956) **",
+      "High Point + (2026)",
+      "Jacksonville (2024) +",
+      "X",
+      "Example (2000) *",
+      "Western State (1998-2004; 2005)",
+      "+ Provisionally approved",
+    ];
     const e = parseAlphabeticalList(lines);
     expect(e.map((x) => [x.listName, x.status, x.approvalYear])).toEqual([
       ["Akron", "aba_approved", 1961],
@@ -118,8 +332,17 @@ describe("ABA Council lists", () => {
     ]);
   });
   it("starts the part-time list after the navigation copy of its heading", () => {
-    const nav = ["Council-Approved Law Schools With Approved Part-Time Programs", "Log In", "Shop ABA"];
-    const body = ["Council-Approved Law Schools With Approved Part-Time Programs", "A", ...Array.from({ length: 25 }, (_, i) => `School ${i}`), "Legal Education and Admissions to the Bar Section"];
+    const nav = [
+      "Council-Approved Law Schools With Approved Part-Time Programs",
+      "Log In",
+      "Shop ABA",
+    ];
+    const body = [
+      "Council-Approved Law Schools With Approved Part-Time Programs",
+      "A",
+      ...Array.from({ length: 25 }, (_, i) => `School ${i}`),
+      "Legal Education and Admissions to the Bar Section",
+    ];
     const list = parsePartTimeList([...nav, ...body]);
     expect(list).toHaveLength(25);
     expect(list).not.toContain("Log In");

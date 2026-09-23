@@ -27,7 +27,10 @@ export async function consumeRateLimit(
 }
 
 /** Throws a user-safe error when the limit is exceeded. */
-export async function enforceRateLimit(key: string, rule: { window: number; max: number }): Promise<void> {
+export async function enforceRateLimit(
+  key: string,
+  rule: { window: number; max: number },
+): Promise<void> {
   const r = await consumeRateLimit(key, rule);
   if (!r.allowed) {
     throw new RateLimitError(r.retryAfter ?? rule.window);

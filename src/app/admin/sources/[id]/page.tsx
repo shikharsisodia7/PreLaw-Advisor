@@ -29,7 +29,15 @@ export default async function SnapshotPage({ params }: { params: Promise<{ id: s
   let raw = s.rawContent;
   if (!raw && s.rawReference?.startsWith("snapshot:")) {
     const ref = s.rawReference.slice(9);
-    if (z.string().uuid().safeParse(ref).success) raw = (await db.select({ c: sourceSnapshots.rawContent }).from(sourceSnapshots).where(eq(sourceSnapshots.id, ref)).limit(1))[0]?.c ?? null;
+    if (z.string().uuid().safeParse(ref).success)
+      raw =
+        (
+          await db
+            .select({ c: sourceSnapshots.rawContent })
+            .from(sourceSnapshots)
+            .where(eq(sourceSnapshots.id, ref))
+            .limit(1)
+        )[0]?.c ?? null;
   }
   let preview = "Binary content (spreadsheet or PDF) — open the official source to view it.";
   if (raw && /html|text|json/i.test(s.contentType ?? "")) {
@@ -47,18 +55,65 @@ export default async function SnapshotPage({ params }: { params: Promise<{ id: s
   return (
     <div className="space-y-4">
       <h2 className="text-xl font-semibold">{s.title}</h2>
-      <dl className="grid gap-x-6 gap-y-1 rounded-xl border border-border bg-surface p-4 text-sm sm:grid-cols-2">
-        <div><dt className="inline text-fg-muted">Organization: </dt><dd className="inline">{row.org}</dd></div>
-        <div><dt className="inline text-fg-muted">Retrieved: </dt><dd className="inline">{new Date(s.retrievedAt).toLocaleString("en-US")}</dd></div>
-        <div><dt className="inline text-fg-muted">HTTP: </dt><dd className="inline">{s.httpStatus ?? "—"} · {s.contentType ?? "—"}</dd></div>
-        <div><dt className="inline text-fg-muted">Size: </dt><dd className="inline">{s.byteSize?.toLocaleString() ?? "—"} bytes</dd></div>
-        <div><dt className="inline text-fg-muted">Effective: </dt><dd className="inline">{s.effectiveCycle ?? s.effectiveYear ?? "—"}</dd></div>
-        <div><dt className="inline text-fg-muted">Parser: </dt><dd className="inline">{s.parserVersion ?? "—"}</dd></div>
-        <div className="sm:col-span-2 break-all"><dt className="inline text-fg-muted">SHA-256: </dt><dd className="inline font-mono text-xs">{s.contentHash}</dd></div>
-        <div className="sm:col-span-2 break-all"><dt className="inline text-fg-muted">URL: </dt><dd className="inline">{href ? <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{s.url}</a> : s.url}</dd></div>
+      <dl className="border-border bg-surface grid gap-x-6 gap-y-1 rounded-xl border p-4 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-fg-muted inline">Organization: </dt>
+          <dd className="inline">{row.org}</dd>
+        </div>
+        <div>
+          <dt className="text-fg-muted inline">Retrieved: </dt>
+          <dd className="inline">{new Date(s.retrievedAt).toLocaleString("en-US")}</dd>
+        </div>
+        <div>
+          <dt className="text-fg-muted inline">HTTP: </dt>
+          <dd className="inline">
+            {s.httpStatus ?? "—"} · {s.contentType ?? "—"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-fg-muted inline">Size: </dt>
+          <dd className="inline">{s.byteSize?.toLocaleString() ?? "—"} bytes</dd>
+        </div>
+        <div>
+          <dt className="text-fg-muted inline">Effective: </dt>
+          <dd className="inline">{s.effectiveCycle ?? s.effectiveYear ?? "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-fg-muted inline">Parser: </dt>
+          <dd className="inline">{s.parserVersion ?? "—"}</dd>
+        </div>
+        <div className="break-all sm:col-span-2">
+          <dt className="text-fg-muted inline">SHA-256: </dt>
+          <dd className="inline font-mono text-xs">{s.contentHash}</dd>
+        </div>
+        <div className="break-all sm:col-span-2">
+          <dt className="text-fg-muted inline">URL: </dt>
+          <dd className="inline">
+            {href ? (
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline"
+              >
+                {s.url}
+              </a>
+            ) : (
+              s.url
+            )}
+          </dd>
+        </div>
       </dl>
-      <p className="text-sm text-fg-muted">Records citing this snapshot: {used.rows.filter((u) => u.n).map((u) => `${u.t} (${u.n})`).join(", ") || "none"}</p>
-      <pre className="max-h-[60vh] overflow-auto rounded-xl border border-border bg-surface p-4 text-xs whitespace-pre-wrap">{preview}</pre>
+      <p className="text-fg-muted text-sm">
+        Records citing this snapshot:{" "}
+        {used.rows
+          .filter((u) => u.n)
+          .map((u) => `${u.t} (${u.n})`)
+          .join(", ") || "none"}
+      </p>
+      <pre className="border-border bg-surface max-h-[60vh] overflow-auto rounded-xl border p-4 text-xs whitespace-pre-wrap">
+        {preview}
+      </pre>
     </div>
   );
 }

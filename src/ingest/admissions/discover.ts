@@ -5,7 +5,10 @@
  */
 
 export function registrableDomain(host: string): string {
-  const parts = host.toLowerCase().replace(/^www\./, "").split(".");
+  const parts = host
+    .toLowerCase()
+    .replace(/^www\./, "")
+    .split(".");
   if (parts.length <= 2) return parts.join(".");
   const tail2 = parts.slice(-2).join(".");
   // e.g. law.ua.edu → ua.edu ; foo.co.uk style domains are not expected here
@@ -28,7 +31,8 @@ const POSITIVE: [RegExp, number][] = [
   [/requirement|instructions|how[-\s]to[-\s]apply/i, 3],
   [/prospective|future[-\s]students/i, 1],
 ];
-const NEGATIVE = /(llm|ll\.m|lll?\.?m|graduate|master|m\.?s\.?l|msl|jsd|s\.?j\.?d|certificate|online|undergrad|transfer|visiting|mls|m\.?l\.?s|news|event|calendar|alumni|giving|donat|faculty|library|career|clinic|staff|login|mailto:|tel:|\.pdf$)/i;
+const NEGATIVE =
+  /(llm|ll\.m|lll?\.?m|graduate|master|m\.?s\.?l|msl|jsd|s\.?j\.?d|certificate|online|undergrad|transfer|visiting|mls|m\.?l\.?s|news|event|calendar|alumni|giving|donat|faculty|library|career|clinic|staff|login|mailto:|tel:|\.pdf$)/i;
 
 export type LinkCandidate = { url: string; text: string; score: number };
 
@@ -39,7 +43,11 @@ export function scoreLinks(html: string, baseUrl: string): LinkCandidate[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(html))) {
     const hrefRaw = m[2]!.trim();
-    const text = m[3]!.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+    const text = m[3]!
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 120);
     if (!hrefRaw || hrefRaw.startsWith("#") || /^(javascript|mailto|tel):/i.test(hrefRaw)) continue;
     let url: URL;
     try {

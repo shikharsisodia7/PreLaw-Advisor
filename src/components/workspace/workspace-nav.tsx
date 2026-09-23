@@ -41,7 +41,7 @@ export function WorkspaceNav() {
             <Link
               href={href}
               aria-current={active(href) ? "page" : undefined}
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-fg-muted hover:bg-surface-muted hover:text-fg aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary-strong"
+              className="text-fg-muted hover:bg-surface-muted hover:text-fg aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary-strong flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap"
             >
               <Icon className="h-4 w-4" aria-hidden />
               {label}

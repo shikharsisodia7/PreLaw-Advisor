@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { naturalOrderName, nonZero, normalizeSchoolName, parseDecimal, parseInteger, parseMoney, parsePercent, parseYesNo, slugify } from "@/ingest/normalize";
+import {
+  naturalOrderName,
+  nonZero,
+  normalizeSchoolName,
+  parseDecimal,
+  parseInteger,
+  parseMoney,
+  parsePercent,
+  parseYesNo,
+  slugify,
+} from "@/ingest/normalize";
 import {
   allPassed,
   checkNotOlder,
@@ -48,7 +58,9 @@ describe("normalizers", () => {
   });
   it("normalizes names and slugs", () => {
     expect(normalizeSchoolName("The University of Akron School of Law")).toBe("akron");
-    expect(slugify("St. Mary's University School of Law")).toBe("st-marys-university-school-of-law");
+    expect(slugify("St. Mary's University School of Law")).toBe(
+      "st-marys-university-school-of-law",
+    );
     expect(naturalOrderName("AKRON, THE UNIVERSITY OF")).toBe("THE UNIVERSITY OF AKRON");
   });
 });

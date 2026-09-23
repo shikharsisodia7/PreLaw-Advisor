@@ -4,7 +4,13 @@ import { z } from "zod";
 import { userDocuments } from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
 import { getSessionUser } from "@/lib/session";
-import { createDownloadUrl, readObject, safeFileName, storageDriver, verifyDownloadToken } from "@/lib/storage";
+import {
+  createDownloadUrl,
+  readObject,
+  safeFileName,
+  storageDriver,
+  verifyDownloadToken,
+} from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -16,7 +22,8 @@ export const runtime = "nodejs";
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  if (!z.string().uuid().safeParse(id).success)
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
@@ -30,7 +37,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (storageDriver() === "s3" || !verifyDownloadToken(user.id, id, Number(exp), sig)) {
     return NextResponse.json({ error: "This download link has expired." }, { status: 403 });
   }
-  const doc = await withUserScope(user.id, async (tx) => (await tx.select().from(userDocuments).where(eq(userDocuments.id, id)).limit(1))[0]);
+  const doc = await withUserScope(
+    user.id,
+    async (tx) =>
+      (await tx.select().from(userDocuments).where(eq(userDocuments.id, id)).limit(1))[0],
+  );
   if (!doc) return NextResponse.json({ error: "Not found." }, { status: 404 });
   const bytes = await readObject(user.id, doc.id, doc.storageKey);
   if (!bytes) return NextResponse.json({ error: "File unavailable." }, { status: 404 });

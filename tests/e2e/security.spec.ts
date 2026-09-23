@@ -33,7 +33,10 @@ test("user A creates private records", async ({ page }) => {
   expect(docHref).toMatch(/^\/api\/documents\/[0-9a-f-]{36}\/download$/);
 });
 
-test("user B cannot open user A's application or document by changing the URL", async ({ page, request }) => {
+test("user B cannot open user A's application or document by changing the URL", async ({
+  page,
+  request,
+}) => {
   await signUp(page, "attacker");
   await page.goto(appUrl);
   await expect(page.getByText("We couldn’t find that page")).toBeVisible();
@@ -41,7 +44,10 @@ test("user B cannot open user A's application or document by changing the URL", 
   const dl = await page.request.get(docHref, { maxRedirects: 0 });
   expect([403, 404]).toContain(dl.status());
   // Forged signature for a real document id is rejected.
-  const forged = await page.request.get(`${docHref}?exp=${Math.floor(Date.now() / 1000) + 60}&sig=forged`, { maxRedirects: 0 });
+  const forged = await page.request.get(
+    `${docHref}?exp=${Math.floor(Date.now() / 1000) + 60}&sig=forged`,
+    { maxRedirects: 0 },
+  );
   expect(forged.status()).toBe(403);
   // Anonymous requests are rejected outright.
   const anon = await request.get(docHref, { maxRedirects: 0 });
@@ -53,7 +59,11 @@ test("admin area is denied to regular users and available to granted admins", as
   await page.goto("/admin");
   await expect(page.getByText("You don’t have access to this page")).toBeVisible();
   await expect(page.locator("main")).not.toContainText("Review queue");
-  execFileSync(process.platform === "win32" ? "npx.cmd" : "npx", ["tsx", "scripts/admin/grant-role.ts", email], { stdio: "pipe", shell: process.platform === "win32" });
+  execFileSync(
+    process.platform === "win32" ? "npx.cmd" : "npx",
+    ["tsx", "scripts/admin/grant-role.ts", email],
+    { stdio: "pipe", shell: process.platform === "win32" },
+  );
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Data administration" })).toBeVisible();
   await page.goto("/admin/changes");

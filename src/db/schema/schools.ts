@@ -34,7 +34,9 @@ import { sourceSnapshots } from "./provenance";
  * value was verified. Built by a function so each table gets fresh column builders.
  */
 export const provenanceColumns = () => ({
-  snapshotId: uuid("snapshot_id").references((): AnyPgColumn => sourceSnapshots.id, { onDelete: "restrict" }),
+  snapshotId: uuid("snapshot_id").references((): AnyPgColumn => sourceSnapshots.id, {
+    onDelete: "restrict",
+  }),
   verificationStatus: verificationStatus("verification_status").notNull().default("unverified"),
   verifiedAt: timestamp("verified_at", { withTimezone: true }),
   parserVersion: text("parser_version"),
@@ -75,7 +77,9 @@ export const lawSchools = pgTable(
     offersDistanceJd: boolean("offers_distance_jd"),
     religiousAffiliation: boolean("religious_affiliation"),
     independentSchool: boolean("independent_school"),
-    identitySnapshotId: uuid("identity_snapshot_id").references((): AnyPgColumn => sourceSnapshots.id),
+    identitySnapshotId: uuid("identity_snapshot_id").references(
+      (): AnyPgColumn => sourceSnapshots.id,
+    ),
     listSnapshotId: uuid("list_snapshot_id").references((): AnyPgColumn => sourceSnapshots.id),
     searchText: text("search_text"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -84,7 +88,10 @@ export const lawSchools = pgTable(
   (t) => [
     index("law_schools_state_idx").on(t.state),
     index("law_schools_status_idx").on(t.accreditationStatus, t.directoryStatus),
-    index("law_schools_search_idx").using("gin", sql`to_tsvector('english', coalesce(${t.searchText}, ''))`),
+    index("law_schools_search_idx").using(
+      "gin",
+      sql`to_tsvector('english', coalesce(${t.searchText}, ''))`,
+    ),
   ],
 );
 
@@ -137,7 +144,11 @@ export const aba509Basics = pgTable(
     schoolType: text("school_type"),
     applicationDeadlineText: text("application_deadline_text"),
     applicationFeeText: text("application_fee_text"),
-    applicationFeeAmount: numeric("application_fee_amount", { precision: 10, scale: 2, mode: "number" }),
+    applicationFeeAmount: numeric("application_fee_amount", {
+      precision: 10,
+      scale: 2,
+      mode: "number",
+    }),
     financialAidDeadlineText: text("financial_aid_deadline_text"),
     term: text("term"),
     beginningMonths: text("beginning_months"),
@@ -263,7 +274,9 @@ export const conditionalScholarshipStatistics = pgTable(
     reducedOrEliminated: integer("reduced_or_eliminated"),
     ...provenanceColumns(),
   },
-  (t) => [uniqueIndex("conditional_scholarship_uq").on(t.lawSchoolId, t.reportYear, t.academicYear)],
+  (t) => [
+    uniqueIndex("conditional_scholarship_uq").on(t.lawSchoolId, t.reportYear, t.academicYear),
+  ],
 );
 
 export const tuitionCosts = pgTable(
@@ -284,7 +297,13 @@ export const tuitionCosts = pgTable(
     ...provenanceColumns(),
   },
   (t) => [
-    uniqueIndex("tuition_costs_uq").on(t.lawSchoolId, t.academicYear, t.track, t.residency, t.basis),
+    uniqueIndex("tuition_costs_uq").on(
+      t.lawSchoolId,
+      t.academicYear,
+      t.track,
+      t.residency,
+      t.basis,
+    ),
     check("tuition_nonnegative", sql`(${t.tuition} is null or ${t.tuition} >= 0)`),
   ],
 );
@@ -311,7 +330,14 @@ export const costOfAttendanceComponents = pgTable(
     ...provenanceColumns(),
   },
   (t) => [
-    uniqueIndex("coa_components_uq").on(t.lawSchoolId, t.academicYear, t.component, t.track, t.residency, t.label),
+    uniqueIndex("coa_components_uq").on(
+      t.lawSchoolId,
+      t.academicYear,
+      t.component,
+      t.track,
+      t.residency,
+      t.label,
+    ),
     check("coa_nonnegative", sql`(${t.amount} is null or ${t.amount} >= 0)`),
   ],
 );
@@ -460,9 +486,17 @@ export const barPassageReports = pgTable(
     alternativePathways: integer("alternative_pathways"),
     passPct: numeric("pass_pct", { precision: 6, scale: 2, mode: "number" }),
     /** Weighted average of the jurisdictions' pass rates (first-time only). */
-    weightedJurisdictionPct: numeric("weighted_jurisdiction_pct", { precision: 6, scale: 2, mode: "number" }),
+    weightedJurisdictionPct: numeric("weighted_jurisdiction_pct", {
+      precision: 6,
+      scale: 2,
+      mode: "number",
+    }),
     differencePct: numeric("difference_pct", { precision: 6, scale: 2, mode: "number" }),
-    passPctInclAltPathways: numeric("pass_pct_incl_alt_pathways", { precision: 6, scale: 2, mode: "number" }),
+    passPctInclAltPathways: numeric("pass_pct_incl_alt_pathways", {
+      precision: 6,
+      scale: 2,
+      mode: "number",
+    }),
     /** Ultimate passage measurement window, e.g. "within two years of graduation". */
     measurementPeriod: text("measurement_period"),
     ...provenanceColumns(),

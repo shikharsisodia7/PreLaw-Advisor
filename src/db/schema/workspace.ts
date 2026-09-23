@@ -61,9 +61,18 @@ export const applicantProfiles = pgTable(
     casGpa: numeric("cas_gpa", { precision: 4, scale: 2, mode: "number" }),
     selfReportedGpa: numeric("self_reported_gpa", { precision: 4, scale: 2, mode: "number" }),
     cycleId: uuid("cycle_id").references(() => admissionsCycles.id),
-    preferredRegions: text("preferred_regions").array().notNull().default(sql`'{}'::text[]`),
-    preferredStates: text("preferred_states").array().notNull().default(sql`'{}'::text[]`),
-    careerInterests: text("career_interests").array().notNull().default(sql`'{}'::text[]`),
+    preferredRegions: text("preferred_regions")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    preferredStates: text("preferred_states")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    careerInterests: text("career_interests")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     ftPtPreference: ftPtPreference("ft_pt_preference"),
     desiredStartYear: integer("desired_start_year"),
     annualBudget: numeric("annual_budget", { precision: 10, scale: 0, mode: "number" }),
@@ -72,7 +81,10 @@ export const applicantProfiles = pgTable(
   },
   (t) => [
     check("profile_gpa_range", sql`(${t.casGpa} is null or ${t.casGpa} between 0 and 4.33)`),
-    check("profile_sr_gpa_range", sql`(${t.selfReportedGpa} is null or ${t.selfReportedGpa} between 0 and 4.33)`),
+    check(
+      "profile_sr_gpa_range",
+      sql`(${t.selfReportedGpa} is null or ${t.selfReportedGpa} between 0 and 4.33)`,
+    ),
   ],
 );
 
@@ -247,7 +259,9 @@ export const essaySchoolLinks = pgTable(
     applicationId: uuid("application_id")
       .notNull()
       .references(() => applications.id, { onDelete: "cascade" }),
-    essayPromptId: uuid("essay_prompt_id").references(() => essayPrompts.id, { onDelete: "set null" }),
+    essayPromptId: uuid("essay_prompt_id").references(() => essayPrompts.id, {
+      onDelete: "set null",
+    }),
     complete: boolean("complete").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -305,7 +319,9 @@ export const userDocuments = pgTable(
     sha256: text("sha256").notNull(),
     /** Opaque, unguessable object key; never exposed as a public URL. */
     storageKey: text("storage_key").notNull().unique(),
-    applicationId: uuid("application_id").references(() => applications.id, { onDelete: "set null" }),
+    applicationId: uuid("application_id").references(() => applications.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -330,7 +346,9 @@ export const userDeadlines = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: owner(),
-    applicationId: uuid("application_id").references(() => applications.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id").references(() => applications.id, {
+      onDelete: "cascade",
+    }),
     lawSchoolId: uuid("law_school_id").references(() => lawSchools.id, { onDelete: "cascade" }),
     officialDeadlineId: uuid("official_deadline_id").references(() => applicationDeadlines.id, {
       onDelete: "set null",
@@ -367,7 +385,11 @@ export const admissionsDecisions = pgTable(
     depositPaid: boolean("deposit_paid").notNull().default(false),
     depositPaidOn: date("deposit_paid_on"),
     secondDepositDeadline: date("second_deposit_deadline"),
-    secondDepositAmount: numeric("second_deposit_amount", { precision: 10, scale: 2, mode: "number" }),
+    secondDepositAmount: numeric("second_deposit_amount", {
+      precision: 10,
+      scale: 2,
+      mode: "number",
+    }),
     withdrawalDate: date("withdrawal_date"),
     notes: text("notes"),
     ...timestamps(),
@@ -409,10 +431,11 @@ export const userNotes = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     userId: owner(),
     lawSchoolId: uuid("law_school_id").references(() => lawSchools.id, { onDelete: "cascade" }),
-    applicationId: uuid("application_id").references(() => applications.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id").references(() => applications.id, {
+      onDelete: "cascade",
+    }),
     body: text("body").notNull(),
     ...timestamps(),
   },
   (t) => [index("user_notes_user_idx").on(t.userId, t.updatedAt)],
 );
-

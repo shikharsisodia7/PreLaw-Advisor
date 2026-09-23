@@ -13,7 +13,12 @@ import {
   transferStatistics,
   tuitionCosts,
 } from "@/db/schema";
-import { fetch509Compilation, fetch509SectionList, fetchSchoolList, compilation509Url } from "../aba/api";
+import {
+  fetch509Compilation,
+  fetch509SectionList,
+  fetchSchoolList,
+  compilation509Url,
+} from "../aba/api";
 import {
   parseAttrition,
   parseBasics,
@@ -62,11 +67,21 @@ export function disclosureKey(name: string): string {
 }
 
 /** Map compilation school names to law_schools ids via that year's ABA school list. */
-export async function schoolResolver(ctx: RunContext, kind: "509" | "employment" | "bar", year: number, filter?: string) {
+export async function schoolResolver(
+  ctx: RunContext,
+  kind: "509" | "employment" | "bar",
+  year: number,
+  filter?: string,
+) {
   const { schools } = await fetchSchoolList(kind, year);
   const codeByName = new Map(schools.map((s) => [disclosureKey(s.schoolName), s.schoolCode]));
   const rows = await ctx.db
-    .select({ id: lawSchools.id, code: lawSchools.abaSchoolCode, slug: lawSchools.slug, name: lawSchools.name })
+    .select({
+      id: lawSchools.id,
+      code: lawSchools.abaSchoolCode,
+      slug: lawSchools.slug,
+      name: lawSchools.name,
+    })
     .from(lawSchools)
     .where(isNotNull(lawSchools.abaSchoolCode));
   const byCode = new Map(rows.map((r) => [r.code!, r]));
@@ -86,7 +101,8 @@ export async function schoolResolver(ctx: RunContext, kind: "509" | "employment"
         notInDirectory++;
         return null;
       }
-      if (f && !(String(code) === f || row.slug.includes(f) || row.name.toLowerCase().includes(f))) return null;
+      if (f && !(String(code) === f || row.slug.includes(f) || row.name.toLowerCase().includes(f)))
+        return null;
       return { id: row.id, code };
     },
     stats: () => ({ notInDirectory, unknownNames: [...unknown] }),
@@ -111,7 +127,11 @@ export async function runAba509Job(ctx: RunContext, opts: Aba509Options) {
   if (years.length === 0) {
     const latest = await latestYearWithSchools("509", new Date().getFullYear());
     if (!latest) {
-      await recordError(ctx, { stage: "fetch", code: "no_school_list", message: "No ABA 509 school list available" });
+      await recordError(ctx, {
+        stage: "fetch",
+        code: "no_school_list",
+        message: "No ABA 509 school list available",
+      });
       return {};
     }
     years = [latest.year];
@@ -136,7 +156,11 @@ export async function runAba509Job(ctx: RunContext, opts: Aba509Options) {
     for (const key of Object.keys(PARSERS) as SectionKey[]) {
       const sectionName = SECTION_NAMES[key];
       if (!sections.includes(sectionName)) {
-        await recordError(ctx, { stage: "fetch", code: "section_missing", message: `Section "${sectionName}" not offered for ${year}` });
+        await recordError(ctx, {
+          stage: "fetch",
+          code: "section_missing",
+          message: `Section "${sectionName}" not offered for ${year}`,
+        });
         continue;
       }
       const res = await fetch509Compilation(year, sectionName);
@@ -155,7 +179,12 @@ export async function runAba509Job(ctx: RunContext, opts: Aba509Options) {
       try {
         sheets = await readWorkbook(res.body);
       } catch (err) {
-        await recordError(ctx, { stage: "parse", code: "xlsx", message: String(err), sourceUrl: compilation509Url(year, sectionName) });
+        await recordError(ctx, {
+          stage: "parse",
+          code: "xlsx",
+          message: String(err),
+          sourceUrl: compilation509Url(year, sectionName),
+        });
         continue;
       }
       try {
@@ -172,7 +201,11 @@ export async function runAba509Job(ctx: RunContext, opts: Aba509Options) {
       }
     }
     const st = resolver.stats();
-    summary[String(year)] = { ...yearSummary, schoolsNotInCurrentDirectory: st.notInDirectory, unresolvedNames: st.unknownNames };
+    summary[String(year)] = {
+      ...yearSummary,
+      schoolsNotInCurrentDirectory: st.notInDirectory,
+      unresolvedNames: st.unknownNames,
+    };
   }
   return summary;
 }
@@ -185,30 +218,75 @@ async function preloadSection(ctx: RunContext, key: SectionKey, year: number) {
     case "basics":
       return preload(ctx, aba509Basics, ["lawSchoolId", "reportYear"], byYear(aba509Basics));
     case "firstYear":
-      return preload(ctx, admissionsStatistics, ["lawSchoolId", "reportYear", "cohort"], byYear(admissionsStatistics));
+      return preload(
+        ctx,
+        admissionsStatistics,
+        ["lawSchoolId", "reportYear", "cohort"],
+        byYear(admissionsStatistics),
+      );
     case "enrollment":
-      return preload(ctx, enrollmentStatistics, ["lawSchoolId", "reportYear"], byYear(enrollmentStatistics));
+      return preload(
+        ctx,
+        enrollmentStatistics,
+        ["lawSchoolId", "reportYear"],
+        byYear(enrollmentStatistics),
+      );
     case "grants":
-      return preload(ctx, scholarshipStatistics, ["lawSchoolId", "reportYear", "cohort"], byYear(scholarshipStatistics));
+      return preload(
+        ctx,
+        scholarshipStatistics,
+        ["lawSchoolId", "reportYear", "cohort"],
+        byYear(scholarshipStatistics),
+      );
     case "tuition": {
       const ay = `${year}-${year + 1}`;
-      await preload(ctx, tuitionCosts, ["lawSchoolId", "academicYear", "track", "residency", "basis"], eq(tuitionCosts.academicYear, ay));
+      await preload(
+        ctx,
+        tuitionCosts,
+        ["lawSchoolId", "academicYear", "track", "residency", "basis"],
+        eq(tuitionCosts.academicYear, ay),
+      );
       await preload(
         ctx,
         costOfAttendanceComponents,
         ["lawSchoolId", "academicYear", "component", "track", "residency", "label"],
         eq(costOfAttendanceComponents.academicYear, ay),
       );
-      return preload(ctx, conditionalScholarshipStatistics, ["lawSchoolId", "reportYear", "academicYear"], byYear(conditionalScholarshipStatistics));
+      return preload(
+        ctx,
+        conditionalScholarshipStatistics,
+        ["lawSchoolId", "reportYear", "academicYear"],
+        byYear(conditionalScholarshipStatistics),
+      );
     }
     case "attrition":
-      return preload(ctx, attritionStatistics, ["lawSchoolId", "reportYear", "jdLevel"], byYear(attritionStatistics));
+      return preload(
+        ctx,
+        attritionStatistics,
+        ["lawSchoolId", "reportYear", "jdLevel"],
+        byYear(attritionStatistics),
+      );
     case "transfers":
-      return preload(ctx, transferStatistics, ["lawSchoolId", "reportYear"], byYear(transferStatistics));
+      return preload(
+        ctx,
+        transferStatistics,
+        ["lawSchoolId", "reportYear"],
+        byYear(transferStatistics),
+      );
     case "faculty":
-      return preload(ctx, facultyStatistics, ["lawSchoolId", "reportYear"], byYear(facultyStatistics));
+      return preload(
+        ctx,
+        facultyStatistics,
+        ["lawSchoolId", "reportYear"],
+        byYear(facultyStatistics),
+      );
     case "curricular":
-      return preload(ctx, curricularStatistics, ["lawSchoolId", "reportYear"], byYear(curricularStatistics));
+      return preload(
+        ctx,
+        curricularStatistics,
+        ["lawSchoolId", "reportYear"],
+        byYear(curricularStatistics),
+      );
   }
 }
 
@@ -234,12 +312,18 @@ async function importSection(
           key: { lawSchoolId: s.id, reportYear: year },
           values: record,
           lawSchoolId: s.id,
-          checks: [nonNegative("application_fee", record.applicationFeeAmount), checkRange("credit_hours", record.creditHoursRequired, 60, 120)],
+          checks: [
+            nonNegative("application_fee", record.applicationFeeAmount),
+            checkRange("credit_hours", record.creditHoursRequired, 60, 120),
+          ],
         });
         // The school type (public/private) comes from the school's own 509 report.
         const type = record.schoolType?.toLowerCase();
         if (type === "public" || type === "private") {
-          await ctx.db.update(lawSchools).set({ institutionType: type }).where(eq(lawSchools.id, s.id));
+          await ctx.db
+            .update(lawSchools)
+            .set({ institutionType: type })
+            .where(eq(lawSchools.id, s.id));
         }
         n++;
       }
@@ -264,9 +348,19 @@ async function importSection(
             checkRange("gre_writing_50", c.greWriting50, 0, 6),
           ];
           if (c.cohort === "all") {
-            checks.push(checkSum("first_year_total", [c.enrolleesFromPool, c.otherFirstYearEnrollees], c.firstYearEnrollment));
+            checks.push(
+              checkSum(
+                "first_year_total",
+                [c.enrolleesFromPool, c.otherFirstYearEnrollees],
+                c.firstYearEnrollment,
+              ),
+            );
             if (c.applications !== null && c.offers !== null && c.offers > c.applications) {
-              checks.push({ rule: "offers_le_applications", passed: false, message: `${c.offers} offers > ${c.applications} applications` });
+              checks.push({
+                rule: "offers_le_applications",
+                passed: false,
+                message: `${c.offers} offers > ${c.applications} applications`,
+              });
             }
           }
           const { cohort, ...values } = c;
@@ -282,7 +376,11 @@ async function importSection(
         }
         // A school offering a program is evidenced by reported first-year enrollment in it.
         const ft = record.find((r) => r.cohort === "full_time");
-        if (ft) await ctx.db.update(lawSchools).set({ offersFullTime: true }).where(eq(lawSchools.id, s.id));
+        if (ft)
+          await ctx.db
+            .update(lawSchools)
+            .set({ offersFullTime: true })
+            .where(eq(lawSchools.id, s.id));
         n++;
       }
       break;
@@ -297,7 +395,10 @@ async function importSection(
           key: { lawSchoolId: s.id, reportYear: year },
           values: record,
           lawSchoolId: s.id,
-          checks: [checkSum("jd_total", [record.jd1, record.jd2, record.jd3, record.jd4], record.totalJd), nonNegative("total_jd", record.totalJd)],
+          checks: [
+            checkSum("jd_total", [record.jd1, record.jd2, record.jd3, record.jd4], record.totalJd),
+            nonNegative("total_jd", record.totalJd),
+          ],
         });
         n++;
       }
@@ -316,7 +417,11 @@ async function importSection(
             values,
             lawSchoolId: s.id,
             checks: [
-              checkSum("grant_buckets", [g.lessThanHalf, g.halfToFull, g.fullTuition, g.moreThanFull], g.receivingGrants),
+              checkSum(
+                "grant_buckets",
+                [g.lessThanHalf, g.halfToFull, g.fullTuition, g.moreThanFull],
+                g.receivingGrants,
+              ),
               percentCheck("receiving_pct", g.receivingGrantsPct),
               checkOrderedPercentiles("grant_ordered", g.grant25, g.grant50, g.grant75),
               nonNegative("grant_25", g.grant25),
@@ -335,10 +440,30 @@ async function importSection(
             ...base,
             table: tuitionCosts,
             tableName: "tuition_costs",
-            key: { lawSchoolId: s.id, academicYear: record.academicYear, track: t.track, residency: t.residency, basis: t.basis },
-            values: { reportYear: year, tuition: t.tuition, fees: t.fees, tuitionGuarantee: record.tuitionGuarantee },
+            key: {
+              lawSchoolId: s.id,
+              academicYear: record.academicYear,
+              track: t.track,
+              residency: t.residency,
+              basis: t.basis,
+            },
+            values: {
+              reportYear: year,
+              tuition: t.tuition,
+              fees: t.fees,
+              tuitionGuarantee: record.tuitionGuarantee,
+            },
             lawSchoolId: s.id,
-            checks: [nonNegative("tuition", t.tuition), nonNegative("fees", t.fees), checkRange("tuition_plausible", t.tuition, 0, t.basis === "annual" ? 150_000 : 10_000)],
+            checks: [
+              nonNegative("tuition", t.tuition),
+              nonNegative("fees", t.fees),
+              checkRange(
+                "tuition_plausible",
+                t.tuition,
+                0,
+                t.basis === "annual" ? 150_000 : 10_000,
+              ),
+            ],
           });
         }
         for (const l of record.living) {
@@ -356,7 +481,10 @@ async function importSection(
             },
             values: { amount: l.amount, isSchoolEstimate: true },
             lawSchoolId: s.id,
-            checks: [nonNegative("living", l.amount), checkRange("living_plausible", l.amount, 0, 150_000)],
+            checks: [
+              nonNegative("living", l.amount),
+              checkRange("living_plausible", l.amount, 0, 150_000),
+            ],
           });
         }
         for (const cs of record.conditional) {
@@ -373,8 +501,14 @@ async function importSection(
             lawSchoolId: s.id,
             checks: [
               nonNegative("receiving", cs.studentsReceiving),
-              cs.studentsReceiving !== null && cs.reducedOrEliminated !== null && cs.reducedOrEliminated > cs.studentsReceiving
-                ? { rule: "reduced_le_receiving", passed: false, message: `${cs.reducedOrEliminated} > ${cs.studentsReceiving}` }
+              cs.studentsReceiving !== null &&
+              cs.reducedOrEliminated !== null &&
+              cs.reducedOrEliminated > cs.studentsReceiving
+                ? {
+                    rule: "reduced_le_receiving",
+                    passed: false,
+                    message: `${cs.reducedOrEliminated} > ${cs.studentsReceiving}`,
+                  }
                 : { rule: "reduced_le_receiving", passed: true },
             ],
           });
@@ -395,7 +529,11 @@ async function importSection(
             key: { lawSchoolId: s.id, reportYear: year, jdLevel },
             values,
             lawSchoolId: s.id,
-            checks: [percentCheck("academic_pct", a.academicPct), percentCheck("other_pct", a.otherPct), nonNegative("academic", a.academic)],
+            checks: [
+              percentCheck("academic_pct", a.academicPct),
+              percentCheck("other_pct", a.otherPct),
+              nonNegative("academic", a.academic),
+            ],
           });
         }
         n++;
@@ -412,7 +550,10 @@ async function importSection(
           key: { lawSchoolId: s.id, reportYear: year },
           values: record,
           lawSchoolId: s.id,
-          checks: [...gpaChecks(record.transferGpa25, record.transferGpa50, record.transferGpa75), nonNegative("in", record.transfersIn)],
+          checks: [
+            ...gpaChecks(record.transferGpa25, record.transferGpa50, record.transferGpa75),
+            nonNegative("in", record.transfersIn),
+          ],
         });
         n++;
       }
@@ -428,7 +569,13 @@ async function importSection(
           key: { lawSchoolId: s.id, reportYear: year },
           values: record,
           lawSchoolId: s.id,
-          checks: [checkSum("faculty_total", [record.fullTimeFaculty, record.nonFullTimeFaculty], record.totalFaculty)],
+          checks: [
+            checkSum(
+              "faculty_total",
+              [record.fullTimeFaculty, record.nonFullTimeFaculty],
+              record.totalFaculty,
+            ),
+          ],
         });
         n++;
       }
@@ -445,8 +592,14 @@ async function importSection(
           values: record,
           lawSchoolId: s.id,
           checks: [
-            record.clinicPositionsAvailable !== null && record.clinicPositionsFilled !== null && record.clinicPositionsFilled > record.clinicPositionsAvailable
-              ? { rule: "clinic_filled_le_available", passed: false, message: `${record.clinicPositionsFilled} > ${record.clinicPositionsAvailable}` }
+            record.clinicPositionsAvailable !== null &&
+            record.clinicPositionsFilled !== null &&
+            record.clinicPositionsFilled > record.clinicPositionsAvailable
+              ? {
+                  rule: "clinic_filled_le_available",
+                  passed: false,
+                  message: `${record.clinicPositionsFilled} > ${record.clinicPositionsAvailable}`,
+                }
               : { rule: "clinic_filled_le_available", passed: true },
           ],
         });

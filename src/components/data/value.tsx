@@ -9,7 +9,8 @@ import { cn } from "@/lib/cn";
  *  - not_verified:   a value exists but is awaiting verification
  *  - parse_failed:   the source was retrieved but could not be parsed
  */
-export type MissingReason = "not_reported" | "not_applicable" | "not_published" | "not_verified" | "parse_failed";
+export type MissingReason =
+  "not_reported" | "not_applicable" | "not_published" | "not_verified" | "parse_failed";
 
 const MISSING_TEXT: Record<MissingReason, string> = {
   not_reported: "Not reported",
@@ -19,9 +20,18 @@ const MISSING_TEXT: Record<MissingReason, string> = {
   parse_failed: "Parsing failed",
 };
 
-export function Missing({ reason = "not_reported", className }: { reason?: MissingReason; className?: string }) {
+export function Missing({
+  reason = "not_reported",
+  className,
+}: {
+  reason?: MissingReason;
+  className?: string;
+}) {
   return (
-    <span className={cn("text-sm font-normal text-fg-muted italic", className)} title={MISSING_TEXT[reason]}>
+    <span
+      className={cn("text-fg-muted text-sm font-normal italic", className)}
+      title={MISSING_TEXT[reason]}
+    >
       {MISSING_TEXT[reason]}
     </span>
   );
@@ -38,8 +48,14 @@ export function Val({
   reason?: MissingReason;
   className?: string;
 }) {
-  if (value === null || value === undefined || value === "") return <Missing reason={reason} className={className} />;
-  if (typeof value === "number") return <span className={cn("num", className)}>{format ? format(value) : value.toLocaleString("en-US")}</span>;
+  if (value === null || value === undefined || value === "")
+    return <Missing reason={reason} className={className} />;
+  if (typeof value === "number")
+    return (
+      <span className={cn("num", className)}>
+        {format ? format(value) : value.toLocaleString("en-US")}
+      </span>
+    );
   return <span className={className}>{value}</span>;
 }
 
@@ -47,11 +63,19 @@ export const fmt = {
   int: (n: number) => n.toLocaleString("en-US"),
   pct: (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`,
   gpa: (n: number) => n.toFixed(2),
-  usd: (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n),
+  usd: (n: number) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0,
+    }).format(n),
 };
 
 /** Share of a total as a percentage, or null when the denominator is missing/zero. */
-export function share(part: number | null | undefined, total: number | null | undefined): number | null {
+export function share(
+  part: number | null | undefined,
+  total: number | null | undefined,
+): number | null {
   if (part === null || part === undefined || !total) return null;
   return Math.round((part / total) * 1000) / 10;
 }

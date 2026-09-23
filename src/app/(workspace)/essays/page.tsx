@@ -19,12 +19,29 @@ import { ESSAY_KIND_LABELS, ESSAY_KINDS } from "@/lib/essays";
 export const metadata: Metadata = { title: "Essays" };
 export const dynamic = "force-dynamic";
 
-export default async function EssaysPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+export default async function EssaysPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   const sp = await searchParams;
   const user = await requireUser("/essays");
   const { essays, links } = await withUserScope(user.id, async (tx) => {
-    const essays = await tx.select().from(userEssays).orderBy(desc(userEssays.isMaster), desc(userEssays.updatedAt));
-    const links = essays.length ? await tx.select({ e: essaySchoolLinks.essayId }).from(essaySchoolLinks).where(inArray(essaySchoolLinks.essayId, essays.map((e) => e.id))) : [];
+    const essays = await tx
+      .select()
+      .from(userEssays)
+      .orderBy(desc(userEssays.isMaster), desc(userEssays.updatedAt));
+    const links = essays.length
+      ? await tx
+          .select({ e: essaySchoolLinks.essayId })
+          .from(essaySchoolLinks)
+          .where(
+            inArray(
+              essaySchoolLinks.essayId,
+              essays.map((e) => e.id),
+            ),
+          )
+      : [];
     return { essays, links };
   });
 
@@ -48,18 +65,26 @@ export default async function EssaysPage({ searchParams }: { searchParams: Promi
     <div className="space-y-6">
       <header>
         <h1 className="text-3xl font-semibold">Essays</h1>
-        <p className="mt-1 text-sm text-fg-muted">Draft once, reuse everywhere. Every save keeps a version. PreLaw Advisor never submits anything to a school.</p>
+        <p className="text-fg-muted mt-1 text-sm">
+          Draft once, reuse everywhere. Every save keeps a version. PreLaw Advisor never submits
+          anything to a school.
+        </p>
       </header>
       <FlashMessage sp={sp} />
       {essays.length ? (
         <ul className="grid gap-3 md:grid-cols-2">
           {essays.map((e) => (
-            <li key={e.id} className="rounded-xl border border-border bg-surface p-4">
+            <li key={e.id} className="border-border bg-surface rounded-xl border p-4">
               <div className="flex items-start justify-between gap-2">
-                <Link href={`/essays/${e.id}`} className="font-serif text-lg font-semibold hover:text-primary hover:underline">{e.title}</Link>
+                <Link
+                  href={`/essays/${e.id}`}
+                  className="hover:text-primary font-serif text-lg font-semibold hover:underline"
+                >
+                  {e.title}
+                </Link>
                 <Badge tone={toneForStatus(e.status)}>{humanize(e.status)}</Badge>
               </div>
-              <p className="mt-1 text-xs text-fg-muted">
+              <p className="text-fg-muted mt-1 text-xs">
                 {e.isMaster ? "Master · " : ""}
                 {e.kind === "other" && e.customKind ? e.customKind : ESSAY_KIND_LABELS[e.kind]}
                 {" · "}used for {links.filter((l) => l.e === e.id).length} application(s)
@@ -70,26 +95,61 @@ export default async function EssaysPage({ searchParams }: { searchParams: Promi
           ))}
         </ul>
       ) : (
-        <EmptyState title="No essays yet">Start with a master personal statement — you can link it to every application that uses it.</EmptyState>
+        <EmptyState title="No essays yet">
+          Start with a master personal statement — you can link it to every application that uses
+          it.
+        </EmptyState>
       )}
       <Card>
         <CardHeader title="New essay" />
         <form action={onCreate} className="grid gap-4 sm:grid-cols-2">
-          <Field label="Title" htmlFor="title" required><Input id="title" name="title" required maxLength={200} placeholder="Master personal statement" /></Field>
+          <Field label="Title" htmlFor="title" required>
+            <Input
+              id="title"
+              name="title"
+              required
+              maxLength={200}
+              placeholder="Master personal statement"
+            />
+          </Field>
           <Field label="Type" htmlFor="kind">
             <Select id="kind" name="kind" defaultValue="personal_statement">
-              {ESSAY_KINDS.map((k) => <option key={k} value={k}>{ESSAY_KIND_LABELS[k]}</option>)}
+              {ESSAY_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {ESSAY_KIND_LABELS[k]}
+                </option>
+              ))}
             </Select>
           </Field>
-          <Field label="Prompt (paste from the school's official instructions)" htmlFor="promptText" className="sm:col-span-2"><Textarea id="promptText" name="promptText" maxLength={10000} /></Field>
-          <Field label="Prompt source URL" htmlFor="sourceUrl" className="sm:col-span-2"><Input id="sourceUrl" name="sourceUrl" type="url" placeholder="https://" /></Field>
+          <Field
+            label="Prompt (paste from the school's official instructions)"
+            htmlFor="promptText"
+            className="sm:col-span-2"
+          >
+            <Textarea id="promptText" name="promptText" maxLength={10000} />
+          </Field>
+          <Field label="Prompt source URL" htmlFor="sourceUrl" className="sm:col-span-2">
+            <Input id="sourceUrl" name="sourceUrl" type="url" placeholder="https://" />
+          </Field>
           <div className="grid grid-cols-3 gap-2 sm:col-span-2">
-            <Field label="Word limit" htmlFor="wordLimit"><Input id="wordLimit" name="wordLimit" type="number" min={1} /></Field>
-            <Field label="Page limit" htmlFor="pageLimit"><Input id="pageLimit" name="pageLimit" type="number" min={0.5} step={0.5} /></Field>
-            <Field label="Character limit" htmlFor="characterLimit"><Input id="characterLimit" name="characterLimit" type="number" min={1} /></Field>
+            <Field label="Word limit" htmlFor="wordLimit">
+              <Input id="wordLimit" name="wordLimit" type="number" min={1} />
+            </Field>
+            <Field label="Page limit" htmlFor="pageLimit">
+              <Input id="pageLimit" name="pageLimit" type="number" min={0.5} step={0.5} />
+            </Field>
+            <Field label="Character limit" htmlFor="characterLimit">
+              <Input id="characterLimit" name="characterLimit" type="number" min={1} />
+            </Field>
           </div>
-          <Checkbox name="isMaster" label="This is a master version I'll adapt for several schools" className="sm:col-span-2" />
-          <div className="sm:col-span-2"><SubmitButton>Create essay</SubmitButton></div>
+          <Checkbox
+            name="isMaster"
+            label="This is a master version I'll adapt for several schools"
+            className="sm:col-span-2"
+          />
+          <div className="sm:col-span-2">
+            <SubmitButton>Create essay</SubmitButton>
+          </div>
         </form>
       </Card>
     </div>

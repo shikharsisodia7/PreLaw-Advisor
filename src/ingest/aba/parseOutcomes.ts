@@ -24,60 +24,215 @@ export type EmploymentRecord = {
   outcomes: EmploymentOutcome[];
 };
 
-type Breakdown = { category: string; label: string; prefixes: string[]; style: "status" | "funded" | "type" };
+type Breakdown = {
+  category: string;
+  label: string;
+  prefixes: string[];
+  style: "status" | "funded" | "type";
+};
 
 /**
  * Categories exactly as defined by the ABA employment questionnaire. Labels follow the ABA's
  * own summary-report wording; categories are never merged.
  */
 const STATUS_EMPLOYED: Breakdown[] = [
-  { category: "bar_passage_required", label: "Employed – Bar admission required/anticipated", prefixes: ["Employed_BarAdmissionRequired", "Employed_BarPassageRequired"], style: "status" },
-  { category: "jd_advantage", label: "Employed – J.D. advantage", prefixes: ["Employed_JDAdvantage"], style: "status" },
-  { category: "law_school_funded", label: "Employed – Law school/university funded", prefixes: ["Employed_LawSchool"], style: "status" },
-  { category: "professional_position", label: "Employed – Professional position", prefixes: ["Employed_ProfessionPosition", "Employed_ProfessionalPosition"], style: "status" },
-  { category: "other_position", label: "Employed – Other position", prefixes: ["Employed_OtherPosition", "Employed_NonProfessionalPosition"], style: "status" },
-  { category: "undeterminable", label: "Employed – Undeterminable", prefixes: ["Employed_Undeterminable"], style: "status" },
+  {
+    category: "bar_passage_required",
+    label: "Employed – Bar admission required/anticipated",
+    prefixes: ["Employed_BarAdmissionRequired", "Employed_BarPassageRequired"],
+    style: "status",
+  },
+  {
+    category: "jd_advantage",
+    label: "Employed – J.D. advantage",
+    prefixes: ["Employed_JDAdvantage"],
+    style: "status",
+  },
+  {
+    category: "law_school_funded",
+    label: "Employed – Law school/university funded",
+    prefixes: ["Employed_LawSchool"],
+    style: "status",
+  },
+  {
+    category: "professional_position",
+    label: "Employed – Professional position",
+    prefixes: ["Employed_ProfessionPosition", "Employed_ProfessionalPosition"],
+    style: "status",
+  },
+  {
+    category: "other_position",
+    label: "Employed – Other position",
+    prefixes: ["Employed_OtherPosition", "Employed_NonProfessionalPosition"],
+    style: "status",
+  },
+  {
+    category: "undeterminable",
+    label: "Employed – Undeterminable",
+    prefixes: ["Employed_Undeterminable"],
+    style: "status",
+  },
 ];
 
 const STATUS_SINGLE: { category: string; label: string; headers: string[] }[] = [
-  { category: "enrolled_graduate_studies", label: "Enrolled in graduate studies", headers: ["EnrolledInGraduateStudiesTotal", "EnrolledInGraduateStudies"] },
-  { category: "start_date_deferred", label: "Employed – Start date deferred", headers: ["EmployedStartDateDeferredTotal", "EmployedStartDateDeferred"] },
-  { category: "unemployed_not_seeking", label: "Unemployed – Not seeking", headers: ["UnEmployedNotSeekingTotal", "UnemployedNotSeeking"] },
-  { category: "unemployed_seeking", label: "Unemployed – Seeking", headers: ["UnEmployedSeekingTotal", "UnemployedSeeking"] },
-  { category: "status_unknown", label: "Employment status unknown", headers: ["EmploymentStatusUnknownTotal", "EmploymentStatusUnknown"] },
+  {
+    category: "enrolled_graduate_studies",
+    label: "Enrolled in graduate studies",
+    headers: ["EnrolledInGraduateStudiesTotal", "EnrolledInGraduateStudies"],
+  },
+  {
+    category: "start_date_deferred",
+    label: "Employed – Start date deferred",
+    headers: ["EmployedStartDateDeferredTotal", "EmployedStartDateDeferred"],
+  },
+  {
+    category: "unemployed_not_seeking",
+    label: "Unemployed – Not seeking",
+    headers: ["UnEmployedNotSeekingTotal", "UnemployedNotSeeking"],
+  },
+  {
+    category: "unemployed_seeking",
+    label: "Unemployed – Seeking",
+    headers: ["UnEmployedSeekingTotal", "UnemployedSeeking"],
+  },
+  {
+    category: "status_unknown",
+    label: "Employment status unknown",
+    headers: ["EmploymentStatusUnknownTotal", "EmploymentStatusUnknown"],
+  },
 ];
 
 const FUNDED: Breakdown[] = [
-  { category: "funded_bar_passage_required", label: "School-funded – Bar admission required", prefixes: ["Funded_BarPassge", "Funded_BarPassage", "Funded_BarAdmission"], style: "funded" },
-  { category: "funded_jd_advantage", label: "School-funded – J.D. advantage", prefixes: ["Funded_JDAdvantage"], style: "funded" },
-  { category: "funded_professional_position", label: "School-funded – Professional position", prefixes: ["Funded_Profession"], style: "funded" },
-  { category: "funded_other_position", label: "School-funded – Other position", prefixes: ["Funded_OtherPosition"], style: "funded" },
-  { category: "funded_total", label: "School-funded – Total", prefixes: ["Funded_Tot"], style: "funded" },
+  {
+    category: "funded_bar_passage_required",
+    label: "School-funded – Bar admission required",
+    prefixes: ["Funded_BarPassge", "Funded_BarPassage", "Funded_BarAdmission"],
+    style: "funded",
+  },
+  {
+    category: "funded_jd_advantage",
+    label: "School-funded – J.D. advantage",
+    prefixes: ["Funded_JDAdvantage"],
+    style: "funded",
+  },
+  {
+    category: "funded_professional_position",
+    label: "School-funded – Professional position",
+    prefixes: ["Funded_Profession"],
+    style: "funded",
+  },
+  {
+    category: "funded_other_position",
+    label: "School-funded – Other position",
+    prefixes: ["Funded_OtherPosition"],
+    style: "funded",
+  },
+  {
+    category: "funded_total",
+    label: "School-funded – Total",
+    prefixes: ["Funded_Tot"],
+    style: "funded",
+  },
 ];
 
 const FIRM_SIZE: Breakdown[] = [
   { category: "firm_solo", label: "Law firm – Solo", prefixes: ["Solo-", "Solo"], style: "type" },
   { category: "firm_1_10", label: "Law firm – 1–10", prefixes: ["1-10-", "1-10"], style: "type" },
-  { category: "firm_11_25", label: "Law firm – 11–25", prefixes: ["11-25-", "11-25"], style: "type" },
-  { category: "firm_26_50", label: "Law firm – 26–50", prefixes: ["26-50-", "26-50"], style: "type" },
-  { category: "firm_51_100", label: "Law firm – 51–100", prefixes: ["51-100-", "51-100"], style: "type" },
-  { category: "firm_101_250", label: "Law firm – 101–250", prefixes: ["101-250-", "101-250"], style: "type" },
-  { category: "firm_251_500", label: "Law firm – 251–500", prefixes: ["251-500-", "251-500"], style: "type" },
-  { category: "firm_501_plus", label: "Law firm – 501+", prefixes: ["501Plus-", "501Plus", "501+"], style: "type" },
-  { category: "firm_unknown_size", label: "Law firm – Unknown size", prefixes: ["Unknown-", "Unknown"], style: "type" },
+  {
+    category: "firm_11_25",
+    label: "Law firm – 11–25",
+    prefixes: ["11-25-", "11-25"],
+    style: "type",
+  },
+  {
+    category: "firm_26_50",
+    label: "Law firm – 26–50",
+    prefixes: ["26-50-", "26-50"],
+    style: "type",
+  },
+  {
+    category: "firm_51_100",
+    label: "Law firm – 51–100",
+    prefixes: ["51-100-", "51-100"],
+    style: "type",
+  },
+  {
+    category: "firm_101_250",
+    label: "Law firm – 101–250",
+    prefixes: ["101-250-", "101-250"],
+    style: "type",
+  },
+  {
+    category: "firm_251_500",
+    label: "Law firm – 251–500",
+    prefixes: ["251-500-", "251-500"],
+    style: "type",
+  },
+  {
+    category: "firm_501_plus",
+    label: "Law firm – 501+",
+    prefixes: ["501Plus-", "501Plus", "501+"],
+    style: "type",
+  },
+  {
+    category: "firm_unknown_size",
+    label: "Law firm – Unknown size",
+    prefixes: ["Unknown-", "Unknown"],
+    style: "type",
+  },
 ];
 
 const EMPLOYER_TYPE: Breakdown[] = [
-  { category: "business_industry", label: "Business & industry", prefixes: ["BusinessIndustry_"], style: "type" },
+  {
+    category: "business_industry",
+    label: "Business & industry",
+    prefixes: ["BusinessIndustry_"],
+    style: "type",
+  },
   { category: "government", label: "Government", prefixes: ["Government_"], style: "type" },
-  { category: "public_interest", label: "Public interest", prefixes: ["PublicInterest_"], style: "type" },
-  { category: "clerkship_federal", label: "Federal clerkship", prefixes: ["Clerkships_Federal_"], style: "type" },
-  { category: "clerkship_state_local", label: "State & local clerkship", prefixes: ["Clerkships_StateLocal_", "Clerkships_State_"], style: "type" },
-  { category: "clerkship_tribal", label: "Tribal clerkship", prefixes: ["Clerkships_Tribal_"], style: "type" },
-  { category: "clerkship_international", label: "International clerkship", prefixes: ["Clerkships_International_"], style: "type" },
-  { category: "clerkship_other", label: "Other clerkship", prefixes: ["Clerkships_Other_"], style: "type" },
+  {
+    category: "public_interest",
+    label: "Public interest",
+    prefixes: ["PublicInterest_"],
+    style: "type",
+  },
+  {
+    category: "clerkship_federal",
+    label: "Federal clerkship",
+    prefixes: ["Clerkships_Federal_"],
+    style: "type",
+  },
+  {
+    category: "clerkship_state_local",
+    label: "State & local clerkship",
+    prefixes: ["Clerkships_StateLocal_", "Clerkships_State_"],
+    style: "type",
+  },
+  {
+    category: "clerkship_tribal",
+    label: "Tribal clerkship",
+    prefixes: ["Clerkships_Tribal_"],
+    style: "type",
+  },
+  {
+    category: "clerkship_international",
+    label: "International clerkship",
+    prefixes: ["Clerkships_International_"],
+    style: "type",
+  },
+  {
+    category: "clerkship_other",
+    label: "Other clerkship",
+    prefixes: ["Clerkships_Other_"],
+    style: "type",
+  },
   { category: "education", label: "Education", prefixes: ["Education_"], style: "type" },
-  { category: "employer_type_unknown", label: "Employer type unknown", prefixes: ["EmployerTypeUnknown_"], style: "type" },
+  {
+    category: "employer_type_unknown",
+    label: "Employer type unknown",
+    prefixes: ["EmployerTypeUnknown_"],
+    style: "type",
+  },
 ];
 
 function suffixes(style: Breakdown["style"]) {
@@ -89,10 +244,22 @@ function suffixes(style: Breakdown["style"]) {
       ptSt: ["PartTimeShortTerm"],
       total: ["TotalEmployed", "Total"],
     };
-  return { ftLt: ["FTLT"], ftSt: ["FTST"], ptLt: ["PTLT"], ptSt: ["PTST"], total: ["Total", "Number"] };
+  return {
+    ftLt: ["FTLT"],
+    ftSt: ["FTST"],
+    ptLt: ["PTLT"],
+    ptSt: ["PTST"],
+    total: ["Total", "Number"],
+  };
 }
 
-function breakdownRow(c: ColumnResolver, r: Cell[], b: Breakdown, dimension: EmploymentOutcome["dimension"], sortOrder: number): EmploymentOutcome | null {
+function breakdownRow(
+  c: ColumnResolver,
+  r: Cell[],
+  b: Breakdown,
+  dimension: EmploymentOutcome["dimension"],
+  sortOrder: number,
+): EmploymentOutcome | null {
   const s = suffixes(b.style);
   const pick = (sfx: string[]) => {
     const cands = b.prefixes.flatMap((p) => sfx.map((x) => `${p}${x}`));
@@ -117,7 +284,9 @@ function breakdownRow(c: ColumnResolver, r: Cell[], b: Breakdown, dimension: Emp
   };
 }
 
-export function parseEmploymentSheet(sheet: Sheet): { schoolName: string; record: EmploymentRecord }[] {
+export function parseEmploymentSheet(
+  sheet: Sheet,
+): { schoolName: string; record: EmploymentRecord }[] {
   const c = new ColumnResolver(sheet.headers);
   const nameIdx = c.find(["SchoolName", "School Name"]);
   if (nameIdx < 0) throw new Error(`Employment sheet "${sheet.name}" has no school-name column`);
@@ -181,7 +350,9 @@ export function parseEmploymentSheet(sheet: Sheet): { schoolName: string; record
     out.push({
       schoolName,
       record: {
-        totalGraduates: parseInteger(c.get(r, ["Total_GraduatesTotal", "TotalGraduates", "Total_Graduates"])),
+        totalGraduates: parseInteger(
+          c.get(r, ["Total_GraduatesTotal", "TotalGraduates", "Total_Graduates"]),
+        ),
         employedInForeignCountries: parseInteger(c.get(r, ["EmployedInForeignCountries"])),
         outcomes,
       },
@@ -265,14 +436,28 @@ function headerMatching(c: ColumnResolver, headers: string[], pattern: RegExp): 
   return headers.filter((h) => pattern.test(h));
 }
 
-export function parseFirstTimeBarSheet(sheet: Sheet): { schoolName: string; record: FirstTimeBarRecord }[] {
+export function parseFirstTimeBarSheet(
+  sheet: Sheet,
+): { schoolName: string; record: FirstTimeBarRecord }[] {
   const c = new ColumnResolver(sheet.headers);
   const nameIdx = c.find(["School Name", "SchoolName"]);
   if (nameIdx < 0) throw new Error(`Bar sheet "${sheet.name}" has no school-name column`);
   const headerYear = yearInHeaders(sheet.headers, /^Graduates In (\d{4})$/i);
-  const graduatesHeader = headerMatching(c, sheet.headers, /^(Total Graduates|Graduates In \d{4})$/i);
-  const didNotTakeHeader = headerMatching(c, sheet.headers, /^Graduates who did not take the bar( in \d{4})?$/i);
-  const altHeader = headerMatching(c, sheet.headers, /^Grads Admitted via (Alternative Pathways|Diploma Privilege)/i);
+  const graduatesHeader = headerMatching(
+    c,
+    sheet.headers,
+    /^(Total Graduates|Graduates In \d{4})$/i,
+  );
+  const didNotTakeHeader = headerMatching(
+    c,
+    sheet.headers,
+    /^Graduates who did not take the bar( in \d{4})?$/i,
+  );
+  const altHeader = headerMatching(
+    c,
+    sheet.headers,
+    /^Grads Admitted via (Alternative Pathways|Diploma Privilege)/i,
+  );
   const inclAltHeader = headerMatching(c, sheet.headers, /^Pass % including/i);
   const out: { schoolName: string; record: FirstTimeBarRecord }[] = [];
   for (const r of sheet.rows) {
@@ -289,14 +474,22 @@ export function parseFirstTimeBarSheet(sheet: Sheet): { schoolName: string; reco
         didNotTake: parseInteger(c.get(r, didNotTakeHeader)),
         noInformation: parseInteger(c.get(r, ["Graduates with No Information"])),
         priorYearFirstTimeTakers: parseInteger(c.get(r, ["First Time Takers from Prior Years"])),
-        tookBeforeGraduation: parseInteger(c.get(r, ["Graduates who took bar exam before graduation", "Number of Early-Takers"])),
-        tookAfterGraduation: parseInteger(c.get(r, ["Graduates who took bar exam after graduation"])),
+        tookBeforeGraduation: parseInteger(
+          c.get(r, ["Graduates who took bar exam before graduation", "Number of Early-Takers"]),
+        ),
+        tookAfterGraduation: parseInteger(
+          c.get(r, ["Graduates who took bar exam after graduation"]),
+        ),
         takers: parseInteger(c.get(r, ["Total First Time Takers"])),
         passers: parseInteger(c.get(r, ["Total First Time Passers"])),
         alternativePathways: parseInteger(c.get(r, altHeader)),
         passPct: parsePercent(c.get(r, ["AvgSchoolPassPercent*", "AvgSchoolPassPercent"])),
-        weightedJurisdictionPct: parsePercent(c.get(r, ["AvgStatePassPercent**", "AvgStatePassPercent"])),
-        differencePct: parsePercent(c.get(r, ["TotalDifferencePercent***", "TotalDifferencePercent"])),
+        weightedJurisdictionPct: parsePercent(
+          c.get(r, ["AvgStatePassPercent**", "AvgStatePassPercent"]),
+        ),
+        differencePct: parsePercent(
+          c.get(r, ["TotalDifferencePercent***", "TotalDifferencePercent"]),
+        ),
         passPctInclAltPathways: parsePercent(c.get(r, inclAltHeader)),
       },
     });
@@ -309,7 +502,9 @@ function requireRows<T>(rows: T[], sheet: Sheet): T[] {
   return rows;
 }
 
-export function parseJurisdictionSheet(sheet: Sheet): { schoolName: string; record: JurisdictionRecord }[] {
+export function parseJurisdictionSheet(
+  sheet: Sheet,
+): { schoolName: string; record: JurisdictionRecord }[] {
   const c = new ColumnResolver(sheet.headers);
   const nameIdx = c.find(["SchoolName", "School Name"]);
   if (nameIdx < 0) throw new Error(`Jurisdiction sheet "${sheet.name}" has no school-name column`);
@@ -333,7 +528,9 @@ export function parseJurisdictionSheet(sheet: Sheet): { schoolName: string; reco
   return out;
 }
 
-export function parseUltimateBarSheet(sheet: Sheet): { schoolName: string; record: UltimateBarRecord }[] {
+export function parseUltimateBarSheet(
+  sheet: Sheet,
+): { schoolName: string; record: UltimateBarRecord }[] {
   const c = new ColumnResolver(sheet.headers);
   const nameIdx = c.find(["School Name", "SchoolName"]);
   if (nameIdx < 0) throw new Error(`Ultimate bar sheet "${sheet.name}" has no school-name column`);
@@ -345,7 +542,9 @@ export function parseUltimateBarSheet(sheet: Sheet): { schoolName: string; recor
     passers: byPattern(/^(No\. of Passers|\d{4} Passers)$/i),
     noInfo: byPattern(/^(No\. of Graduates|\d{4} Graduates) with no information$/i),
     didNotTake: byPattern(/^(No\. of Graduates|\d{4} Graduates) who did not take the bar$/i),
-    alt: byPattern(/^(No\. of Graduates|\d{4} Graduates) with (Alternative Pathways|Diploma Privilege)/i),
+    alt: byPattern(
+      /^(No\. of Graduates|\d{4} Graduates) with (Alternative Pathways|Diploma Privilege)/i,
+    ),
     inclAlt: byPattern(/^Pass % \(including/i),
   };
   const out: { schoolName: string; record: UltimateBarRecord }[] = [];

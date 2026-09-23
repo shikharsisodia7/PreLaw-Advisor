@@ -10,7 +10,8 @@ import { deleteAllUserObjects } from "@/lib/storage";
 
 function appUrl(): string {
   if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL)
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
   return "http://localhost:3000";
 }
@@ -18,7 +19,9 @@ function appUrl(): string {
 const trustedOrigins = [
   appUrl(),
   ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
-  ...(process.env.TRUSTED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) ?? []),
+  ...(process.env.TRUSTED_ORIGINS?.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean) ?? []),
 ];
 
 export const auth = betterAuth({
@@ -28,7 +31,12 @@ export const auth = betterAuth({
   trustedOrigins,
   database: drizzleAdapter(getDb(), {
     provider: "pg",
-    schema: { user: authUser, session: authSession, account: authAccount, verification: authVerification },
+    schema: {
+      user: authUser,
+      session: authSession,
+      account: authAccount,
+      verification: authVerification,
+    },
   }),
   emailAndPassword: {
     enabled: true,

@@ -20,14 +20,57 @@ const US_STATES = new Set(
 );
 
 const STATE_NAMES: Record<string, string> = {
-  alabama: "AL", alaska: "AK", arizona: "AZ", arkansas: "AR", california: "CA", colorado: "CO", connecticut: "CT",
-  delaware: "DE", "district of columbia": "DC", florida: "FL", georgia: "GA", hawaii: "HI", idaho: "ID", illinois: "IL",
-  indiana: "IN", iowa: "IA", kansas: "KS", kentucky: "KY", louisiana: "LA", maine: "ME", maryland: "MD",
-  massachusetts: "MA", michigan: "MI", minnesota: "MN", mississippi: "MS", missouri: "MO", montana: "MT",
-  nebraska: "NE", nevada: "NV", "new hampshire": "NH", "new jersey": "NJ", "new mexico": "NM", "new york": "NY",
-  "north carolina": "NC", "north dakota": "ND", ohio: "OH", oklahoma: "OK", oregon: "OR", pennsylvania: "PA",
-  "rhode island": "RI", "south carolina": "SC", "south dakota": "SD", tennessee: "TN", texas: "TX", utah: "UT",
-  vermont: "VT", virginia: "VA", washington: "WA", "west virginia": "WV", wisconsin: "WI", wyoming: "WY",
+  alabama: "AL",
+  alaska: "AK",
+  arizona: "AZ",
+  arkansas: "AR",
+  california: "CA",
+  colorado: "CO",
+  connecticut: "CT",
+  delaware: "DE",
+  "district of columbia": "DC",
+  florida: "FL",
+  georgia: "GA",
+  hawaii: "HI",
+  idaho: "ID",
+  illinois: "IL",
+  indiana: "IN",
+  iowa: "IA",
+  kansas: "KS",
+  kentucky: "KY",
+  louisiana: "LA",
+  maine: "ME",
+  maryland: "MD",
+  massachusetts: "MA",
+  michigan: "MI",
+  minnesota: "MN",
+  mississippi: "MS",
+  missouri: "MO",
+  montana: "MT",
+  nebraska: "NE",
+  nevada: "NV",
+  "new hampshire": "NH",
+  "new jersey": "NJ",
+  "new mexico": "NM",
+  "new york": "NY",
+  "north carolina": "NC",
+  "north dakota": "ND",
+  ohio: "OH",
+  oklahoma: "OK",
+  oregon: "OR",
+  pennsylvania: "PA",
+  "rhode island": "RI",
+  "south carolina": "SC",
+  "south dakota": "SD",
+  tennessee: "TN",
+  texas: "TX",
+  utah: "UT",
+  vermont: "VT",
+  virginia: "VA",
+  washington: "WA",
+  "west virginia": "WV",
+  wisconsin: "WI",
+  wyoming: "WY",
   "puerto rico": "PR",
 };
 const STATE_NAME_RE = Object.keys(STATE_NAMES)
@@ -44,9 +87,13 @@ const STATE_NAME_RE = Object.keys(STATE_NAMES)
 const STREET_SUFFIX = String.raw`(?:St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Way|Pkwy|Parkway|Ln|Lane|Pl|Place|Ct|Court|Sq|Square|Hwy|Highway|Terrace|Circle|Mall)\.?`;
 const STREET_TAIL = String.raw`(?:\s+(?:NE|NW|SE|SW|N|S|E|W)\.?)?(?:\s+(?:Ste\.?|Suite|MS|MSC|Room|Rm\.?|Box|#)\s*[\w-]+)*`;
 const CITY_WORDS = String.raw`([A-Z][A-Za-z.'’-]*(?:\s+[A-Z][A-Za-z.'’-]*){0,2})`;
-const STREET_CITY_RE = new RegExp(String.raw`^(.*\b${STREET_SUFFIX}${STREET_TAIL})\s+${CITY_WORDS}$`);
+const STREET_CITY_RE = new RegExp(
+  String.raw`^(.*\b${STREET_SUFFIX}${STREET_TAIL})\s+${CITY_WORDS}$`,
+);
 // Suffix-first street names ("Ave. Universidad Ste. 701 San Juan"): split after the unit number.
-const UNIT_CITY_RE = new RegExp(String.raw`^(.*\b(?:Ste\.?|Suite|MS|MSC|Room|Rm\.?|Box|#)\s*\d[\w-]*)\s+${CITY_WORDS}$`);
+const UNIT_CITY_RE = new RegExp(
+  String.raw`^(.*\b(?:Ste\.?|Suite|MS|MSC|Room|Rm\.?|Box|#)\s*\d[\w-]*)\s+${CITY_WORDS}$`,
+);
 
 /**
  * Street and city printed on one line without a comma between them ("10101 S Terwilliger Blvd
@@ -54,8 +101,12 @@ const UNIT_CITY_RE = new RegExp(String.raw`^(.*\b(?:Ste\.?|Suite|MS|MSC|Room|Rm\
  * last street suffix (plus any suite/mail-stop). Returns null rather than guessing.
  */
 function splitStreetFromCity(s: string): { street: string; city: string } | null {
-  const semi = s.split(";").map((p) => p.trim()).filter(Boolean);
-  if (semi.length > 1 && !/\d/.test(semi[semi.length - 1]!)) return { street: semi.slice(0, -1).join(", "), city: semi[semi.length - 1]! };
+  const semi = s
+    .split(";")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (semi.length > 1 && !/\d/.test(semi[semi.length - 1]!))
+    return { street: semi.slice(0, -1).join(", "), city: semi[semi.length - 1]! };
   const m = STREET_CITY_RE.exec(s) ?? UNIT_CITY_RE.exec(s);
   return m ? { street: m[1]!.trim(), city: m[2]!.trim() } : null;
 }
@@ -65,11 +116,23 @@ export function parseCityLine(
 ): { city: string; state: string; postalCode: string | null; streetPrefix: string | null } | null {
   const zip = String.raw`(\d{5})(?:-(\d{4}))?`;
   const patterns: [RegExp, (m: RegExpExecArray) => string | undefined][] = [
-    [new RegExp(String.raw`^(.+?),\s*([A-Z]{2})\.?(?:,?\s+${zip})?$`), (m) => (US_STATES.has(m[2]!) ? m[2] : undefined)],
-    [new RegExp(String.raw`^(.+?)\s+([A-Z]{2})\.?,?\s+${zip}$`), (m) => (US_STATES.has(m[2]!) ? m[2] : undefined)],
-    [new RegExp(String.raw`^(.+?),?\s+(${STATE_NAME_RE})\.?(?:,?\s+${zip})?$`, "i"), (m) => STATE_NAMES[m[2]!.toLowerCase().replace(/\s+/g, " ")]],
+    [
+      new RegExp(String.raw`^(.+?),\s*([A-Z]{2})\.?(?:,?\s+${zip})?$`),
+      (m) => (US_STATES.has(m[2]!) ? m[2] : undefined),
+    ],
+    [
+      new RegExp(String.raw`^(.+?)\s+([A-Z]{2})\.?,?\s+${zip}$`),
+      (m) => (US_STATES.has(m[2]!) ? m[2] : undefined),
+    ],
+    [
+      new RegExp(String.raw`^(.+?),?\s+(${STATE_NAME_RE})\.?(?:,?\s+${zip})?$`, "i"),
+      (m) => STATE_NAMES[m[2]!.toLowerCase().replace(/\s+/g, " ")],
+    ],
   ];
-  const normalized = line.trim().replace(/\bD\.\s?C\.?(?=\s|,|$)/g, "DC").replace(/,\s*,/g, ",");
+  const normalized = line
+    .trim()
+    .replace(/\bD\.\s?C\.?(?=\s|,|$)/g, "DC")
+    .replace(/,\s*,/g, ",");
   for (const [re, stateOf] of patterns) {
     const m = re.exec(normalized);
     if (!m) continue;
@@ -77,7 +140,10 @@ export function parseCityLine(
     if (!st) continue;
     let cityPart = m[1]!.trim().replace(/,$/, "");
     let streetPrefix: string | null = null;
-    const parts = cityPart.split(",").map((p) => p.trim()).filter(Boolean);
+    const parts = cityPart
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
     if (parts.length > 1 && /\d/.test(parts[0]!)) {
       cityPart = parts[parts.length - 1]!;
       streetPrefix = parts.slice(0, -1).join(", ");
@@ -90,7 +156,12 @@ export function parseCityLine(
       }
     }
     if (/^\d/.test(cityPart) || cityPart.length < 2) continue;
-    return { city: cityPart, state: st, postalCode: m[3] ? (m[4] ? `${m[3]}-${m[4]}` : m[3]) : null, streetPrefix };
+    return {
+      city: cityPart,
+      state: st,
+      postalCode: m[3] ? (m[4] ? `${m[3]}-${m[4]}` : m[3]) : null,
+      streetPrefix,
+    };
   }
   return null;
 }
@@ -129,9 +200,12 @@ export function parseIdentity(text: string): SchoolIdentity | null {
       .filter(Boolean),
   ];
 
-  const phoneIdx = lines.findIndex((l, i) => i > 0 && /^\(?\d{3}\)?[\s.-]*\d{3}[\s.-]\d{4}\b/.test(l));
+  const phoneIdx = lines.findIndex(
+    (l, i) => i > 0 && /^\(?\d{3}\)?[\s.-]*\d{3}[\s.-]\d{4}\b/.test(l),
+  );
   const disclosuresIdx = lines.findIndex((l) => /abarequireddisclosures\.org/i.test(l));
-  const blockEnd = phoneIdx > 0 ? phoneIdx : disclosuresIdx > 0 ? disclosuresIdx : Math.min(lines.length, 6);
+  const blockEnd =
+    phoneIdx > 0 ? phoneIdx : disclosuresIdx > 0 ? disclosuresIdx : Math.min(lines.length, 6);
   const addressLines = lines.slice(1, blockEnd);
 
   let city: string | null = null;
@@ -154,7 +228,10 @@ export function parseIdentity(text: string): SchoolIdentity | null {
       cityLineIdx = addressLines.length; // the whole block was consumed
     }
   }
-  const streetParts = cityLineIdx >= 0 ? addressLines.slice(0, Math.min(cityLineIdx, addressLines.length)) : addressLines;
+  const streetParts =
+    cityLineIdx >= 0
+      ? addressLines.slice(0, Math.min(cityLineIdx, addressLines.length))
+      : addressLines;
   if (cityLineIdx === addressLines.length) streetParts.length = 0;
   if (streetPrefix) streetParts.push(streetPrefix);
   const street = streetParts.join(", ") || null;

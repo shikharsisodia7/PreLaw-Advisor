@@ -44,7 +44,9 @@ const optNum = (min: number, max: number) =>
     .union([z.literal(""), z.null(), z.coerce.number()])
     .optional()
     .transform((v) => (v === "" || v === null || v === undefined ? null : v))
-    .refine((v) => v === null || (Number.isFinite(v) && v >= min && v <= max), { message: `Must be between ${min} and ${max}` });
+    .refine((v) => v === null || (Number.isFinite(v) && v >= min && v <= max), {
+      message: `Must be between ${min} and ${max}`,
+    });
 
 async function requireSession() {
   const u = await getSessionUser();
@@ -61,9 +63,19 @@ const profileSchema = z.object({
   undergraduateMajor: optText(200),
   casGpa: optNum(0, 4.33),
   selfReportedGpa: optNum(0, 4.33),
-  cycle: z.string().regex(/^\d{4}-\d{4}$/).optional().nullable(),
-  preferredRegions: z.array(z.enum(REGIONS as unknown as [string, ...string[]])).max(5).default([]),
-  preferredStates: z.array(z.string().refine((s) => s in STATES)).max(20).default([]),
+  cycle: z
+    .string()
+    .regex(/^\d{4}-\d{4}$/)
+    .optional()
+    .nullable(),
+  preferredRegions: z
+    .array(z.enum(REGIONS as unknown as [string, ...string[]]))
+    .max(5)
+    .default([]),
+  preferredStates: z
+    .array(z.string().refine((s) => s in STATES))
+    .max(20)
+    .default([]),
   careerInterests: z.array(z.string().trim().min(1).max(60)).max(12).default([]),
   ftPtPreference: z.enum(["full_time", "part_time", "either"]).optional().nullable(),
   desiredStartYear: optNum(2000, 2100),
@@ -77,10 +89,19 @@ export async function saveProfile(input: ProfileInput): Promise<ActionResult> {
   const u = await requireSession();
   if (!u) return signedOut();
   const p = profileSchema.safeParse(input);
-  if (!p.success) return fail(p.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "), "invalid");
+  if (!p.success)
+    return fail(
+      p.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
+      "invalid",
+    );
   const { cycle, ...d } = p.data;
   const cycleRow = cycle ? await ensureCycle(cycle) : null;
-  const values = { ...d, cycleId: cycleRow?.id ?? null, ftPtPreference: d.ftPtPreference ?? null, updatedAt: new Date() };
+  const values = {
+    ...d,
+    cycleId: cycleRow?.id ?? null,
+    ftPtPreference: d.ftPtPreference ?? null,
+    updatedAt: new Date(),
+  };
   await withUserScope(u.id, (tx) =>
     tx
       .insert(applicantProfiles)
@@ -102,16 +123,23 @@ const scoreSchema = z
     testDate: optDate,
     isPlanned: z.boolean().default(false),
   })
-  .refine((s) => s.isPlanned || (s.test === "lsat" ? s.lsatScore !== null : s.greVerbal !== null && s.greQuant !== null), {
-    message: "Enter the score (or mark the test as planned).",
-  });
+  .refine(
+    (s) =>
+      s.isPlanned ||
+      (s.test === "lsat" ? s.lsatScore !== null : s.greVerbal !== null && s.greQuant !== null),
+    {
+      message: "Enter the score (or mark the test as planned).",
+    },
+  );
 
 export async function addTestScore(input: z.input<typeof scoreSchema>): Promise<ActionResult> {
   const u = await requireSession();
   if (!u) return signedOut();
   const p = scoreSchema.safeParse(input);
   if (!p.success) return fail(p.error.issues[0]?.message ?? "Invalid score.", "invalid");
-  await withUserScope(u.id, (tx) => tx.insert(applicantTestScores).values({ ...p.data, userId: u.id }));
+  await withUserScope(u.id, (tx) =>
+    tx.insert(applicantTestScores).values({ ...p.data, userId: u.id }),
+  );
   revalidatePath("/profile");
   return ok();
 }
@@ -120,7 +148,9 @@ export async function deleteTestScore(id: string): Promise<ActionResult> {
   const u = await requireSession();
   if (!u) return signedOut();
   if (!uuid.safeParse(id).success) return fail("Invalid request.", "invalid");
-  await withUserScope(u.id, (tx) => tx.delete(applicantTestScores).where(eq(applicantTestScores.id, id)));
+  await withUserScope(u.id, (tx) =>
+    tx.delete(applicantTestScores).where(eq(applicantTestScores.id, id)),
+  );
   revalidatePath("/profile");
   return ok();
 }
@@ -130,7 +160,16 @@ export async function deleteTestScore(id: string): Promise<ActionResult> {
 const essaySchema = z.object({
   id: uuid.optional(),
   title: z.string().trim().min(1, "Give the essay a title").max(200),
-  kind: z.enum(["personal_statement", "diversity", "why_school", "addendum", "optional", "supplemental", "character_fitness", "other"]),
+  kind: z.enum([
+    "personal_statement",
+    "diversity",
+    "why_school",
+    "addendum",
+    "optional",
+    "supplemental",
+    "character_fitness",
+    "other",
+  ]),
   customKind: optText(80),
   isMaster: z.boolean().default(false),
   promptText: optText(10_000),
@@ -140,14 +179,18 @@ const essaySchema = z.object({
     .optional()
     .nullable()
     .transform((s) => (s && s.trim() ? s.trim() : null))
-    .refine((s) => s === null || /^https?:\/\//i.test(s), { message: "Source URL must start with http(s)://" }),
+    .refine((s) => s === null || /^https?:\/\//i.test(s), {
+      message: "Source URL must start with http(s)://",
+    }),
   wordLimit: optNum(1, 20_000),
   characterLimit: optNum(1, 200_000),
   pageLimit: optNum(0.5, 50),
   status: z.enum(ESSAY_STATUSES).default("not_started"),
 });
 
-export async function saveEssay(input: z.input<typeof essaySchema>): Promise<ActionResult<{ id: string }>> {
+export async function saveEssay(
+  input: z.input<typeof essaySchema>,
+): Promise<ActionResult<{ id: string }>> {
   const u = await requireSession();
   if (!u) return signedOut();
   const p = essaySchema.safeParse(input);
@@ -155,10 +198,17 @@ export async function saveEssay(input: z.input<typeof essaySchema>): Promise<Act
   const { id, ...d } = p.data;
   const saved = await withUserScope(u.id, async (tx) => {
     if (id) {
-      const r = await tx.update(userEssays).set({ ...d, updatedAt: new Date() }).where(eq(userEssays.id, id)).returning({ id: userEssays.id });
+      const r = await tx
+        .update(userEssays)
+        .set({ ...d, updatedAt: new Date() })
+        .where(eq(userEssays.id, id))
+        .returning({ id: userEssays.id });
       return r[0]?.id ?? null;
     }
-    const [r] = await tx.insert(userEssays).values({ ...d, userId: u.id }).returning({ id: userEssays.id });
+    const [r] = await tx
+      .insert(userEssays)
+      .values({ ...d, userId: u.id })
+      .returning({ id: userEssays.id });
     return r!.id;
   });
   if (!saved) return fail("Essay not found.", "not_found");
@@ -172,22 +222,47 @@ function counts(text: string) {
   return { wordCount: words, characterCount: text.length };
 }
 
-const versionSchema = z.object({ essayId: uuid, content: z.string().max(200_000), note: optText(300) });
+const versionSchema = z.object({
+  essayId: uuid,
+  content: z.string().max(200_000),
+  note: optText(300),
+});
 
-export async function saveEssayVersion(input: z.input<typeof versionSchema>): Promise<ActionResult<{ versionNumber: number }>> {
+export async function saveEssayVersion(
+  input: z.input<typeof versionSchema>,
+): Promise<ActionResult<{ versionNumber: number }>> {
   const u = await requireSession();
   if (!u) return signedOut();
   const p = versionSchema.safeParse(input);
   if (!p.success) return fail("Essay text is too long.", "invalid");
   const res = await withUserScope(u.id, async (tx) => {
-    const essay = (await tx.select({ id: userEssays.id, status: userEssays.status }).from(userEssays).where(eq(userEssays.id, p.data.essayId)).limit(1))[0];
+    const essay = (
+      await tx
+        .select({ id: userEssays.id, status: userEssays.status })
+        .from(userEssays)
+        .where(eq(userEssays.id, p.data.essayId))
+        .limit(1)
+    )[0];
     if (!essay) return null;
-    const [m] = await tx.select({ n: max(essayVersions.versionNumber) }).from(essayVersions).where(eq(essayVersions.essayId, essay.id));
+    const [m] = await tx
+      .select({ n: max(essayVersions.versionNumber) })
+      .from(essayVersions)
+      .where(eq(essayVersions.essayId, essay.id));
     const versionNumber = (m?.n ?? 0) + 1;
-    await tx.insert(essayVersions).values({ userId: u.id, essayId: essay.id, versionNumber, content: p.data.content, note: p.data.note, ...counts(p.data.content) });
+    await tx.insert(essayVersions).values({
+      userId: u.id,
+      essayId: essay.id,
+      versionNumber,
+      content: p.data.content,
+      note: p.data.note,
+      ...counts(p.data.content),
+    });
     await tx
       .update(userEssays)
-      .set({ updatedAt: new Date(), status: essay.status === "not_started" ? "drafting" : essay.status })
+      .set({
+        updatedAt: new Date(),
+        status: essay.status === "not_started" ? "drafting" : essay.status,
+      })
       .where(eq(userEssays.id, essay.id));
     return versionNumber;
   });
@@ -208,7 +283,9 @@ export async function deleteEssay(id: string): Promise<ActionResult> {
 
 const linkSchema = z.object({ essayId: uuid, applicationId: uuid, link: z.boolean() });
 
-export async function setEssayApplicationLink(input: z.input<typeof linkSchema>): Promise<ActionResult> {
+export async function setEssayApplicationLink(
+  input: z.input<typeof linkSchema>,
+): Promise<ActionResult> {
   const u = await requireSession();
   if (!u) return signedOut();
   const p = linkSchema.safeParse(input);
@@ -216,9 +293,19 @@ export async function setEssayApplicationLink(input: z.input<typeof linkSchema>)
   try {
     await withUserScope(u.id, async (tx) => {
       if (p.data.link) {
-        await tx.insert(essaySchoolLinks).values({ userId: u.id, essayId: p.data.essayId, applicationId: p.data.applicationId }).onConflictDoNothing();
+        await tx
+          .insert(essaySchoolLinks)
+          .values({ userId: u.id, essayId: p.data.essayId, applicationId: p.data.applicationId })
+          .onConflictDoNothing();
       } else {
-        await tx.delete(essaySchoolLinks).where(and(eq(essaySchoolLinks.essayId, p.data.essayId), eq(essaySchoolLinks.applicationId, p.data.applicationId)));
+        await tx
+          .delete(essaySchoolLinks)
+          .where(
+            and(
+              eq(essaySchoolLinks.essayId, p.data.essayId),
+              eq(essaySchoolLinks.applicationId, p.data.applicationId),
+            ),
+          );
       }
     });
   } catch {
@@ -243,7 +330,9 @@ const recSchema = z.object({
     .optional()
     .nullable()
     .transform((s) => (s && s.trim() ? s.trim() : null))
-    .refine((s) => s === null || z.string().email().safeParse(s).success, { message: "Enter a valid email address" }),
+    .refine((s) => s === null || z.string().email().safeParse(s).success, {
+      message: "Enter a valid email address",
+    }),
   status: z.enum(RECOMMENDATION_STATUSES).default("planned"),
   requestedOn: optDate,
   targetDate: optDate,
@@ -251,15 +340,31 @@ const recSchema = z.object({
   notes: optText(5000),
 });
 
-export async function saveRecommender(input: z.input<typeof recSchema>): Promise<ActionResult<{ id: string }>> {
+export async function saveRecommender(
+  input: z.input<typeof recSchema>,
+): Promise<ActionResult<{ id: string }>> {
   const u = await requireSession();
   if (!u) return signedOut();
   const p = recSchema.safeParse(input);
   if (!p.success) return fail(p.error.issues[0]?.message ?? "Invalid recommender.", "invalid");
   const { id, ...d } = p.data;
   const saved = await withUserScope(u.id, async (tx) => {
-    if (id) return (await tx.update(recommenders).set({ ...d, updatedAt: new Date() }).where(eq(recommenders.id, id)).returning({ id: recommenders.id }))[0]?.id ?? null;
-    return (await tx.insert(recommenders).values({ ...d, userId: u.id }).returning({ id: recommenders.id }))[0]!.id;
+    if (id)
+      return (
+        (
+          await tx
+            .update(recommenders)
+            .set({ ...d, updatedAt: new Date() })
+            .where(eq(recommenders.id, id))
+            .returning({ id: recommenders.id })
+        )[0]?.id ?? null
+      );
+    return (
+      await tx
+        .insert(recommenders)
+        .values({ ...d, userId: u.id })
+        .returning({ id: recommenders.id })
+    )[0]!.id;
   });
   if (!saved) return fail("Recommender not found.", "not_found");
   revalidatePath("/recommenders");
@@ -278,7 +383,9 @@ export async function deleteRecommender(id: string): Promise<ActionResult> {
 
 const assignSchema = z.object({ recommenderId: uuid, applicationId: uuid, assigned: z.boolean() });
 
-export async function assignRecommender(input: z.input<typeof assignSchema>): Promise<ActionResult> {
+export async function assignRecommender(
+  input: z.input<typeof assignSchema>,
+): Promise<ActionResult> {
   const u = await requireSession();
   if (!u) return signedOut();
   const p = assignSchema.safeParse(input);
@@ -288,12 +395,25 @@ export async function assignRecommender(input: z.input<typeof assignSchema>): Pr
       if (p.data.assigned) {
         await tx
           .insert(recommendationTracking)
-          .values({ userId: u.id, recommenderId: p.data.recommenderId, applicationId: p.data.applicationId, assigned: true })
-          .onConflictDoUpdate({ target: [recommendationTracking.recommenderId, recommendationTracking.applicationId], set: { assigned: true } });
+          .values({
+            userId: u.id,
+            recommenderId: p.data.recommenderId,
+            applicationId: p.data.applicationId,
+            assigned: true,
+          })
+          .onConflictDoUpdate({
+            target: [recommendationTracking.recommenderId, recommendationTracking.applicationId],
+            set: { assigned: true },
+          });
       } else {
         await tx
           .delete(recommendationTracking)
-          .where(and(eq(recommendationTracking.recommenderId, p.data.recommenderId), eq(recommendationTracking.applicationId, p.data.applicationId)));
+          .where(
+            and(
+              eq(recommendationTracking.recommenderId, p.data.recommenderId),
+              eq(recommendationTracking.applicationId, p.data.applicationId),
+            ),
+          );
       }
     });
   } catch {
@@ -309,7 +429,20 @@ export async function assignRecommender(input: z.input<typeof assignSchema>): Pr
 const deadlineSchema = z.object({
   id: uuid.optional(),
   title: z.string().trim().min(1, "Enter a title").max(200),
-  kind: z.enum(["application_open", "priority", "regular", "final", "early_decision", "early_decision_2", "rolling", "scholarship", "financial_aid", "seat_deposit", "second_deposit", "other"]),
+  kind: z.enum([
+    "application_open",
+    "priority",
+    "regular",
+    "final",
+    "early_decision",
+    "early_decision_2",
+    "rolling",
+    "scholarship",
+    "financial_aid",
+    "seat_deposit",
+    "second_deposit",
+    "other",
+  ]),
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date"),
   dueTime: z
     .string()
@@ -330,13 +463,28 @@ export async function saveDeadline(input: z.input<typeof deadlineSchema>): Promi
   const result = await withUserScope(u.id, async (tx) => {
     let lawSchoolId: string | null = null;
     if (applicationId) {
-      const app = (await tx.select({ s: applications.lawSchoolId }).from(applications).where(eq(applications.id, applicationId)).limit(1))[0];
+      const app = (
+        await tx
+          .select({ s: applications.lawSchoolId })
+          .from(applications)
+          .where(eq(applications.id, applicationId))
+          .limit(1)
+      )[0];
       if (!app) return "missing" as const;
       lawSchoolId = app.s;
     }
-    const values = { ...d, applicationId: applicationId ?? null, lawSchoolId, updatedAt: new Date() };
+    const values = {
+      ...d,
+      applicationId: applicationId ?? null,
+      lawSchoolId,
+      updatedAt: new Date(),
+    };
     if (id) {
-      const r = await tx.update(userDeadlines).set(values).where(eq(userDeadlines.id, id)).returning({ id: userDeadlines.id });
+      const r = await tx
+        .update(userDeadlines)
+        .set(values)
+        .where(eq(userDeadlines.id, id))
+        .returning({ id: userDeadlines.id });
       return r[0] ? ("ok" as const) : ("missing" as const);
     }
     await tx.insert(userDeadlines).values({ ...values, userId: u.id, source: "user" });
@@ -352,7 +500,12 @@ export async function toggleDeadlineDone(id: string, done: boolean): Promise<Act
   const u = await requireSession();
   if (!u) return signedOut();
   if (!uuid.safeParse(id).success) return fail("Invalid request.", "invalid");
-  await withUserScope(u.id, (tx) => tx.update(userDeadlines).set({ completedAt: done ? new Date() : null, updatedAt: new Date() }).where(eq(userDeadlines.id, id)));
+  await withUserScope(u.id, (tx) =>
+    tx
+      .update(userDeadlines)
+      .set({ completedAt: done ? new Date() : null, updatedAt: new Date() })
+      .where(eq(userDeadlines.id, id)),
+  );
   revalidatePath("/deadlines");
   revalidatePath("/dashboard");
   return ok();
@@ -368,16 +521,28 @@ export async function deleteDeadline(id: string): Promise<ActionResult> {
 }
 
 /** Copy the verified official deadlines for an application into the user's calendar. */
-export async function importOfficialDeadlines(applicationId: string): Promise<ActionResult<{ added: number }>> {
+export async function importOfficialDeadlines(
+  applicationId: string,
+): Promise<ActionResult<{ added: number }>> {
   const u = await requireSession();
   if (!u) return signedOut();
   if (!uuid.safeParse(applicationId).success) return fail("Invalid request.", "invalid");
-  const app = await withUserScope(u.id, async (tx) => (await tx.select().from(applications).where(eq(applications.id, applicationId)).limit(1))[0]);
+  const app = await withUserScope(
+    u.id,
+    async (tx) =>
+      (await tx.select().from(applications).where(eq(applications.id, applicationId)).limit(1))[0],
+  );
   if (!app) return fail("Application not found.", "not_found");
   const official = await getDb()
     .select()
     .from(applicationDeadlines)
-    .where(and(eq(applicationDeadlines.lawSchoolId, app.lawSchoolId), eq(applicationDeadlines.cycleId, app.cycleId), eq(applicationDeadlines.verificationStatus, "verified")))
+    .where(
+      and(
+        eq(applicationDeadlines.lawSchoolId, app.lawSchoolId),
+        eq(applicationDeadlines.cycleId, app.cycleId),
+        eq(applicationDeadlines.verificationStatus, "verified"),
+      ),
+    )
     .orderBy(desc(applicationDeadlines.deadlineDate));
   if (!official.length) return ok({ added: 0 });
   const added = await withUserScope(u.id, async (tx) => {
@@ -408,14 +573,22 @@ export async function importOfficialDeadlines(applicationId: string): Promise<Ac
 
 // ── Notes ───────────────────────────────────────────────────────────────────
 
-export async function addNote(input: { applicationId?: string | null; body: string }): Promise<ActionResult> {
+export async function addNote(input: {
+  applicationId?: string | null;
+  body: string;
+}): Promise<ActionResult> {
   const u = await requireSession();
   if (!u) return signedOut();
   const body = (input.body ?? "").trim();
   if (!body || body.length > 10_000) return fail("Notes must be 1–10,000 characters.", "invalid");
-  if (input.applicationId && !uuid.safeParse(input.applicationId).success) return fail("Invalid request.", "invalid");
+  if (input.applicationId && !uuid.safeParse(input.applicationId).success)
+    return fail("Invalid request.", "invalid");
   try {
-    await withUserScope(u.id, (tx) => tx.insert(userNotes).values({ userId: u.id, applicationId: input.applicationId ?? null, body }));
+    await withUserScope(u.id, (tx) =>
+      tx
+        .insert(userNotes)
+        .values({ userId: u.id, applicationId: input.applicationId ?? null, body }),
+    );
   } catch {
     return fail("Application not found.", "not_found");
   }

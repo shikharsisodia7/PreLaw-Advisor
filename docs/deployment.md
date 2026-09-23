@@ -23,15 +23,15 @@ The production target is **Vercel** (Node.js runtime / Fluid Compute) plus a man
 
 ## 2. Vercel project
 
-| Variable | Value |
-| --- | --- |
-| `DATABASE_URL` | Pooled Postgres URL (Sensitive) |
-| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` (Sensitive) |
-| `BETTER_AUTH_URL` | `https://<production domain>` |
-| `TRUSTED_ORIGINS` | Optional extra origins, e.g. a custom domain during cut-over |
+| Variable                       | Value                                                                                                                             |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                 | Pooled Postgres URL (Sensitive)                                                                                                   |
+| `BETTER_AUTH_SECRET`           | `openssl rand -base64 32` (Sensitive)                                                                                             |
+| `BETTER_AUTH_URL`              | `https://<production domain>`                                                                                                     |
+| `TRUSTED_ORIGINS`              | Optional extra origins, e.g. a custom domain during cut-over                                                                      |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Enables verification and reset email. Without them, reset links are only logged, so set them before real users sign up. |
-| `STORAGE_*` | Optional S3-compatible private bucket. Without it, documents are stored in Postgres (`database` driver, 4 MB limit). |
-| `AI_GATEWAY_API_KEY` | Optional. On Vercel the AI advisor authenticates with OIDC automatically once AI Gateway is enabled for the team. |
+| `STORAGE_*`                    | Optional S3-compatible private bucket. Without it, documents are stored in Postgres (`database` driver, 4 MB limit).              |
+| `AI_GATEWAY_API_KEY`           | Optional. On Vercel the AI advisor authenticates with OIDC automatically once AI Gateway is enabled for the team.                 |
 
 Deploy with Git integration or `vercel deploy --prod`. The build command is `next build`, and no `vercel.json` is required.
 

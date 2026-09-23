@@ -17,7 +17,11 @@ function fmt(d: string | Date | null | undefined): string {
   if (!d) return "—";
   const date = typeof d === "string" ? new Date(d) : d;
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric" }).format(date);
+  return new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(date);
 }
 
 /** Only http(s) links are rendered as links; anything else is shown as plain text. */
@@ -31,7 +35,10 @@ export function safeExternalUrl(url: string | null | undefined): string | null {
   }
 }
 
-export function verificationLabel(status: string | null | undefined): { text: string; tone: string } {
+export function verificationLabel(status: string | null | undefined): {
+  text: string;
+  tone: string;
+} {
   switch (status) {
     case "verified":
       return { text: "Verified", tone: "text-success" };
@@ -51,31 +58,45 @@ export function verificationLabel(status: string | null | undefined): { text: st
  * organization, document, effective year/cycle, retrieval and verification dates and a link.
  * Built on <details> so it works without JavaScript and is keyboard accessible.
  */
-export function SourceCitation({ source, label = "Source", className, align = "left" }: { source: SourceRef | null | undefined; label?: string; className?: string; align?: "left" | "right" }) {
+export function SourceCitation({
+  source,
+  label = "Source",
+  className,
+  align = "left",
+}: {
+  source: SourceRef | null | undefined;
+  label?: string;
+  className?: string;
+  align?: "left" | "right";
+}) {
   if (!source) return null;
   const href = safeExternalUrl(source.url);
   const v = verificationLabel(source.verificationStatus ?? (source.verifiedAt ? "verified" : null));
   return (
     <details className={cn("group relative inline-block text-left", className)}>
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded px-1 text-xs font-medium text-fg-muted underline decoration-dotted underline-offset-4 hover:text-fg [&::-webkit-details-marker]:hidden">
+      <summary className="text-fg-muted hover:text-fg inline-flex cursor-pointer list-none items-center gap-1 rounded px-1 text-xs font-medium underline decoration-dotted underline-offset-4 [&::-webkit-details-marker]:hidden">
         <FileText className="h-3.5 w-3.5" aria-hidden />
         {label}
       </summary>
       <div
         className={cn(
-          "absolute z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface p-4 text-xs shadow-card",
+          "border-border bg-surface shadow-card absolute z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-lg border p-4 text-xs",
           align === "right" ? "right-0" : "left-0",
         )}
       >
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
           <dt className="text-fg-muted">Organization</dt>
-          <dd className="font-medium text-fg">{source.organization}</dd>
+          <dd className="text-fg font-medium">{source.organization}</dd>
           <dt className="text-fg-muted">Document</dt>
           <dd className="text-fg">{source.title}</dd>
           {source.effectiveYear || source.effectiveCycle ? (
             <>
               <dt className="text-fg-muted">Covers</dt>
-              <dd className="text-fg">{source.effectiveCycle ? `${source.effectiveCycle} cycle` : `Report year ${source.effectiveYear}`}</dd>
+              <dd className="text-fg">
+                {source.effectiveCycle
+                  ? `${source.effectiveCycle} cycle`
+                  : `Report year ${source.effectiveYear}`}
+              </dd>
             </>
           ) : null}
           <dt className="text-fg-muted">Retrieved</dt>
@@ -87,7 +108,12 @@ export function SourceCitation({ source, label = "Source", className, align = "l
           </dd>
         </dl>
         {href ? (
-          <a href={href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 font-medium text-primary hover:underline">
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary mt-3 inline-flex items-center gap-1 font-medium hover:underline"
+          >
             Open official source <ExternalLink className="h-3 w-3" aria-hidden />
             <span className="sr-only">(opens in a new tab)</span>
           </a>
@@ -102,12 +128,12 @@ export function InfoTip({ children, label }: { children: ReactNode; label: strin
   return (
     <details className="group relative inline-block align-middle">
       <summary
-        className="inline-flex h-4 w-4 cursor-pointer list-none items-center justify-center rounded-full border border-border-strong text-[10px] font-semibold text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden"
+        className="border-border-strong text-fg-muted hover:text-fg inline-flex h-4 w-4 cursor-pointer list-none items-center justify-center rounded-full border text-[10px] font-semibold [&::-webkit-details-marker]:hidden"
         aria-label={`What is ${label}?`}
       >
         ?
       </summary>
-      <div className="absolute left-0 z-30 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface p-3 text-xs leading-relaxed font-normal text-fg shadow-card">
+      <div className="border-border bg-surface text-fg shadow-card absolute left-0 z-30 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-lg border p-3 text-xs leading-relaxed font-normal">
         {children}
       </div>
     </details>

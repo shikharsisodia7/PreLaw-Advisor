@@ -217,15 +217,25 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
   if (respectRobots) {
     const rules = await getRobots(parsed.origin);
     if (!isPathAllowed(rules, parsed.pathname + parsed.search)) {
-      return { ok: false, url, status: null, code: "robots_disallowed", message: "Disallowed by robots.txt" };
+      return {
+        ok: false,
+        url,
+        status: null,
+        code: "robots_disallowed",
+        message: "Disallowed by robots.txt",
+      };
     }
-    if (rules.crawlDelayMs) hostInterval = Math.max(hostInterval, Math.min(rules.crawlDelayMs, 30_000));
+    if (rules.crawlDelayMs)
+      hostInterval = Math.max(hostInterval, Math.min(rules.crawlDelayMs, 30_000));
   }
 
   let lastFailure: FetchFailure | null = null;
   let retryAfter = 0;
   for (let attempt = 0; attempt <= retries; attempt++) {
-    if (attempt > 0) await sleep(Math.max(retryAfter, Math.min(1_000 * 2 ** attempt, 20_000) + Math.random() * 500));
+    if (attempt > 0)
+      await sleep(
+        Math.max(retryAfter, Math.min(1_000 * 2 ** attempt, 20_000) + Math.random() * 500),
+      );
     await acquire();
     try {
       await throttleHost(parsed.host, hostInterval);
@@ -263,11 +273,23 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
       const declared = Number(res.headers.get("content-length") ?? 0);
       if (declared > maxBytes) {
         await res.body?.cancel();
-        return { ok: false, url, status: res.status, code: "too_large", message: `Body ${declared} > ${maxBytes}` };
+        return {
+          ok: false,
+          url,
+          status: res.status,
+          code: "too_large",
+          message: `Body ${declared} > ${maxBytes}`,
+        };
       }
       const body = Buffer.from(await res.arrayBuffer());
       if (body.byteLength > maxBytes) {
-        return { ok: false, url, status: res.status, code: "too_large", message: `Body exceeds ${maxBytes}` };
+        return {
+          ok: false,
+          url,
+          status: res.status,
+          code: "too_large",
+          message: `Body exceeds ${maxBytes}`,
+        };
       }
       return {
         ok: true,
@@ -279,7 +301,8 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
         retrievedAt: new Date(),
       };
     } catch (err) {
-      const isTimeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      const isTimeout =
+        err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
       lastFailure = {
         ok: false,
         url,
@@ -291,5 +314,7 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
       release();
     }
   }
-  return lastFailure ?? { ok: false, url, status: null, code: "network", message: "Unknown failure" };
+  return (
+    lastFailure ?? { ok: false, url, status: null, code: "network", message: "Unknown failure" }
+  );
 }

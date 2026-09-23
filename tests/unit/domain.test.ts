@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { BAND_LABELS, greComparisonAvailable, markerPercent, positionAgainst } from "@/lib/positioning";
+import {
+  BAND_LABELS,
+  greComparisonAvailable,
+  markerPercent,
+  positionAgainst,
+} from "@/lib/positioning";
 import { estimateCost, netTuition } from "@/lib/costs";
-import { daysUntil, formatDateOnly, formatDeadlineTime, monthGrid, relativeLabel, todayIn, urgency } from "@/lib/deadlines";
+import {
+  daysUntil,
+  formatDateOnly,
+  formatDeadlineTime,
+  monthGrid,
+  relativeLabel,
+  todayIn,
+  urgency,
+} from "@/lib/deadlines";
 import { checklistProgress, humanize, savedStatusForApplication } from "@/lib/status";
 import { currentCycle, cycleForAba509Report, parseCycleLabel } from "@/lib/cycles";
 import { safeRedirectPath } from "@/lib/safe-redirect";
@@ -23,18 +36,30 @@ describe("percentile positioning (descriptive only)", () => {
     expect(positionAgainst(null, p)).toBe("insufficient_data");
   });
   it("never produces a probability", () => {
-    for (const label of Object.values(BAND_LABELS)) expect(label).not.toMatch(/%|chance|probab|likely/i);
+    for (const label of Object.values(BAND_LABELS))
+      expect(label).not.toMatch(/%|chance|probab|likely/i);
   });
   it("positions markers and requires full GRE percentiles", () => {
     expect(markerPercent(160, 140, 180)).toBe(50);
     expect(markerPercent(190, 140, 180)).toBe(100);
-    expect(greComparisonAvailable({ verbal: { p25: 150, p50: 155, p75: 160 }, quant: { p25: null, p50: 150, p75: 155 } })).toBe(false);
+    expect(
+      greComparisonAvailable({
+        verbal: { p25: 150, p50: 155, p75: 160 },
+        quant: { p25: null, p50: 150, p75: 155 },
+      }),
+    ).toBe(false);
   });
 });
 
 describe("cost arithmetic", () => {
   it("sums school figures, subtracts an actual offer and multiplies by years", () => {
-    const e = estimateCost({ tuition: 50000, fees: 1000, livingExpenses: 25000, annualScholarship: 20000, years: 3 });
+    const e = estimateCost({
+      tuition: 50000,
+      fees: 1000,
+      livingExpenses: 25000,
+      annualScholarship: 20000,
+      years: 3,
+    });
     expect(e.annualGross).toBe(76000);
     expect(e.annualNet).toBe(56000);
     expect(e.totalNet).toBe(168000);
@@ -47,9 +72,14 @@ describe("cost arithmetic", () => {
     expect(e.annualScholarship).toBe(0);
   });
   it("never goes negative and rejects invalid input", () => {
-    expect(estimateCost({ tuition: 10000, fees: 0, livingExpenses: 0, annualScholarship: 50000 }).annualNet).toBe(0);
+    expect(
+      estimateCost({ tuition: 10000, fees: 0, livingExpenses: 0, annualScholarship: 50000 })
+        .annualNet,
+    ).toBe(0);
     expect(() => estimateCost({ tuition: -1, fees: 0, livingExpenses: 0 })).toThrow(RangeError);
-    expect(() => estimateCost({ tuition: 1, fees: 0, livingExpenses: 0, years: 9 })).toThrow(RangeError);
+    expect(() => estimateCost({ tuition: 1, fees: 0, livingExpenses: 0, years: 9 })).toThrow(
+      RangeError,
+    );
     expect(netTuition(60000, 2000, 30000)).toBe(32000);
   });
 });
@@ -129,7 +159,10 @@ describe("geography", () => {
 describe("iCalendar export (date-only deadlines)", () => {
   const now = new Date("2026-09-23T12:00:00Z");
   it("emits all-day VALUE=DATE events that never shift across time zones", () => {
-    const ics = buildIcs([{ uid: "a1", date: "2026-12-31", summary: "Yale: Regular decision" }], { calendarName: "Test", now });
+    const ics = buildIcs([{ uid: "a1", date: "2026-12-31", summary: "Yale: Regular decision" }], {
+      calendarName: "Test",
+      now,
+    });
     expect(ics).toContain("DTSTART;VALUE=DATE:20261231\r\n");
     expect(ics).toContain("DTEND;VALUE=DATE:20270101\r\n"); // exclusive end rolls the year
     expect(ics).toContain("DTSTAMP:20260923T120000Z");
@@ -139,10 +172,13 @@ describe("iCalendar export (date-only deadlines)", () => {
   it("escapes text and folds long lines at 75 octets without splitting characters", () => {
     expect(escapeIcsText("a,b;c\\d\ne")).toBe("a\\,b\\;c\\\\d\\ne");
     const folded = foldIcsLine(`SUMMARY:${"é".repeat(60)}`);
-    for (const l of folded.split("\r\n")) expect(new TextEncoder().encode(l).length).toBeLessThanOrEqual(75);
+    for (const l of folded.split("\r\n"))
+      expect(new TextEncoder().encode(l).length).toBeLessThanOrEqual(75);
     expect(folded.replace(/\r\n /g, "")).toBe(`SUMMARY:${"é".repeat(60)}`);
   });
   it("rejects malformed dates instead of guessing", () => {
-    expect(() => buildIcs([{ uid: "x", date: "12/31/2026", summary: "x" }], { calendarName: "T", now })).toThrow();
+    expect(() =>
+      buildIcs([{ uid: "x", date: "12/31/2026", summary: "x" }], { calendarName: "T", now }),
+    ).toThrow();
   });
 });

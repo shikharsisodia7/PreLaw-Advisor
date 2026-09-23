@@ -8,15 +8,15 @@ npm run admin:grant -- person@example.com
 
 Every admin mutation re-checks the role on the server (`assertAdmin`) and writes `admin_audit_log`.
 
-| Page | Purpose |
-| --- | --- |
-| **Overview** `/admin` | Pending review count, recent runs, open errors, stale schools |
-| **Review queue** `/admin/changes` | Candidate changes from ingestion and crawling, filterable by school/table/field. Each shows old → new value, validation failures, confidence and a link to the source snapshot. |
-| **Data health** `/admin/health`, `/admin/health/[slug]` | Per-school coverage by dataset and year, crawl-target health, open errors |
-| **Runs** `/admin/runs` | Ingestion runs with counts, errors and summaries |
-| **Sources** `/admin/sources`, `/admin/sources/[id]` | Registered data sources and their stored snapshots (hash, size, retrieval time) |
-| **Overrides** `/admin/overrides` | Manual corrections with a required reason and official source URL |
-| **Audit log** `/admin/audit` | Every admin action with actor, time and details |
+| Page                                                    | Purpose                                                                                                                                                                         |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview** `/admin`                                   | Pending review count, recent runs, open errors, stale schools                                                                                                                   |
+| **Review queue** `/admin/changes`                       | Candidate changes from ingestion and crawling, filterable by school/table/field. Each shows old → new value, validation failures, confidence and a link to the source snapshot. |
+| **Data health** `/admin/health`, `/admin/health/[slug]` | Per-school coverage by dataset and year, crawl-target health, open errors                                                                                                       |
+| **Runs** `/admin/runs`                                  | Ingestion runs with counts, errors and summaries                                                                                                                                |
+| **Sources** `/admin/sources`, `/admin/sources/[id]`     | Registered data sources and their stored snapshots (hash, size, retrieval time)                                                                                                 |
+| **Overrides** `/admin/overrides`                        | Manual corrections with a required reason and official source URL                                                                                                               |
+| **Audit log** `/admin/audit`                            | Every admin action with actor, time and details                                                                                                                                 |
 
 ## Reviewing a change
 

@@ -28,12 +28,16 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
 /** Require a signed-in user; otherwise redirect to sign-in and come back afterwards. */
 export async function requireUser(returnTo?: string): Promise<SessionUser> {
   const user = await getSessionUser();
-  if (!user) redirect(`/sign-in?next=${encodeURIComponent(safeRedirectPath(returnTo ?? "/dashboard"))}`);
+  if (!user)
+    redirect(`/sign-in?next=${encodeURIComponent(safeRedirectPath(returnTo ?? "/dashboard"))}`);
   return user;
 }
 
 export const getUserRoles = cache(async (userId: string): Promise<Set<string>> => {
-  const rows = await getDb().select({ role: userRoles.role }).from(userRoles).where(eq(userRoles.userId, userId));
+  const rows = await getDb()
+    .select({ role: userRoles.role })
+    .from(userRoles)
+    .where(eq(userRoles.userId, userId));
   return new Set(rows.map((r) => r.role));
 });
 
@@ -46,7 +50,8 @@ export async function isAdmin(userId: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-export type AdminCheck = { ok: true; user: SessionUser } | { ok: false; reason: "unauthenticated" | "forbidden" };
+export type AdminCheck =
+  { ok: true; user: SessionUser } | { ok: false; reason: "unauthenticated" | "forbidden" };
 
 /** Server-side admin authorization, independent of what the UI shows. */
 export async function checkAdmin(): Promise<AdminCheck> {

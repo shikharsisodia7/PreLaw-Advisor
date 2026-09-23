@@ -164,9 +164,17 @@ export type TuitionSectionRecord = {
   academicYear: string;
   tuition: TuitionRecord[];
   tuitionGuarantee: boolean | null;
-  living: { component: "living_on_campus" | "living_off_campus" | "living_at_home" | "other"; label: string; amount: number | null }[];
+  living: {
+    component: "living_on_campus" | "living_off_campus" | "living_at_home" | "other";
+    label: string;
+    amount: number | null;
+  }[];
   offersConditionalScholarships: boolean | null;
-  conditional: { academicYear: string; studentsReceiving: number | null; reducedOrEliminated: number | null }[];
+  conditional: {
+    academicYear: string;
+    studentsReceiving: number | null;
+    reducedOrEliminated: number | null;
+  }[];
 };
 
 export type AttritionRecord = {
@@ -231,7 +239,9 @@ export function parseBasics(sheet: Sheet): SchoolRow<BasicsRecord>[] {
       term: parseText(c.get(r, ["Term"])),
       beginningMonths: parseText(c.get(r, ["Months students begin", "BeginningMonth"])),
       conferralMonths: parseText(c.get(r, ["Months degrees conferred", "ConfersMonth"])),
-      creditHoursRequired: parseInteger(c.get(r, ["# of Credit Hours for JD", "RequiredCreditHours"])),
+      creditHoursRequired: parseInteger(
+        c.get(r, ["# of Credit Hours for JD", "RequiredCreditHours"]),
+      ),
     };
   });
 }
@@ -240,7 +250,9 @@ export function parseFirstYearClass(sheet: Sheet): SchoolRow<AdmissionsStatsReco
   return eachSchool(sheet, (c, r) => {
     const cohorts: Cohort[] = ["all", "full_time", "part_time"];
     const firstYear: Record<Cohort, number | null> = {
-      all: parseInteger(c.get(r, ["Total FY class", "Total FY class ALL", "TotalFYClassAll", "TotalEnrollees"])),
+      all: parseInteger(
+        c.get(r, ["Total FY class", "Total FY class ALL", "TotalFYClassAll", "TotalEnrollees"]),
+      ),
       full_time: parseInteger(c.get(r, ["Total FY class FT", "TotalFYClassFT", "FTEnrollees"])),
       part_time: parseInteger(c.get(r, ["Total FY class PT", "TotalFYClassPT", "PTEnrollees"])),
     };
@@ -254,23 +266,37 @@ export function parseFirstYearClass(sheet: Sheet): SchoolRow<AdmissionsStatsReco
       const gpa = PCTS.map((p) => nonZero(parseDecimal(c.get(r, gpaHeaders(cohort, p)))));
       const gv = PCTS.map((p) => nonZero(parseInteger(c.get(r, greHeaders(cohort, p, "verbal")))));
       const gq = PCTS.map((p) => nonZero(parseInteger(c.get(r, greHeaders(cohort, p, "quant")))));
-      const gw = PCTS.map((p) => nonZero(parseDecimal(c.get(r, greHeaders(cohort, p, "analytical")))));
+      const gw = PCTS.map((p) =>
+        nonZero(parseDecimal(c.get(r, greHeaders(cohort, p, "analytical")))),
+      );
       const jn = PCTS.map((p) => nonZero(parseInteger(c.get(r, jdNextHeaders(cohort, p)))));
       const greEnrolleeHeaders =
         cohort === "all" ? ["GRETotalEnrollees", "GREEnrolled"] : [`GRE${ct}Enrollees`];
       records.push({
         cohort,
         applications:
-          cohort === "all" ? parseInteger(c.get(r, ["Completed Apps", "CompletedApplications", "Applications"])) : null,
-        offers: cohort === "all" ? parseInteger(c.get(r, ["Offer", "OffersAdmission", "Offers"])) : null,
-        acceptanceRate: cohort === "all" ? parsePercent(c.get(r, ["Acceptence Rate", "AcceptanceRate"])) : null,
+          cohort === "all"
+            ? parseInteger(c.get(r, ["Completed Apps", "CompletedApplications", "Applications"]))
+            : null,
+        offers:
+          cohort === "all" ? parseInteger(c.get(r, ["Offer", "OffersAdmission", "Offers"])) : null,
+        acceptanceRate:
+          cohort === "all" ? parsePercent(c.get(r, ["Acceptence Rate", "AcceptanceRate"])) : null,
         enrolleesFromPool:
           cohort === "all"
-            ? parseInteger(c.get(r, ["Enrollees from App pool", "EnrolleesFromApplicantPool", "Enrollees"]))
+            ? parseInteger(
+                c.get(r, ["Enrollees from App pool", "EnrolleesFromApplicantPool", "Enrollees"]),
+              )
             : null,
         otherFirstYearEnrollees:
           cohort === "all"
-            ? parseInteger(c.get(r, ["Other FY enrollees", "OtherFirstYearEnrolles", "OtherFirstYearEnrollees"]))
+            ? parseInteger(
+                c.get(r, [
+                  "Other FY enrollees",
+                  "OtherFirstYearEnrolles",
+                  "OtherFirstYearEnrollees",
+                ]),
+              )
             : null,
         firstYearEnrollment: firstYear[cohort],
         gpa25: gpa[0]!,
@@ -280,11 +306,24 @@ export function parseFirstYearClass(sheet: Sheet): SchoolRow<AdmissionsStatsReco
           c.get(
             r,
             cohort === "all"
-              ? ["AllNumberExclfrGPA", "AllGPAExcl", "AllNumberNotInUGPA", "# not included in UGPA calculations ALL", "# not included in UGPA calculations"]
-              : [`${ct}NumberExclfrGPA`, `${ct}GPAExcl`, `${ct}NumberNotInUGPA`, `# not included in UGPA calculations ${ct}`],
+              ? [
+                  "AllNumberExclfrGPA",
+                  "AllGPAExcl",
+                  "AllNumberNotInUGPA",
+                  "# not included in UGPA calculations ALL",
+                  "# not included in UGPA calculations",
+                ]
+              : [
+                  `${ct}NumberExclfrGPA`,
+                  `${ct}GPAExcl`,
+                  `${ct}NumberNotInUGPA`,
+                  `# not included in UGPA calculations ${ct}`,
+                ],
           ),
         ),
-        lsatEnrollees: parseInteger(c.get(r, cohort === "all" ? ["LSATTotalEnrollees"] : [`LSAT${ct}Enrollees`])),
+        lsatEnrollees: parseInteger(
+          c.get(r, cohort === "all" ? ["LSATTotalEnrollees"] : [`LSAT${ct}Enrollees`]),
+        ),
         lsat25: lsat[0]!,
         lsat50: lsat[1]!,
         lsat75: lsat[2]!,
@@ -298,7 +337,9 @@ export function parseFirstYearClass(sheet: Sheet): SchoolRow<AdmissionsStatsReco
         greWriting25: gw[0]!,
         greWriting50: gw[1]!,
         greWriting75: gw[2]!,
-        jdNextEnrollees: parseInteger(c.get(r, cohort === "all" ? ["JDNEXTTotalEnrollees"] : [`JDNEXT${ct}Enrollees`])),
+        jdNextEnrollees: parseInteger(
+          c.get(r, cohort === "all" ? ["JDNEXTTotalEnrollees"] : [`JDNEXT${ct}Enrollees`]),
+        ),
         jdNext25: jn[0]!,
         jdNext50: jn[1]!,
         jdNext75: jn[2]!,
@@ -332,15 +373,21 @@ export function parseGrants(sheet: Sheet): SchoolRow<ScholarshipRecord[]>[] {
       const p = (current: string) => parsePercent(c.get(r, [current]));
       const t = tok;
       const totalStudents = parseInteger(
-        c.get(r, cohort === "all"
-          ? ["Total # total  students #", "Total Number # of Students Total #"]
-          : [`Total # of students ${t} #`, `Total Number # of Students ${t} #`]),
+        c.get(
+          r,
+          cohort === "all"
+            ? ["Total # total  students #", "Total Number # of Students Total #"]
+            : [`Total # of students ${t} #`, `Total Number # of Students ${t} #`],
+        ),
       );
       if (cohort !== "all" && !(totalStudents && totalStudents > 0)) continue;
       out.push({
         cohort,
         totalStudents,
-        receivingGrants: n(`Total  # receiving grants ${t} #`, `Total Number # of Recieving Grants ${t} #`),
+        receivingGrants: n(
+          `Total  # receiving grants ${t} #`,
+          `Total Number # of Recieving Grants ${t} #`,
+        ),
         receivingGrantsPct: p(`Total Percentage # of Recieving Grants ${t} %`),
         lessThanHalf: n(`Less than half tuition ${t} #`, `Less than half tuition ${t} Number #`),
         lessThanHalfPct: p(`Less than half tuition ${t} Percentage %`),
@@ -350,9 +397,15 @@ export function parseGrants(sheet: Sheet): SchoolRow<ScholarshipRecord[]>[] {
         fullTuitionPct: p(`Full tuition ${t} Percentage %`),
         moreThanFull: n(`More than full tuition ${t} #`, `More than full tuition ${t} Number #`),
         moreThanFullPct: p(`More than full tuition ${t} Percentage %`),
-        grant25: grant ? nonZero(parseMoney(c.get(r, [`${grant} 25th percentile grant amount`]))) : null,
-        grant50: grant ? nonZero(parseMoney(c.get(r, [`${grant} 50th percentile grant amount`]))) : null,
-        grant75: grant ? nonZero(parseMoney(c.get(r, [`${grant} 75th percentile grant amount`]))) : null,
+        grant25: grant
+          ? nonZero(parseMoney(c.get(r, [`${grant} 25th percentile grant amount`])))
+          : null,
+        grant50: grant
+          ? nonZero(parseMoney(c.get(r, [`${grant} 50th percentile grant amount`])))
+          : null,
+        grant75: grant
+          ? nonZero(parseMoney(c.get(r, [`${grant} 75th percentile grant amount`])))
+          : null,
       });
     }
     return out;
@@ -371,20 +424,25 @@ export function parseTuition(sheet: Sheet, reportYear: number): SchoolRow<Tuitio
   const byYear = new Map<string, { entering?: number; reduced?: number }>();
   sheet.headers.forEach((h, i) => {
     const k = h.toLowerCase().replace(/[^a-z0-9_-]/g, "");
-    let m = /^(\d{2})-(\d{2})enteringscholarships$/.exec(k) ?? /^enteringscholarships_(\d{2})_(\d{2})$/.exec(k);
+    let m =
+      /^(\d{2})-(\d{2})enteringscholarships$/.exec(k) ??
+      /^enteringscholarships_(\d{2})_(\d{2})$/.exec(k);
     if (m) {
       const y = academicYearFromShort(m[1]!, m[2]!);
       byYear.set(y, { ...byYear.get(y), entering: i });
       return;
     }
-    m = /^(\d{2})-(\d{2})reducedeliminatedscholarships$/.exec(k) ?? /^reducedscholarships_(\d{2})_(\d{2})$/.exec(k);
+    m =
+      /^(\d{2})-(\d{2})reducedeliminatedscholarships$/.exec(k) ??
+      /^reducedscholarships_(\d{2})_(\d{2})$/.exec(k);
     if (m) {
       const y = academicYearFromShort(m[1]!, m[2]!);
       byYear.set(y, { ...byYear.get(y), reduced: i });
     }
   });
   for (const [year, v] of byYear) {
-    if (v.entering !== undefined && v.reduced !== undefined) condCols.push({ year, entering: v.entering, reduced: v.reduced });
+    if (v.entering !== undefined && v.reduced !== undefined)
+      condCols.push({ year, entering: v.entering, reduced: v.reduced });
   }
 
   return eachSchool(sheet, (c, r) => {
@@ -395,28 +453,48 @@ export function parseTuition(sheet: Sheet, reportYear: number): SchoolRow<Tuitio
         track: "full_time",
         residency: "resident",
         basis: "annual",
-        tuition: t(["Full Time Resident", "Full Time Resident Semester", "FT_Resident_Semester", "FT_Resident_Annual"]),
+        tuition: t([
+          "Full Time Resident",
+          "Full Time Resident Semester",
+          "FT_Resident_Semester",
+          "FT_Resident_Annual",
+        ]),
         fees: f(["FTRS Fees", "FTRS Annual Fees"]),
       },
       {
         track: "full_time",
         residency: "nonresident",
         basis: "annual",
-        tuition: t(["Full Time Non resident", "Full Time Non resident Semester", "FT_NonResident_Semester", "FT_NonResident_Annual"]),
+        tuition: t([
+          "Full Time Non resident",
+          "Full Time Non resident Semester",
+          "FT_NonResident_Semester",
+          "FT_NonResident_Annual",
+        ]),
         fees: f(["FTNRS Fees", "FTNRS Annual Fees"]),
       },
       {
         track: "part_time",
         residency: "resident",
         basis: "annual",
-        tuition: t(["Part Time Resident", "Part Time Resident Semester", "PT_Resident_Semester", "PT_Resident_Annual"]),
+        tuition: t([
+          "Part Time Resident",
+          "Part Time Resident Semester",
+          "PT_Resident_Semester",
+          "PT_Resident_Annual",
+        ]),
         fees: f(["PTRS Fees", "PTRS Annual Fees"]),
       },
       {
         track: "part_time",
         residency: "nonresident",
         basis: "annual",
-        tuition: t(["Part Time Non resident", "Part Time Non resident Semester", "PT_NonResident_Semester", "PT_NonResident_Annual"]),
+        tuition: t([
+          "Part Time Non resident",
+          "Part Time Non resident Semester",
+          "PT_NonResident_Semester",
+          "PT_NonResident_Annual",
+        ]),
         fees: f(["PTNRS Fees", "PTNRS Annual Fees"]),
       },
       {
@@ -432,7 +510,11 @@ export function parseTuition(sheet: Sheet, reportYear: number): SchoolRow<Tuitio
         basis: "per_credit",
         tuition: t(["Full Time Non resident Credit", "FT_NonResident_Credit"]),
         // The ABA's 2023+ files label this column "FTRS_PerCredit_AnnualFees1".
-        fees: f(["FTNRSPerCredit Fees", "FTNRSPerCredit Annual Fees", "FTRS_PerCredit_AnnualFees1"]),
+        fees: f([
+          "FTNRSPerCredit Fees",
+          "FTNRSPerCredit Annual Fees",
+          "FTRS_PerCredit_AnnualFees1",
+        ]),
       },
       {
         track: "part_time",
@@ -446,29 +528,58 @@ export function parseTuition(sheet: Sheet, reportYear: number): SchoolRow<Tuitio
         residency: "nonresident",
         basis: "per_credit",
         tuition: t(["Part Time Non resident Credit", "PT_NonResident_Credit"]),
-        fees: f(["PTNRSPerCredit Fees", "PTNRSPerCredit Annual Fees", "PTNRS_PerCredit_AnnualFees"]),
+        fees: f([
+          "PTNRSPerCredit Fees",
+          "PTNRSPerCredit Annual Fees",
+          "PTNRS_PerCredit_AnnualFees",
+        ]),
       },
       {
         track: "other",
         residency: "any",
         basis: "annual",
         tuition: t(["Other Semester", "Others_Semesters", "Others_Annual"]),
-        fees: f(["Other Semester Fees", "Other Semester Annual Fees", "Others_Semesters_AnnualFees", "Others_Annual_AnnualFees"]),
+        fees: f([
+          "Other Semester Fees",
+          "Other Semester Annual Fees",
+          "Others_Semesters_AnnualFees",
+          "Others_Annual_AnnualFees",
+        ]),
       },
       {
         track: "other",
         residency: "any",
         basis: "per_credit",
         tuition: t(["Other Credit", "Others_Credit"]),
-        fees: f(["Other Per Credit Fees", "Other Per Credit Annual Fees", "Others_PerCredit_AnnualFees"]),
+        fees: f([
+          "Other Per Credit Fees",
+          "Other Per Credit Annual Fees",
+          "Others_PerCredit_AnnualFees",
+        ]),
       },
     ].filter((x): x is TuitionRecord => x.tuition !== null) as TuitionRecord[];
 
     const living: TuitionSectionRecord["living"] = [
-      { component: "living_on_campus", label: "Living on campus", amount: nonZero(parseMoney(c.get(r, ["Living On Campus"]))) },
-      { component: "living_off_campus", label: "Living off campus", amount: nonZero(parseMoney(c.get(r, ["Living Off Campus"]))) },
-      { component: "living_at_home", label: "Living at home", amount: nonZero(parseMoney(c.get(r, ["Living At Home"]))) },
-      { component: "other", label: "Living on a military base", amount: nonZero(parseMoney(c.get(r, ["Living_At_Military"]))) },
+      {
+        component: "living_on_campus",
+        label: "Living on campus",
+        amount: nonZero(parseMoney(c.get(r, ["Living On Campus"]))),
+      },
+      {
+        component: "living_off_campus",
+        label: "Living off campus",
+        amount: nonZero(parseMoney(c.get(r, ["Living Off Campus"]))),
+      },
+      {
+        component: "living_at_home",
+        label: "Living at home",
+        amount: nonZero(parseMoney(c.get(r, ["Living At Home"]))),
+      },
+      {
+        component: "other",
+        label: "Living on a military base",
+        amount: nonZero(parseMoney(c.get(r, ["Living_At_Military"]))),
+      },
     ];
 
     return {
@@ -490,7 +601,9 @@ export function parseAttrition(sheet: Sheet): SchoolRow<AttritionRecord[]>[] {
   return eachSchool(sheet, (c, r) => {
     const out: AttritionRecord[] = [];
     for (const lvl of [1, 2, 3, 4] as const) {
-      const academic = parseInteger(c.get(r, [`AcadAttrition_TotalJD${lvl}Total`, `AcademicAttrition_TotalJD${lvl}Total`]));
+      const academic = parseInteger(
+        c.get(r, [`AcadAttrition_TotalJD${lvl}Total`, `AcademicAttrition_TotalJD${lvl}Total`]),
+      );
       const other = parseInteger(c.get(r, [`OtherAttrition_TotalJD${lvl}Total`]));
       if (academic === null && other === null) continue;
       out.push({
@@ -499,15 +612,28 @@ export function parseAttrition(sheet: Sheet): SchoolRow<AttritionRecord[]>[] {
         other,
         academicPct:
           lvl === 1
-            ? parsePercent(c.get(r, ["AcadAttrition_TotalJD1Percentage", "AcademicAttrition_TotalJD1Percentage"]))
+            ? parsePercent(
+                c.get(r, [
+                  "AcadAttrition_TotalJD1Percentage",
+                  "AcademicAttrition_TotalJD1Percentage",
+                ]),
+              )
             : null,
         otherPct: lvl === 1 ? parsePercent(c.get(r, ["OtherAttrition_TotalJD1Percentage"])) : null,
       });
     }
-    const ulAcad = parsePercent(c.get(r, ["AcadAttrition_TotalULPercentage", "AcademicAttrition_TotalULPercentage"]));
+    const ulAcad = parsePercent(
+      c.get(r, ["AcadAttrition_TotalULPercentage", "AcademicAttrition_TotalULPercentage"]),
+    );
     const ulOther = parsePercent(c.get(r, ["OtherAttrition_TotalULPercentage"]));
     if (ulAcad !== null || ulOther !== null) {
-      out.push({ jdLevel: "upper_level", academic: null, other: null, academicPct: ulAcad, otherPct: ulOther });
+      out.push({
+        jdLevel: "upper_level",
+        academic: null,
+        other: null,
+        academicPct: ulAcad,
+        otherPct: ulOther,
+      });
     }
     return out;
   });
@@ -518,12 +644,28 @@ export function parseTransfers(sheet: Sheet): SchoolRow<TransferRecord>[] {
     transfersOut: parseInteger(c.get(r, ["1L Transfers Out", "JD1 Transfers Out"])),
     transfersIn: parseInteger(c.get(r, ["Transfers In", "Transfer In", "TransferIn"])),
     // GPA percentiles are only reported when a school admits 12+ transfers; 0 means not reported.
-    transferGpa75: nonZero(parseDecimal(c.get(r, ["75th percentile 1L GPA (12 or more transfers in)", "75th Percentile JD1 GPA"]))),
+    transferGpa75: nonZero(
+      parseDecimal(
+        c.get(r, ["75th percentile 1L GPA (12 or more transfers in)", "75th Percentile JD1 GPA"]),
+      ),
+    ),
     transferGpa50: nonZero(
-      parseDecimal(c.get(r, ["50th percentile 1L GPA (12 or more transfers in)", "50th Percentile JD1 GPA", "GPA50thPercentile"])),
+      parseDecimal(
+        c.get(r, [
+          "50th percentile 1L GPA (12 or more transfers in)",
+          "50th Percentile JD1 GPA",
+          "GPA50thPercentile",
+        ]),
+      ),
     ),
     transferGpa25: nonZero(
-      parseDecimal(c.get(r, ["25th percentile 1L GPA (12 or more transfers in)", "25th Percentile JD1 GPA", "GPA25thPercentile"])),
+      parseDecimal(
+        c.get(r, [
+          "25th percentile 1L GPA (12 or more transfers in)",
+          "25th Percentile JD1 GPA",
+          "GPA25thPercentile",
+        ]),
+      ),
     ),
   }));
 }
@@ -540,7 +682,11 @@ export function parseFaculty(sheet: Sheet): SchoolRow<FacultyRecord>[] {
 export function parseCurricular(sheet: Sheet): SchoolRow<CurricularRecord>[] {
   return eachSchool(sheet, (c, r) => ({
     courseTitlesBeyondFirstYear: parseInteger(
-      c.get(r, ["Number of Course Titles Beyond First Year", "NumberOfCourseTitles", "CourseTitlesBeyondFY"]),
+      c.get(r, [
+        "Number of Course Titles Beyond First Year",
+        "NumberOfCourseTitles",
+        "CourseTitlesBeyondFY",
+      ]),
     ),
     // Clinic/simulation seat semantics differ across older layouts; only the explicit
     // 2025+ "Available"/"Filled" columns are mapped.

@@ -7,7 +7,8 @@ import { politeFetch, type FetchResult } from "../http";
  * Endpoints were identified from the site's own published front-end bundle.
  */
 export const ABA_DISCLOSURES_SITE = "https://www.abarequireddisclosures.org";
-export const ABA_API_BASE = process.env.ABA_API_BASE ?? "https://backend.abarequireddisclosures.org/api";
+export const ABA_API_BASE =
+  process.env.ABA_API_BASE ?? "https://backend.abarequireddisclosures.org/api";
 
 const XLSX = /spreadsheetml|octet-stream|excel/i;
 const PDF = /pdf|octet-stream/i;
@@ -34,7 +35,10 @@ export async function fetchSchoolList(
   kind: SchoolListKind,
   year: number,
 ): Promise<{ result: FetchResult; schools: DisclosureSchool[] }> {
-  const result = await politeFetch(url(LIST_PATH[kind], { schoolYear: year }), { ...politeness, accept: JSON_CT });
+  const result = await politeFetch(url(LIST_PATH[kind], { schoolYear: year }), {
+    ...politeness,
+    accept: JSON_CT,
+  });
   if (!result.ok) return { result, schools: [] };
   const data = JSON.parse(result.body.toString("utf8")) as {
     universityListEntities?: DisclosureSchool[];
@@ -43,13 +47,20 @@ export async function fetchSchoolList(
   return { result, schools: data.universityListEntities ?? [] };
 }
 
-export async function fetch509SectionList(year: number): Promise<{ result: FetchResult; sections: string[] }> {
-  const result = await politeFetch(url("AnnualQuestionnaire/Get509SectionListByYear", { schoolYear: year }), {
-    ...politeness,
-    accept: JSON_CT,
-  });
+export async function fetch509SectionList(
+  year: number,
+): Promise<{ result: FetchResult; sections: string[] }> {
+  const result = await politeFetch(
+    url("AnnualQuestionnaire/Get509SectionListByYear", { schoolYear: year }),
+    {
+      ...politeness,
+      accept: JSON_CT,
+    },
+  );
   if (!result.ok) return { result, sections: [] };
-  const data = JSON.parse(result.body.toString("utf8")) as { std509SectionEntities?: { sectionName: string }[] };
+  const data = JSON.parse(result.body.toString("utf8")) as {
+    std509SectionEntities?: { sectionName: string }[];
+  };
   return { result, sections: (data.std509SectionEntities ?? []).map((s) => s.sectionName) };
 }
 
@@ -76,7 +87,10 @@ export const BAR_SECTIONS = {
 } as const;
 
 export function barCompilationUrl(year: number, section: string): string {
-  return url("BarPassageOutcomes/GenerateBarPassageCompilationReport", { year, sectionName: section });
+  return url("BarPassageOutcomes/GenerateBarPassageCompilationReport", {
+    year,
+    sectionName: section,
+  });
 }
 
 export function fetchBarCompilation(year: number, section: string): Promise<FetchResult> {
@@ -84,7 +98,10 @@ export function fetchBarCompilation(year: number, section: string): Promise<Fetc
 }
 
 export function individual509Url(schoolCode: number, year: number): string {
-  return url("AnnualQuestionnaire/GenerateIndividualDisclosure509Report", { schoolId: schoolCode, year });
+  return url("AnnualQuestionnaire/GenerateIndividualDisclosure509Report", {
+    schoolId: schoolCode,
+    year,
+  });
 }
 
 export function fetchIndividual509Pdf(schoolCode: number, year: number): Promise<FetchResult> {

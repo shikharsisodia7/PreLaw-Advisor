@@ -30,8 +30,12 @@ export async function GET() {
         summary: [school, d.title].filter(Boolean).join(": "),
         description: [
           `Type: ${humanize(d.kind)}`,
-          time ? `Due by ${time}` : "No time published — treat the whole day as the deadline and confirm with the school.",
-          d.source === "official" ? "Imported from the school's verified published deadline." : null,
+          time
+            ? `Due by ${time}`
+            : "No time published — treat the whole day as the deadline and confirm with the school.",
+          d.source === "official"
+            ? "Imported from the school's verified published deadline."
+            : null,
           d.notes,
         ]
           .filter(Boolean)

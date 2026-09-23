@@ -11,7 +11,10 @@ import { politeFetch, type FetchSuccess, USER_AGENT } from "../http";
 export async function fetchCouncilPage(
   url: string,
   opts: { htmlDir?: string; allowBrowser?: boolean } = {},
-): Promise<{ ok: true; page: FetchSuccess; via: "http" | "browser" | "file" } | { ok: false; message: string }> {
+): Promise<
+  | { ok: true; page: FetchSuccess; via: "http" | "browser" | "file" }
+  | { ok: false; message: string }
+> {
   const direct = await politeFetch(url, { accept: /html/i, retries: 1, respectRobots: true });
   if (direct.ok && !/Just a moment|cf_chl_opt/i.test(direct.body.toString("utf8").slice(0, 5000))) {
     return { ok: true, page: direct, via: "http" };
@@ -30,7 +33,8 @@ export async function fetchCouncilPage(
         const page = await browser.newPage({ userAgent: undefined });
         await page.setExtraHTTPHeaders({ "X-Crawler-Contact": USER_AGENT });
         await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
-        for (let i = 0; i < 30 && /just a moment/i.test(await page.title()); i++) await page.waitForTimeout(1000);
+        for (let i = 0; i < 30 && /just a moment/i.test(await page.title()); i++)
+          await page.waitForTimeout(1000);
         await page.waitForTimeout(2000);
         const html = await page.content();
         if (!/just a moment/i.test(await page.title())) {
@@ -52,12 +56,20 @@ export async function fetchCouncilPage(
         await browser.close();
       }
     } catch (err) {
-      if (!opts.htmlDir) return { ok: false, message: `Browser fetch failed: ${err instanceof Error ? err.message : err}` };
+      if (!opts.htmlDir)
+        return {
+          ok: false,
+          message: `Browser fetch failed: ${err instanceof Error ? err.message : err}`,
+        };
     }
   }
 
   if (opts.htmlDir) {
-    const slug = new URL(url).pathname.replace(/\/+$/, "").split("/approved-law-schools/")[1]?.replace(/\//g, "_") || "index";
+    const slug =
+      new URL(url).pathname
+        .replace(/\/+$/, "")
+        .split("/approved-law-schools/")[1]
+        ?.replace(/\//g, "_") || "index";
     const file = path.join(opts.htmlDir, `${slug}.html`);
     if (fs.existsSync(file)) {
       const stat = fs.statSync(file);

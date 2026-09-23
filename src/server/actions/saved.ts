@@ -10,10 +10,18 @@ import { getSessionUser } from "@/lib/session";
 import { SAVED_STATUSES } from "@/lib/status";
 import { type ActionResult, fail, ok } from "./result";
 
-const slugSchema = z.string().min(1).max(120).regex(/^[a-z0-9-]+$/);
+const slugSchema = z
+  .string()
+  .min(1)
+  .max(120)
+  .regex(/^[a-z0-9-]+$/);
 
 async function schoolIdForSlug(slug: string): Promise<string | null> {
-  const rows = await getDb().select({ id: lawSchools.id }).from(lawSchools).where(eq(lawSchools.slug, slug)).limit(1);
+  const rows = await getDb()
+    .select({ id: lawSchools.id })
+    .from(lawSchools)
+    .where(eq(lawSchools.slug, slug))
+    .limit(1);
   return rows[0]?.id ?? null;
 }
 
@@ -34,8 +42,16 @@ export async function toggleSavedSchool(slug: string): Promise<ActionResult<{ sa
       await tx.delete(savedSchools).where(eq(savedSchools.id, existing[0].id));
       return false;
     }
-    const [row] = await tx.insert(savedSchools).values({ userId: user.id, lawSchoolId: schoolId }).returning({ id: savedSchools.id });
-    await tx.insert(savedSchoolStatusHistory).values({ userId: user.id, savedSchoolId: row!.id, fromStatus: null, toStatus: "researching" });
+    const [row] = await tx
+      .insert(savedSchools)
+      .values({ userId: user.id, lawSchoolId: schoolId })
+      .returning({ id: savedSchools.id });
+    await tx.insert(savedSchoolStatusHistory).values({
+      userId: user.id,
+      savedSchoolId: row!.id,
+      fromStatus: null,
+      toStatus: "researching",
+    });
     return true;
   });
   revalidatePath("/saved");
@@ -49,7 +65,9 @@ const updateSchema = z.object({
   notes: z.string().max(5000).optional(),
 });
 
-export async function updateSavedSchool(input: z.input<typeof updateSchema>): Promise<ActionResult> {
+export async function updateSavedSchool(
+  input: z.input<typeof updateSchema>,
+): Promise<ActionResult> {
   const user = await getSessionUser();
   if (!user) return fail("Your session has ended. Sign in again.", "unauthenticated");
   const parsed = updateSchema.safeParse(input);
@@ -63,7 +81,9 @@ export async function updateSavedSchool(input: z.input<typeof updateSchema>): Pr
       .set({ status, notes: notes ?? cur.notes, updatedAt: new Date() })
       .where(eq(savedSchools.id, id));
     if (cur.status !== status) {
-      await tx.insert(savedSchoolStatusHistory).values({ userId: user.id, savedSchoolId: id, fromStatus: cur.status, toStatus: status });
+      await tx
+        .insert(savedSchoolStatusHistory)
+        .values({ userId: user.id, savedSchoolId: id, fromStatus: cur.status, toStatus: status });
     }
     return true;
   });

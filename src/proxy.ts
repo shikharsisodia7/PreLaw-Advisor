@@ -27,7 +27,8 @@ export function proxy(request: NextRequest) {
 
   if (PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     const hasSession =
-      request.cookies.has("better-auth.session_token") || request.cookies.has("__Secure-better-auth.session_token");
+      request.cookies.has("better-auth.session_token") ||
+      request.cookies.has("__Secure-better-auth.session_token");
     if (!hasSession) {
       const url = request.nextUrl.clone();
       url.pathname = "/sign-in";

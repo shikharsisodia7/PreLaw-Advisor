@@ -2,12 +2,12 @@
 
 PostgreSQL 15+ via Drizzle ORM. Schema lives in `src/db/schema/*`, and SQL migrations are in `drizzle/`, applied in order by `npm run db:migrate` (`scripts/db/migrate.ts`, tracked in `drizzle.__drizzle_migrations`).
 
-| Migration | Contents |
-| --- | --- |
-| `0000_init.sql` | All tables, enums, indexes, CHECK constraints (LSAT/GPA ranges, non-negative money, ordered counts) |
-| `0001_rls.sql` | `prelaw_app_user` role, `app_current_user_id()`, grants and row-level-security policies |
+| Migration                                                 | Contents                                                                                                                    |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `0000_init.sql`                                           | All tables, enums, indexes, CHECK constraints (LSAT/GPA ranges, non-negative money, ordered counts)                         |
+| `0001_rls.sql`                                            | `prelaw_app_user` role, `app_current_user_id()`, grants and row-level-security policies                                     |
 | `0002_document_blobs.sql` / `0003_document_blobs_rls.sql` | Document bytes (`bytea`) for the `database` storage driver, plus their RLS. At-rest encryption comes from the Postgres host |
-| `0004_directory_view.sql` | `school_directory` view: latest *verified* figures per source for the directory |
+| `0004_directory_view.sql`                                 | `school_directory` view: latest _verified_ figures per source for the directory                                             |
 
 ## Table groups
 

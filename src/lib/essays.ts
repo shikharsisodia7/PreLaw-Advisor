@@ -1,4 +1,13 @@
-export const ESSAY_KINDS = ["personal_statement", "diversity", "why_school", "addendum", "optional", "supplemental", "character_fitness", "other"] as const;
+export const ESSAY_KINDS = [
+  "personal_statement",
+  "diversity",
+  "why_school",
+  "addendum",
+  "optional",
+  "supplemental",
+  "character_fitness",
+  "other",
+] as const;
 
 export const ESSAY_KIND_LABELS: Record<string, string> = {
   personal_statement: "Personal statement",

@@ -11,16 +11,38 @@ export function SubmitButton({
   size = "md",
   className,
   ...rest
-}: ComponentProps<"button"> & { pendingText?: string; variant?: "primary" | "secondary" | "ghost" | "danger" | "link"; size?: "sm" | "md" | "lg" }) {
+}: ComponentProps<"button"> & {
+  pendingText?: string;
+  variant?: "primary" | "secondary" | "ghost" | "danger" | "link";
+  size?: "sm" | "md" | "lg";
+}) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending || rest.disabled} aria-disabled={pending} className={buttonClass(variant, size, className)} {...rest}>
+    <button
+      type="submit"
+      disabled={pending || rest.disabled}
+      aria-disabled={pending}
+      className={buttonClass(variant, size, className)}
+      {...rest}
+    >
       {pending ? pendingText : children}
     </button>
   );
 }
 
-export function ConfirmSubmit({ children, message, className, variant = "danger", size = "sm" }: { children: React.ReactNode; message: string; className?: string; variant?: "danger" | "ghost" | "secondary"; size?: "sm" | "md" }) {
+export function ConfirmSubmit({
+  children,
+  message,
+  className,
+  variant = "danger",
+  size = "sm",
+}: {
+  children: React.ReactNode;
+  message: string;
+  className?: string;
+  variant?: "danger" | "ghost" | "secondary";
+  size?: "sm" | "md";
+}) {
   const { pending } = useFormStatus();
   return (
     <button

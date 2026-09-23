@@ -26,14 +26,14 @@
 
 Atomic Postgres upsert counters (`rate_limits`) work across serverless instances:
 
-| Key | Limit |
-| --- | --- |
-| Auth API default | 100 / min per IP |
-| Sign-in | 8 / min per IP |
-| Sign-up | 10 / hour per IP |
-| Password reset / verification email | 5 / hour per IP |
-| Document upload | 60 / hour per user |
-| AI advisor | 30 / hour per user |
+| Key                                 | Limit              |
+| ----------------------------------- | ------------------ |
+| Auth API default                    | 100 / min per IP   |
+| Sign-in                             | 8 / min per IP     |
+| Sign-up                             | 10 / hour per IP   |
+| Password reset / verification email | 5 / hour per IP    |
+| Document upload                     | 60 / hour per user |
+| AI advisor                          | 30 / hour per user |
 
 ## HTTP headers (`next.config.ts`)
 

@@ -17,7 +17,11 @@ const KINDS: [string, string][] = [
   ["other", "Other"],
 ];
 
-export function DocumentUploader({ applications }: { applications: { id: string; label: string }[] }) {
+export function DocumentUploader({
+  applications,
+}: {
+  applications: { id: string; label: string }[];
+}) {
   const [msg, setMsg] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -53,18 +57,51 @@ export function DocumentUploader({ applications }: { applications: { id: string;
       }}
     >
       <Field label="File" htmlFor="file" required className="sm:col-span-2">
-        <Input id="file" name="file" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg" required className="h-auto py-2" />
+        <Input
+          id="file"
+          name="file"
+          type="file"
+          accept=".pdf,.docx,.png,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg"
+          required
+          className="h-auto py-2"
+        />
       </Field>
-      <Field label="Title" htmlFor="dtitle" required><Input id="dtitle" name="title" required maxLength={200} /></Field>
-      <Field label="Type" htmlFor="kind"><Select id="kind" name="kind" defaultValue="resume">{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
-      <Field label="Link to application (optional)" htmlFor="applicationId" className="sm:col-span-2">
-        <Select id="applicationId" name="applicationId" defaultValue="">
-          <option value="">None</option>
-          {applications.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+      <Field label="Title" htmlFor="dtitle" required>
+        <Input id="dtitle" name="title" required maxLength={200} />
+      </Field>
+      <Field label="Type" htmlFor="kind">
+        <Select id="kind" name="kind" defaultValue="resume">
+          {KINDS.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
         </Select>
       </Field>
-      {msg ? <div className="sm:col-span-2"><FormMessage tone={msg.tone}>{msg.text}</FormMessage></div> : null}
-      <div className="sm:col-span-2"><Button type="submit" disabled={busy}>{busy ? "Uploading…" : "Upload document"}</Button></div>
+      <Field
+        label="Link to application (optional)"
+        htmlFor="applicationId"
+        className="sm:col-span-2"
+      >
+        <Select id="applicationId" name="applicationId" defaultValue="">
+          <option value="">None</option>
+          {applications.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      {msg ? (
+        <div className="sm:col-span-2">
+          <FormMessage tone={msg.tone}>{msg.text}</FormMessage>
+        </div>
+      ) : null}
+      <div className="sm:col-span-2">
+        <Button type="submit" disabled={busy}>
+          {busy ? "Uploading…" : "Upload document"}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -77,7 +114,7 @@ export function DeleteDocumentButton({ id, title }: { id: string; title: string 
       type="button"
       disabled={busy}
       aria-label={`Delete ${title}`}
-      className="rounded p-1 text-fg-muted hover:text-danger disabled:opacity-50"
+      className="text-fg-muted hover:text-danger rounded p-1 disabled:opacity-50"
       onClick={async () => {
         if (!window.confirm(`Delete “${title}”? This removes the stored file.`)) return;
         setBusy(true);

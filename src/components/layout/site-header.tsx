@@ -27,24 +27,34 @@ export async function SiteHeader() {
   const user = await getSessionUser();
   const admin = user ? (await getUserRoles(user.id)).has("admin") : false;
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-bg/92 backdrop-blur supports-[backdrop-filter]:bg-bg/80">
+    <header className="border-border bg-bg/92 supports-[backdrop-filter]:bg-bg/80 sticky top-0 z-40 border-b backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
         <Link href="/" aria-label="PreLaw Advisor home" className="rounded-md">
           <Wordmark />
         </Link>
         <nav aria-label="Primary" className="ml-4 hidden items-center gap-1 lg:flex">
           {PUBLIC_NAV.map((n) => (
-            <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-sm font-medium text-fg-muted hover:bg-surface-muted hover:text-fg">
+            <Link
+              key={n.href}
+              href={n.href}
+              className="text-fg-muted hover:bg-surface-muted hover:text-fg rounded-md px-3 py-2 text-sm font-medium"
+            >
               {n.label}
             </Link>
           ))}
           {user ? (
-            <Link href="/dashboard" className="rounded-md px-3 py-2 text-sm font-medium text-fg-muted hover:bg-surface-muted hover:text-fg">
+            <Link
+              href="/dashboard"
+              className="text-fg-muted hover:bg-surface-muted hover:text-fg rounded-md px-3 py-2 text-sm font-medium"
+            >
               My workspace
             </Link>
           ) : null}
           {admin ? (
-            <Link href="/admin" className="rounded-md px-3 py-2 text-sm font-medium text-fg-muted hover:bg-surface-muted hover:text-fg">
+            <Link
+              href="/admin"
+              className="text-fg-muted hover:bg-surface-muted hover:text-fg rounded-md px-3 py-2 text-sm font-medium"
+            >
               Admin
             </Link>
           ) : null}
@@ -55,10 +65,16 @@ export async function SiteHeader() {
             <UserMenu name={user.name || user.email} email={user.email} />
           ) : (
             <div className="hidden items-center gap-2 sm:flex">
-              <Link href="/sign-in" className="rounded-md px-3 py-2 text-sm font-medium text-fg hover:bg-surface-muted">
+              <Link
+                href="/sign-in"
+                className="text-fg hover:bg-surface-muted rounded-md px-3 py-2 text-sm font-medium"
+              >
                 Sign in
               </Link>
-              <Link href="/sign-up" className="rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-on-primary hover:bg-primary-strong">
+              <Link
+                href="/sign-up"
+                className="bg-primary text-on-primary hover:bg-primary-strong rounded-lg px-3.5 py-2 text-sm font-medium"
+              >
                 Create account
               </Link>
             </div>

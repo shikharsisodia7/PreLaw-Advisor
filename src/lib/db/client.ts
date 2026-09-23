@@ -19,7 +19,10 @@ function createPool(): pg.Pool {
     max: Number(process.env.DATABASE_POOL_MAX ?? (process.env.VERCEL ? 3 : 10)),
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 15_000,
-    ssl: isLocal || /sslmode=disable/.test(connectionString) ? undefined : { rejectUnauthorized: true },
+    ssl:
+      isLocal || /sslmode=disable/.test(connectionString)
+        ? undefined
+        : { rejectUnauthorized: true },
   });
 }
 

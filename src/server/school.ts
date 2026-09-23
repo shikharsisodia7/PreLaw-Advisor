@@ -58,7 +58,9 @@ export async function getSchoolBySlug(slug: string) {
 export type School = NonNullable<Awaited<ReturnType<typeof getSchoolBySlug>>>;
 
 /** Resolve snapshot ids to citation data (organization, title, URL, dates). */
-export async function sourcesFor(ids: (string | null | undefined)[]): Promise<Map<string, SourceRef>> {
+export async function sourcesFor(
+  ids: (string | null | undefined)[],
+): Promise<Map<string, SourceRef>> {
   const unique = [...new Set(ids.filter((x): x is string => !!x))];
   const out = new Map<string, SourceRef>();
   if (!unique.length) return out;
@@ -88,13 +90,14 @@ export async function sourcesFor(ids: (string | null | undefined)[]): Promise<Ma
   return out;
 }
 
-export function withVerification<T extends { snapshotId: string | null; verificationStatus: string; verifiedAt: Date | null }>(
-  row: T | null | undefined,
-  sources: Map<string, SourceRef>,
-): SourceRef | null {
+export function withVerification<
+  T extends { snapshotId: string | null; verificationStatus: string; verifiedAt: Date | null },
+>(row: T | null | undefined, sources: Map<string, SourceRef>): SourceRef | null {
   if (!row?.snapshotId) return null;
   const s = sources.get(row.snapshotId);
-  return s ? { ...s, verificationStatus: row.verificationStatus, verifiedAt: row.verifiedAt } : null;
+  return s
+    ? { ...s, verificationStatus: row.verificationStatus, verifiedAt: row.verifiedAt }
+    : null;
 }
 
 /** Years for which verified 509 admissions statistics exist, newest first. */
@@ -102,12 +105,20 @@ export async function stat509Years(schoolId: string): Promise<number[]> {
   const rows = await getDb()
     .selectDistinct({ y: admissionsStatistics.reportYear })
     .from(admissionsStatistics)
-    .where(and(eq(admissionsStatistics.lawSchoolId, schoolId), eq(admissionsStatistics.verificationStatus, "verified")))
+    .where(
+      and(
+        eq(admissionsStatistics.lawSchoolId, schoolId),
+        eq(admissionsStatistics.verificationStatus, "verified"),
+      ),
+    )
     .orderBy(desc(admissionsStatistics.reportYear));
   return rows.map((r) => r.y);
 }
 
-export async function pickYear(available: number[], requested: string | undefined): Promise<number | null> {
+export async function pickYear(
+  available: number[],
+  requested: string | undefined,
+): Promise<number | null> {
   const n = Number(requested);
   if (requested && available.includes(n)) return n;
   return available[0] ?? null;
@@ -116,17 +127,66 @@ export async function pickYear(available: number[], requested: string | undefine
 export async function loadAdmissions(schoolId: string, year: number) {
   const db = getDb();
   const [stats, basics, enrollment, attrition, transfers] = await Promise.all([
-    db.select().from(admissionsStatistics).where(and(eq(admissionsStatistics.lawSchoolId, schoolId), eq(admissionsStatistics.reportYear, year), eq(admissionsStatistics.verificationStatus, "verified"))),
-    db.select().from(aba509Basics).where(and(eq(aba509Basics.lawSchoolId, schoolId), eq(aba509Basics.reportYear, year), eq(aba509Basics.verificationStatus, "verified"))),
-    db.select().from(enrollmentStatistics).where(and(eq(enrollmentStatistics.lawSchoolId, schoolId), eq(enrollmentStatistics.reportYear, year), eq(enrollmentStatistics.verificationStatus, "verified"))),
-    db.select().from(attritionStatistics).where(and(eq(attritionStatistics.lawSchoolId, schoolId), eq(attritionStatistics.reportYear, year), eq(attritionStatistics.verificationStatus, "verified"))),
-    db.select().from(transferStatistics).where(and(eq(transferStatistics.lawSchoolId, schoolId), eq(transferStatistics.reportYear, year), eq(transferStatistics.verificationStatus, "verified"))),
+    db
+      .select()
+      .from(admissionsStatistics)
+      .where(
+        and(
+          eq(admissionsStatistics.lawSchoolId, schoolId),
+          eq(admissionsStatistics.reportYear, year),
+          eq(admissionsStatistics.verificationStatus, "verified"),
+        ),
+      ),
+    db
+      .select()
+      .from(aba509Basics)
+      .where(
+        and(
+          eq(aba509Basics.lawSchoolId, schoolId),
+          eq(aba509Basics.reportYear, year),
+          eq(aba509Basics.verificationStatus, "verified"),
+        ),
+      ),
+    db
+      .select()
+      .from(enrollmentStatistics)
+      .where(
+        and(
+          eq(enrollmentStatistics.lawSchoolId, schoolId),
+          eq(enrollmentStatistics.reportYear, year),
+          eq(enrollmentStatistics.verificationStatus, "verified"),
+        ),
+      ),
+    db
+      .select()
+      .from(attritionStatistics)
+      .where(
+        and(
+          eq(attritionStatistics.lawSchoolId, schoolId),
+          eq(attritionStatistics.reportYear, year),
+          eq(attritionStatistics.verificationStatus, "verified"),
+        ),
+      ),
+    db
+      .select()
+      .from(transferStatistics)
+      .where(
+        and(
+          eq(transferStatistics.lawSchoolId, schoolId),
+          eq(transferStatistics.reportYear, year),
+          eq(transferStatistics.verificationStatus, "verified"),
+        ),
+      ),
   ]);
   const pending = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(sql`candidate_changes`)
-    .where(sql`law_school_id = ${schoolId} and entity_table = 'admissions_statistics' and status = 'pending' and (entity_key->>'reportYear')::int = ${year}`);
-  const sources = await sourcesFor([...stats, ...basics, ...enrollment, ...attrition, ...transfers].map((r) => r.snapshotId));
+    .where(
+      sql`law_school_id = ${schoolId} and entity_table = 'admissions_statistics' and status = 'pending' and (entity_key->>'reportYear')::int = ${year}`,
+    );
+  const sources = await sourcesFor(
+    [...stats, ...basics, ...enrollment, ...attrition, ...transfers].map((r) => r.snapshotId),
+  );
   return {
     all: stats.find((s) => s.cohort === "all") ?? null,
     ft: stats.find((s) => s.cohort === "full_time") ?? null,
@@ -144,16 +204,51 @@ export async function loadCosts(schoolId: string, year: number) {
   const db = getDb();
   const academicYear = `${year}-${year + 1}`;
   const [tuition, coa, grants, conditional] = await Promise.all([
-    db.select().from(tuitionCosts).where(and(eq(tuitionCosts.lawSchoolId, schoolId), eq(tuitionCosts.academicYear, academicYear), eq(tuitionCosts.verificationStatus, "verified"))),
-    db.select().from(costOfAttendanceComponents).where(and(eq(costOfAttendanceComponents.lawSchoolId, schoolId), eq(costOfAttendanceComponents.academicYear, academicYear), eq(costOfAttendanceComponents.verificationStatus, "verified"))),
-    db.select().from(scholarshipStatistics).where(and(eq(scholarshipStatistics.lawSchoolId, schoolId), eq(scholarshipStatistics.reportYear, year), eq(scholarshipStatistics.verificationStatus, "verified"))),
+    db
+      .select()
+      .from(tuitionCosts)
+      .where(
+        and(
+          eq(tuitionCosts.lawSchoolId, schoolId),
+          eq(tuitionCosts.academicYear, academicYear),
+          eq(tuitionCosts.verificationStatus, "verified"),
+        ),
+      ),
+    db
+      .select()
+      .from(costOfAttendanceComponents)
+      .where(
+        and(
+          eq(costOfAttendanceComponents.lawSchoolId, schoolId),
+          eq(costOfAttendanceComponents.academicYear, academicYear),
+          eq(costOfAttendanceComponents.verificationStatus, "verified"),
+        ),
+      ),
+    db
+      .select()
+      .from(scholarshipStatistics)
+      .where(
+        and(
+          eq(scholarshipStatistics.lawSchoolId, schoolId),
+          eq(scholarshipStatistics.reportYear, year),
+          eq(scholarshipStatistics.verificationStatus, "verified"),
+        ),
+      ),
     db
       .select()
       .from(conditionalScholarshipStatistics)
-      .where(and(eq(conditionalScholarshipStatistics.lawSchoolId, schoolId), eq(conditionalScholarshipStatistics.reportYear, year), eq(conditionalScholarshipStatistics.verificationStatus, "verified")))
+      .where(
+        and(
+          eq(conditionalScholarshipStatistics.lawSchoolId, schoolId),
+          eq(conditionalScholarshipStatistics.reportYear, year),
+          eq(conditionalScholarshipStatistics.verificationStatus, "verified"),
+        ),
+      )
       .orderBy(desc(conditionalScholarshipStatistics.academicYear)),
   ]);
-  const sources = await sourcesFor([...tuition, ...coa, ...grants, ...conditional].map((r) => r.snapshotId));
+  const sources = await sourcesFor(
+    [...tuition, ...coa, ...grants, ...conditional].map((r) => r.snapshotId),
+  );
   return { academicYear, tuition, coa, grants, conditional, sources };
 }
 
@@ -161,7 +256,12 @@ export async function employmentYears(schoolId: string): Promise<number[]> {
   const rows = await getDb()
     .select({ y: employmentReports.reportYear })
     .from(employmentReports)
-    .where(and(eq(employmentReports.lawSchoolId, schoolId), eq(employmentReports.verificationStatus, "verified")))
+    .where(
+      and(
+        eq(employmentReports.lawSchoolId, schoolId),
+        eq(employmentReports.verificationStatus, "verified"),
+      ),
+    )
     .orderBy(desc(employmentReports.reportYear));
   return rows.map((r) => r.y);
 }
@@ -172,11 +272,21 @@ export async function loadEmployment(schoolId: string, year: number) {
     await db
       .select()
       .from(employmentReports)
-      .where(and(eq(employmentReports.lawSchoolId, schoolId), eq(employmentReports.reportYear, year), eq(employmentReports.verificationStatus, "verified")))
+      .where(
+        and(
+          eq(employmentReports.lawSchoolId, schoolId),
+          eq(employmentReports.reportYear, year),
+          eq(employmentReports.verificationStatus, "verified"),
+        ),
+      )
       .limit(1)
   )[0];
   if (!report) return null;
-  const outcomes = await db.select().from(employmentOutcomes).where(eq(employmentOutcomes.reportId, report.id)).orderBy(asc(employmentOutcomes.sortOrder));
+  const outcomes = await db
+    .select()
+    .from(employmentOutcomes)
+    .where(eq(employmentOutcomes.reportId, report.id))
+    .orderBy(asc(employmentOutcomes.sortOrder));
   const sources = await sourcesFor([report.snapshotId]);
   return { report, outcomes, sources };
 }
@@ -185,7 +295,12 @@ export async function barYears(schoolId: string): Promise<number[]> {
   const rows = await getDb()
     .selectDistinct({ y: barPassageReports.reportYear })
     .from(barPassageReports)
-    .where(and(eq(barPassageReports.lawSchoolId, schoolId), eq(barPassageReports.verificationStatus, "verified")))
+    .where(
+      and(
+        eq(barPassageReports.lawSchoolId, schoolId),
+        eq(barPassageReports.verificationStatus, "verified"),
+      ),
+    )
     .orderBy(desc(barPassageReports.reportYear));
   return rows.map((r) => r.y);
 }
@@ -195,16 +310,37 @@ export async function loadBar(schoolId: string, year: number) {
   const reports = await db
     .select()
     .from(barPassageReports)
-    .where(and(eq(barPassageReports.lawSchoolId, schoolId), eq(barPassageReports.reportYear, year), eq(barPassageReports.verificationStatus, "verified")));
+    .where(
+      and(
+        eq(barPassageReports.lawSchoolId, schoolId),
+        eq(barPassageReports.reportYear, year),
+        eq(barPassageReports.verificationStatus, "verified"),
+      ),
+    );
   const first = reports.find((r) => r.kind === "first_time") ?? null;
   const ultimate = reports.find((r) => r.kind === "ultimate") ?? null;
   const jurisdictions = first
-    ? await db.select().from(barPassageOutcomes).where(eq(barPassageOutcomes.reportId, first.id)).orderBy(desc(barPassageOutcomes.takers))
+    ? await db
+        .select()
+        .from(barPassageOutcomes)
+        .where(eq(barPassageOutcomes.reportId, first.id))
+        .orderBy(desc(barPassageOutcomes.takers))
     : [];
   const history = await db
-    .select({ reportYear: barPassageReports.reportYear, kind: barPassageReports.kind, graduationYear: barPassageReports.graduationYear, passPct: barPassageReports.passPct, jurisdictionPct: barPassageReports.weightedJurisdictionPct })
+    .select({
+      reportYear: barPassageReports.reportYear,
+      kind: barPassageReports.kind,
+      graduationYear: barPassageReports.graduationYear,
+      passPct: barPassageReports.passPct,
+      jurisdictionPct: barPassageReports.weightedJurisdictionPct,
+    })
     .from(barPassageReports)
-    .where(and(eq(barPassageReports.lawSchoolId, schoolId), eq(barPassageReports.verificationStatus, "verified")))
+    .where(
+      and(
+        eq(barPassageReports.lawSchoolId, schoolId),
+        eq(barPassageReports.verificationStatus, "verified"),
+      ),
+    )
     .orderBy(asc(barPassageReports.reportYear));
   const sources = await sourcesFor(reports.map((r) => r.snapshotId));
   return { first, ultimate, jurisdictions, history, sources };
@@ -213,8 +349,26 @@ export async function loadBar(schoolId: string, year: number) {
 export async function loadCurricular(schoolId: string, year: number) {
   const db = getDb();
   const [cur, fac] = await Promise.all([
-    db.select().from(curricularStatistics).where(and(eq(curricularStatistics.lawSchoolId, schoolId), eq(curricularStatistics.reportYear, year), eq(curricularStatistics.verificationStatus, "verified"))),
-    db.select().from(facultyStatistics).where(and(eq(facultyStatistics.lawSchoolId, schoolId), eq(facultyStatistics.reportYear, year), eq(facultyStatistics.verificationStatus, "verified"))),
+    db
+      .select()
+      .from(curricularStatistics)
+      .where(
+        and(
+          eq(curricularStatistics.lawSchoolId, schoolId),
+          eq(curricularStatistics.reportYear, year),
+          eq(curricularStatistics.verificationStatus, "verified"),
+        ),
+      ),
+    db
+      .select()
+      .from(facultyStatistics)
+      .where(
+        and(
+          eq(facultyStatistics.lawSchoolId, schoolId),
+          eq(facultyStatistics.reportYear, year),
+          eq(facultyStatistics.verificationStatus, "verified"),
+        ),
+      ),
   ]);
   const progs = await db
     .select()
@@ -228,52 +382,150 @@ export async function loadCurricular(schoolId: string, year: number) {
 export async function cyclesForSchool(schoolId: string) {
   const db = getDb();
   const rows = await db
-    .selectDistinct({ id: admissionsCycles.id, label: admissionsCycles.label, entryYear: admissionsCycles.entryYear })
+    .selectDistinct({
+      id: admissionsCycles.id,
+      label: admissionsCycles.label,
+      entryYear: admissionsCycles.entryYear,
+    })
     .from(admissionsCycles)
-    .leftJoin(admissionsRequirements, and(eq(admissionsRequirements.cycleId, admissionsCycles.id), eq(admissionsRequirements.lawSchoolId, schoolId)))
-    .leftJoin(applicationDeadlines, and(eq(applicationDeadlines.cycleId, admissionsCycles.id), eq(applicationDeadlines.lawSchoolId, schoolId)))
+    .leftJoin(
+      admissionsRequirements,
+      and(
+        eq(admissionsRequirements.cycleId, admissionsCycles.id),
+        eq(admissionsRequirements.lawSchoolId, schoolId),
+      ),
+    )
+    .leftJoin(
+      applicationDeadlines,
+      and(
+        eq(applicationDeadlines.cycleId, admissionsCycles.id),
+        eq(applicationDeadlines.lawSchoolId, schoolId),
+      ),
+    )
     .orderBy(desc(admissionsCycles.entryYear));
   return rows;
 }
 
 export async function loadRequirements(schoolId: string, cycleLabel: string) {
   const db = getDb();
-  const cycle = (await db.select().from(admissionsCycles).where(eq(admissionsCycles.label, cycleLabel)).limit(1))[0];
-  if (!cycle) return { cycle: null, requirements: [], deadlines: [], essays: [], tests: [], recs: null, pendingCount: 0, sources: new Map<string, SourceRef>() };
+  const cycle = (
+    await db.select().from(admissionsCycles).where(eq(admissionsCycles.label, cycleLabel)).limit(1)
+  )[0];
+  if (!cycle)
+    return {
+      cycle: null,
+      requirements: [],
+      deadlines: [],
+      essays: [],
+      tests: [],
+      recs: null,
+      pendingCount: 0,
+      sources: new Map<string, SourceRef>(),
+    };
   const v = "verified" as const;
   const [requirements, deadlines, essays, tests, recs] = await Promise.all([
-    db.select().from(admissionsRequirements).where(and(eq(admissionsRequirements.lawSchoolId, schoolId), eq(admissionsRequirements.cycleId, cycle.id), eq(admissionsRequirements.verificationStatus, v))),
+    db
+      .select()
+      .from(admissionsRequirements)
+      .where(
+        and(
+          eq(admissionsRequirements.lawSchoolId, schoolId),
+          eq(admissionsRequirements.cycleId, cycle.id),
+          eq(admissionsRequirements.verificationStatus, v),
+        ),
+      ),
     db
       .select()
       .from(applicationDeadlines)
-      .where(and(eq(applicationDeadlines.lawSchoolId, schoolId), eq(applicationDeadlines.cycleId, cycle.id), eq(applicationDeadlines.verificationStatus, v)))
+      .where(
+        and(
+          eq(applicationDeadlines.lawSchoolId, schoolId),
+          eq(applicationDeadlines.cycleId, cycle.id),
+          eq(applicationDeadlines.verificationStatus, v),
+        ),
+      )
       .orderBy(asc(applicationDeadlines.deadlineDate)),
-    db.select().from(essayPrompts).where(and(eq(essayPrompts.lawSchoolId, schoolId), eq(essayPrompts.cycleId, cycle.id), eq(essayPrompts.verificationStatus, v))),
-    db.select().from(testPolicies).where(and(eq(testPolicies.lawSchoolId, schoolId), eq(testPolicies.cycleId, cycle.id), eq(testPolicies.verificationStatus, v))),
-    db.select().from(recommendationRequirements).where(and(eq(recommendationRequirements.lawSchoolId, schoolId), eq(recommendationRequirements.cycleId, cycle.id), eq(recommendationRequirements.verificationStatus, v))),
+    db
+      .select()
+      .from(essayPrompts)
+      .where(
+        and(
+          eq(essayPrompts.lawSchoolId, schoolId),
+          eq(essayPrompts.cycleId, cycle.id),
+          eq(essayPrompts.verificationStatus, v),
+        ),
+      ),
+    db
+      .select()
+      .from(testPolicies)
+      .where(
+        and(
+          eq(testPolicies.lawSchoolId, schoolId),
+          eq(testPolicies.cycleId, cycle.id),
+          eq(testPolicies.verificationStatus, v),
+        ),
+      ),
+    db
+      .select()
+      .from(recommendationRequirements)
+      .where(
+        and(
+          eq(recommendationRequirements.lawSchoolId, schoolId),
+          eq(recommendationRequirements.cycleId, cycle.id),
+          eq(recommendationRequirements.verificationStatus, v),
+        ),
+      ),
   ]);
   const pending = await db.execute<{ n: number }>(
     sql`select count(*)::int as n from candidate_changes where law_school_id = ${schoolId} and status = 'pending'
         and entity_table in ('admissions_requirements','application_deadlines','essay_prompts','test_policies','recommendation_requirements')
         and entity_key->>'cycleId' = ${cycle.id}`,
   );
-  const sources = await sourcesFor([...requirements, ...deadlines, ...essays, ...tests, ...recs].map((r) => r.snapshotId));
-  return { cycle, requirements, deadlines, essays, tests, recs: recs[0] ?? null, pendingCount: pending.rows[0]?.n ?? 0, sources };
+  const sources = await sourcesFor(
+    [...requirements, ...deadlines, ...essays, ...tests, ...recs].map((r) => r.snapshotId),
+  );
+  return {
+    cycle,
+    requirements,
+    deadlines,
+    essays,
+    tests,
+    recs: recs[0] ?? null,
+    pendingCount: pending.rows[0]?.n ?? 0,
+    sources,
+  };
 }
 
 export async function loadIdentity(school: School) {
   const db = getDb();
   const [aliases, accreditation] = await Promise.all([
     db.select().from(lawSchoolAliases).where(eq(lawSchoolAliases.lawSchoolId, school.id)),
-    db.select().from(accreditationRecords).where(eq(accreditationRecords.lawSchoolId, school.id)).orderBy(desc(accreditationRecords.observedAt)),
+    db
+      .select()
+      .from(accreditationRecords)
+      .where(eq(accreditationRecords.lawSchoolId, school.id))
+      .orderBy(desc(accreditationRecords.observedAt)),
   ]);
-  const sources = await sourcesFor([school.identitySnapshotId, school.listSnapshotId, ...accreditation.map((a) => a.snapshotId)]);
+  const sources = await sourcesFor([
+    school.identitySnapshotId,
+    school.listSnapshotId,
+    ...accreditation.map((a) => a.snapshotId),
+  ]);
   return { aliases, accreditation, sources };
 }
 
 /** All snapshots behind any data for this school (Sources tab). */
 export async function allSourcesForSchool(schoolId: string) {
-  const res = await getDb().execute<{ id: string; title: string; url: string; retrieved_at: string; effective_year: number | null; effective_cycle: string | null; organization: string; tables: string }>(sql`
+  const res = await getDb().execute<{
+    id: string;
+    title: string;
+    url: string;
+    retrieved_at: string;
+    effective_year: number | null;
+    effective_cycle: string | null;
+    organization: string;
+    tables: string;
+  }>(sql`
     with used as (
       select snapshot_id, 'Standard 509 admissions' as t from admissions_statistics where law_school_id = ${schoolId}
       union select snapshot_id, 'Standard 509 basics' from aba509_basics where law_school_id = ${schoolId}
@@ -302,12 +554,20 @@ export async function userContextForSchool(userId: string, schoolId: string) {
       tx.select().from(applicantProfiles).limit(1),
       tx.select().from(applicantTestScores).orderBy(desc(applicantTestScores.createdAt)),
       tx
-        .select({ id: applications.id, cycleId: applications.cycleId, status: applications.status, track: applications.track, cycleLabel: admissionsCycles.label })
+        .select({
+          id: applications.id,
+          cycleId: applications.cycleId,
+          status: applications.status,
+          track: applications.track,
+          cycleLabel: admissionsCycles.label,
+        })
         .from(applications)
         .innerJoin(admissionsCycles, eq(admissionsCycles.id, applications.cycleId))
         .where(eq(applications.lawSchoolId, schoolId)),
     ]);
-    const lsats = scores.filter((s) => s.test === "lsat" && !s.isPlanned && s.lsatScore !== null).map((s) => s.lsatScore!);
+    const lsats = scores
+      .filter((s) => s.test === "lsat" && !s.isPlanned && s.lsatScore !== null)
+      .map((s) => s.lsatScore!);
     const gre = scores.find((s) => s.test === "gre" && !s.isPlanned) ?? null;
     const p = profile[0];
     return {

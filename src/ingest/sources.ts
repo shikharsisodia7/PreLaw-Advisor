@@ -27,7 +27,8 @@ export const SOURCES = {
     organization: "American Bar Association, Section of Legal Education and Admissions to the Bar",
     title: "ABA Required Disclosures — Employment Outcomes",
     homepageUrl: `${ABA_DISCLOSURES_SITE}/EmploymentOutcomes.aspx`,
-    description: "Graduate employment outcomes reported under ABA Standard 509, per graduating class.",
+    description:
+      "Graduate employment outcomes reported under ABA Standard 509, per graduating class.",
     usageNotes: "Official public-disclosure data published by the ABA for consumer use.",
   },
   abaBar: {
@@ -35,14 +36,16 @@ export const SOURCES = {
     organization: "American Bar Association, Section of Legal Education and Admissions to the Bar",
     title: "ABA Required Disclosures — Bar Passage Outcomes",
     homepageUrl: `${ABA_DISCLOSURES_SITE}/BarPassageOutcomes.aspx`,
-    description: "First-time and two-year ultimate bar passage outcomes reported under ABA Standard 316.",
+    description:
+      "First-time and two-year ultimate bar passage outcomes reported under ABA Standard 316.",
     usageNotes: "Official public-disclosure data published by the ABA for consumer use.",
   },
   schoolWebsite: {
     key: "school_official_website",
     organization: "Individual law schools",
     title: "Official law school admissions websites",
-    homepageUrl: "https://www.americanbar.org/groups/legal_education/accreditation/approved-law-schools/",
+    homepageUrl:
+      "https://www.americanbar.org/groups/legal_education/accreditation/approved-law-schools/",
     description:
       "Each law school's own admissions, application, tuition and financial-aid pages, used for cycle-specific application requirements and deadlines.",
     usageNotes:

@@ -18,15 +18,15 @@
 
 ## Layers
 
-| Path | Responsibility |
-| --- | --- |
-| `src/app` | Routes. `(auth)`, `(info)`, `(workspace)` (signed-in), `admin`, `schools`, `compare`, `api`. |
-| `src/components` | UI primitives (`ui`), data display with provenance (`data`), layout, school tabs, workspace widgets. |
-| `src/server` | Server-only loaders (`directory.ts`, `school.ts`, `workspace-queries.ts`, `checklist.ts`, `costs.ts`) and Server Actions. Every action validates input with Zod and runs inside `withUserScope`. Admin actions call `assertAdmin` and write `admin_audit_log`. |
-| `src/lib` | Pure domain logic: positioning (percentile bands, no probabilities), costs, date-only deadlines, cycles, deterministic search parsing, iCalendar, safe redirects, storage, rate limiting. Unit tested. |
-| `src/db/schema` | Drizzle schema: auth, provenance, schools + fact tables, admissions, workspace. |
-| `src/ingest` | Fetching, parsing, validation and the change-detecting store. Used only by the CLI. |
-| `drizzle/` | SQL migrations, including RLS policies and the `school_directory` view. |
+| Path             | Responsibility                                                                                                                                                                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app`        | Routes. `(auth)`, `(info)`, `(workspace)` (signed-in), `admin`, `schools`, `compare`, `api`.                                                                                                                                                                   |
+| `src/components` | UI primitives (`ui`), data display with provenance (`data`), layout, school tabs, workspace widgets.                                                                                                                                                           |
+| `src/server`     | Server-only loaders (`directory.ts`, `school.ts`, `workspace-queries.ts`, `checklist.ts`, `costs.ts`) and Server Actions. Every action validates input with Zod and runs inside `withUserScope`. Admin actions call `assertAdmin` and write `admin_audit_log`. |
+| `src/lib`        | Pure domain logic: positioning (percentile bands, no probabilities), costs, date-only deadlines, cycles, deterministic search parsing, iCalendar, safe redirects, storage, rate limiting. Unit tested.                                                         |
+| `src/db/schema`  | Drizzle schema: auth, provenance, schools + fact tables, admissions, workspace.                                                                                                                                                                                |
+| `src/ingest`     | Fetching, parsing, validation and the change-detecting store. Used only by the CLI.                                                                                                                                                                            |
+| `drizzle/`       | SQL migrations, including RLS policies and the `school_directory` view.                                                                                                                                                                                        |
 
 ## Key decisions
 

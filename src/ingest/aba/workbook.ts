@@ -21,7 +21,10 @@ const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"'
 function decodeXml(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e: string) => {
     if (e[0] === "#") {
-      const code = e[1] === "x" || e[1] === "X" ? Number.parseInt(e.slice(2), 16) : Number.parseInt(e.slice(1), 10);
+      const code =
+        e[1] === "x" || e[1] === "X"
+          ? Number.parseInt(e.slice(2), 16)
+          : Number.parseInt(e.slice(1), 10);
       return Number.isFinite(code) ? String.fromCodePoint(code) : "";
     }
     return ENTITIES[e.toLowerCase()] ?? "";

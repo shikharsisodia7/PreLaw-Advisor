@@ -17,7 +17,9 @@ export function AdvisorChat({ schools }: { schools: { slug: string; name: string
   const [pending, start] = useTransition();
 
   const toggle = (slug: string) =>
-    setSelected((cur) => (cur.includes(slug) ? cur.filter((s) => s !== slug) : cur.length >= 4 ? cur : [...cur, slug]));
+    setSelected((cur) =>
+      cur.includes(slug) ? cur.filter((s) => s !== slug) : cur.length >= 4 ? cur : [...cur, slug],
+    );
 
   return (
     <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
@@ -27,15 +29,25 @@ export function AdvisorChat({ schools }: { schools: { slug: string; name: string
           <ul className="mt-2 space-y-1.5">
             {schools.map((s) => (
               <li key={s.slug}>
-                <Checkbox label={s.name} checked={selected.includes(s.slug)} onChange={() => toggle(s.slug)} />
+                <Checkbox
+                  label={s.name}
+                  checked={selected.includes(s.slug)}
+                  onChange={() => toggle(s.slug)}
+                />
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-fg-muted">Save schools first — the advisor answers about schools on your list.</p>
+          <p className="text-fg-muted mt-2 text-sm">
+            Save schools first — the advisor answers about schools on your list.
+          </p>
         )}
-        <div className="mt-4 border-t border-border pt-3">
-          <Checkbox label="Include my test scores and GPA" checked={includeScores} onChange={(e) => setIncludeScores(e.target.checked)} />
+        <div className="border-border mt-4 border-t pt-3">
+          <Checkbox
+            label="Include my test scores and GPA"
+            checked={includeScores}
+            onChange={(e) => setIncludeScores(e.target.checked)}
+          />
         </div>
       </Card>
       <div className="space-y-4">
@@ -51,17 +63,33 @@ export function AdvisorChat({ schools }: { schools: { slug: string; name: string
           }}
           className="space-y-2"
         >
-          <label htmlFor="q" className="text-sm font-medium">Your question</label>
-          <Textarea id="q" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={1000} placeholder="How do these schools' bar passage and tuition compare? What's still open on my checklist?" />
-          <Button type="submit" disabled={pending || question.trim().length < 3}>{pending ? "Thinking…" : "Ask"}</Button>
+          <label htmlFor="q" className="text-sm font-medium">
+            Your question
+          </label>
+          <Textarea
+            id="q"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            maxLength={1000}
+            placeholder="How do these schools' bar passage and tuition compare? What's still open on my checklist?"
+          />
+          <Button type="submit" disabled={pending || question.trim().length < 3}>
+            {pending ? "Thinking…" : "Ask"}
+          </Button>
         </form>
         {error ? <FormMessage tone="error">{error}</FormMessage> : null}
         {answer ? (
           <div className="space-y-4" aria-live="polite">
             <Card>
               <div className="mb-2 flex items-center gap-2">
-                <h2 className="text-sm font-semibold">{answer.generated ? "Generated explanation" : "Answer"}</h2>
-                {answer.generated ? <Badge tone="info">AI-generated from the records below</Badge> : <Badge>No AI used</Badge>}
+                <h2 className="text-sm font-semibold">
+                  {answer.generated ? "Generated explanation" : "Answer"}
+                </h2>
+                {answer.generated ? (
+                  <Badge tone="info">AI-generated from the records below</Badge>
+                ) : (
+                  <Badge>No AI used</Badge>
+                )}
               </div>
               <p className="text-sm leading-relaxed whitespace-pre-line">{answer.answer}</p>
             </Card>
@@ -69,15 +97,22 @@ export function AdvisorChat({ schools }: { schools: { slug: string; name: string
               <h2 className="mb-2 text-sm font-semibold">Records used</h2>
               <ul className="space-y-2 text-sm">
                 {answer.records.map((r) => (
-                  <li key={r.id} className="rounded-lg border border-border px-3 py-2">
+                  <li key={r.id} className="border-border rounded-lg border px-3 py-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs">[{r.id}]</span>
                       <span className="font-medium">{r.label}</span>
-                      <Badge tone={r.kind === "your_data" ? "primary" : "success"}>{r.kind === "your_data" ? "Your data" : "Published data"}</Badge>
+                      <Badge tone={r.kind === "your_data" ? "primary" : "success"}>
+                        {r.kind === "your_data" ? "Your data" : "Published data"}
+                      </Badge>
                     </div>
-                    <p className="mt-1 text-fg-muted">{r.text}</p>
+                    <p className="text-fg-muted mt-1">{r.text}</p>
                     {r.source && /^https?:\/\//.test(r.source.url) ? (
-                      <a href={r.source.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                      <a
+                        href={r.source.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary mt-1 inline-flex items-center gap-1 text-xs hover:underline"
+                      >
                         {r.source.title} <ExternalLink className="h-3 w-3" aria-hidden />
                       </a>
                     ) : null}

@@ -45,7 +45,9 @@ export const sourceSnapshots = pgTable(
     dataSourceId: uuid("data_source_id")
       .notNull()
       .references(() => dataSources.id),
-    lawSchoolId: uuid("law_school_id").references((): AnyPgColumn => lawSchools.id, { onDelete: "set null" }),
+    lawSchoolId: uuid("law_school_id").references((): AnyPgColumn => lawSchools.id, {
+      onDelete: "set null",
+    }),
     url: text("url").notNull(),
     title: text("title").notNull(),
     retrievedAt: timestamp("retrieved_at", { withTimezone: true }).notNull(),
@@ -179,7 +181,10 @@ export const verificationRecords = pgTable(
     entityId: text("entity_id").notNull(),
     status: verificationStatus("status").notNull(),
     method: text("method").notNull(), // deterministic_validation | admin_review | manual_source_check
-    checks: jsonb("checks").$type<{ rule: string; passed: boolean; message?: string }[]>().notNull().default([]),
+    checks: jsonb("checks")
+      .$type<{ rule: string; passed: boolean; message?: string }[]>()
+      .notNull()
+      .default([]),
     verifiedBy: text("verified_by").notNull(),
     snapshotId: uuid("snapshot_id").references(() => sourceSnapshots.id, { onDelete: "set null" }),
     notes: text("notes"),

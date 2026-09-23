@@ -15,13 +15,33 @@ export const SORTS = {
   gpa_desc: { label: "Median GPA (high to low)", col: "gpa_50", dir: "desc" },
   gpa_asc: { label: "Median GPA (low to high)", col: "gpa_50", dir: "asc" },
   tuition_asc: { label: "Resident tuition (low to high)", col: "ft_resident_tuition", dir: "asc" },
-  tuition_desc: { label: "Resident tuition (high to low)", col: "ft_resident_tuition", dir: "desc" },
+  tuition_desc: {
+    label: "Resident tuition (high to low)",
+    col: "ft_resident_tuition",
+    dir: "desc",
+  },
   acceptance_desc: { label: "Acceptance rate (high to low)", col: "acceptance_rate", dir: "desc" },
   acceptance_asc: { label: "Acceptance rate (low to high)", col: "acceptance_rate", dir: "asc" },
-  bar_desc: { label: "First-time bar passage (high to low)", col: "first_time_pass_pct", dir: "desc" },
-  employment_desc: { label: "FT/LT bar-passage-required jobs (high to low)", col: "bar_req_ft_lt_pct", dir: "desc" },
-  class_desc: { label: "First-year class size (large to small)", col: "first_year_enrollment", dir: "desc" },
-  class_asc: { label: "First-year class size (small to large)", col: "first_year_enrollment", dir: "asc" },
+  bar_desc: {
+    label: "First-time bar passage (high to low)",
+    col: "first_time_pass_pct",
+    dir: "desc",
+  },
+  employment_desc: {
+    label: "FT/LT bar-passage-required jobs (high to low)",
+    col: "bar_req_ft_lt_pct",
+    dir: "desc",
+  },
+  class_desc: {
+    label: "First-year class size (large to small)",
+    col: "first_year_enrollment",
+    dir: "desc",
+  },
+  class_asc: {
+    label: "First-year class size (small to large)",
+    col: "first_year_enrollment",
+    dir: "asc",
+  },
 } as const;
 export type SortKey = keyof typeof SORTS;
 
@@ -29,7 +49,11 @@ const num = z.coerce.number().finite();
 const bool = z.enum(["1", "true"]).transform(() => true);
 
 /** Parse URL search params into validated filters (unknown/invalid values are dropped). */
-export function filtersFromParams(sp: Record<string, string | string[] | undefined>): { filters: DirectoryFilters; sort: SortKey; page: number } {
+export function filtersFromParams(sp: Record<string, string | string[] | undefined>): {
+  filters: DirectoryFilters;
+  sort: SortKey;
+  page: number;
+} {
   const one = (k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
   const many = (k: string) => {
     const v = sp[k];
@@ -42,9 +66,14 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
   const states = many("state");
   if (states.length) f.states = states.slice(0, 10);
   const region = one("region");
-  if (region && ["Northeast", "Midwest", "South", "West", "Territories"].includes(region)) f.region = region as DirectoryFilters["region"];
+  if (region && ["Northeast", "Midwest", "South", "West", "Territories"].includes(region))
+    f.region = region as DirectoryFilters["region"];
   const status = one("status");
-  if (status && ["aba_approved", "aba_provisional", "aba_probation", "aba_teach_out"].includes(status)) f.status = status as DirectoryFilters["status"];
+  if (
+    status &&
+    ["aba_approved", "aba_provisional", "aba_probation", "aba_teach_out"].includes(status)
+  )
+    f.status = status as DirectoryFilters["status"];
   const type = one("type");
   if (type === "public" || type === "private") f.type = type;
   for (const k of ["partTime", "fullTime", "distance", "greReported", "earlyDecision"] as const) {
@@ -77,7 +106,10 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
   return { filters: f, sort, page };
 }
 
-export function filtersToParams(f: DirectoryFilters, extra: Record<string, string | undefined> = {}): string {
+export function filtersToParams(
+  f: DirectoryFilters,
+  extra: Record<string, string | undefined> = {},
+): string {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(f)) {
     if (v === undefined || v === null || v === "" || v === false) continue;
@@ -94,7 +126,9 @@ function whereClauses(f: DirectoryFilters): SQL[] {
   const cycle = currentCycle().label;
   if (f.q) {
     const like = `%${f.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
-    w.push(sql`(to_tsvector('english', coalesce(d.search_text, '')) @@ plainto_tsquery('english', ${f.q}) OR d.search_text ILIKE ${like})`);
+    w.push(
+      sql`(to_tsvector('english', coalesce(d.search_text, '')) @@ plainto_tsquery('english', ${f.q}) OR d.search_text ILIKE ${like})`,
+    );
   }
   const states = new Set(f.states ?? []);
   if (f.region) {
@@ -104,7 +138,13 @@ function whereClauses(f: DirectoryFilters): SQL[] {
       if (!states.size) w.push(sql`false`);
     } else inRegion.forEach((s) => states.add(s));
   }
-  if (states.size) w.push(sql`d.state IN (${sql.join([...states].map((s) => sql`${s}`), sql`, `)})`);
+  if (states.size)
+    w.push(
+      sql`d.state IN (${sql.join(
+        [...states].map((s) => sql`${s}`),
+        sql`, `,
+      )})`,
+    );
   if (f.status) w.push(sql`d.accreditation_status = ${f.status}`);
   if (f.type) w.push(sql`d.institution_type = ${f.type}`);
   if (f.partTime) w.push(sql`d.offers_part_time = true`);
@@ -178,7 +218,9 @@ export async function searchDirectory(f: DirectoryFilters, sort: SortKey, page: 
         d.gpa_25, d.gpa_50, d.gpa_75, d.gre_enrollees, d.tuition_year, d.ft_resident_tuition, d.ft_nonresident_tuition,
         d.receiving_grants_pct, d.first_time_pass_pct, d.bar_year, d.bar_class, d.bar_req_ft_lt_pct, d.employment_class
       FROM school_directory d WHERE ${where} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${offset}`),
-    db.execute<{ n: string }>(sql`SELECT count(*)::text AS n FROM school_directory d WHERE ${where}`),
+    db.execute<{ n: string }>(
+      sql`SELECT count(*)::text AS n FROM school_directory d WHERE ${where}`,
+    ),
   ]);
   return { rows: rows.rows, total: Number(count.rows[0]?.n ?? 0) };
 }

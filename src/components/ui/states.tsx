@@ -18,15 +18,15 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center rounded-xl border border-dashed border-border-strong bg-surface px-6 py-10 text-center",
+        "border-border-strong bg-surface flex flex-col items-center rounded-xl border border-dashed px-6 py-10 text-center",
         className,
       )}
     >
-      <div className="mb-3 text-fg-muted" aria-hidden>
+      <div className="text-fg-muted mb-3" aria-hidden>
         {icon ?? <Inbox className="h-8 w-8" strokeWidth={1.6} />}
       </div>
       <h3 className="font-serif text-lg font-semibold">{title}</h3>
-      {children ? <div className="mt-1 max-w-md text-sm text-fg-muted">{children}</div> : null}
+      {children ? <div className="text-fg-muted mt-1 max-w-md text-sm">{children}</div> : null}
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   );
@@ -42,10 +42,13 @@ export function ErrorState({
   action?: ReactNode;
 }) {
   return (
-    <div role="alert" className="flex flex-col items-center rounded-xl border border-danger/30 bg-danger-soft px-6 py-10 text-center">
-      <AlertTriangle className="mb-3 h-8 w-8 text-danger" strokeWidth={1.6} aria-hidden />
-      <h3 className="font-serif text-lg font-semibold text-fg">{title}</h3>
-      {children ? <div className="mt-1 max-w-md text-sm text-fg-muted">{children}</div> : null}
+    <div
+      role="alert"
+      className="border-danger/30 bg-danger-soft flex flex-col items-center rounded-xl border px-6 py-10 text-center"
+    >
+      <AlertTriangle className="text-danger mb-3 h-8 w-8" strokeWidth={1.6} aria-hidden />
+      <h3 className="text-fg font-serif text-lg font-semibold">{title}</h3>
+      {children ? <div className="text-fg-muted mt-1 max-w-md text-sm">{children}</div> : null}
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   );
@@ -54,10 +57,12 @@ export function ErrorState({
 export function PermissionDenied({ children }: { children?: ReactNode }) {
   return (
     <div className="mx-auto max-w-lg py-16">
-      <div className="flex flex-col items-center rounded-xl border border-border bg-surface px-6 py-10 text-center">
-        <Lock className="mb-3 h-8 w-8 text-fg-muted" strokeWidth={1.6} aria-hidden />
-        <h1 className="font-serif text-2xl font-semibold">You don&rsquo;t have access to this page</h1>
-        <p className="mt-2 text-sm text-fg-muted">
+      <div className="border-border bg-surface flex flex-col items-center rounded-xl border px-6 py-10 text-center">
+        <Lock className="text-fg-muted mb-3 h-8 w-8" strokeWidth={1.6} aria-hidden />
+        <h1 className="font-serif text-2xl font-semibold">
+          You don&rsquo;t have access to this page
+        </h1>
+        <p className="text-fg-muted mt-2 text-sm">
           {children ?? "This area is limited to PreLaw Advisor data administrators."}
         </p>
       </div>

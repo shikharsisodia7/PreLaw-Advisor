@@ -41,25 +41,38 @@ function roundDollars(n: number): number {
 
 export function estimateCost(input: CostEstimateInput): CostEstimate {
   const years = input.years ?? 3;
-  if (!Number.isInteger(years) || years < 1 || years > 6) throw new RangeError("years must be an integer from 1 to 6");
+  if (!Number.isInteger(years) || years < 1 || years > 6)
+    throw new RangeError("years must be an integer from 1 to 6");
   const lines: CostLine[] = [];
   const missing: string[] = [];
-  const add = (label: string, amount: number | null | undefined, origin: CostLine["origin"], sourceLabel?: string) => {
+  const add = (
+    label: string,
+    amount: number | null | undefined,
+    origin: CostLine["origin"],
+    sourceLabel?: string,
+  ) => {
     if (amount === null || amount === undefined) {
       missing.push(label);
       return;
     }
-    if (!Number.isFinite(amount) || amount < 0) throw new RangeError(`${label} must be a non-negative amount`);
+    if (!Number.isFinite(amount) || amount < 0)
+      throw new RangeError(`${label} must be a non-negative amount`);
     lines.push({ label, amount: roundDollars(amount), origin, sourceLabel });
   };
   add("Tuition", input.tuition, "school", "School-reported (ABA Standard 509)");
   add("Mandatory fees", input.fees, "school", "School-reported (ABA Standard 509)");
-  add(input.livingLabel ?? "Living expenses", input.livingExpenses, "school", "School estimate (ABA Standard 509)");
+  add(
+    input.livingLabel ?? "Living expenses",
+    input.livingExpenses,
+    "school",
+    "School estimate (ABA Standard 509)",
+  );
   for (const o of input.otherCosts ?? []) add(o.label, o.amount, "user");
 
   const annualGross = lines.reduce((s, l) => s + l.amount, 0);
   const scholarship = input.annualScholarship ?? 0;
-  if (!Number.isFinite(scholarship) || scholarship < 0) throw new RangeError("Scholarship must be a non-negative amount");
+  if (!Number.isFinite(scholarship) || scholarship < 0)
+    throw new RangeError("Scholarship must be a non-negative amount");
   const annualScholarship = roundDollars(scholarship);
   const annualNet = Math.max(0, annualGross - annualScholarship);
   return {
@@ -76,7 +89,11 @@ export function estimateCost(input: CostEstimateInput): CostEstimate {
 }
 
 /** Net tuition only (tuition + fees − scholarship), floored at zero. */
-export function netTuition(tuition: number, fees: number | null, annualScholarship: number): number {
+export function netTuition(
+  tuition: number,
+  fees: number | null,
+  annualScholarship: number,
+): number {
   return Math.max(0, roundDollars(tuition + (fees ?? 0) - annualScholarship));
 }
 

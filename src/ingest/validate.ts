@@ -36,7 +36,11 @@ export function checkOrderedPercentiles(
   return { rule, passed: true };
 }
 
-export function lsatChecks(p25?: number | null, p50?: number | null, p75?: number | null): CheckResult[] {
+export function lsatChecks(
+  p25?: number | null,
+  p50?: number | null,
+  p75?: number | null,
+): CheckResult[] {
   return [
     checkRange("lsat_25_range", p25, LSAT_MIN, LSAT_MAX),
     checkRange("lsat_50_range", p50, LSAT_MIN, LSAT_MAX),
@@ -45,7 +49,11 @@ export function lsatChecks(p25?: number | null, p50?: number | null, p75?: numbe
   ];
 }
 
-export function gpaChecks(p25?: number | null, p50?: number | null, p75?: number | null): CheckResult[] {
+export function gpaChecks(
+  p25?: number | null,
+  p50?: number | null,
+  p75?: number | null,
+): CheckResult[] {
   return [
     checkRange("gpa_25_range", p25, 0, GPA_MAX),
     checkRange("gpa_50_range", p50, 0, GPA_MAX),
@@ -73,7 +81,9 @@ export function checkSum(
     return { rule, passed: true };
   }
   const sum = (parts as number[]).reduce((a, b) => a + b, 0);
-  return sum === total ? { rule, passed: true } : { rule, passed: false, message: `parts sum ${sum} ≠ total ${total}` };
+  return sum === total
+    ? { rule, passed: true }
+    : { rule, passed: false, message: `parts sum ${sum} ≠ total ${total}` };
 }
 
 /** passers ≤ takers and the stated rate matches passers/takers within rounding. */
@@ -84,7 +94,8 @@ export function checkPassRate(
   pct: number | null | undefined,
 ): CheckResult {
   if (takers == null || passers == null) return { rule, passed: true };
-  if (passers > takers) return { rule, passed: false, message: `passers ${passers} > takers ${takers}` };
+  if (passers > takers)
+    return { rule, passed: false, message: `passers ${passers} > takers ${takers}` };
   if (pct == null || takers === 0) return { rule, passed: true };
   const computed = (passers / takers) * 100;
   return Math.abs(computed - pct) <= 0.6
@@ -111,17 +122,29 @@ export function validIsoDate(rule: string, value: string | null | undefined): Ch
   if (!m) return { rule, passed: false, message: `not ISO date: ${value}` };
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
   const ok =
-    d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
-  return ok ? { rule, passed: true } : { rule, passed: false, message: `invalid calendar date ${value}` };
+    d.getUTCFullYear() === Number(m[1]) &&
+    d.getUTCMonth() === Number(m[2]) - 1 &&
+    d.getUTCDate() === Number(m[3]);
+  return ok
+    ? { rule, passed: true }
+    : { rule, passed: false, message: `invalid calendar date ${value}` };
 }
 
 /**
  * A newly observed record may only replace the canonical value for the SAME effective year.
  * An observation for an older year must never overwrite a newer one.
  */
-export function checkNotOlder(rule: string, incomingYear: number, existingYear: number | null): CheckResult {
+export function checkNotOlder(
+  rule: string,
+  incomingYear: number,
+  existingYear: number | null,
+): CheckResult {
   if (existingYear === null || incomingYear >= existingYear) return { rule, passed: true };
-  return { rule, passed: false, message: `incoming year ${incomingYear} older than existing ${existingYear}` };
+  return {
+    rule,
+    passed: false,
+    message: `incoming year ${incomingYear} older than existing ${existingYear}`,
+  };
 }
 
 export function allPassed(checks: CheckResult[]): boolean {
@@ -129,5 +152,7 @@ export function allPassed(checks: CheckResult[]): boolean {
 }
 
 export function failures(checks: CheckResult[]): string[] {
-  return checks.filter((c) => !c.passed).map((c) => (c.message ? `${c.rule}: ${c.message}` : c.rule));
+  return checks
+    .filter((c) => !c.passed)
+    .map((c) => (c.message ? `${c.rule}: ${c.message}` : c.rule));
 }

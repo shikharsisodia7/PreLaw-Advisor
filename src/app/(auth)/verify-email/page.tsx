@@ -3,14 +3,24 @@ import Link from "next/link";
 
 export const metadata: Metadata = { title: "Confirm your email" };
 
-export default async function VerifyEmailPage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
+export default async function VerifyEmailPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ email?: string }>;
+}) {
   const { email } = await searchParams;
   return (
     <>
       <h1 className="text-2xl font-semibold">Check your email</h1>
-      <p className="mt-2 text-sm text-fg-muted">
-        We sent a confirmation link{email ? <> to <strong className="text-fg">{email.slice(0, 200)}</strong></> : null}. Open it to finish creating your
-        account. The link expires in 24 hours.
+      <p className="text-fg-muted mt-2 text-sm">
+        We sent a confirmation link
+        {email ? (
+          <>
+            {" "}
+            to <strong className="text-fg">{email.slice(0, 200)}</strong>
+          </>
+        ) : null}
+        . Open it to finish creating your account. The link expires in 24 hours.
       </p>
       <p className="mt-6 text-sm">
         <Link href="/sign-in" className="text-primary hover:underline">

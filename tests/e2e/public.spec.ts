@@ -5,7 +5,9 @@ test("home page shows live dataset counts and the independence disclaimer", asyn
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText("ABA-approved J.D. schools")).toBeVisible();
-  await expect(page.getByText(/not affiliated with, endorsed by, or sponsored by Santa Clara University/)).toBeVisible();
+  await expect(
+    page.getByText(/not affiliated with, endorsed by, or sponsored by Santa Clara University/),
+  ).toBeVisible();
 });
 
 test("natural-language search becomes inspectable filters", async ({ page }) => {
@@ -35,16 +37,33 @@ test("school page shows sourced statistics across every tab", async ({ page }) =
   await page.goto(`/schools/${SCHOOL}`);
   await expect(page.getByRole("heading", { level: 1, name: /Santa Clara/ })).toBeVisible();
   await expect(page.getByText("Median LSAT")).toBeVisible();
-  for (const tab of ["Admissions", "Requirements", "Costs & Aid", "Outcomes", "Bar Passage", "Programs", "Application", "Sources"]) {
-    await page.getByRole("navigation", { name: "School sections" }).getByRole("link", { name: tab, exact: true }).click();
-    await expect(page.getByRole("link", { name: tab, exact: true })).toHaveAttribute("aria-current", "page");
+  for (const tab of [
+    "Admissions",
+    "Requirements",
+    "Costs & Aid",
+    "Outcomes",
+    "Bar Passage",
+    "Programs",
+    "Application",
+    "Sources",
+  ]) {
+    await page
+      .getByRole("navigation", { name: "School sections" })
+      .getByRole("link", { name: tab, exact: true })
+      .click();
+    await expect(page.getByRole("link", { name: tab, exact: true })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     await expect(page.locator("main")).not.toContainText("Application error");
   }
   await page.goto(`/schools/${SCHOOL}?tab=admissions`);
   const source = page.locator("details summary", { hasText: "Source" }).first();
   await source.click();
   await expect(page.getByText("American Bar Association").first()).toBeVisible();
-  await expect(page.getByText(/not an admissions prediction|descriptive statistics/).first()).toBeVisible();
+  await expect(
+    page.getByText(/not an admissions prediction|descriptive statistics/).first(),
+  ).toBeVisible();
   await page.goto(`/schools/${SCHOOL}?tab=outcomes`);
   await expect(page.getByText("Employed – Bar admission required/anticipated")).toBeVisible();
   await page.goto(`/schools/${SCHOOL}?tab=bar`);

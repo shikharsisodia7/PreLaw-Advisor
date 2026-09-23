@@ -87,7 +87,11 @@ export const essayKind = pgEnum("essay_kind", [
   "other",
 ]);
 
-export const requirementLevel = pgEnum("requirement_level", ["required", "optional", "conditional"]);
+export const requirementLevel = pgEnum("requirement_level", [
+  "required",
+  "optional",
+  "conditional",
+]);
 
 export const testKind = pgEnum("test_kind", ["lsat", "gre", "jd_next", "other"]);
 

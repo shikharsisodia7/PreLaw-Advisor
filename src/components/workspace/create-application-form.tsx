@@ -6,13 +6,21 @@ import { createApplication } from "@/server/actions/applications";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, FormMessage, Select } from "@/components/ui/form";
 
-export function CreateApplicationForm({ slug, cycles, partTimeAvailable }: { slug: string; cycles: string[]; partTimeAvailable: boolean }) {
+export function CreateApplicationForm({
+  slug,
+  cycles,
+  partTimeAvailable,
+}: {
+  slug: string;
+  cycles: string[];
+  partTimeAvailable: boolean;
+}) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
   return (
     <form
-      className="space-y-4 rounded-xl border border-border bg-surface p-5"
+      className="border-border bg-surface space-y-4 rounded-xl border p-5"
       action={(fd) => {
         setError(null);
         start(async () => {

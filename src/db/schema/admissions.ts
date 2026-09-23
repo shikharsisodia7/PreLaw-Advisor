@@ -62,7 +62,10 @@ export const admissionsRequirements = pgTable(
   },
   (t) => [
     uniqueIndex("admissions_requirements_uq").on(t.lawSchoolId, t.cycleId, t.track),
-    check("admissions_fee_nonnegative", sql`(${t.applicationFee} is null or ${t.applicationFee} >= 0)`),
+    check(
+      "admissions_fee_nonnegative",
+      sql`(${t.applicationFee} is null or ${t.applicationFee} >= 0)`,
+    ),
   ],
 );
 

@@ -55,7 +55,10 @@ async function main() {
   const school = typeof args.flags.school === "string" ? args.flags.school : undefined;
   const started = Date.now();
 
-  const run = async <T>(job: Parameters<typeof startRun>[1], fn: (ctx: Awaited<ReturnType<typeof startRun>>) => Promise<T>) => {
+  const run = async <T>(
+    job: Parameters<typeof startRun>[1],
+    fn: (ctx: Awaited<ReturnType<typeof startRun>>) => Promise<T>,
+  ) => {
     const ctx = await startRun(db, job, { ...args.flags, argv: args._ }, { dryRun });
     console.info(`▶ ${job}${dryRun ? " (dry run)" : ""} — run ${ctx.runId}`);
     try {
@@ -81,7 +84,10 @@ async function main() {
         await run("schools", (ctx) =>
           runSchoolsJob(ctx, {
             school,
-            councilHtmlDir: typeof args.flags["council-html-dir"] === "string" ? args.flags["council-html-dir"] : undefined,
+            councilHtmlDir:
+              typeof args.flags["council-html-dir"] === "string"
+                ? args.flags["council-html-dir"]
+                : undefined,
             browser: !args.flags["no-browser"],
           }),
         );
@@ -94,7 +100,9 @@ async function main() {
       }
       case "employment": {
         const { runEmploymentJob } = await import("@/ingest/jobs/outcomes");
-        await run("employment", (ctx) => runEmploymentJob(ctx, { years: years(args.flags, []), school }));
+        await run("employment", (ctx) =>
+          runEmploymentJob(ctx, { years: years(args.flags, []), school }),
+        );
         break;
       }
       case "bar": {
@@ -105,7 +113,10 @@ async function main() {
       case "admissions": {
         const { runAdmissionsJob } = await import("@/ingest/jobs/admissions");
         await run("admissions", (ctx) =>
-          runAdmissionsJob(ctx, { school, limit: args.flags.limit ? Number(args.flags.limit) : undefined }),
+          runAdmissionsJob(ctx, {
+            school,
+            limit: args.flags.limit ? Number(args.flags.limit) : undefined,
+          }),
         );
         break;
       }
@@ -118,7 +129,8 @@ async function main() {
         const { buildCoverageReport, writeCoverageFiles } = await import("@/ingest/coverage");
         const report = await buildCoverageReport(db);
         const files = await writeCoverageFiles(report, {
-          json: typeof args.flags.json === "string" ? args.flags.json : "docs/coverage/coverage.json",
+          json:
+            typeof args.flags.json === "string" ? args.flags.json : "docs/coverage/coverage.json",
           md: typeof args.flags.md === "string" ? args.flags.md : "docs/coverage/COVERAGE.md",
         });
         console.info(report.summaryText);
@@ -142,7 +154,9 @@ async function main() {
         process.exitCode = 2;
     }
   } finally {
-    console.info(`Finished in ${((Date.now() - started) / 1000).toFixed(1)}s (report year default: latest ≤ ${now})`);
+    console.info(
+      `Finished in ${((Date.now() - started) / 1000).toFixed(1)}s (report year default: latest ≤ ${now})`,
+    );
     await getPool().end();
   }
 }

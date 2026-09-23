@@ -27,7 +27,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-pressed={dark}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-muted hover:text-fg"
+      className="text-fg-muted hover:bg-surface-muted hover:text-fg inline-flex h-10 w-10 items-center justify-center rounded-lg"
     >
       {dark ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
       <span className="sr-only">{dark ? "Switch to light theme" : "Switch to dark theme"}</span>

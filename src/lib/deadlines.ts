@@ -9,7 +9,12 @@ export const DEFAULT_TIME_ZONE = process.env.NEXT_PUBLIC_DEFAULT_TIME_ZONE ?? "A
 
 /** Today's calendar date (YYYY-MM-DD) in `timeZone`. */
 export function todayIn(timeZone: string = DEFAULT_TIME_ZONE, now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
@@ -46,7 +51,10 @@ export function relativeLabel(due: string, today: string): string {
 }
 
 /** Format a date-only value without shifting it through a time zone. */
-export function formatDateOnly(iso: string | null | undefined, opts: { withWeekday?: boolean; short?: boolean } = {}): string {
+export function formatDateOnly(
+  iso: string | null | undefined,
+  opts: { withWeekday?: boolean; short?: boolean } = {},
+): string {
   if (!iso) return "—";
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!m) return iso;
@@ -61,7 +69,10 @@ export function formatDateOnly(iso: string | null | undefined, opts: { withWeekd
 }
 
 /** Format an optional time published with a deadline ("11:59 PM ET"), or nothing. */
-export function formatDeadlineTime(time: string | null | undefined, timeZone: string | null | undefined): string | null {
+export function formatDeadlineTime(
+  time: string | null | undefined,
+  timeZone: string | null | undefined,
+): string | null {
   if (!time) return null;
   const m = /^(\d{2}):(\d{2})/.exec(time);
   if (!m) return null;

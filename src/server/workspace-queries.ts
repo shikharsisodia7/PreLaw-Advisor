@@ -40,12 +40,25 @@ export async function listApplications(userId: string) {
       .orderBy(desc(applications.updatedAt));
     const ids = apps.map((a) => a.id);
     const items = ids.length
-      ? await tx.select({ app: applicationChecklistItems.applicationId, status: applicationChecklistItems.status }).from(applicationChecklistItems).where(inArray(applicationChecklistItems.applicationId, ids))
+      ? await tx
+          .select({
+            app: applicationChecklistItems.applicationId,
+            status: applicationChecklistItems.status,
+          })
+          .from(applicationChecklistItems)
+          .where(inArray(applicationChecklistItems.applicationId, ids))
       : [];
-    const decisions = ids.length ? await tx.select().from(admissionsDecisions).where(inArray(admissionsDecisions.applicationId, ids)) : [];
+    const decisions = ids.length
+      ? await tx
+          .select()
+          .from(admissionsDecisions)
+          .where(inArray(admissionsDecisions.applicationId, ids))
+      : [];
     return apps.map((a) => ({
       ...a,
-      progress: checklistProgress(items.filter((i) => i.app === a.id).map((i) => i.status as ChecklistStatus)),
+      progress: checklistProgress(
+        items.filter((i) => i.app === a.id).map((i) => i.status as ChecklistStatus),
+      ),
       decision: decisions.find((d) => d.applicationId === a.id) ?? null,
     }));
   });
@@ -83,22 +96,60 @@ export async function dashboardData(userId: string, today: string) {
         .from(applicationChecklistItems)
         .innerJoin(applications, eq(applications.id, applicationChecklistItems.applicationId))
         .innerJoin(lawSchools, eq(lawSchools.id, applications.lawSchoolId))
-        .where(and(inArray(applicationChecklistItems.status, ["not_started", "in_progress", "ready"]), inArray(applications.status, ["planning", "in_progress"])))
-        .orderBy(sql`${applicationChecklistItems.dueDate} asc nulls last`, asc(applicationChecklistItems.sortOrder))
+        .where(
+          and(
+            inArray(applicationChecklistItems.status, ["not_started", "in_progress", "ready"]),
+            inArray(applications.status, ["planning", "in_progress"]),
+          ),
+        )
+        .orderBy(
+          sql`${applicationChecklistItems.dueDate} asc nulls last`,
+          asc(applicationChecklistItems.sortOrder),
+        )
         .limit(8),
-      tx.select().from(recommenders).where(inArray(recommenders.status, ["planned", "requested", "confirmed"])).orderBy(sql`${recommenders.targetDate} asc nulls last`),
-      tx.select().from(userEssays).where(inArray(userEssays.status, ["not_started", "drafting", "revising"])).orderBy(desc(userEssays.updatedAt)).limit(6),
       tx
-        .select({ id: savedSchools.id, status: savedSchools.status, lawSchoolId: savedSchools.lawSchoolId, name: lawSchools.name, slug: lawSchools.slug })
+        .select()
+        .from(recommenders)
+        .where(inArray(recommenders.status, ["planned", "requested", "confirmed"]))
+        .orderBy(sql`${recommenders.targetDate} asc nulls last`),
+      tx
+        .select()
+        .from(userEssays)
+        .where(inArray(userEssays.status, ["not_started", "drafting", "revising"]))
+        .orderBy(desc(userEssays.updatedAt))
+        .limit(6),
+      tx
+        .select({
+          id: savedSchools.id,
+          status: savedSchools.status,
+          lawSchoolId: savedSchools.lawSchoolId,
+          name: lawSchools.name,
+          slug: lawSchools.slug,
+        })
         .from(savedSchools)
         .innerJoin(lawSchools, eq(lawSchools.id, savedSchools.lawSchoolId))
         .orderBy(desc(savedSchools.updatedAt)),
       tx.select({ n: sql<number>`count(*)::int` }).from(userScholarshipOffers),
     ]);
     const recAssignments = recs.length
-      ? await tx.select({ r: recommendationTracking.recommenderId }).from(recommendationTracking).where(inArray(recommendationTracking.recommenderId, recs.map((r) => r.id)))
+      ? await tx
+          .select({ r: recommendationTracking.recommenderId })
+          .from(recommendationTracking)
+          .where(
+            inArray(
+              recommendationTracking.recommenderId,
+              recs.map((r) => r.id),
+            ),
+          )
       : [];
-    return { deadlines, openItems, recs: recs.map((r) => ({ ...r, schools: recAssignments.filter((a) => a.r === r.id).length })), essays, saved, offerCount: offers[0]?.n ?? 0 };
+    return {
+      deadlines,
+      openItems,
+      recs: recs.map((r) => ({ ...r, schools: recAssignments.filter((a) => a.r === r.id).length })),
+      essays,
+      saved,
+      offerCount: offers[0]?.n ?? 0,
+    };
   });
   // Recent verified data changes for schools on the user's list (public data, owner connection).
   const schoolIds = [...new Set(data.saved.map((s) => s.lawSchoolId))];
@@ -116,7 +167,12 @@ export async function dashboardData(userId: string, today: string) {
         })
         .from(candidateChanges)
         .innerJoin(lawSchools, eq(lawSchools.id, candidateChanges.lawSchoolId))
-        .where(and(inArray(candidateChanges.lawSchoolId, schoolIds), inArray(candidateChanges.status, ["auto_approved", "approved"])))
+        .where(
+          and(
+            inArray(candidateChanges.lawSchoolId, schoolIds),
+            inArray(candidateChanges.status, ["auto_approved", "approved"]),
+          ),
+        )
         .orderBy(desc(candidateChanges.createdAt))
         .limit(8)
     : [];

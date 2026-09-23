@@ -12,7 +12,9 @@ import { KeyValue, Note, SectionHeading, YearPicker, type TabProps } from "./sha
 
 export async function RequirementsTab({ school, sp }: TabProps) {
   const current = currentCycle();
-  const options = [current.entryYear, current.entryYear - 1, current.entryYear - 2].map((y) => `${y - 1}-${y}`);
+  const options = [current.entryYear, current.entryYear - 1, current.entryYear - 2].map(
+    (y) => `${y - 1}-${y}`,
+  );
   const cycleLabel = sp.cycle && parseCycleLabel(sp.cycle) ? sp.cycle : current.label;
   const cycle = parseCycleLabel(cycleLabel)!;
   const r = await loadRequirements(school.id, cycleLabel);
@@ -23,7 +25,13 @@ export async function RequirementsTab({ school, sp }: TabProps) {
     await getDb()
       .select()
       .from(aba509Basics)
-      .where(and(eq(aba509Basics.lawSchoolId, school.id), eq(aba509Basics.reportYear, reportYear), eq(aba509Basics.verificationStatus, "verified")))
+      .where(
+        and(
+          eq(aba509Basics.lawSchoolId, school.id),
+          eq(aba509Basics.reportYear, reportYear),
+          eq(aba509Basics.verificationStatus, "verified"),
+        ),
+      )
       .limit(1)
   )[0];
   const basicsSources = await sourcesFor([basics?.snapshotId]);
@@ -33,32 +41,55 @@ export async function RequirementsTab({ school, sp }: TabProps) {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <YearPicker school={school} tab="requirements" param="cycle" years={options} selected={cycleLabel} label="Application cycle" />
-        <Badge tone={isCurrent ? "success" : "warning"}>{isCurrent ? `Current cycle (${cycleLabel})` : `Past cycle (${cycleLabel})`}</Badge>
+        <YearPicker
+          school={school}
+          tab="requirements"
+          param="cycle"
+          years={options}
+          selected={cycleLabel}
+          label="Application cycle"
+        />
+        <Badge tone={isCurrent ? "success" : "warning"}>
+          {isCurrent ? `Current cycle (${cycleLabel})` : `Past cycle (${cycleLabel})`}
+        </Badge>
       </div>
-      <p className="text-sm text-fg-muted">
-        Requirements are recorded per application cycle, so a new cycle never overwrites an older one. The {cycleLabel} cycle is for students starting law
-        school in fall {cycle.entryYear}.
+      <p className="text-fg-muted text-sm">
+        Requirements are recorded per application cycle, so a new cycle never overwrites an older
+        one. The {cycleLabel} cycle is for students starting law school in fall {cycle.entryYear}.
       </p>
 
       <section aria-labelledby="school-req-h">
-        <SectionHeading id="school-req-h" source={<SourceCitation source={withVerification(req, r.sources)} align="right" />}>
+        <SectionHeading
+          id="school-req-h"
+          source={<SourceCitation source={withVerification(req, r.sources)} align="right" />}
+        >
           From the school&rsquo;s official admissions pages
         </SectionHeading>
         {r.pendingCount > 0 ? (
-          <p className="mb-3 rounded-lg border border-warning/30 bg-warning-soft px-4 py-2 text-sm text-warning">
-            {r.pendingCount} item{r.pendingCount === 1 ? " was" : "s were"} extracted from the school&rsquo;s website and {r.pendingCount === 1 ? "is" : "are"} waiting for
+          <p className="border-warning/30 bg-warning-soft text-warning mb-3 rounded-lg border px-4 py-2 text-sm">
+            {r.pendingCount} item{r.pendingCount === 1 ? " was" : "s were"} extracted from the
+            school&rsquo;s website and {r.pendingCount === 1 ? "is" : "are"} waiting for
             verification. Unverified items are not shown.
           </p>
         ) : null}
-        {!req && r.deadlines.length === 0 && r.essays.length === 0 && r.tests.length === 0 && !r.recs ? (
-          <div className="rounded-xl border border-dashed border-border-strong bg-surface px-5 py-6 text-sm text-fg-muted">
-            No {cycleLabel} requirements from {school.name}&rsquo;s own website have been verified yet. Always confirm requirements on the school&rsquo;s
-            official admissions site and in LSAC before applying.
+        {!req &&
+        r.deadlines.length === 0 &&
+        r.essays.length === 0 &&
+        r.tests.length === 0 &&
+        !r.recs ? (
+          <div className="border-border-strong bg-surface text-fg-muted rounded-xl border border-dashed px-5 py-6 text-sm">
+            No {cycleLabel} requirements from {school.name}&rsquo;s own website have been verified
+            yet. Always confirm requirements on the school&rsquo;s official admissions site and in
+            LSAC before applying.
             {safeExternalUrl(school.admissionsUrl ?? school.websiteUrl) ? (
               <>
                 {" "}
-                <a className="text-primary hover:underline" href={safeExternalUrl(school.admissionsUrl ?? school.websiteUrl)!} target="_blank" rel="noopener noreferrer">
+                <a
+                  className="text-primary hover:underline"
+                  href={safeExternalUrl(school.admissionsUrl ?? school.websiteUrl)!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   Visit the school&rsquo;s website
                 </a>
                 .
@@ -70,17 +101,32 @@ export async function RequirementsTab({ school, sp }: TabProps) {
             {r.deadlines.length ? (
               <div>
                 <h3 className="mb-2 font-semibold">Deadlines</h3>
-                <ul className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
+                <ul className="divide-border border-border bg-surface divide-y rounded-xl border text-sm">
                   {r.deadlines.map((d) => (
-                    <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+                    <li
+                      key={d.id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
+                    >
                       <span>
                         {d.label}
-                        {d.binding === true ? <Badge className="ml-2" tone="warning">Binding</Badge> : d.binding === false ? <Badge className="ml-2">Non-binding</Badge> : null}
+                        {d.binding === true ? (
+                          <Badge className="ml-2" tone="warning">
+                            Binding
+                          </Badge>
+                        ) : d.binding === false ? (
+                          <Badge className="ml-2">Non-binding</Badge>
+                        ) : null}
                       </span>
                       <span className="flex items-center gap-2">
                         <span className="num font-medium">{formatDateOnly(d.deadlineDate)}</span>
-                        <span className="text-xs text-fg-muted">{formatDeadlineTime(d.deadlineTime, d.timeZone) ?? "No time published"}</span>
-                        <SourceCitation source={withVerification(d, r.sources)} label="" align="right" />
+                        <span className="text-fg-muted text-xs">
+                          {formatDeadlineTime(d.deadlineTime, d.timeZone) ?? "No time published"}
+                        </span>
+                        <SourceCitation
+                          source={withVerification(d, r.sources)}
+                          label=""
+                          align="right"
+                        />
                       </span>
                     </li>
                   ))}
@@ -90,13 +136,51 @@ export async function RequirementsTab({ school, sp }: TabProps) {
             {req ? (
               <KeyValue
                 items={[
-                  { k: "Application fee", v: req.applicationFee !== null ? (req.applicationFee === 0 ? "No fee" : `$${req.applicationFee}`) : <Missing /> },
+                  {
+                    k: "Application fee",
+                    v:
+                      req.applicationFee !== null ? (
+                        req.applicationFee === 0 ? (
+                          "No fee"
+                        ) : (
+                          `$${req.applicationFee}`
+                        )
+                      ) : (
+                        <Missing />
+                      ),
+                  },
                   { k: "Fee waivers", v: req.feeWaiverInfo ?? <Missing /> },
-                  { k: "LSAC CAS required", v: req.casRequired === null ? <Missing /> : req.casRequired ? "Yes" : "No" },
-                  { k: "Résumé", v: req.resumeRequired === null ? <Missing /> : req.resumeRequired ? "Required" : "Not required" },
+                  {
+                    k: "LSAC CAS required",
+                    v: req.casRequired === null ? <Missing /> : req.casRequired ? "Yes" : "No",
+                  },
+                  {
+                    k: "Résumé",
+                    v:
+                      req.resumeRequired === null ? (
+                        <Missing />
+                      ) : req.resumeRequired ? (
+                        "Required"
+                      ) : (
+                        "Not required"
+                      ),
+                  },
                   { k: "Interviews", v: req.interviewPolicy ?? <Missing /> },
-                  { k: "Rolling admissions", v: req.rollingAdmissions === null ? <Missing /> : req.rollingAdmissions ? "Yes" : "No" },
-                  { k: "International applicants", v: req.internationalRequirements ?? <Missing /> },
+                  {
+                    k: "Rolling admissions",
+                    v:
+                      req.rollingAdmissions === null ? (
+                        <Missing />
+                      ) : req.rollingAdmissions ? (
+                        "Yes"
+                      ) : (
+                        "No"
+                      ),
+                  },
+                  {
+                    k: "International applicants",
+                    v: req.internationalRequirements ?? <Missing />,
+                  },
                   { k: "Transfer applicants", v: req.transferInfo ?? <Missing /> },
                 ]}
               />
@@ -108,7 +192,8 @@ export async function RequirementsTab({ school, sp }: TabProps) {
                   {r.tests.map((t) => (
                     <li key={t.id}>
                       <Badge tone={t.accepted ? "success" : "neutral"}>
-                        {t.test.toUpperCase().replace("_", "-")}: {t.accepted ? "accepted" : "not accepted"}
+                        {t.test.toUpperCase().replace("_", "-")}:{" "}
+                        {t.accepted ? "accepted" : "not accepted"}
                       </Badge>
                     </li>
                   ))}
@@ -119,7 +204,8 @@ export async function RequirementsTab({ school, sp }: TabProps) {
               <p className="text-sm">
                 <span className="font-semibold">Letters of recommendation:</span>{" "}
                 {r.recs.requiredCount ?? r.recs.minimumCount ?? "—"} required
-                {r.recs.maximumCount ? `, up to ${r.recs.maximumCount} accepted` : ""}. {r.recs.preferredRecommenders ?? ""}
+                {r.recs.maximumCount ? `, up to ${r.recs.maximumCount} accepted` : ""}.{" "}
+                {r.recs.preferredRecommenders ?? ""}
               </p>
             ) : null}
             {r.essays.length ? (
@@ -127,15 +213,21 @@ export async function RequirementsTab({ school, sp }: TabProps) {
                 <h3 className="mb-2 font-semibold">Essays &amp; statements</h3>
                 <ul className="space-y-3">
                   {r.essays.map((e) => (
-                    <li key={e.id} className="rounded-xl border border-border bg-surface p-4">
+                    <li key={e.id} className="border-border bg-surface rounded-xl border p-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">{e.title}</span>
-                        <Badge tone={e.requirement === "required" ? "primary" : "neutral"}>{humanize(e.requirement)}</Badge>
+                        <Badge tone={e.requirement === "required" ? "primary" : "neutral"}>
+                          {humanize(e.requirement)}
+                        </Badge>
                         {e.pageLimit ? <Badge>{e.pageLimit} page limit</Badge> : null}
                         {e.wordLimit ? <Badge>{e.wordLimit} words</Badge> : null}
                         <SourceCitation source={withVerification(e, r.sources)} align="right" />
                       </div>
-                      {e.promptText ? <p className="mt-2 text-sm whitespace-pre-line text-fg-muted">{e.promptText}</p> : null}
+                      {e.promptText ? (
+                        <p className="text-fg-muted mt-2 text-sm whitespace-pre-line">
+                          {e.promptText}
+                        </p>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -146,29 +238,51 @@ export async function RequirementsTab({ school, sp }: TabProps) {
       </section>
 
       <section aria-labelledby="aba-req-h">
-        <SectionHeading id="aba-req-h" source={<SourceCitation source={basics ? withVerification(basics, basicsSources) : null} align="right" />}>
+        <SectionHeading
+          id="aba-req-h"
+          source={
+            <SourceCitation
+              source={basics ? withVerification(basics, basicsSources) : null}
+              align="right"
+            />
+          }
+        >
           As reported to the ABA
         </SectionHeading>
         {basics ? (
           <>
             <KeyValue
               items={[
-                { k: "Application deadline (as written)", v: basics.applicationDeadlineText ?? <Missing reason="not_reported" /> },
-                { k: "Application fee (as written)", v: basics.applicationFeeText ?? <Missing reason="not_reported" /> },
-                { k: "Financial aid deadline", v: basics.financialAidDeadlineText ?? <Missing reason="not_reported" /> },
+                {
+                  k: "Application deadline (as written)",
+                  v: basics.applicationDeadlineText ?? <Missing reason="not_reported" />,
+                },
+                {
+                  k: "Application fee (as written)",
+                  v: basics.applicationFeeText ?? <Missing reason="not_reported" />,
+                },
+                {
+                  k: "Financial aid deadline",
+                  v: basics.financialAidDeadlineText ?? <Missing reason="not_reported" />,
+                },
                 { k: "Academic calendar", v: basics.term ?? <Missing /> },
                 { k: "Students may begin in", v: basics.beginningMonths ?? <Missing /> },
-                { k: "Credits required for the J.D.", v: basics.creditHoursRequired ?? <Missing /> },
+                {
+                  k: "Credits required for the J.D.",
+                  v: basics.creditHoursRequired ?? <Missing />,
+                },
               ]}
             />
             <Note>
-              From the school&rsquo;s {reportYear} ABA Standard 509 report, which covers the {cycleForAba509Report(reportYear).label} application cycle. Text is shown
-              exactly as the school reported it.
+              From the school&rsquo;s {reportYear} ABA Standard 509 report, which covers the{" "}
+              {cycleForAba509Report(reportYear).label} application cycle. Text is shown exactly as
+              the school reported it.
             </Note>
           </>
         ) : (
-          <p className="text-sm text-fg-muted">
-            The ABA report that would cover the {cycleLabel} cycle (report year {reportYear}) has not been published or verified yet.
+          <p className="text-fg-muted text-sm">
+            The ABA report that would cover the {cycleLabel} cycle (report year {reportYear}) has
+            not been published or verified yet.
           </p>
         )}
       </section>

@@ -47,29 +47,46 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-10 items-center gap-1.5 rounded-lg px-1.5 hover:bg-surface-muted"
+        className="hover:bg-surface-muted inline-flex h-10 items-center gap-1.5 rounded-lg px-1.5"
       >
-        <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary-strong">{initials || "?"}</span>
-        <ChevronDown className="h-4 w-4 text-fg-muted" aria-hidden />
+        <span className="bg-primary-soft text-primary-strong inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold">
+          {initials || "?"}
+        </span>
+        <ChevronDown className="text-fg-muted h-4 w-4" aria-hidden />
         <span className="sr-only">Account menu</span>
       </button>
       {open ? (
-        <div role="menu" className="absolute right-0 mt-2 w-64 rounded-xl border border-border bg-surface p-2 shadow-card">
+        <div
+          role="menu"
+          className="border-border bg-surface shadow-card absolute right-0 mt-2 w-64 rounded-xl border p-2"
+        >
           <div className="px-3 py-2">
             <p className="truncate text-sm font-semibold">{name}</p>
-            <p className="truncate text-xs text-fg-muted">{email}</p>
+            <p className="text-fg-muted truncate text-xs">{email}</p>
           </div>
-          <div className="my-1 h-px bg-border" />
+          <div className="bg-border my-1 h-px" />
           {[
             ["/dashboard", "Dashboard"],
             ["/profile", "Applicant profile"],
             ["/settings", "Account settings"],
           ].map(([href, label]) => (
-            <Link key={href} role="menuitem" href={href!} onClick={() => setOpen(false)} className="block rounded-md px-3 py-2 text-sm hover:bg-surface-muted">
+            <Link
+              key={href}
+              role="menuitem"
+              href={href!}
+              onClick={() => setOpen(false)}
+              className="hover:bg-surface-muted block rounded-md px-3 py-2 text-sm"
+            >
               {label}
             </Link>
           ))}
-          <button role="menuitem" type="button" disabled={busy} onClick={signOut} className="block w-full rounded-md px-3 py-2 text-left text-sm hover:bg-surface-muted disabled:opacity-60">
+          <button
+            role="menuitem"
+            type="button"
+            disabled={busy}
+            onClick={signOut}
+            className="hover:bg-surface-muted block w-full rounded-md px-3 py-2 text-left text-sm disabled:opacity-60"
+          >
             {busy ? "Signing out…" : "Sign out"}
           </button>
         </div>

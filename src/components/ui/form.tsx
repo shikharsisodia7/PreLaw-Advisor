@@ -23,7 +23,7 @@ export function Field({
 }) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={htmlFor} className="block text-sm font-medium text-fg">
+      <label htmlFor={htmlFor} className="text-fg block text-sm font-medium">
         {label}
         {required ? (
           <span className="text-danger" aria-hidden>
@@ -34,12 +34,12 @@ export function Field({
       </label>
       {children}
       {hint && !error ? (
-        <p id={`${htmlFor}-hint`} className="text-xs text-fg-muted">
+        <p id={`${htmlFor}-hint`} className="text-fg-muted text-xs">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${htmlFor}-error`} role="alert" className="text-xs font-medium text-danger">
+        <p id={`${htmlFor}-error`} role="alert" className="text-danger text-xs font-medium">
           {error}
         </p>
       ) : null}
@@ -63,16 +63,32 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return <textarea className={cn(control, "min-h-24 leading-relaxed", className)} {...props} />;
 }
 
-export function Checkbox({ label, className, ...props }: ComponentProps<"input"> & { label: ReactNode }) {
+export function Checkbox({
+  label,
+  className,
+  ...props
+}: ComponentProps<"input"> & { label: ReactNode }) {
   return (
-    <label className={cn("inline-flex cursor-pointer items-center gap-2 text-sm text-fg", className)}>
-      <input type="checkbox" className="h-4 w-4 rounded border-border-strong accent-[var(--primary)]" {...props} />
+    <label
+      className={cn("text-fg inline-flex cursor-pointer items-center gap-2 text-sm", className)}
+    >
+      <input
+        type="checkbox"
+        className="border-border-strong h-4 w-4 rounded accent-[var(--primary)]"
+        {...props}
+      />
       <span>{label}</span>
     </label>
   );
 }
 
-export function FormMessage({ tone, children }: { tone: "error" | "success" | "info"; children: ReactNode }) {
+export function FormMessage({
+  tone,
+  children,
+}: {
+  tone: "error" | "success" | "info";
+  children: ReactNode;
+}) {
   const cls =
     tone === "error"
       ? "border-danger/30 bg-danger-soft text-danger"
@@ -80,7 +96,10 @@ export function FormMessage({ tone, children }: { tone: "error" | "success" | "i
         ? "border-success/30 bg-success-soft text-success"
         : "border-info/30 bg-info-soft text-info";
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cn("rounded-lg border px-3 py-2 text-sm", cls)}>
+    <div
+      role={tone === "error" ? "alert" : "status"}
+      className={cn("rounded-lg border px-3 py-2 text-sm", cls)}
+    >
       {children}
     </div>
   );

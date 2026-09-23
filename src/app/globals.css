@@ -145,7 +145,12 @@
 }
 
 .skeleton {
-  background: linear-gradient(90deg, var(--surface-muted) 0px, var(--border) 60px, var(--surface-muted) 120px);
+  background: linear-gradient(
+    90deg,
+    var(--surface-muted) 0px,
+    var(--border) 60px,
+    var(--surface-muted) 120px
+  );
   background-size: 800px 100%;
   animation: shimmer 1.4s linear infinite;
   border-radius: 6px;

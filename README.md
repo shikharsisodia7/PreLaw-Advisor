@@ -48,16 +48,16 @@ CLI scripts load `.env.local` and **override** variables already set in the shel
 
 ## Scripts
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` / `build` / `start` | Next.js |
-| `npm run lint` / `typecheck` / `format:check` | Static checks |
-| `npm test` | Unit tests |
-| `npm run test:integration` | Database integration tests (RLS, IDOR, ingestion engine); needs Postgres |
-| `npm run test:e2e` | Playwright E2E (desktop + mobile) against a production build |
-| `npm run db:migrate` | Apply SQL migrations in `drizzle/` |
-| `npm run data:<job>` | `schools`, `aba509`, `employment`, `bar`, `admissions`, `verify`, `refresh`, `coverage` |
-| `npm run audit:deps` | Production dependency audit |
+| Command                                       | Purpose                                                                                 |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `npm run dev` / `build` / `start`             | Next.js                                                                                 |
+| `npm run lint` / `typecheck` / `format:check` | Static checks                                                                           |
+| `npm test`                                    | Unit tests                                                                              |
+| `npm run test:integration`                    | Database integration tests (RLS, IDOR, ingestion engine); needs Postgres                |
+| `npm run test:e2e`                            | Playwright E2E (desktop + mobile) against a production build                            |
+| `npm run db:migrate`                          | Apply SQL migrations in `drizzle/`                                                      |
+| `npm run data:<job>`                          | `schools`, `aba509`, `employment`, `bar`, `admissions`, `verify`, `refresh`, `coverage` |
+| `npm run audit:deps`                          | Production dependency audit                                                             |
 
 Data jobs accept flags such as `--year 2025`, `--years 2017-2025`, `--school <code|name>` and `--dry-run`. See [docs/ingestion.md](docs/ingestion.md).
 

@@ -8,8 +8,10 @@ import pg from "pg";
  * database.
  */
 export default async function setup() {
-  const url = process.env.TEST_DATABASE_URL ?? "postgres://prelaw:prelaw@localhost:55432/prelaw_test";
-  if (!/test/i.test(new URL(url).pathname)) throw new Error("TEST_DATABASE_URL must name a database containing 'test'");
+  const url =
+    process.env.TEST_DATABASE_URL ?? "postgres://prelaw:prelaw@localhost:55432/prelaw_test";
+  if (!/test/i.test(new URL(url).pathname))
+    throw new Error("TEST_DATABASE_URL must name a database containing 'test'");
   const admin = new pg.Client({ connectionString: url.replace(/\/[^/]+$/, "/postgres") });
   await admin.connect();
   const dbName = new URL(url).pathname.slice(1);
@@ -17,7 +19,9 @@ export default async function setup() {
   if (!exists.rowCount) await admin.query(`create database "${dbName.replace(/"/g, "")}"`);
   await admin.end();
   const pool = new pg.Pool({ connectionString: url, max: 1 });
-  await pool.query("drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public;");
+  await pool.query(
+    "drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public;",
+  );
   await migrate(drizzle(pool), { migrationsFolder: "drizzle" });
   await pool.end();
 }

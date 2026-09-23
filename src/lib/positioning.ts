@@ -5,7 +5,8 @@
  * computed anywhere in PreLaw Advisor.
  */
 
-export type Band = "below_25" | "between_25_50" | "at_median" | "between_50_75" | "above_75" | "insufficient_data";
+export type Band =
+  "below_25" | "between_25_50" | "at_median" | "between_50_75" | "above_75" | "insufficient_data";
 
 export const BAND_LABELS: Record<Band, string> = {
   below_25: "Below the published 25th percentile",
