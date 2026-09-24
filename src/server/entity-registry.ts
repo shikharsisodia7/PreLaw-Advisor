@@ -1,4 +1,3 @@
-import "server-only";
 import type { PgTable } from "drizzle-orm/pg-core";
 import * as s from "@/db/schema";
 

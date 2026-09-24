@@ -32,7 +32,8 @@
     "data:verify": "tsx scripts/data/cli.ts verify",
     "data:refresh": "tsx scripts/data/cli.ts refresh",
     "data:coverage": "tsx scripts/data/cli.ts coverage",
-    "audit:deps": "npm audit --omit=dev --audit-level=high"
+    "audit:deps": "npm audit --omit=dev --audit-level=high",
+    "admin:review": "tsx scripts/admin/review.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1138.0",

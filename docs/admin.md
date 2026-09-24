@@ -28,3 +28,19 @@ Before approving a crawled current-cycle requirement, open the linked snapshot o
 ## Manual overrides
 
 An override pins a field to an admin-supplied value with a reason and an official source URL. While an override is active, ingestion will not change that field. New source values arrive as pending candidates instead, unless the override allows automatic replacement. Revoking an override is audited.
+
+## Reviewing from the command line
+
+The same approve/reject logic is available without an admin login, for delegated reviewers:
+
+```bash
+PRELAW_ENV_FILE=.env.neon-prod npm run admin:review -- list --out queue.jsonl
+PRELAW_ENV_FILE=.env.neon-prod npm run admin:review -- apply decisions.json --reviewer "Name (role)"
+```
+
+`decisions.json` is `[{ "id": "…", "decision": "approve" | "reject", "note": "…" }]`. Every decision needs a note. The reviewer's name is stored on the item and in the audit log.
+
+### Review standard used for the first pass (2026-09-23)
+
+- **ABA records that failed validation.** Approved when the only problem was an internal arithmetic mismatch within 5% (the ABA's figures, published as reported). Rejected when a value was impossible or self-contradictory (percentages over 100, unordered percentiles, "filled" greater than "available") or a mismatch exceeded 5%.
+- **Crawled current-cycle findings.** Every value was checked against the stored evidence sentence from the school's official page. Rejected when the page belonged to another program (LL.M., transfer, undergraduate, part-time or special programs), when the date fell outside the 2026-2027 cycle, when the text was advisory ("recommended", "encouraged", "typical length") rather than a requirement, or when the evidence did not show the value.

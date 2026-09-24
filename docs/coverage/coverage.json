@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-23T23:14:26.562Z",
+  "generatedAt": "2026-09-24T05:51:19.449Z",
   "cycle": "2026-2027",
   "latestYears": {
     "aba509": 2025,
@@ -19,8 +19,8 @@
     "historical509": 98.5,
     "employment": 98.5,
     "barPassage": 98.5,
-    "currentAdmissionsRequirements": 0,
-    "currentApplicationDeadline": 0,
+    "currentAdmissionsRequirements": 44.9,
+    "currentApplicationDeadline": 10.6,
     "costData": 99,
     "verifiedSources": 99
   },
@@ -80,8 +80,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -95,7 +95,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -110,7 +110,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -170,7 +170,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -185,7 +185,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -200,7 +200,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -230,7 +230,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -245,8 +245,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -275,7 +275,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -290,7 +290,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -350,7 +350,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -365,8 +365,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -440,7 +440,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -470,7 +470,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -530,7 +530,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -545,7 +545,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -575,7 +575,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -591,7 +591,7 @@
       "employment": true,
       "barPassage": true,
       "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -620,8 +620,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -741,7 +741,7 @@
       "employment": true,
       "barPassage": true,
       "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -815,7 +815,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -860,7 +860,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -875,7 +875,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -891,7 +891,7 @@
       "employment": true,
       "barPassage": true,
       "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -905,7 +905,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -920,7 +920,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -935,7 +935,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -950,7 +950,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -965,7 +965,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -980,7 +980,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1040,7 +1040,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1100,8 +1100,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -1145,7 +1145,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1235,7 +1235,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1250,8 +1250,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -1265,7 +1265,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1295,7 +1295,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1310,7 +1310,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1325,8 +1325,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -1341,7 +1341,7 @@
       "employment": true,
       "barPassage": true,
       "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -1355,7 +1355,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1400,7 +1400,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1415,7 +1415,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1445,7 +1445,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1460,7 +1460,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1535,8 +1535,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -1550,7 +1550,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1565,7 +1565,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1581,7 +1581,7 @@
       "employment": true,
       "barPassage": true,
       "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -1595,7 +1595,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1610,8 +1610,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -1640,7 +1640,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1655,7 +1655,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1670,7 +1670,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1700,7 +1700,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1730,7 +1730,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1775,7 +1775,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1790,7 +1790,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1805,7 +1805,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1820,7 +1820,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1835,7 +1835,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1895,7 +1895,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -1941,7 +1941,7 @@
       "employment": true,
       "barPassage": true,
       "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -1955,7 +1955,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2016,7 +2016,7 @@
       "employment": true,
       "barPassage": true,
       "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -2030,7 +2030,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2045,8 +2045,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -2060,8 +2060,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -2075,7 +2075,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2090,7 +2090,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2135,8 +2135,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -2150,7 +2150,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2165,7 +2165,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2210,7 +2210,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2240,7 +2240,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2255,7 +2255,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2300,7 +2300,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2330,7 +2330,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2345,7 +2345,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2375,7 +2375,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2420,7 +2420,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2480,7 +2480,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2510,7 +2510,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2525,7 +2525,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2540,7 +2540,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2600,7 +2600,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2615,7 +2615,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2630,8 +2630,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -2690,7 +2690,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2705,7 +2705,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2720,7 +2720,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2750,7 +2750,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2795,8 +2795,8 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
       "costData": true,
       "verifiedSources": true
     },
@@ -2855,7 +2855,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2930,7 +2930,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2945,7 +2945,7 @@
       "historical509": true,
       "employment": true,
       "barPassage": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "costData": true,
       "verifiedSources": true
@@ -2997,5 +2997,5 @@
     }
   ],
   "complete": false,
-  "summaryText": "PreLaw Advisor data coverage — 2026-09-23 (cycle 2026-2027)\nActive schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)\nLatest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026\n  School basics (name, city, state, website)                  98.0%\n  Current Standard 509 admissions statistics                  99.0%\n  Historical 509 (≥ 2 report years)                           98.5%\n  Latest employment outcomes                                  98.5%\n  Latest bar-passage outcomes                                 98.5%\n  Current-cycle admissions requirements (verified)             0.0%\n  Current-cycle application deadline (verified)                0.0%\n  Current tuition / cost data                                 99.0%\n  Identity + latest facts traceable to verified sources       99.0%\nDataset is NOT complete: at least one core dimension is below 99%."
+  "summaryText": "PreLaw Advisor data coverage — 2026-09-24 (cycle 2026-2027)\nActive schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)\nLatest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026\n  School basics (name, city, state, website)                  98.0%\n  Current Standard 509 admissions statistics                  99.0%\n  Historical 509 (≥ 2 report years)                           98.5%\n  Latest employment outcomes                                  98.5%\n  Latest bar-passage outcomes                                 98.5%\n  Current-cycle admissions requirements (verified)            44.9%\n  Current-cycle application deadline (verified)               10.6%\n  Current tuition / cost data                                 99.0%\n  Identity + latest facts traceable to verified sources       99.0%\nDataset is NOT complete: at least one core dimension is below 99%."
 }

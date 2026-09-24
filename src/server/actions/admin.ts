@@ -5,15 +5,14 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
   adminAuditLog,
-  candidateChanges,
   manualOverrides,
   recordRevisions,
-  verificationRecords,
 } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { assertAdmin } from "@/lib/session";
 import { dbErrorMessage } from "@/ingest/store";
-import { CHILD_TABLES, ENTITY_TABLES } from "@/server/entity-registry";
+import { ENTITY_TABLES } from "@/server/entity-registry";
+import { approveCandidate, rejectCandidate } from "@/server/review-core";
 import { type ActionResult, fail, ok } from "./result";
 
 const uuid = z.string().uuid();
@@ -41,106 +40,11 @@ export async function approveChange(id: string, note: string): Promise<ActionRes
   const admin = await requireAdmin();
   if (!admin) return fail("Administrator access required.", "unauthenticated");
   if (!uuid.safeParse(id).success) return fail("Invalid request.", "invalid");
-  const db = getDb();
-  const change = (
-    await db.select().from(candidateChanges).where(eq(candidateChanges.id, id)).limit(1)
-  )[0];
-  if (!change || change.status !== "pending")
-    return fail("That change is no longer pending.", "not_found");
-  const reg = ENTITY_TABLES[change.entityTable];
-  if (!reg) return fail("This record type cannot be changed from the admin console.", "invalid");
-  const cols = getTableColumns(reg.table);
-  const now = new Date();
-  try {
-    await db.transaction(async (tx) => {
-      let entityId: string;
-      if (change.field === "__record__") {
-        const { id: _drop, ...key } = change.entityKey as Record<string, unknown>;
-        const nv = { ...(change.newValue as Record<string, unknown>) };
-        const children = nv._children as
-          { table: string; foreignKey: string; rows: Record<string, unknown>[] } | undefined;
-        delete nv._children;
-        const row: Record<string, unknown> = { ...key, ...nv };
-        if (reg.provenance)
-          Object.assign(row, {
-            snapshotId: change.snapshotId,
-            verificationStatus: "verified",
-            verifiedAt: now,
-            confidence: change.confidence,
-          });
-        const [inserted] = (await tx
-          .insert(reg.table)
-          .values(row as never)
-          .returning()) as Record<string, unknown>[];
-        entityId = String(inserted!.id);
-        if (children && CHILD_TABLES[children.table]) {
-          for (const c of children.rows) {
-            await tx
-              .insert(CHILD_TABLES[children.table]!)
-              .values({ ...c, [children.foreignKey]: entityId } as never);
-          }
-        }
-      } else {
-        entityId = String((change.entityKey as Record<string, unknown>).id);
-        if (!cols[change.field]) throw new Error(`Unknown field ${change.field}`);
-        const patch: Record<string, unknown> = { [change.field]: change.newValue };
-        if (reg.provenance)
-          Object.assign(patch, {
-            snapshotId: change.snapshotId,
-            verificationStatus: "verified",
-            verifiedAt: now,
-            updatedAt: now,
-          });
-        await tx
-          .update(reg.table)
-          .set(patch as never)
-          .where(eq(cols.id!, entityId as never));
-      }
-      await tx.insert(recordRevisions).values({
-        lawSchoolId: change.lawSchoolId,
-        entityTable: change.entityTable,
-        entityId,
-        field: change.field,
-        oldValue: change.oldValue,
-        newValue: change.newValue,
-        snapshotId: change.snapshotId,
-        candidateChangeId: change.id,
-        appliedBy: admin.id,
-      });
-      if (reg.provenance) {
-        await tx.insert(verificationRecords).values({
-          lawSchoolId: change.lawSchoolId,
-          entityTable: change.entityTable,
-          entityId,
-          status: "verified",
-          method: "admin_review",
-          checks: change.validationErrors.map((e) => ({
-            rule: e,
-            passed: false,
-            message: "Reviewed and approved by administrator",
-          })),
-          verifiedBy: admin.id,
-          snapshotId: change.snapshotId,
-          notes: note || null,
-        });
-      }
-      await tx
-        .update(candidateChanges)
-        .set({
-          status: "approved",
-          reviewedBy: admin.id,
-          reviewedAt: now,
-          reviewNote: note || null,
-        })
-        .where(eq(candidateChanges.id, id));
-    });
-  } catch (err) {
-    return fail(
-      `Could not apply this change: ${dbErrorMessage(err)}. Reject it, or record a manual override with a corrected value.`,
-      "invalid",
-    );
-  }
-  await audit(admin.id, "approve_change", change.entityTable, id, { field: change.field, note });
+  const res = await approveCandidate(getDb(), id, note, {
+    userId: admin.id,
+    label: `admin ${admin.email}`,
+  });
+  if (!res.ok) return fail(res.error, res.code);
   revalidatePath("/admin");
   return ok();
 }
@@ -149,19 +53,11 @@ export async function rejectChange(id: string, note: string): Promise<ActionResu
   const admin = await requireAdmin();
   if (!admin) return fail("Administrator access required.", "unauthenticated");
   if (!uuid.safeParse(id).success) return fail("Invalid request.", "invalid");
-  if (!note.trim()) return fail("Give a reason for rejecting.", "invalid");
-  const res = await getDb()
-    .update(candidateChanges)
-    .set({
-      status: "rejected",
-      reviewedBy: admin.id,
-      reviewedAt: new Date(),
-      reviewNote: note.trim().slice(0, 2000),
-    })
-    .where(and(eq(candidateChanges.id, id), eq(candidateChanges.status, "pending")))
-    .returning({ t: candidateChanges.entityTable });
-  if (!res[0]) return fail("That change is no longer pending.", "not_found");
-  await audit(admin.id, "reject_change", res[0].t, id, { note });
+  const res = await rejectCandidate(getDb(), id, note, {
+    userId: admin.id,
+    label: `admin ${admin.email}`,
+  });
+  if (!res.ok) return fail(res.error, res.code);
   revalidatePath("/admin");
   return ok();
 }
