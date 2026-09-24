@@ -1,10 +1,5 @@
 import { and, eq, getTableColumns } from "drizzle-orm";
-import {
-  adminAuditLog,
-  candidateChanges,
-  recordRevisions,
-  verificationRecords,
-} from "@/db/schema";
+import { adminAuditLog, candidateChanges, recordRevisions, verificationRecords } from "@/db/schema";
 import type { Database } from "@/lib/db/client";
 import { dbErrorMessage } from "@/ingest/store";
 import { CHILD_TABLES, ENTITY_TABLES } from "@/server/entity-registry";
@@ -16,7 +11,8 @@ import { CHILD_TABLES, ENTITY_TABLES } from "@/server/entity-registry";
  */
 export type Reviewer = { userId: string | null; label: string };
 
-export type ReviewResult = { ok: true } | { ok: false; error: string; code: "not_found" | "invalid" };
+export type ReviewResult =
+  { ok: true } | { ok: false; error: string; code: "not_found" | "invalid" };
 
 /** Approve a pending candidate change: apply it to the canonical record with full history. */
 export async function approveCandidate(
@@ -47,8 +43,7 @@ export async function approveCandidate(
         const { id: _drop, ...key } = change.entityKey as Record<string, unknown>;
         const nv = { ...(change.newValue as Record<string, unknown>) };
         const children = nv._children as
-          | { table: string; foreignKey: string; rows: Record<string, unknown>[] }
-          | undefined;
+          { table: string; foreignKey: string; rows: Record<string, unknown>[] } | undefined;
         delete nv._children;
         const row: Record<string, unknown> = { ...key, ...nv };
         if (reg.provenance)

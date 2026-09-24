@@ -3,11 +3,7 @@
 import { and, eq, getTableColumns, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import {
-  adminAuditLog,
-  manualOverrides,
-  recordRevisions,
-} from "@/db/schema";
+import { adminAuditLog, manualOverrides, recordRevisions } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { assertAdmin } from "@/lib/session";
 import { dbErrorMessage } from "@/ingest/store";
