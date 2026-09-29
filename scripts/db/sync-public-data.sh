@@ -60,6 +60,35 @@ $PG psql -U prelaw -d postgres -v ON_ERROR_STOP=1 -q \
   -c "DROP DATABASE IF EXISTS prelaw_sync" -c "CREATE DATABASE prelaw_sync TEMPLATE prelaw"
 $PG psql -U prelaw -d prelaw_sync -v ON_ERROR_STOP=1 -q \
   -c "UPDATE source_snapshots SET raw_content = NULL WHERE content_type IS NULL OR content_type !~* 'html|text|json'"
+# Crawled pages are kept only when a row that is published or awaiting review cites them.
+# Pages that produced nothing keep their URL, hash and retrieval time, and can be fetched again.
+$PG psql -U prelaw -d prelaw_sync -v ON_ERROR_STOP=1 -q <<'SQL'
+CREATE TEMP TABLE _cited (id uuid PRIMARY KEY);
+DO $$ DECLARE r record; BEGIN
+  FOR r IN
+    SELECT table_name FROM information_schema.columns
+    WHERE table_schema = 'public' AND column_name = 'snapshot_id'
+      AND table_name NOT IN ('source_snapshots', 'ingestion_errors', 'school_coverage_states')
+      AND table_name IN (SELECT tablename FROM pg_tables WHERE schemaname = 'public')
+  LOOP
+    EXECUTE format(
+      'INSERT INTO _cited SELECT DISTINCT snapshot_id FROM public.%I WHERE snapshot_id IS NOT NULL ON CONFLICT DO NOTHING',
+      r.table_name);
+  END LOOP;
+END $$;
+DELETE FROM _cited c USING candidate_changes cc
+  WHERE cc.snapshot_id = c.id AND cc.status NOT IN ('pending', 'approved')
+    AND NOT EXISTS (
+      SELECT 1 FROM candidate_changes k
+      WHERE k.snapshot_id = c.id AND k.status IN ('pending', 'approved'))
+    AND NOT EXISTS (SELECT 1 FROM programs p WHERE p.snapshot_id = c.id)
+    AND NOT EXISTS (SELECT 1 FROM admissions_requirements a WHERE a.snapshot_id = c.id)
+    AND NOT EXISTS (SELECT 1 FROM application_deadlines d WHERE d.snapshot_id = c.id);
+UPDATE source_snapshots s SET raw_content = NULL
+  WHERE s.raw_content IS NOT NULL AND s.content_type ~* 'html'
+    AND NOT EXISTS (SELECT 1 FROM _cited c WHERE c.id = s.id);
+SQL
+$PG psql -U prelaw -d prelaw_sync -Atc "select 'stored page content after scrub: ' || pg_size_pretty(coalesce(sum(pg_column_size(raw_content)),0)::bigint) from source_snapshots"
 
 echo "Dumping public data…"
 TABLE_ARGS=()
