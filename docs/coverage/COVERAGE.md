@@ -1,6 +1,6 @@
 # Data coverage report
 
-Generated 2026-09-29T06:38:34.655Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
+Generated 2026-09-29T07:03:49.124Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
 
 **Value coverage** is the share of schools with a verified value. **Resolved coverage** adds schools where the absence of a value is itself verified and explained (not applicable, not published, rolling admission). A missing value and a value that does not exist are different things, and only the first is a gap.
 
@@ -19,18 +19,18 @@ ABA quantitative data
   Current tuition / cost data                               99.0%  100.0%
   Identity + latest facts traceable to verified sources     99.0%  100.0%
 Admissions cycle
-  Current-cycle admissions requirements                     92.4%   92.9%
-  Current-cycle application deadline                        52.5%   85.9%
-  Current-cycle testing policy                              92.9%   93.4%
-  Current-cycle essays and statements                       87.9%   88.4%
-  Current-cycle recommendation letters                      82.3%   82.8%
+  Current-cycle admissions requirements                     92.9%   93.4%
+  Current-cycle application deadline                        53.0%   86.4%
+  Current-cycle testing policy                              93.4%   93.9%
+  Current-cycle essays and statements                       88.9%   89.4%
+  Current-cycle recommendation letters                      82.8%   83.3%
 Programs
   J.D. formats (ABA lists)                                  99.0%   99.0%
   Program offerings (school site)                           81.8%   81.8%
 Taxonomy
   Area-of-law mapping                                       77.8%   81.8%
 Programs: 2839 verified. Areas of law: 85 (40 subareas), 1490 verified school-program links at 154 schools. Majors: CIP 2020, 2648 codes.
-Unresolved school/dimension pairs: 186
+Unresolved school/dimension pairs: 180
 NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 ```
 
@@ -51,11 +51,11 @@ NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 
 | Dimension | Value coverage | Resolved coverage | States |
 |---|--:|--:|---|
-| Current-cycle admissions requirements | 92.4% | 92.9% | verified_present 183, retrieval_blocked 8, parse_failed 6, verified_not_applicable 1 |
-| Current-cycle application deadline | 52.5% | 85.9% | verified_present 104, verified_rolling_no_fixed_deadline 65, parse_failed 19, retrieval_blocked 9, verified_not_applicable 1 |
-| Current-cycle testing policy | 92.9% | 93.4% | verified_present 184, retrieval_blocked 7, parse_failed 6, verified_not_applicable 1 |
-| Current-cycle essays and statements | 87.9% | 88.4% | verified_present 174, parse_failed 13, retrieval_blocked 10, verified_not_applicable 1 |
-| Current-cycle recommendation letters | 82.3% | 82.8% | verified_present 163, parse_failed 23, retrieval_blocked 11, verified_not_applicable 1 |
+| Current-cycle admissions requirements | 92.9% | 93.4% | verified_present 184, retrieval_blocked 7, parse_failed 6, verified_not_applicable 1 |
+| Current-cycle application deadline | 53.0% | 86.4% | verified_present 105, verified_rolling_no_fixed_deadline 65, parse_failed 18, retrieval_blocked 9, verified_not_applicable 1 |
+| Current-cycle testing policy | 93.4% | 93.9% | verified_present 185, retrieval_blocked 6, parse_failed 6, verified_not_applicable 1 |
+| Current-cycle essays and statements | 88.9% | 89.4% | verified_present 176, parse_failed 12, retrieval_blocked 9, verified_not_applicable 1 |
+| Current-cycle recommendation letters | 82.8% | 83.3% | verified_present 164, parse_failed 23, retrieval_blocked 10, verified_not_applicable 1 |
 
 ## Programs
 
@@ -104,7 +104,7 @@ Verified programs read from schools' own sites. A school with none of a type may
 
 ## Unresolved
 
-186 school/dimension pairs have neither a verified value nor a verified explanation.
+180 school/dimension pairs have neither a verified value nor a verified explanation.
 
 | School | Dimension | State | Reason |
 |---|---|---|---|
@@ -193,8 +193,6 @@ Verified programs read from schools' own sites. A school with none of a type may
 | SMU Dedman School of Law | Program offerings | Retrieval blocked | The school's site could not be reached (http_error: HTTP 404 Not Found). |
 | SMU Dedman School of Law | Area-of-law mapping | Unresolved | Not yet checked. |
 | Sandra Day O'Connor College of Law at Arizona State University | admissions requirements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| Sandra Day O'Connor College of Law at Arizona State University | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| Sandra Day O'Connor College of Law at Arizona State University | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | South Texas College of Law Houston | Program offerings | Retrieval blocked | The school's site refused automated retrieval (robots_disallowed). |
 | South Texas College of Law Houston | Area-of-law mapping | Unresolved | Not yet checked. |
 | Southern University Law Center | essays and statements | Retrieval blocked | The school's site refused automated retrieval. |
@@ -208,11 +206,7 @@ Verified programs read from schools' own sites. A school with none of a type may
 | St. Thomas University College of Law | testing policy | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | St. Thomas University College of Law | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | St. Thomas University College of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| Stetson University College of Law | admissions requirements | Retrieval blocked | The school's site refused automated retrieval. |
 | Stetson University College of Law | application deadline | Retrieval blocked | The school's site refused automated retrieval. |
-| Stetson University College of Law | testing policy | Retrieval blocked | The school's site refused automated retrieval. |
-| Stetson University College of Law | essays and statements | Retrieval blocked | The school's site refused automated retrieval. |
-| Stetson University College of Law | recommendation letters | Retrieval blocked | The school's site refused automated retrieval. |
 | Stetson University College of Law | Program offerings | Retrieval blocked | The school's site refused automated retrieval (http_error 403). |
 | Stetson University College of Law | Area-of-law mapping | Unresolved | Not yet checked. |
 | Texas A&M University School of Law | recommendation letters | Retrieval blocked | The school's site could not be reached. |
@@ -393,7 +387,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | SMU Dedman School of Law | TX | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | — |
 | Saint Louis University School of Law | MO | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Samford University Cumberland School of Law | AL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Sandra Day O'Connor College of Law at Arizona State University | AZ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | F | ✓ | F | ✓ | ✓ | ✓ | ✓ |
+| Sandra Day O'Connor College of Law at Arizona State University | AZ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Santa Clara University Law School | CA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Seattle University School of Law | WA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Seton Hall University School of Law | NJ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -406,7 +400,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | St. Mary's University School of Law | TX | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | St. Thomas University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | F | F | F | ✓ | ✓ | ✓ |
 | Stanford Law School | CA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Stetson University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | B | B | B | B | ✓ | B | — |
+| Stetson University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | ✓ | ✓ | ✓ | ✓ | B | — |
 | Suffolk University Law School | MA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Syracuse University College of Law | NY | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Temple University James E. Beasley School of Law | PA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
