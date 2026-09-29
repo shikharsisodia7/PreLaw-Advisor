@@ -77,7 +77,7 @@ export async function RequirementsTab({ school, sp }: TabProps) {
         r.essays.length === 0 &&
         r.tests.length === 0 &&
         !r.recs ? (
-          <div className="border-border-strong bg-surface text-fg-muted rounded-xl border border-dashed px-5 py-6 text-sm">
+          <div className="border-rule bg-band-warm text-fg-muted border-t-2 px-6 py-6 text-sm">
             No {cycleLabel} requirements from {school.name}&rsquo;s own website have been verified
             yet. Always confirm requirements on the school&rsquo;s official admissions site and in
             LSAC before applying.
@@ -85,7 +85,7 @@ export async function RequirementsTab({ school, sp }: TabProps) {
               <>
                 {" "}
                 <a
-                  className="text-primary hover:underline"
+                  className="link"
                   href={safeExternalUrl(school.admissionsUrl ?? school.websiteUrl)!}
                   target="_blank"
                   rel="noopener noreferrer"

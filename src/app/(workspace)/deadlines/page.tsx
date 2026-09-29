@@ -105,7 +105,7 @@ export default async function DeadlinesPage({
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-semibold">Deadlines</h1>
+          <h1 className="t-h2">Deadlines</h1>
           <p className="text-fg-muted mt-1 text-sm">
             Dates are calendar days. When a school publishes only a date, no time is shown — confirm
             exact cut-off times on the school&rsquo;s site.

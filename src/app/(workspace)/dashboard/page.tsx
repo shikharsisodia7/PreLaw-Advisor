@@ -1,325 +1,383 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowRight,
-  CalendarDays,
-  FileText,
-  PenLine,
-  Users,
-  Bookmark,
-  RefreshCcw,
-} from "lucide-react";
+import { sql } from "drizzle-orm";
+import { applicantPracticeInterests, savedSchools } from "@/db/schema";
+import { getDb } from "@/lib/db/client";
+import { withUserScope } from "@/lib/db/user-scope";
 import { formatDateOnly, relativeLabel, todayIn, urgency } from "@/lib/deadlines";
 import { requireUser } from "@/lib/session";
-import { humanize, toneForStatus } from "@/lib/status";
+import { humanize } from "@/lib/status";
 import { dashboardData, listApplications } from "@/server/workspace-queries";
-import { Badge } from "@/components/ui/badge";
+import type { AreaEvidence } from "@/server/taxonomy";
 import { ButtonLink } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/states";
+import { ArrowLink } from "@/components/editorial/layout";
+import { EvidenceList } from "@/components/editorial/programs";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
 
 function Section({
+  id,
   title,
-  icon,
   href,
   linkText,
   children,
+  className,
 }: {
+  id: string;
   title: string;
-  icon: React.ReactNode;
   href: string;
   linkText: string;
   children: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <Card className="flex flex-col">
-      <CardHeader
-        title={
-          <span className="flex items-center gap-2">
-            {icon}
-            {title}
-          </span>
-        }
-        as="h2"
-        action={
-          <Link
-            href={href}
-            className="text-primary inline-flex items-center gap-1 text-sm font-medium hover:underline"
-          >
-            {linkText} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-          </Link>
-        }
-      />
-      <div className="flex-1">{children}</div>
-    </Card>
+    <section aria-labelledby={`${id}-h`} className={className}>
+      <div className="border-rule flex flex-wrap items-end justify-between gap-3 border-b pb-2.5">
+        <h2 id={`${id}-h`} className="t-h3">
+          {title}
+        </h2>
+        <ArrowLink href={href} className="text-sm">
+          {linkText}
+        </ArrowLink>
+      </div>
+      <div className="pt-1">{children}</div>
+    </section>
   );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="text-fg-muted py-4 text-[0.9375rem]">{children}</p>;
+}
+
+/** Verified programs at the applicant's saved schools, in the areas they chose. */
+async function interestEvidence(userId: string) {
+  const { areaIds, schoolIds } = await withUserScope(userId, async (tx) => ({
+    areaIds: (
+      await tx
+        .select({ id: applicantPracticeInterests.practiceAreaId })
+        .from(applicantPracticeInterests)
+    ).map((r) => r.id),
+    schoolIds: (await tx.select({ id: savedSchools.lawSchoolId }).from(savedSchools)).map(
+      (r) => r.id,
+    ),
+  }));
+  if (!areaIds.length) return { hasInterests: false, rows: [] as AreaEvidence[] };
+  if (!schoolIds.length) return { hasInterests: true, rows: [] as AreaEvidence[] };
+  const uuids = (ids: string[]) =>
+    sql.join(
+      ids.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    );
+  const r = await getDb().execute<AreaEvidence>(sql`
+    select e.link_id, s.slug as school_slug, s.name as school_name, s.city, s.state,
+      a.slug as area_slug, a.name as area_name, e.relationship_type, e.evidence_title,
+      e.program_url, e.source_url, e.verified_at::text
+    from school_practice_area_evidence e
+    join practice_areas a on a.id = e.practice_area_id
+    join law_schools s on s.id = e.law_school_id
+    where e.law_school_id in (${uuids(schoolIds)})
+      and (a.id in (${uuids(areaIds)}) or a.parent_id in (${uuids(areaIds)}))
+    order by s.name, a.name, e.evidence_title
+    limit 60`);
+  return { hasInterests: true, rows: r.rows };
 }
 
 export default async function DashboardPage() {
   const user = await requireUser("/dashboard");
   const today = todayIn();
-  const [d, apps] = await Promise.all([dashboardData(user.id, today), listApplications(user.id)]);
+  const [d, apps, interest] = await Promise.all([
+    dashboardData(user.id, today),
+    listApplications(user.id),
+    interestEvidence(user.id),
+  ]);
   const incomplete = apps.filter((a) => ["planning", "in_progress"].includes(a.status));
   const next = d.deadlines[0] ?? null;
   const nextItem = d.openItems[0] ?? null;
   const firstName = (user.name || "").split(" ")[0];
+  const soon = next ? ["today", "this_week"].includes(urgency(next.dueDate, today)) : false;
+  const bySchool = new Map<string, AreaEvidence[]>();
+  for (const e of interest.rows)
+    bySchool.set(e.school_slug, [...(bySchool.get(e.school_slug) ?? []), e]);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-12">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold">
+          <p className="t-eyebrow text-primary">My workspace</p>
+          <h1 className="t-h2 mt-2">
             {firstName ? `Welcome back, ${firstName}` : "Your dashboard"}
           </h1>
-          <p className="text-fg-muted mt-1 text-sm">
-            Dates are shown in{" "}
-            {Intl.DateTimeFormat().resolvedOptions().timeZone === "UTC"
-              ? "Pacific time"
-              : "your local calendar"}
-            ; official deadlines without a published time show the date only.
-          </p>
         </div>
         <ButtonLink href="/schools" variant="secondary">
           Browse schools
         </ButtonLink>
       </header>
 
-      <Card className="border-primary/30 bg-primary-soft/40">
-        <h2 className="text-lg font-semibold">What to work on next</h2>
-        {next || nextItem ? (
-          <ul className="mt-3 space-y-2 text-sm">
+      <section aria-labelledby="attention-h" className="bg-band-warm border-rule border-t-2">
+        <h2 id="attention-h" className="sr-only">
+          What needs attention
+        </h2>
+        <dl className="grid sm:grid-cols-3">
+          <div className="border-border border-b px-5 py-5 sm:border-r sm:border-b-0">
+            <dt className="t-eyebrow text-fg-muted">Next deadline</dt>
             {next ? (
-              <li className="flex flex-wrap items-center gap-2">
-                <CalendarDays className="text-primary h-4 w-4" aria-hidden />
-                <span className="font-medium">{next.title}</span>
-                {next.schoolName ? (
-                  <span className="text-fg-muted">· {next.schoolName}</span>
-                ) : null}
-                <Badge
-                  tone={
-                    urgency(next.dueDate, today) === "this_week" ||
-                    urgency(next.dueDate, today) === "today"
-                      ? "danger"
-                      : "warning"
-                  }
-                >
-                  {relativeLabel(next.dueDate, today)} ·{" "}
+              <dd className="mt-2">
+                <span className="num block font-serif text-[1.625rem] leading-tight">
                   {formatDateOnly(next.dueDate, { short: true })}
-                </Badge>
-              </li>
-            ) : null}
+                </span>
+                <span className="mt-1 block text-[0.9375rem]">
+                  {next.title}
+                  {next.schoolName ? `, ${next.schoolName}` : ""}
+                </span>
+                <span className="t-meta mt-1 block">
+                  {soon ? <strong className="text-fg font-semibold">Soon: </strong> : null}
+                  {relativeLabel(next.dueDate, today)}
+                </span>
+              </dd>
+            ) : (
+              <dd className="text-fg-muted mt-2 text-[0.9375rem]">No upcoming deadlines.</dd>
+            )}
+          </div>
+          <div className="border-border border-b px-5 py-5 sm:border-r sm:border-b-0">
+            <dt className="t-eyebrow text-fg-muted">Next task</dt>
             {nextItem ? (
-              <li className="flex flex-wrap items-center gap-2">
-                <FileText className="text-primary h-4 w-4" aria-hidden />
+              <dd className="mt-2">
                 <Link
                   href={`/applications/${nextItem.applicationId}`}
-                  className="font-medium hover:underline"
+                  className="hover:text-primary block font-serif text-[1.25rem] leading-snug"
                 >
                   {nextItem.title}
                 </Link>
-                <span className="text-fg-muted">· {nextItem.schoolName}</span>
-                <Badge tone={toneForStatus(nextItem.status)}>{humanize(nextItem.status)}</Badge>
-              </li>
-            ) : null}
-          </ul>
-        ) : (
-          <p className="text-fg-muted mt-2 text-sm">
-            Nothing urgent.{" "}
-            <Link className="text-primary hover:underline" href="/schools">
-              Save a few schools
-            </Link>{" "}
-            and start an application to build your plan.
-          </p>
-        )}
-      </Card>
+                <span className="t-meta mt-1 block">
+                  {nextItem.schoolName} · {humanize(nextItem.status)}
+                </span>
+              </dd>
+            ) : (
+              <dd className="text-fg-muted mt-2 text-[0.9375rem]">
+                Nothing open.{" "}
+                <Link className="link" href="/schools">
+                  Save a school
+                </Link>{" "}
+                and start an application.
+              </dd>
+            )}
+          </div>
+          <div className="px-5 py-5">
+            <dt className="t-eyebrow text-fg-muted">Still outstanding</dt>
+            <dd className="mt-2 space-y-1 text-[0.9375rem]">
+              <span className="block">
+                <span className="num font-serif text-[1.25rem]">{incomplete.length}</span>{" "}
+                {incomplete.length === 1 ? "application" : "applications"} in progress
+              </span>
+              <span className="block">
+                <span className="num font-serif text-[1.25rem]">{d.essays.length}</span>{" "}
+                {d.essays.length === 1 ? "essay" : "essays"} in draft
+              </span>
+              <span className="block">
+                <span className="num font-serif text-[1.25rem]">{d.recs.length}</span>{" "}
+                {d.recs.length === 1 ? "letter" : "letters"} to collect
+              </span>
+            </dd>
+          </div>
+        </dl>
+      </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Section
-          title="Upcoming deadlines"
-          icon={<CalendarDays className="text-fg-muted h-5 w-5" aria-hidden />}
-          href="/deadlines"
-          linkText="Calendar"
-        >
+      <div className="grid gap-x-12 gap-y-12 lg:grid-cols-2">
+        <Section id="deadlines" title="Upcoming deadlines" href="/deadlines" linkText="Calendar">
           {d.deadlines.length ? (
-            <ul className="divide-border divide-y text-sm">
+            <ul className="divide-border divide-y text-[0.9375rem]">
               {d.deadlines.map((x) => (
-                <li key={x.id} className="flex items-center justify-between gap-3 py-2">
+                <li key={x.id} className="flex items-baseline justify-between gap-4 py-3">
                   <span className="min-w-0">
-                    <span className="block truncate font-medium">{x.title}</span>
+                    <span className="block truncate">{x.title}</span>
                     {x.schoolName ? (
-                      <span className="text-fg-muted block truncate text-xs">{x.schoolName}</span>
+                      <span className="t-meta block truncate">{x.schoolName}</span>
                     ) : null}
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="num block">{formatDateOnly(x.dueDate, { short: true })}</span>
-                    <span className="text-fg-muted text-xs">{relativeLabel(x.dueDate, today)}</span>
+                    <span className="t-meta">{relativeLabel(x.dueDate, today)}</span>
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <EmptyState title="No upcoming deadlines">
-              Add deadlines or import official ones from an application.
-            </EmptyState>
+            <Empty>Add your own deadlines, or import official ones from an application.</Empty>
           )}
+          <p className="t-meta mt-3">
+            Official deadlines without a published time show the date only.
+          </p>
         </Section>
 
         <Section
-          title="Incomplete applications"
-          icon={<FileText className="text-fg-muted h-5 w-5" aria-hidden />}
+          id="applications"
+          title="Applications in progress"
           href="/applications"
           linkText="All applications"
         >
           {incomplete.length ? (
-            <ul className="space-y-3 text-sm">
+            <ul className="divide-border divide-y text-[0.9375rem]">
               {incomplete.map((a) => (
-                <li key={a.id}>
-                  <div className="flex items-center justify-between gap-2">
-                    <Link
-                      href={`/applications/${a.id}`}
-                      className="truncate font-medium hover:underline"
-                    >
+                <li key={a.id} className="py-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <Link href={`/applications/${a.id}`} className="hover:text-primary truncate">
                       {a.schoolName}
                     </Link>
-                    <span className="text-fg-muted text-xs">{a.progress.label}</span>
+                    <span className="t-meta num shrink-0">{a.progress.label}</span>
                   </div>
                   <div
-                    className="bg-surface-muted mt-1 h-2 rounded-full"
+                    className="bg-fog mt-2 h-1.5"
                     role="progressbar"
                     aria-valuenow={a.progress.percent}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-label={`${a.schoolName} checklist completion`}
                   >
-                    <div
-                      className="bg-primary h-2 rounded-full"
-                      style={{ width: `${a.progress.percent}%` }}
-                    />
+                    <div className="bg-slate h-1.5" style={{ width: `${a.progress.percent}%` }} />
                   </div>
                 </li>
               ))}
             </ul>
           ) : (
-            <EmptyState title="No applications in progress">
-              Open any school page and choose “Add to my applications”.
-            </EmptyState>
+            <Empty>Open any school page and choose “Add to my applications”.</Empty>
           )}
         </Section>
 
         <Section
+          id="recs"
           title="Outstanding recommendations"
-          icon={<Users className="text-fg-muted h-5 w-5" aria-hidden />}
           href="/recommenders"
           linkText="Recommenders"
         >
           {d.recs.length ? (
-            <ul className="divide-border divide-y text-sm">
+            <ul className="divide-border divide-y text-[0.9375rem]">
               {d.recs.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-2 py-2">
-                  <span className="truncate">
-                    <span className="font-medium">{r.name}</span>{" "}
-                    <span className="text-fg-muted">
+                <li key={r.id} className="flex items-baseline justify-between gap-3 py-3">
+                  <span className="min-w-0 truncate">
+                    {r.name}
+                    <span className="t-meta">
+                      {" "}
                       · {r.schools} school{r.schools === 1 ? "" : "s"}
                     </span>
                   </span>
-                  <span className="flex items-center gap-2">
-                    {r.targetDate ? (
-                      <span className="num text-fg-muted text-xs">
-                        target {formatDateOnly(r.targetDate, { short: true })}
-                      </span>
-                    ) : null}
-                    <Badge tone={toneForStatus(r.status)}>{humanize(r.status)}</Badge>
+                  <span className="t-meta shrink-0 text-right">
+                    {humanize(r.status)}
+                    {r.targetDate
+                      ? ` · target ${formatDateOnly(r.targetDate, { short: true })}`
+                      : ""}
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <EmptyState title="No outstanding letters">
-              Recommenders marked planned, requested or confirmed appear here.
-            </EmptyState>
+            <Empty>Recommenders marked planned, requested or confirmed appear here.</Empty>
           )}
         </Section>
 
-        <Section
-          title="Essays in progress"
-          icon={<PenLine className="text-fg-muted h-5 w-5" aria-hidden />}
-          href="/essays"
-          linkText="Essays"
-        >
+        <Section id="essays" title="Essays in progress" href="/essays" linkText="Essays">
           {d.essays.length ? (
-            <ul className="divide-border divide-y text-sm">
+            <ul className="divide-border divide-y text-[0.9375rem]">
               {d.essays.map((e) => (
-                <li key={e.id} className="flex items-center justify-between gap-2 py-2">
-                  <Link href={`/essays/${e.id}`} className="truncate font-medium hover:underline">
+                <li key={e.id} className="flex items-baseline justify-between gap-3 py-3">
+                  <Link href={`/essays/${e.id}`} className="hover:text-primary truncate">
                     {e.title}
                   </Link>
-                  <Badge tone={toneForStatus(e.status)}>{humanize(e.status)}</Badge>
+                  <span className="t-meta shrink-0">{humanize(e.status)}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <EmptyState title="No essays in progress">
-              Start your personal statement in the essay workspace.
-            </EmptyState>
+            <Empty>Start your personal statement in the essay workspace.</Empty>
           )}
         </Section>
 
-        <Section
-          title="Saved schools"
-          icon={<Bookmark className="text-fg-muted h-5 w-5" aria-hidden />}
-          href="/saved"
-          linkText="Manage list"
-        >
+        <Section id="saved" title="Saved schools" href="/saved" linkText="Manage list">
           {d.saved.length ? (
-            <ul className="flex flex-wrap gap-2">
-              {d.saved.slice(0, 12).map((s) => (
-                <li key={s.id}>
-                  <Link
-                    href={`/schools/${s.slug}`}
-                    className="border-border hover:bg-surface-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm"
-                  >
-                    {s.name} <span className="text-fg-muted text-xs">· {humanize(s.status)}</span>
+            <ul className="divide-border divide-y text-[0.9375rem]">
+              {d.saved.slice(0, 10).map((s) => (
+                <li key={s.id} className="flex items-baseline justify-between gap-3 py-3">
+                  <Link href={`/schools/${s.slug}`} className="hover:text-primary truncate">
+                    {s.name}
                   </Link>
+                  <span className="t-meta shrink-0">{humanize(s.status)}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <EmptyState title="No saved schools">
-              Use “Save” in the directory or on any school page.
-            </EmptyState>
+            <Empty>Use “Save” in the directory or on any school page.</Empty>
           )}
         </Section>
 
         <Section
-          title="Recent data updates for your schools"
-          icon={<RefreshCcw className="text-fg-muted h-5 w-5" aria-hidden />}
+          id="changes"
+          title="What changed at your schools"
           href="/saved"
           linkText="Saved schools"
         >
           {d.changes.length ? (
-            <ul className="divide-border divide-y text-sm">
+            <ul className="divide-border divide-y text-[0.9375rem]">
               {d.changes.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-2 py-2">
-                  <Link href={`/schools/${c.slug}`} className="truncate hover:underline">
-                    {c.schoolName}: {humanize(c.entityTable)} —{" "}
+                <li key={c.id} className="flex items-baseline justify-between gap-3 py-3">
+                  <Link href={`/schools/${c.slug}`} className="hover:text-primary min-w-0 truncate">
+                    {c.schoolName}: {humanize(c.entityTable)},{" "}
                     {c.field === "__record__" ? "new record" : humanize(c.field)}
                   </Link>
-                  <span className="text-fg-muted text-xs">
+                  <span className="t-meta num shrink-0">
                     {new Date(c.reviewedAt ?? c.createdAt).toLocaleDateString("en-US")}
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-fg-muted text-sm">
-              No verified changes to official data for your saved schools since they were added.
-            </p>
+            <Empty>
+              No verified changes to official data for your saved schools since you added them.
+            </Empty>
           )}
         </Section>
       </div>
+
+      <Section
+        id="interests"
+        title="Your areas of interest at your saved schools"
+        href="/profile#areas-h"
+        linkText="Edit interests"
+      >
+        {!interest.hasInterests ? (
+          <Empty>
+            Choose areas of law on your profile to see the verified programs your saved schools
+            publish in them.
+          </Empty>
+        ) : bySchool.size ? (
+          <>
+            <ul className="divide-border divide-y">
+              {[...bySchool.entries()].map(([slug, list]) => (
+                <li
+                  key={slug}
+                  className="grid gap-x-10 gap-y-2 py-4 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
+                >
+                  <Link
+                    href={`/schools/${slug}?tab=areas`}
+                    className="hover:text-primary font-serif text-[1.125rem] leading-snug"
+                  >
+                    {list[0]!.school_name}
+                  </Link>
+                  <EvidenceList evidence={list.slice(0, 6)} showArea />
+                </li>
+              ))}
+            </ul>
+            <p className="t-meta mt-3">
+              Listed for your information only, in alphabetical order. This is not a recommendation
+              and says nothing about admission.
+            </p>
+          </>
+        ) : (
+          <Empty>
+            None of your saved schools has a verified program in the areas you chose yet. A school
+            may still teach the subject.
+          </Empty>
+        )}
+      </Section>
     </div>
   );
 }

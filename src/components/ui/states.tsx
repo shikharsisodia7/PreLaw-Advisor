@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, Inbox, Lock } from "lucide-react";
+import { AlertTriangle, Lock } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export function EmptyState({
@@ -18,15 +18,17 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "border-border-strong bg-surface flex flex-col items-center rounded-xl border border-dashed px-6 py-10 text-center",
+        "border-rule bg-band-warm flex flex-col items-start border-t-2 px-6 py-8 text-left",
         className,
       )}
     >
-      <div className="text-fg-muted mb-3" aria-hidden>
-        {icon ?? <Inbox className="h-8 w-8" strokeWidth={1.6} />}
-      </div>
-      <h3 className="font-serif text-lg font-semibold">{title}</h3>
-      {children ? <div className="text-fg-muted mt-1 max-w-md text-sm">{children}</div> : null}
+      {icon ? (
+        <div className="text-fg-muted mb-3" aria-hidden>
+          {icon}
+        </div>
+      ) : null}
+      <h3 className="t-h3">{title}</h3>
+      {children ? <div className="text-fg-muted mt-2 max-w-xl text-sm">{children}</div> : null}
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   );

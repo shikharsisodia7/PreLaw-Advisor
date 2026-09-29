@@ -90,12 +90,7 @@ export default async function SnapshotPage({ params }: { params: Promise<{ id: s
           <dt className="text-fg-muted inline">URL: </dt>
           <dd className="inline">
             {href ? (
-              <a
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline"
-              >
+              <a href={href} target="_blank" rel="noopener noreferrer" className="link">
                 {s.url}
               </a>
             ) : (

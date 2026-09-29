@@ -3,10 +3,7 @@ import { cn } from "@/lib/cn";
 
 export function Card({ className, ...props }: ComponentProps<"section">) {
   return (
-    <section
-      className={cn("border-border bg-surface rounded-xl border p-5 sm:p-6", className)}
-      {...props}
-    />
+    <section className={cn("border-border bg-surface border p-5 sm:p-6", className)} {...props} />
   );
 }
 
@@ -48,9 +45,9 @@ export function StatTile({
   className?: string;
 }) {
   return (
-    <div className={cn("border-border bg-surface rounded-lg border px-4 py-3", className)}>
-      <div className="text-fg-muted text-xs font-medium tracking-wide uppercase">{label}</div>
-      <div className="num text-fg mt-1 font-serif text-2xl font-semibold">{value}</div>
+    <div className={cn("border-rule border-t-2 pt-3 pb-1", className)}>
+      <div className="t-eyebrow text-fg-muted">{label}</div>
+      <div className="num text-fg mt-1.5 font-serif text-[1.75rem] leading-tight">{value}</div>
       {sub ? <div className="text-fg-muted mt-0.5 text-xs">{sub}</div> : null}
     </div>
   );

@@ -72,7 +72,7 @@ export default async function AdminOverview() {
                   </th>
                   <td className="w-2/5 px-4 py-2.5">
                     <div
-                      className="bg-surface-muted h-2 rounded-full"
+                      className="bg-surface-muted h-2 rounded-sm"
                       role="progressbar"
                       aria-valuenow={coverage.percentages[d]}
                       aria-valuemin={0}
@@ -80,7 +80,7 @@ export default async function AdminOverview() {
                       aria-label={DIMENSION_LABELS[d]}
                     >
                       <div
-                        className={`h-2 rounded-full ${coverage.percentages[d] >= 99 ? "bg-success" : coverage.percentages[d] >= 50 ? "bg-warning" : "bg-danger"}`}
+                        className={`h-2 rounded-sm ${coverage.percentages[d] >= 99 ? "bg-success" : coverage.percentages[d] >= 50 ? "bg-warning" : "bg-danger"}`}
                         style={{ width: `${coverage.percentages[d]}%` }}
                       />
                     </div>
@@ -101,7 +101,7 @@ export default async function AdminOverview() {
             ? "All dimensions meet the 99% bar."
             : "Coverage is incomplete on at least one dimension."}{" "}
           Full per-school table:{" "}
-          <Link href="/admin/health" className="text-primary hover:underline">
+          <Link href="/admin/health" className="link">
             Data health
           </Link>
           .

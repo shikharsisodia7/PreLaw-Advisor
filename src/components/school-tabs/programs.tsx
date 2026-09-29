@@ -1,52 +1,174 @@
-import { humanize } from "@/lib/status";
+import Link from "next/link";
+import { sql } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import {
+  PROGRAM_CATEGORIES,
+  programType,
+  type ProgramCategory,
+} from "@/lib/taxonomy/program-types";
+import { COVERAGE_STATE_LABELS } from "@/ingest/coverage-states";
+import type { CoverageState } from "@/db/schema";
 import { loadCurricular, pickYear, stat509Years, withVerification } from "@/server/school";
-import { SourceCitation, safeExternalUrl } from "@/components/data/source";
+import { SourceCitation } from "@/components/data/source";
 import { Val } from "@/components/data/value";
 import { StatTile } from "@/components/ui/card";
+import { DataFreshness, formatMonthYear, MetadataRow } from "@/components/editorial/data";
+import { ProgramList } from "@/components/editorial/programs";
 import { Note, SectionHeading, type TabProps } from "./shared";
+
+/** The order program categories are presented in. J.D. formats are shown separately. */
+const CATEGORY_ORDER: ProgramCategory[] = [
+  "joint_degree",
+  "curricular",
+  "certificate",
+  "experiential",
+  "center",
+  "cocurricular",
+  "post_jd",
+  "non_jd_masters",
+  "other",
+];
 
 export async function ProgramsTab({ school, sp }: TabProps) {
   const years = await stat509Years(school.id);
   const year = await pickYear(years, sp.year);
-  const d = year ? await loadCurricular(school.id, year) : null;
-  const groups = new Map<string, NonNullable<typeof d>["programs"]>();
-  for (const p of d?.programs ?? []) groups.set(p.kind, [...(groups.get(p.kind) ?? []), p]);
+  const [d, state] = await Promise.all([
+    loadCurricular(school.id, year ?? 0),
+    getDb().execute<{ state: CoverageState; reason: string; determined_at: string }>(
+      sql`select state, reason, determined_at::text from school_coverage_states
+          where law_school_id = ${school.id} and dimension = 'programOfferings' limit 1`,
+    ),
+  ]);
+  const programs = d.programs.filter((p) => programType(p.kind)?.category !== "jd_format");
+  const byCategory = new Map<ProgramCategory, typeof programs>();
+  for (const p of programs) {
+    const cat = programType(p.kind)?.category ?? "other";
+    byCategory.set(cat, [...(byCategory.get(cat) ?? []), p]);
+  }
+  const accelerated = d.programs.filter((p) => p.kind === "jd_accelerated");
+  const latestVerified = programs
+    .map((p) => p.verifiedAt)
+    .filter((x): x is Date => !!x)
+    .sort((a, b) => b.getTime() - a.getTime())[0];
+  const coverage = state.rows[0];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <section aria-labelledby="formats-h">
         <SectionHeading id="formats-h">J.D. program formats</SectionHeading>
-        <ul className="grid gap-3 sm:grid-cols-3">
-          <li className="border-border bg-surface rounded-xl border p-4 text-sm">
-            <p className="font-semibold">Full-time J.D.</p>
-            <p className="text-fg-muted">
-              {school.offersFullTime
-                ? "Full-time first-year students reported to the ABA"
-                : "No full-time enrollment reported"}
-            </p>
-          </li>
-          <li className="border-border bg-surface rounded-xl border p-4 text-sm">
-            <p className="font-semibold">Part-time J.D.</p>
-            <p className="text-fg-muted">
-              {school.offersPartTime === null
-                ? "Not yet determined"
-                : school.offersPartTime
-                  ? "On the ABA list of approved part-time programs"
-                  : "Not on the ABA part-time list"}
-            </p>
-          </li>
-          <li className="border-border bg-surface rounded-xl border p-4 text-sm">
-            <p className="font-semibold">Distance-education J.D.</p>
-            <p className="text-fg-muted">
-              {school.offersDistanceJd
-                ? "ABA acquiescence for a distance-education J.D."
-                : "Not on the ABA distance-education J.D. list"}
-            </p>
-          </li>
-        </ul>
+        <MetadataRow
+          items={[
+            {
+              label: "Full-time J.D.",
+              value: school.offersFullTime
+                ? "Offered. Full-time first-year students were reported to the ABA."
+                : school.offersFullTime === false
+                  ? "No full-time enrollment reported to the ABA."
+                  : "Not yet reported.",
+            },
+            {
+              label: "Part-time J.D.",
+              value:
+                school.offersPartTime === null
+                  ? "Not yet determined."
+                  : school.offersPartTime
+                    ? "Offered. The school is on the ABA Council’s list of approved part-time programs."
+                    : "Not on the ABA Council’s part-time list.",
+            },
+            {
+              label: "Distance-education J.D.",
+              value: school.offersDistanceJd
+                ? "Offered. The school is on the ABA Council’s distance-education J.D. list."
+                : "Not on the ABA Council’s distance-education J.D. list.",
+            },
+            ...(accelerated.length
+              ? [
+                  {
+                    label: "Accelerated entry",
+                    value: accelerated.map((p) => p.name).join("; "),
+                  },
+                ]
+              : []),
+          ]}
+        />
+        <Note>
+          Formats come from the ABA Council&rsquo;s published lists, not from the school&rsquo;s
+          marketing.{" "}
+          <Link href="/degrees" className="link">
+            What each format means
+          </Link>
+        </Note>
       </section>
 
-      {d?.curricular || d?.faculty ? (
+      <section aria-labelledby="progs-h">
+        <SectionHeading id="progs-h">Programs published by the school</SectionHeading>
+        {programs.length ? (
+          <div className="space-y-10">
+            {CATEGORY_ORDER.filter((c) => byCategory.has(c)).map((cat) => {
+              const list = byCategory.get(cat)!;
+              const kinds = [...new Set(list.map((p) => p.kind))].sort(
+                (a, b) => (programType(a)?.sortOrder ?? 0) - (programType(b)?.sortOrder ?? 0),
+              );
+              return (
+                <div
+                  key={cat}
+                  className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
+                >
+                  <div>
+                    <h3 className="t-h3">{PROGRAM_CATEGORIES[cat].name}</h3>
+                    <p className="text-fg-muted mt-2 text-sm">
+                      {PROGRAM_CATEGORIES[cat].description}
+                    </p>
+                    {cat === "post_jd" || cat === "non_jd_masters" ? (
+                      <p className="t-meta border-border-strong mt-3 border-l-2 pl-3">
+                        These are not J.D. programs. The ABA Council approves a school&rsquo;s J.D.
+                        program; it does not approve or accredit these degrees.
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="space-y-6">
+                    {kinds.map((k) => {
+                      const items = list.filter((p) => p.kind === k);
+                      return (
+                        <div key={k}>
+                          {kinds.length > 1 ? (
+                            <h4 className="t-eyebrow text-fg-muted mb-2">
+                              {programType(k)?.pluralName ?? k}{" "}
+                              <span className="num">({items.length})</span>
+                            </h4>
+                          ) : null}
+                          <ProgramList items={items} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+            <DataFreshness>
+              {programs.length} programs read from {school.name}&rsquo;s own website and reviewed
+              before publication
+              {latestVerified ? `, most recently verified ${formatMonthYear(latestVerified)}` : ""}.
+              The list covers structured academic offerings, not student organizations, and may not
+              be complete.
+            </DataFreshness>
+          </div>
+        ) : (
+          <div className="border-rule bg-band-warm border-t-2 px-6 py-6">
+            <p className="t-h3">
+              {coverage ? COVERAGE_STATE_LABELS[coverage.state] : "Not yet reviewed"}
+            </p>
+            <p className="text-fg-muted mt-2 max-w-2xl text-[0.9375rem]">
+              {coverage?.reason ??
+                `No program list has been verified from ${school.name}’s official website yet.`}{" "}
+              PreLaw Advisor lists joint degrees, clinics and similar programs only from official
+              school sources, never from third-party summaries.
+            </p>
+          </div>
+        )}
+      </section>
+
+      {d.curricular || d.faculty ? (
         <section aria-labelledby="cur-h">
           <SectionHeading
             id="cur-h"
@@ -59,7 +181,7 @@ export async function ProgramsTab({ school, sp }: TabProps) {
           >
             Curriculum &amp; faculty ({year} ABA report)
           </SectionHeading>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
             <StatTile
               label="Course titles beyond 1L"
               value={<Val value={d.curricular?.courseTitlesBeyondFirstYear ?? null} />}
@@ -101,49 +223,6 @@ export async function ProgramsTab({ school, sp }: TabProps) {
           </Note>
         </section>
       ) : null}
-
-      <section aria-labelledby="progs-h">
-        <SectionHeading id="progs-h">Joint degrees, clinics &amp; opportunities</SectionHeading>
-        {groups.size ? (
-          <div className="space-y-4">
-            {[...groups.entries()].map(([kind, list]) => (
-              <div key={kind}>
-                <h3 className="mb-2 font-semibold">{humanize(kind)}</h3>
-                <ul className="grid gap-2 sm:grid-cols-2">
-                  {list.map((p) => (
-                    <li
-                      key={p.id}
-                      className="border-border bg-surface rounded-lg border px-3 py-2 text-sm"
-                    >
-                      {safeExternalUrl(p.url) ? (
-                        <a
-                          href={safeExternalUrl(p.url)!}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:text-primary font-medium hover:underline"
-                        >
-                          {p.name}
-                        </a>
-                      ) : (
-                        <span className="font-medium">{p.name}</span>
-                      )}
-                      {p.description ? (
-                        <p className="text-fg-muted text-xs">{p.description}</p>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="border-border-strong bg-surface text-fg-muted rounded-xl border border-dashed px-5 py-6 text-sm">
-            No program list has been verified from {school.name}&rsquo;s official website yet.
-            PreLaw Advisor only lists joint degrees, clinics and similar programs from official
-            school sources, not third-party summaries.
-          </p>
-        )}
-      </section>
     </div>
   );
 }

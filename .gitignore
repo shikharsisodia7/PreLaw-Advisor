@@ -13,6 +13,7 @@ next-env.d.ts
 /playwright-report/
 /playwright/.cache/
 /.data/
+/.playwright-mcp/
 /storage-local/
 npm-debug.log*
 .DS_Store

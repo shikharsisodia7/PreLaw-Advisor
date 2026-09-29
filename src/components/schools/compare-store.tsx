@@ -92,11 +92,11 @@ export function CompareToggle({
       aria-pressed={selected}
       title={full ? `You can compare up to ${MAX_COMPARE} schools` : undefined}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg border text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center gap-1.5 rounded-sm border text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50",
         compact ? "h-8 px-2.5" : "h-10 px-3.5",
         selected
-          ? "border-info/40 bg-info-soft text-info"
-          : "border-border-strong bg-surface text-fg hover:bg-surface-muted",
+          ? "border-slate bg-slate text-white"
+          : "border-border-strong text-fg hover:border-fg bg-transparent",
       )}
     >
       {selected ? (
@@ -118,7 +118,7 @@ export function CompareTray() {
     <div
       role="region"
       aria-label="Schools selected for comparison"
-      className="border-border bg-surface/95 shadow-card fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur"
+      className="border-rule bg-bg fixed inset-x-0 bottom-0 z-30 border-t-2"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
         <Columns3 className="text-fg-muted h-5 w-5" aria-hidden />
@@ -128,12 +128,12 @@ export function CompareTray() {
         <ul className="flex flex-1 flex-wrap gap-1.5">
           {items.map((i) => (
             <li key={i.slug}>
-              <span className="border-border bg-surface-muted inline-flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-2.5 text-xs">
+              <span className="border-border-strong inline-flex items-center gap-1 border py-0.5 pr-1 pl-2.5 text-xs">
                 <span className="max-w-[12rem] truncate">{i.name}</span>
                 <button
                   type="button"
                   onClick={() => toggle(i)}
-                  className="hover:bg-border rounded-full p-0.5"
+                  className="hover:bg-border p-0.5"
                   aria-label={`Remove ${i.name} from comparison`}
                 >
                   <X className="h-3 w-3" aria-hidden />

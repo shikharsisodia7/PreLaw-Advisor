@@ -1,10 +1,50 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { currentCycle } from "@/lib/cycles";
+import { COVERAGE_STATE_LABELS } from "@/ingest/coverage-states";
+import { CIP_SOURCE_URL } from "@/lib/taxonomy/cip";
 
-export const metadata: Metadata = { title: "Data sources & methods" };
+export const metadata: Metadata = {
+  title: "Data sources & methods",
+  description:
+    "Where each figure on PreLaw Advisor comes from, how it is checked, and what is shown when a school has not published something.",
+};
 export const dynamic = "force-dynamic";
+
+const JOB_NAMES: Record<string, string> = {
+  schools: "ABA list of approved schools",
+  aba509: "Standard 509 disclosures",
+  employment: "Employment outcomes",
+  bar: "Bar passage outcomes",
+  admissions: "School admissions pages",
+  programs: "School program pages",
+  practice_areas: "Areas of law",
+  majors: "Undergraduate fields of study",
+  verify: "Consistency checks",
+};
+
+const STATUS_NAMES: Record<string, string> = {
+  succeeded: "completed",
+  partial: "completed; some schools could not be reached",
+  failed: "did not complete",
+  running: "in progress",
+};
+
+const STATE_NOTES: Record<keyof typeof COVERAGE_STATE_LABELS, string> = {
+  verified_present: "The value was read from an official source and reviewed.",
+  verified_not_published: "We checked the official source and the school does not publish it.",
+  verified_not_applicable:
+    "The item does not apply, for example a school on a teach-out plan that admits no new class.",
+  verified_rolling_no_fixed_deadline:
+    "The school states that it admits on a rolling basis and publishes no fixed deadline. No date is shown.",
+  verified_source_unavailable: "No official source exists for this item.",
+  retrieval_blocked: "The school's site refuses automated retrieval or could not be reached.",
+  pending_review: "A value was read from the school's site and is waiting for review.",
+  parse_failed: "The official page was retrieved but the item could not be read from it.",
+  stale: "The value was verified for an earlier cycle and has not been confirmed for this one.",
+};
 
 export default async function MethodologyPage() {
   const cycle = currentCycle().label;
@@ -23,117 +63,194 @@ export default async function MethodologyPage() {
   } catch {
     /* page still renders the methodology without live status */
   }
+  const runs = latest.runs.filter((r) => JOB_NAMES[r.job]);
   return (
-    <article className="prose-sm mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
-      <h1 className="text-4xl font-semibold">Data sources &amp; methods</h1>
+    <article className="info-article">
+      <h1>Data sources &amp; methods</h1>
       <p className="text-fg-muted">
-        Accuracy and provenance are the core of PreLaw Advisor. This page explains where each number
-        comes from, how it is checked, and what we do when information is missing.
+        This page explains where each figure comes from, how it is checked before it is published,
+        and what you see when a school has not published something.
       </p>
-      <section className="space-y-2">
-        <h2 className="text-2xl font-semibold">Sources</h2>
-        <ul className="list-disc space-y-2 pl-5 text-sm">
+
+      <section>
+        <h2>Sources</h2>
+        <ul>
           <li>
-            <strong>ABA Council-approved law schools</strong> — the American Bar Association&rsquo;s
-            official lists of approved and provisionally approved schools, including probation and
-            teach-out markers, part-time programs and distance-education J.D. programs. This is the
-            authority for which schools appear and their accreditation status.
+            <strong>ABA Council list of approved law schools.</strong> The American Bar
+            Association&rsquo;s official lists of approved and provisionally approved schools,
+            including probation and teach-out markers, part-time programs and distance-education
+            J.D. programs. This list decides which schools appear and their accreditation status.
           </li>
           <li>
-            <strong>ABA Required Disclosures (Standard 509)</strong> — admissions statistics,
-            tuition and fees, living-expense estimates, grants and conditional scholarships,
-            enrollment, attrition, transfers, faculty and curriculum, downloaded as the ABA&rsquo;s
-            official compilation files. Imported for report years 2017 onward.
+            <strong>ABA Required Disclosures (Standard 509).</strong> Admissions statistics, tuition
+            and fees, living-expense estimates, grants and conditional scholarships, enrollment,
+            attrition, transfers, faculty and curriculum. Imported for report years 2017 onward.
           </li>
           <li>
-            <strong>ABA employment outcomes</strong> — every category of the ABA Employment
-            Questionnaire for each graduating class, kept exactly as reported (never merged).
+            <strong>ABA employment outcomes.</strong> Every category of the ABA Employment
+            Questionnaire for each graduating class, kept as reported.
           </li>
           <li>
-            <strong>ABA bar-passage outcomes</strong> — first-time passage (with per-jurisdiction
-            detail and the weighted jurisdiction average) and two-year ultimate passage, shown as
-            separate measures.
+            <strong>ABA bar passage outcomes.</strong> First-time passage, with each jurisdiction
+            and the weighted jurisdiction average, and two-year ultimate passage, shown as separate
+            measures.
           </li>
           <li>
-            <strong>Law schools&rsquo; official websites</strong> — cycle-specific application
-            requirements and deadlines. Values extracted from school websites are reviewed against
-            the page before publication.
+            <strong>Each law school&rsquo;s own website.</strong> Requirements and deadlines for the
+            current cycle, and the school&rsquo;s clinics, certificates, concentrations, centers,
+            journals and joint degrees.
+          </li>
+          <li>
+            <strong>NCES Classification of Instructional Programs.</strong> The federal list of
+            fields of study, 2020 edition, used for undergraduate majors.
           </li>
         </ul>
-        <p className="text-fg-muted text-sm">
-          We do not scrape commercial ranking sites, do not publish rankings, and do not copy
-          LSAC&rsquo;s proprietary data.
+        <p>
+          We do not use commercial ranking sites or admissions summaries, we do not publish
+          rankings, and we do not copy LSAC&rsquo;s data.
         </p>
       </section>
-      <section className="space-y-2">
-        <h2 className="text-2xl font-semibold">How values are checked</h2>
-        <ul className="list-disc space-y-2 pl-5 text-sm">
+
+      <section>
+        <h2>How values are checked</h2>
+        <ul>
           <li>
-            Every retrieved document is stored with its URL, retrieval time, content hash and the
-            parser version that read it.
+            Every retrieved document is stored with its address, retrieval time and a fingerprint of
+            its content, so a published value can be traced to the page it came from.
           </li>
           <li>
-            Deterministic checks run before anything is published: LSAT scores between 120 and 180;
-            GPAs between 0 and 4.33; percentiles in order (25th ≤ median ≤ 75th); percentages
-            between 0 and 100; non-negative costs; employment categories summing to total graduates;
-            bar passers not exceeding takers and matching the stated pass rate; grant buckets
-            summing to recipients.
+            Checks run before anything is published: LSAT scores between 120 and 180, GPAs between 0
+            and 4.33, percentiles in order, percentages between 0 and 100, employment categories
+            that add up to total graduates, and bar passers that do not exceed takers.
           </li>
           <li>
-            A record that fails any check is not published. It waits in an administrator review
-            queue with the failing rule attached.{" "}
+            A record that fails a check is held for review and is not published.
             {latest.pending
-              ? `${latest.pending.toLocaleString("en-US")} items are waiting right now.`
+              ? ` ${latest.pending.toLocaleString("en-US")} ${latest.pending === 1 ? "item is" : "items are"} waiting now.`
               : ""}
           </li>
           <li>
-            New reports never overwrite old ones: each year and each application cycle is stored
-            separately, and every change to a published value is recorded with its old value, new
-            value and source.
+            Anything read from a school&rsquo;s website is reviewed against the page before it is
+            published. Nothing from a school site is published automatically.
+          </li>
+          <li>
+            A new report never replaces an old one. Each year and each application cycle is kept,
+            and every change to a published value is recorded with its old value, new value and
+            source.
           </li>
         </ul>
       </section>
-      <section className="space-y-2">
-        <h2 className="text-2xl font-semibold">Missing information</h2>
-        <p className="text-sm">
-          Missing values are never shown as zero. You&rsquo;ll see <em>Not published</em> (the
-          source has no data), <em>Not reported</em> (the source row exists but left the field
-          blank), <em>Not applicable</em> (for example, part-time statistics at a school without a
-          part-time program), <em>Not yet verified</em>, or <em>Parsing failed</em>.
+
+      <section>
+        <h2>School programs</h2>
+        <p>
+          Program lists come only from pages on the law school&rsquo;s own site. A program is
+          published when the school names it as a specific clinic, certificate, concentration,
+          center, journal, externship or degree. Headings, news items, course titles, student
+          organizations and programs that belong to another part of the university are left out. A
+          list may be incomplete, and a program missing here may still exist.
+        </p>
+        <p>
+          J.D. formats (full-time, part-time, distance education) come from the ABA Council&rsquo;s
+          lists. The ABA approves J.D. programs. It does not approve or accredit other degrees, such
+          as the LL.M. or a master&rsquo;s degree for non-lawyers.{" "}
+          <Link href="/degrees" className="link">
+            What each degree and format means
+          </Link>
+          .
         </p>
       </section>
-      <section className="space-y-2">
-        <h2 className="text-2xl font-semibold">Application cycles</h2>
-        <p className="text-sm">
-          The current cycle is <strong>{cycle}</strong> (applying now to start in fall{" "}
-          {cycle.slice(5)}). Each school&rsquo;s ABA report also states an application deadline and
-          fee; because a report published in year N covers the {`N–N+1`} cycle, we show those
-          figures as the prior cycle&rsquo;s values rather than presenting them as current.
+
+      <section>
+        <h2>Areas of law</h2>
+        <p>
+          The catalog of areas is PreLaw Advisor&rsquo;s own, written from public descriptions by
+          LSAC, ABA sections and federal agencies, which are cited on each area&rsquo;s page. Areas
+          overlap, and the catalog is not exhaustive.
+        </p>
+        <p>
+          A school appears under an area only when a verified program on its own site names that
+          area, such as an immigration clinic or a certificate in health law. A keyword match alone
+          is never enough: each proposed link is reviewed, and links that rest on a general word are
+          rejected. Schools are listed alphabetically. Appearing under an area is not a ranking and
+          does not mean a school is strong or weak in it.
         </p>
       </section>
-      <section className="space-y-2">
-        <h2 className="text-2xl font-semibold">Calculations</h2>
-        <p className="text-sm">
-          A few figures are PreLaw Advisor arithmetic and are labelled as such — for example,
-          full-time long-term bar-passage-required jobs as a share of graduates, or a cost estimate
-          that adds tuition, fees and the school&rsquo;s living-expense estimate. We never estimate
-          admission chances.
+
+      <section>
+        <h2>Undergraduate majors</h2>
+        <p>
+          Majors use the{" "}
+          <a href={CIP_SOURCE_URL} className="link" rel="noopener noreferrer">
+            NCES CIP 2020
+          </a>{" "}
+          list so that the same field is written the same way. You can also type a major that is not
+          on the list, and it is kept as you wrote it. Law schools admit students from every major.
+          Your major is never used to estimate your chances.
         </p>
       </section>
-      {latest.runs.length ? (
-        <section className="space-y-2">
-          <h2 className="text-2xl font-semibold">Latest data refresh</h2>
-          <ul className="text-sm">
-            {latest.runs.map((r) => (
-              <li key={r.job}>
-                {r.job}:{" "}
-                {r.finished_at
-                  ? new Date(r.finished_at).toLocaleString("en-US", { dateStyle: "medium" })
-                  : "in progress"}{" "}
-                ({r.status})
-              </li>
+
+      <section>
+        <h2>When something is missing</h2>
+        <p>
+          A missing value is never shown as zero and never estimated. For admissions requirements
+          and program lists, each school carries one of these states:
+        </p>
+        <dl>
+          {(Object.keys(COVERAGE_STATE_LABELS) as (keyof typeof COVERAGE_STATE_LABELS)[]).map(
+            (k) => (
+              <div key={k}>
+                <dt>{COVERAGE_STATE_LABELS[k]}</dt>
+                <dd>{STATE_NOTES[k]}</dd>
+              </div>
+            ),
+          )}
+        </dl>
+        <p>
+          When a school&rsquo;s current requirements have not been verified, its profile says so and
+          links to the school&rsquo;s admissions page. Always confirm requirements and deadlines
+          with the school before you apply.
+        </p>
+      </section>
+
+      <section>
+        <h2>Application cycles</h2>
+        <p>
+          The current cycle is <strong>{cycle}</strong>, for students starting in fall{" "}
+          {cycle.slice(5)}. A school&rsquo;s ABA report also states a deadline and fee, but a report
+          published in one year describes the cycle that has just ended. Those figures are labelled
+          as the prior cycle&rsquo;s values.
+        </p>
+      </section>
+
+      <section>
+        <h2>Calculations</h2>
+        <p>
+          A few figures are PreLaw Advisor&rsquo;s arithmetic and are labelled where they appear.
+          Examples are full-time, long-term, bar-passage-required jobs as a share of graduates, and
+          a cost estimate that adds tuition, fees and the school&rsquo;s living-expense estimate. We
+          do not estimate anyone&rsquo;s chances of admission.
+        </p>
+      </section>
+
+      {runs.length ? (
+        <section>
+          <h2>Latest data refresh</h2>
+          <dl>
+            {runs.map((r) => (
+              <div key={r.job}>
+                <dt>{JOB_NAMES[r.job]}</dt>
+                <dd>
+                  {r.finished_at
+                    ? new Date(r.finished_at).toLocaleString("en-US", { dateStyle: "long" })
+                    : "In progress"}
+                  {STATUS_NAMES[r.status] && r.status !== "succeeded"
+                    ? ` (${STATUS_NAMES[r.status]})`
+                    : ""}
+                </dd>
+              </div>
             ))}
-          </ul>
+          </dl>
         </section>
       ) : null}
     </article>

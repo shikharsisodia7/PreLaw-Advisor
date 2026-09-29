@@ -1,0 +1,239 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ExternalLink } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { safeExternalUrl } from "@/components/data/source";
+
+/*
+ * Editorial data primitives: figures, metadata, tags, sources and freshness notes.
+ */
+
+export type Stat = {
+  label: ReactNode;
+  value: ReactNode;
+  /** What the figure describes: the class, year or cycle it belongs to. */
+  note?: ReactNode;
+};
+
+/** A row of figures under a heavy rule, divided by hairlines instead of boxed. */
+export function StatStrip({
+  stats,
+  className,
+  columns = 6,
+}: {
+  stats: Stat[];
+  className?: string;
+  columns?: 3 | 4 | 6;
+}) {
+  const cols =
+    columns === 6
+      ? "sm:grid-cols-3 lg:grid-cols-6"
+      : columns === 4
+        ? "sm:grid-cols-2 lg:grid-cols-4"
+        : "sm:grid-cols-3";
+  return (
+    <dl className={cn("rule-top grid grid-cols-2", cols, className)}>
+      {stats.map((s, i) => (
+        <div
+          key={i}
+          className="border-border border-b px-0 py-5 pr-5 sm:border-b-0 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:pl-5"
+        >
+          <dt className="t-eyebrow text-fg-muted">{s.label}</dt>
+          <dd className="t-data mt-2">{s.value}</dd>
+          {s.note ? <dd className="t-meta mt-1.5">{s.note}</dd> : null}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Label and value pairs set as a definition list with hairline rules. */
+export function MetadataRow({
+  items,
+  className,
+}: {
+  items: { label: ReactNode; value: ReactNode }[];
+  className?: string;
+}) {
+  return (
+    <dl className={cn("divide-border border-border divide-y border-y", className)}>
+      {items.map((it, i) => (
+        <div key={i} className="grid gap-1 py-3 sm:grid-cols-[13rem_1fr] sm:gap-6">
+          <dt className="text-fg-muted text-sm">{it.label}</dt>
+          <dd className="text-fg text-[0.9375rem]">{it.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Plain text tags separated by middots. Links when an href is given. */
+export function TagList({
+  tags,
+  className,
+  label,
+}: {
+  tags: { label: string; href?: string }[];
+  className?: string;
+  label?: string;
+}) {
+  if (!tags.length) return null;
+  return (
+    <ul aria-label={label} className={cn("flex flex-wrap gap-x-1 gap-y-1 text-sm", className)}>
+      {tags.map((t, i) => (
+        <li key={t.label} className="flex items-center gap-1">
+          {i > 0 ? (
+            <span aria-hidden className="text-border-strong">
+              ·
+            </span>
+          ) : null}
+          {t.href ? (
+            <Link href={t.href} className="link">
+              {t.label}
+            </Link>
+          ) : (
+            <span className="text-fg-muted">{t.label}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Link to an area of law, with its one-line description when there is room for it. */
+export function PracticeAreaLink({
+  slug,
+  name,
+  description,
+  count,
+  className,
+}: {
+  slug: string;
+  name: string;
+  description?: string | null;
+  /** Number of schools with verified evidence, when known. */
+  count?: number | null;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={`/areas-of-law/${slug}`}
+      className={cn(
+        "group border-border hover:border-rule block border-t py-4 transition-colors",
+        className,
+      )}
+    >
+      <span className="flex items-baseline justify-between gap-4">
+        <span className="group-hover:text-primary font-serif text-[1.1875rem] leading-snug">
+          {name}
+        </span>
+        {count ? (
+          <span className="t-meta num shrink-0">
+            {count} {count === 1 ? "school" : "schools"}
+          </span>
+        ) : null}
+      </span>
+      {description ? <span className="text-fg-muted mt-1 block text-sm">{description}</span> : null}
+    </Link>
+  );
+}
+
+export type SourceItem = {
+  organization: string;
+  title: string;
+  url?: string | null;
+  /** ISO date or Date the source was retrieved. */
+  retrieved?: string | Date | null;
+  note?: string | null;
+};
+
+export function formatMonthYear(d: string | Date | null | undefined): string | null {
+  if (!d) return null;
+  const date = typeof d === "string" ? new Date(d.length === 10 ? `${d}T12:00:00Z` : d) : d;
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+/** A numbered list of the sources a page was written from. */
+export function SourceBlock({
+  sources,
+  title = "Sources",
+  id = "sources",
+  children,
+}: {
+  sources: SourceItem[];
+  title?: string;
+  id?: string;
+  children?: ReactNode;
+}) {
+  if (!sources.length) return null;
+  return (
+    <section aria-labelledby={`${id}-h`} className="rule-top pt-6">
+      <h2 id={`${id}-h`} className="t-eyebrow text-fg">
+        {title}
+      </h2>
+      {children ? <p className="t-meta mt-3 max-w-3xl">{children}</p> : null}
+      <ol className="mt-4 space-y-3 text-sm">
+        {sources.map((s, i) => {
+          const href = safeExternalUrl(s.url);
+          const when = formatMonthYear(s.retrieved);
+          return (
+            <li key={`${s.title}-${i}`} className="grid grid-cols-[1.75rem_1fr] gap-1">
+              <span className="num text-fg-muted">{i + 1}.</span>
+              <span>
+                <span className="text-fg">{s.organization}.</span>{" "}
+                {href ? (
+                  <a href={href} target="_blank" rel="noopener noreferrer" className="link">
+                    {s.title}
+                    <ExternalLink className="ml-1 inline h-3 w-3 align-baseline" aria-hidden />
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                ) : (
+                  <span>{s.title}</span>
+                )}
+                {when ? <span className="text-fg-muted"> Retrieved {when}.</span> : null}
+                {s.note ? <span className="text-fg-muted"> {s.note}</span> : null}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * A restrained note saying which year or cycle a block of data describes. Datasets are
+ * published on different schedules, so each block states its own.
+ */
+export function DataFreshness({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <p className={cn("t-meta border-border-strong border-l-2 pl-3", className)}>{children}</p>;
+}
+
+/** A titled group of filter controls. */
+export function FilterGroup({
+  legend,
+  children,
+  className,
+}: {
+  legend: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <fieldset className={cn("min-w-0", className)}>
+      <legend className="t-eyebrow text-fg border-rule mb-3 w-full border-b pb-2">{legend}</legend>
+      <div className="space-y-2.5">{children}</div>
+    </fieldset>
+  );
+}

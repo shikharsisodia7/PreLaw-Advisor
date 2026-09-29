@@ -319,13 +319,13 @@ export default async function ApplicationPage({
       </nav>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold">{data.school.name}</h1>
+          <h1 className="t-h2">{data.school.name}</h1>
           <p className="text-fg-muted mt-1 flex flex-wrap items-center gap-2 text-sm">
             {data.cycle} cycle · {a.track === "part_time" ? "Part-time" : "Full-time"} J.D.
             <Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge>
             <Link
               href={`/schools/${data.school.slug}?tab=requirements&cycle=${data.cycle}`}
-              className="text-primary hover:underline"
+              className="link"
             >
               Official requirements
             </Link>
@@ -337,17 +337,14 @@ export default async function ApplicationPage({
             <span>{progress.percent}%</span>
           </div>
           <div
-            className="bg-surface-muted h-2 rounded-full"
+            className="bg-surface-muted h-2 rounded-sm"
             role="progressbar"
             aria-valuenow={progress.percent}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="Checklist completion"
           >
-            <div
-              className="bg-primary h-2 rounded-full"
-              style={{ width: `${progress.percent}%` }}
-            />
+            <div className="bg-primary h-2 rounded-sm" style={{ width: `${progress.percent}%` }} />
           </div>
         </div>
       </header>
@@ -474,7 +471,7 @@ export default async function ApplicationPage({
               </ul>
             ) : (
               <p className="text-fg-muted text-sm">
-                <Link href="/essays" className="text-primary hover:underline">
+                <Link href="/essays" className="link">
                   Create an essay
                 </Link>{" "}
                 to link it here.
@@ -517,7 +514,7 @@ export default async function ApplicationPage({
               </ul>
             ) : (
               <p className="text-fg-muted text-sm">
-                <Link href="/recommenders" className="text-primary hover:underline">
+                <Link href="/recommenders" className="link">
                   Add recommenders
                 </Link>{" "}
                 to assign letters.
@@ -555,7 +552,7 @@ export default async function ApplicationPage({
             ) : (
               <p className="text-fg-muted text-sm">
                 No deadlines yet. Import verified official deadlines or add your own on the{" "}
-                <Link href="/deadlines" className="text-primary hover:underline">
+                <Link href="/deadlines" className="link">
                   Deadlines
                 </Link>{" "}
                 page.

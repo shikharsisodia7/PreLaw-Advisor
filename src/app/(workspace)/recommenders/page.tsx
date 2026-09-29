@@ -169,7 +169,7 @@ export default async function RecommendersPage({
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-semibold">Recommenders</h1>
+        <h1 className="t-h2">Recommenders</h1>
         <p className="text-fg-muted mt-1 text-sm">
           A private planning tracker. PreLaw Advisor is not connected to LSAC and cannot see whether
           a letter has arrived — update the status yourself.

@@ -1,6 +1,7 @@
 /**
- * PreLaw Advisor mark: an abstract column (entablature, three shafts, stepped base) inside a
- * rounded square. Original artwork — not derived from any institution's seal or logo.
+ * PreLaw Advisor mark: three plain shafts between an entablature and a base, reversed out of
+ * a square field. Original artwork. It is a generic architectural motif and is not derived
+ * from any institution's seal, shield, crest or logo.
  */
 export function LogoMark({ className = "h-8 w-8", title }: { className?: string; title?: string }) {
   return (
@@ -11,31 +12,22 @@ export function LogoMark({ className = "h-8 w-8", title }: { className?: string;
       aria-hidden={title ? undefined : true}
       aria-label={title}
     >
-      <rect width="32" height="32" rx="8" fill="var(--primary-strong, #74182a)" />
-      <path d="M8 9.5h16" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
-      <path
-        d="M10.5 12.5v8M16 12.5v8M21.5 12.5v8"
-        stroke="#fff"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M8.5 23.5h15M7 26h18"
-        stroke="#fff"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        opacity="0.92"
-      />
+      <rect width="32" height="32" fill="#a32035" />
+      <rect x="6" y="7" width="20" height="2.5" fill="#fff" />
+      <rect x="8.5" y="12" width="3" height="9.5" fill="#fff" />
+      <rect x="14.5" y="12" width="3" height="9.5" fill="#fff" />
+      <rect x="20.5" y="12" width="3" height="9.5" fill="#fff" />
+      <rect x="6" y="24" width="20" height="2.5" fill="#fff" />
     </svg>
   );
 }
 
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+    <span className={`inline-flex items-center gap-3 ${className}`}>
       <LogoMark />
-      <span className="text-fg font-serif text-[1.15rem] font-semibold tracking-tight">
-        PreLaw <span className="text-primary">Advisor</span>
+      <span className="text-fg font-serif text-[1.25rem] leading-none tracking-tight">
+        PreLaw Advisor
       </span>
     </span>
   );

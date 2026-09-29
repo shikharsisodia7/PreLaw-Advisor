@@ -5,6 +5,7 @@ import { getDb } from "@/lib/db/client";
 import { currentCycle } from "@/lib/cycles";
 import { statesInRegion } from "@/lib/geo";
 import type { DirectoryFilters } from "@/lib/search-parse";
+import { normalizeDegreePairing, PROGRAM_TYPE_KEYS } from "@/lib/taxonomy/program-types";
 
 export const PAGE_SIZE = 24;
 
@@ -100,6 +101,15 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
   }
   const program = one("program")?.slice(0, 60).trim();
   if (program) f.program = program;
+  const area = one("area")?.trim();
+  if (area && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(area) && area.length <= 80) f.area = area;
+  const kind = one("programKind")?.trim();
+  if (kind && PROGRAM_TYPE_KEYS.has(kind)) f.programKind = kind;
+  const pairing = one("pairing")?.trim();
+  if (pairing) {
+    const norm = normalizeDegreePairing(pairing);
+    if (norm) f.pairing = norm;
+  }
   const sortRaw = one("sort") ?? "name";
   const sort = (sortRaw in SORTS ? sortRaw : "name") as SortKey;
   const page = Math.max(1, Math.min(500, Number.parseInt(one("page") ?? "1", 10) || 1));
@@ -167,8 +177,23 @@ function whereClauses(f: DirectoryFilters): SQL[] {
   if (f.barPassMin !== undefined) w.push(sql`d.first_time_pass_pct >= ${f.barPassMin}`);
   if (f.employmentPctMin !== undefined) w.push(sql`d.bar_req_ft_lt_pct >= ${f.employmentPctMin}`);
   if (f.program) {
-    w.push(sql`EXISTS (SELECT 1 FROM programs p WHERE p.law_school_id = d.id AND p.verification_status = 'verified'
+    w.push(sql`EXISTS (SELECT 1 FROM programs p WHERE p.law_school_id = d.id AND p.verification_status = 'verified' AND p.status = 'active'
       AND to_tsvector('english', p.name || ' ' || coalesce(p.description, '')) @@ plainto_tsquery('english', ${f.program}))`);
+  }
+  if (f.area) {
+    // Verified evidence only, in the area itself or one of its subareas.
+    w.push(sql`EXISTS (SELECT 1 FROM school_practice_area_evidence e
+      JOIN practice_areas a ON a.id = e.practice_area_id
+      LEFT JOIN practice_areas pa ON pa.id = a.parent_id
+      WHERE e.law_school_id = d.id AND (a.slug = ${f.area} OR pa.slug = ${f.area}))`);
+  }
+  if (f.programKind) {
+    w.push(sql`EXISTS (SELECT 1 FROM programs p WHERE p.law_school_id = d.id AND p.kind = ${f.programKind}
+      AND p.verification_status = 'verified' AND p.status = 'active')`);
+  }
+  if (f.pairing) {
+    w.push(sql`EXISTS (SELECT 1 FROM programs p WHERE p.law_school_id = d.id AND p.kind = 'joint_degree'
+      AND p.degree_pairing = ${f.pairing} AND p.verification_status = 'verified' AND p.status = 'active')`);
   }
   return w;
 }
@@ -251,6 +276,24 @@ export async function directoryFacets() {
       count(*) FILTER (WHERE accreditation_status = 'aba_provisional')::text AS provisional
     FROM school_directory WHERE directory_status = 'active'`);
   const x = r.rows[0]!;
+  const areas = await db.execute<{
+    slug: string;
+    name: string;
+    indent: boolean;
+    schools: number;
+  }>(sql`
+    SELECT a.slug, a.name, a.parent_id IS NOT NULL AS indent,
+      (SELECT count(DISTINCT e.law_school_id)::int FROM school_practice_area_evidence e
+        JOIN practice_areas x ON x.id = e.practice_area_id
+        WHERE x.id = a.id OR x.parent_id = a.id) AS schools
+    FROM practice_areas a LEFT JOIN practice_areas p ON p.id = a.parent_id
+    WHERE a.status = 'active'
+    ORDER BY coalesce(p.name, a.name), a.parent_id IS NOT NULL, a.name`);
+  const kinds = await db.execute<{ key: string; plural_name: string; schools: number }>(sql`
+    SELECT t.key, t.plural_name, count(DISTINCT p.law_school_id)::int AS schools
+    FROM program_types t JOIN programs p ON p.kind = t.key
+    WHERE p.verification_status = 'verified' AND p.status = 'active'
+    GROUP BY t.key ORDER BY t.sort_order`);
   const states = await db.execute<{ state: string; n: string }>(
     sql`SELECT state, count(*)::text AS n FROM law_schools WHERE directory_status = 'active' AND state IS NOT NULL GROUP BY state ORDER BY state`,
   );
@@ -265,5 +308,7 @@ export async function directoryFacets() {
     provisional: Number(x.provisional),
     states: states.rows.map((s) => ({ state: s.state, count: Number(s.n) })),
     cycle,
+    areaNames: areas.rows,
+    kinds: kinds.rows,
   };
 }

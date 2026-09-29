@@ -185,12 +185,7 @@ export async function OutcomesTab({ school, sp }: TabProps) {
       <Note>
         Categories and counts are exactly as reported to the ABA; percentages are PreLaw
         Advisor&rsquo;s arithmetic (count ÷ total graduates). Definitions are paraphrased from the{" "}
-        <a
-          className="text-primary hover:underline"
-          href={EQ_INSTRUCTIONS}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a className="link" href={EQ_INSTRUCTIONS} target="_blank" rel="noopener noreferrer">
           ABA Employment Questionnaire instructions
         </a>
         .

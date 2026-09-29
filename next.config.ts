@@ -54,6 +54,13 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pg", "unpdf"],
   typedRoutes: false,
   turbopack: { root: import.meta.dirname },
+  async redirects() {
+    return [
+      { source: "/fields-of-law", destination: "/areas-of-law", permanent: true },
+      { source: "/fields-of-law/:slug", destination: "/areas-of-law/:slug", permanent: true },
+      { source: "/practice-areas", destination: "/areas-of-law", permanent: true },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

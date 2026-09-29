@@ -34,16 +34,19 @@ export function WorkspaceNav() {
   const pathname = usePathname();
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   return (
-    <nav aria-label="Workspace" className="lg:sticky lg:top-20 lg:self-start">
-      <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
+    <nav aria-label="Workspace" className="lg:sticky lg:top-28 lg:self-start">
+      <p className="t-eyebrow text-fg border-rule mb-2 hidden border-b pb-2 lg:block">
+        My workspace
+      </p>
+      <ul className="border-border -mx-5 flex gap-4 overflow-x-auto border-b px-5 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:border-b-0 lg:px-0">
         {ITEMS.map(({ href, label, icon: Icon }) => (
           <li key={href} className="shrink-0">
             <Link
               href={href}
               aria-current={active(href) ? "page" : undefined}
-              className="text-fg-muted hover:bg-surface-muted hover:text-fg aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary-strong flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap"
+              className="text-fg-muted hover:text-fg aria-[current=page]:border-primary aria-[current=page]:text-fg flex items-center gap-2.5 border-b-2 border-transparent px-1 py-2 text-[0.9375rem] font-medium whitespace-nowrap lg:border-b-0 lg:border-l-2 lg:px-3 lg:py-1.5"
             >
-              <Icon className="h-4 w-4" aria-hidden />
+              <Icon className="h-4 w-4 lg:hidden" aria-hidden />
               {label}
             </Link>
           </li>

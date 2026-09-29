@@ -1,24 +1,20 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <div className="mx-auto max-w-lg px-4 py-20 text-center">
-      <p className="text-primary text-sm font-semibold">404</p>
-      <h1 className="mt-2 text-3xl font-semibold">We couldn&rsquo;t find that page</h1>
-      <p className="text-fg-muted mt-2">It may have moved, or you may not have access to it.</p>
-      <div className="mt-6 flex justify-center gap-3">
-        <Link
-          href="/schools"
-          className="bg-primary text-on-primary hover:bg-primary-strong rounded-lg px-4 py-2 text-sm font-medium"
-        >
-          Browse schools
-        </Link>
-        <Link
-          href="/"
-          className="border-border-strong hover:bg-surface-muted rounded-lg border px-4 py-2 text-sm font-medium"
-        >
-          Home
-        </Link>
+    <div className="page-x py-20 sm:py-28">
+      <div className="border-rule max-w-2xl border-t-2 pt-6">
+        <p className="t-eyebrow text-primary">Page not found</p>
+        <h1 className="t-h1 mt-3">We couldn&rsquo;t find that page</h1>
+        <p className="t-lead text-fg-muted mt-5">
+          It may have moved, or you may not have access to it.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <ButtonLink href="/schools">Browse law schools</ButtonLink>
+          <ButtonLink href="/" variant="secondary">
+            Go to the homepage
+          </ButtonLink>
+        </div>
       </div>
     </div>
   );

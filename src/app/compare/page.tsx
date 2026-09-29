@@ -13,6 +13,7 @@ import { CompareTray } from "@/components/schools/compare-store";
 import { fmt } from "@/components/data/value";
 import { EmptyState } from "@/components/ui/states";
 import { ButtonLink } from "@/components/ui/button";
+import { PageMasthead } from "@/components/editorial/layout";
 
 export const metadata: Metadata = {
   title: "Compare schools",
@@ -51,17 +52,24 @@ export default async function ComparePage({
   const hidden = new Set(hiddenRaw.split(",").filter(Boolean));
   if (slugs.length === 0) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-        <h1 className="text-3xl font-semibold">Compare schools</h1>
-        <EmptyState
-          className="mt-6"
-          title="Pick schools to compare"
-          action={<ButtonLink href="/schools">Open the directory</ButtonLink>}
-        >
-          Use “Compare” on up to four schools in the directory or on school pages.
-        </EmptyState>
-        <CompareTray />
-      </div>
+      <>
+        <PageMasthead
+          tone="fog"
+          eyebrow="Plan"
+          title="Compare schools"
+          lead="Put up to four schools side by side: admissions figures, cost, employment and bar passage, each from its official source."
+          breadcrumbs={[{ href: "/", label: "Home" }, { label: "Compare schools" }]}
+        />
+        <div className="page-x py-10 sm:py-14">
+          <EmptyState
+            title="Pick schools to compare"
+            action={<ButtonLink href="/schools">Open the directory</ButtonLink>}
+          >
+            Use “Compare” on up to four schools in the directory or on school pages.
+          </EmptyState>
+          <CompareTray />
+        </div>
+      </>
     );
   }
   const db = getDb();
@@ -304,111 +312,116 @@ export default async function ComparePage({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <h1 className="text-3xl font-semibold">Compare schools</h1>
-      <p className="text-fg-muted mt-1 text-sm">
-        Latest verified figures, each from the year shown. PreLaw Advisor does not pick a “winner”.
-      </p>
-      <nav aria-label="Categories" className="mt-4 flex flex-wrap gap-1.5">
-        {CATEGORIES.map((c) => (
-          <Link
-            key={c.key}
-            href={toggleHref(c.key)}
-            aria-pressed={!hidden.has(c.key)}
-            className="border-border text-fg-muted aria-pressed:border-primary/40 aria-pressed:bg-primary-soft aria-pressed:text-primary-strong rounded-full border px-3 py-1 text-xs font-medium"
-          >
-            {hidden.has(c.key) ? "Show" : "Hide"} {c.label}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="border-border bg-surface mt-6 hidden overflow-x-auto rounded-xl border md:block">
-        <table className="w-full table-fixed text-sm">
-          <caption className="sr-only">Side-by-side comparison of {cols.length} schools</caption>
-          <thead>
-            <tr className="border-border border-b">
-              <th scope="col" className="text-fg-muted w-52 px-4 py-3 text-left text-xs">
-                Measure
-              </th>
-              {cols.map((c) => (
-                <th key={String(c.d.id)} scope="col" className="px-4 py-3 text-left align-bottom">
-                  <Link
-                    href={`/schools/${c.d.slug}`}
-                    className="hover:text-primary font-serif text-base font-semibold hover:underline"
-                  >
-                    {String(c.d.name)}
-                  </Link>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          {CATEGORIES.filter((cat) => !hidden.has(cat.key)).map((cat) => (
-            <tbody key={cat.key} className="border-border border-b last:border-0">
-              <tr className="bg-surface-muted/60">
-                <th
-                  scope="colgroup"
-                  colSpan={cols.length + 1}
-                  className="text-fg-muted px-4 py-2 text-left text-xs font-semibold tracking-wide uppercase"
-                >
-                  {cat.label}
-                </th>
-              </tr>
-              {sections[cat.key].map((line) => (
-                <tr key={line.label} className="border-border/60 border-t">
-                  <th
-                    scope="row"
-                    className="text-fg-muted px-4 py-2.5 text-left align-top font-normal"
-                  >
-                    {line.label}
-                    {line.note ? <span className="block text-[11px]">{line.note}</span> : null}
-                  </th>
-                  {cols.map((c) => (
-                    <td key={String(c.d.id)} className="num px-4 py-2.5 align-top">
-                      {line.render(c)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          ))}
-        </table>
-      </div>
-
-      <div className="mt-6 space-y-4 md:hidden">
-        {cols.map((c) => (
-          <section
-            key={String(c.d.id)}
-            className="border-border bg-surface rounded-xl border p-4"
-            aria-label={String(c.d.name)}
-          >
+    <>
+      <PageMasthead
+        tone="fog"
+        eyebrow="Plan"
+        title="Compare schools"
+        lead="The latest verified figures for each school, side by side, each from the year shown. The comparison describes the schools. It does not pick a winner."
+        breadcrumbs={[{ href: "/", label: "Home" }, { label: "Compare schools" }]}
+      />
+      <div className="page-x py-10 sm:py-14">
+        <nav aria-label="Categories" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <span className="t-eyebrow text-fg-muted">Sections</span>
+          {CATEGORIES.map((c) => (
             <Link
-              href={`/schools/${c.d.slug}`}
-              className="hover:text-primary font-serif text-lg font-semibold"
+              key={c.key}
+              href={toggleHref(c.key)}
+              aria-pressed={!hidden.has(c.key)}
+              className="text-fg-muted aria-pressed:text-fg aria-pressed:border-primary hover:text-fg border-b-2 border-transparent pb-1 text-sm font-medium"
             >
-              {String(c.d.name)}
+              <span className="sr-only">{hidden.has(c.key) ? "Show" : "Hide"} </span>
+              {c.label}
             </Link>
+          ))}
+        </nav>
+
+        <div className="border-rule mt-8 hidden overflow-x-auto border-t-2 md:block">
+          <table className="w-full table-fixed text-[0.9375rem]">
+            <caption className="sr-only">Side-by-side comparison of {cols.length} schools</caption>
+            <thead>
+              <tr className="border-border border-b">
+                <th scope="col" className="t-eyebrow text-fg-muted w-56 py-4 pr-4 text-left">
+                  Measure
+                </th>
+                {cols.map((c) => (
+                  <th key={String(c.d.id)} scope="col" className="px-4 py-4 text-left align-bottom">
+                    <Link
+                      href={`/schools/${c.d.slug}`}
+                      className="hover:text-primary font-serif text-lg leading-snug font-normal underline-offset-4 hover:underline"
+                    >
+                      {String(c.d.name)}
+                    </Link>
+                  </th>
+                ))}
+              </tr>
+            </thead>
             {CATEGORIES.filter((cat) => !hidden.has(cat.key)).map((cat) => (
-              <div key={cat.key} className="mt-3">
-                <h2 className="text-fg-muted text-xs font-semibold tracking-wide uppercase">
-                  {cat.label}
-                </h2>
-                <dl className="divide-border mt-1 divide-y text-sm">
-                  {sections[cat.key].map((line) => (
-                    <div key={line.label} className="flex justify-between gap-3 py-1.5">
-                      <dt className="text-fg-muted">{line.label}</dt>
-                      <dd className="num text-right">{line.render(c)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
+              <tbody key={cat.key}>
+                <tr>
+                  <th
+                    scope="colgroup"
+                    colSpan={cols.length + 1}
+                    className="border-rule border-b pt-10 pb-3 text-left font-serif text-xl font-normal"
+                  >
+                    {cat.label}
+                  </th>
+                </tr>
+                {sections[cat.key].map((line) => (
+                  <tr key={line.label} className="border-border border-b">
+                    <th
+                      scope="row"
+                      className="text-fg-muted py-3 pr-4 text-left align-top text-sm font-normal"
+                    >
+                      {line.label}
+                      {line.note ? <span className="mt-1 block text-xs">{line.note}</span> : null}
+                    </th>
+                    {cols.map((c) => (
+                      <td key={String(c.d.id)} className="num px-4 py-3 align-top">
+                        {line.render(c)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
             ))}
-          </section>
-        ))}
+          </table>
+        </div>
+
+        <div className="mt-8 space-y-12 md:hidden">
+          {cols.map((c) => (
+            <section
+              key={String(c.d.id)}
+              className="border-rule border-t-2 pt-5"
+              aria-label={String(c.d.name)}
+            >
+              <Link
+                href={`/schools/${c.d.slug}`}
+                className="hover:text-primary font-serif text-2xl leading-tight"
+              >
+                {String(c.d.name)}
+              </Link>
+              {CATEGORIES.filter((cat) => !hidden.has(cat.key)).map((cat) => (
+                <div key={cat.key} className="mt-6">
+                  <h2 className="t-eyebrow text-fg-muted">{cat.label}</h2>
+                  <dl className="divide-border border-border mt-2 divide-y border-t text-sm">
+                    {sections[cat.key].map((line) => (
+                      <div key={line.label} className="flex justify-between gap-4 py-2.5">
+                        <dt className="text-fg-muted">{line.label}</dt>
+                        <dd className="num text-right">{line.render(c)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </section>
+          ))}
+        </div>
+        {cols.length < ordered.length || ordered.length < slugs.length ? (
+          <p className="text-warning mt-3 text-sm">Some requested schools were not found.</p>
+        ) : null}
+        <CompareTray />
       </div>
-      {cols.length < ordered.length || ordered.length < slugs.length ? (
-        <p className="text-warning mt-3 text-sm">Some requested schools were not found.</p>
-      ) : null}
-      <CompareTray />
-    </div>
+    </>
   );
 }

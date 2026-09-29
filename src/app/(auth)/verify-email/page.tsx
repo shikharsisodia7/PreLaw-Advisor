@@ -23,7 +23,7 @@ export default async function VerifyEmailPage({
         . Open it to finish creating your account. The link expires in 24 hours.
       </p>
       <p className="mt-6 text-sm">
-        <Link href="/sign-in" className="text-primary hover:underline">
+        <Link href="/sign-in" className="link">
           Back to sign in
         </Link>
       </p>

@@ -1,4 +1,6 @@
 import { REGIONS, resolveState, STATES, type Region } from "@/lib/geo";
+import { PRACTICE_AREAS, resolveArea } from "@/lib/taxonomy/practice-areas";
+import { findDegreePairings, programType } from "@/lib/taxonomy/program-types";
 
 /**
  * Directory filters. Every filter maps to a real column; nothing is inferred.
@@ -26,6 +28,12 @@ export type DirectoryFilters = {
   barPassMin?: number;
   employmentPctMin?: number;
   program?: string;
+  /** Slug of an area of law; matches schools with verified evidence in it or a subarea. */
+  area?: string;
+  /** A program_types key, e.g. "clinic"; matches schools with a verified program of that type. */
+  programKind?: string;
+  /** A normalized joint-degree pairing, e.g. "J.D./M.B.A.". */
+  pairing?: string;
 };
 
 export type ParsedQuery = {
@@ -213,21 +221,47 @@ export function parseSearchQuery(input: string): ParsedQuery {
     chips.push({ key: "states", label: states.map((s) => STATES[s]!.name).join(", ") });
   }
 
-  // Program / opportunity terms searched in verified program data.
-  take(
-    /\b(public interest|environmental|immigration|intellectual property|tax|criminal|health|international|business|technology|patent|human rights|family|juvenile|veterans?)\s+(clinics?|programs?|certificates?|concentrations?)\b/,
-    (m) => {
-      filters.program = `${m[1]} ${m[2]}`;
-      chips.push({ key: "program", label: `Programs matching “${m[1]} ${m[2]}”` });
-    },
-  );
-  take(
-    /\b(clinics?|joint degrees?|j\.?d\.?\/mba|jd\/mba|certificates?|journals?|moot court|study abroad|externships?)\b/,
-    (m) => {
-      filters.program = m[1];
-      chips.push({ key: "program", label: `Programs matching “${m[1]}”` });
-    },
-  );
+  // Joint degrees: "JD MBA", "jd/mph", "J.D.-M.P.P.".
+  const pairing = findDegreePairings(
+    input.replace(/\bj\.?\s?d\.?\s+(?=[a-z])/gi, "JD/").toUpperCase(),
+  )[0];
+  if (pairing && pairing.partner !== "B.A." && pairing.partner !== "B.S.") {
+    filters.pairing = pairing.pairing;
+    chips.push({ key: "pairing", label: `Joint degree: ${pairing.pairing}` });
+    text = text.replace(/\bj\.?\s?d\.?\s?[/\-–\s]\s?[a-z.]{2,8}\b/, " ");
+  }
+
+  // Program types: "clinic", "certificates", "joint degree".
+  const KIND_WORDS: [RegExp, string][] = [
+    [/\bclinics?\b/, "clinic"],
+    [/\bcertificates?\b/, "certificate"],
+    [/\b(concentrations?|specializations?)\b/, "concentration"],
+    [/\b(joint|dual) degrees?\b/, "joint_degree"],
+    [/\b(centers?|institutes?)\b/, "center_institute"],
+    [/\bexternships?\b/, "externship"],
+    [/\bjournals?\b/, "journal"],
+    [/\bmoot court\b/, "moot_court"],
+    [/\bstudy abroad\b/, "study_abroad"],
+    [/\bll\.?m\.?\b/, "llm"],
+  ];
+  for (const [re, kind] of KIND_WORDS) {
+    if (filters.programKind || (kind === "joint_degree" && filters.pairing)) break;
+    if (!re.test(text)) continue;
+    filters.programKind = kind;
+    chips.push({
+      key: "programKind",
+      label: `Verified ${(programType(kind)?.pluralName ?? kind).toLowerCase()}`,
+    });
+    text = text.replace(re, " ");
+  }
+
+  // Areas of law: the longest catalog name or alias found in what is left of the query.
+  const area = findAreaInText(text);
+  if (area) {
+    filters.area = area.slug;
+    chips.push({ key: "area", label: `Area of law: ${area.name}` });
+    text = text.replace(area.matched, " ");
+  }
 
   const residual = text
     .split(" ")
@@ -236,6 +270,33 @@ export function parseSearchQuery(input: string): ParsedQuery {
     .trim();
   if (residual) filters.q = residual;
   return { filters, chips, residual };
+}
+
+/**
+ * Find an area of law named in free text. Word sequences are tried longest first and must
+ * resolve through the catalog's names and aliases, so nothing is guessed.
+ */
+export function findAreaInText(
+  text: string,
+): { slug: string; name: string; matched: string } | null {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  for (let len = Math.min(5, words.length); len >= 1; len--) {
+    for (let i = 0; i + len <= words.length; i++) {
+      const phrase = words.slice(i, i + len).join(" ");
+      // Single common words ("law", "health") are too loose on their own unless they are an
+      // area's own name with "law" attached.
+      const candidates = len === 1 ? [`${phrase} law`] : [phrase, `${phrase} law`];
+      if (len === 1 && (phrase.length < 4 || STOP.has(phrase))) continue;
+      for (const c of candidates) {
+        const slug = resolveArea(c);
+        if (!slug) continue;
+        const name = PRACTICE_AREAS.find((a) => a.slug === slug)!.name;
+        const withLaw = words[i + len] === "law" ? `${phrase} law` : phrase;
+        return { slug, name, matched: withLaw };
+      }
+    }
+  }
+  return null;
 }
 
 export const REGION_OPTIONS = REGIONS;

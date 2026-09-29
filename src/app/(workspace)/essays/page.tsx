@@ -64,7 +64,7 @@ export default async function EssaysPage({
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-semibold">Essays</h1>
+        <h1 className="t-h2">Essays</h1>
         <p className="text-fg-muted mt-1 text-sm">
           Draft once, reuse everywhere. Every save keeps a version. PreLaw Advisor never submits
           anything to a school.

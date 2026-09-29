@@ -7,8 +7,7 @@ import { SCALES } from "@/lib/positioning";
 import { loadIdentity, sourcesFor } from "@/server/school";
 import { PercentileBar } from "@/components/data/percentile-bar";
 import { SourceCitation } from "@/components/data/source";
-import { fmt, Missing } from "@/components/data/value";
-import { StatTile } from "@/components/ui/card";
+import { Missing } from "@/components/data/value";
 import { accreditationText } from "@/components/schools/accreditation-badge";
 import { KeyValue, Note, SectionHeading, type TabProps } from "./shared";
 
@@ -66,97 +65,11 @@ export async function OverviewTab({ school, ctx }: TabProps) {
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
       <div className="space-y-8">
-        <section aria-labelledby="snapshot-h">
-          <SectionHeading id="snapshot-h">At a glance</SectionHeading>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <StatTile
-              label="Median LSAT"
-              value={dir?.lsat_50 ?? <Missing reason="not_published" />}
-              sub={dir?.stats_year ? `Entering class of fall ${dir.stats_year}` : undefined}
-            />
-            <StatTile
-              label="Median GPA"
-              value={
-                dir?.gpa_50 ? Number(dir.gpa_50).toFixed(2) : <Missing reason="not_published" />
-              }
-              sub={dir?.stats_year ? `Fall ${dir.stats_year}` : undefined}
-            />
-            <StatTile
-              label="Acceptance rate"
-              value={
-                dir?.acceptance_rate ? (
-                  fmt.pct(Number(dir.acceptance_rate))
-                ) : (
-                  <Missing reason="not_published" />
-                )
-              }
-              sub={dir?.applications ? `${fmt.int(dir.applications)} applications` : undefined}
-            />
-            <StatTile
-              label="Resident tuition"
-              value={
-                dir?.ft_resident_tuition ? (
-                  fmt.usd(Number(dir.ft_resident_tuition))
-                ) : dir?.ft_resident_per_credit ? (
-                  <>
-                    {fmt.usd(Number(dir.ft_resident_per_credit))}
-                    <span className="text-fg-muted text-base font-normal"> / credit</span>
-                  </>
-                ) : (
-                  <Missing reason="not_published" />
-                )
-              }
-              sub={
-                dir?.tuition_year
-                  ? `Full-time, ${dir.tuition_year}${!dir.ft_resident_tuition && dir.ft_resident_per_credit ? " · billed per credit" : ""}`
-                  : undefined
-              }
-            />
-            <StatTile
-              label="First-time bar passage"
-              value={
-                dir?.first_time_pass_pct ? (
-                  fmt.pct(Number(dir.first_time_pass_pct))
-                ) : (
-                  <Missing reason="not_published" />
-                )
-              }
-              sub={
-                dir?.bar_class
-                  ? `Class of ${dir.bar_class}${dir.weighted_jurisdiction_pct ? ` · jurisdictions avg ${fmt.pct(Number(dir.weighted_jurisdiction_pct))}` : ""}`
-                  : undefined
-              }
-            />
-            <StatTile
-              label="FT/LT bar-passage-required jobs"
-              value={
-                dir?.bar_req_ft_lt_pct ? (
-                  fmt.pct(Number(dir.bar_req_ft_lt_pct))
-                ) : (
-                  <Missing reason="not_published" />
-                )
-              }
-              sub={
-                dir?.employment_class
-                  ? `Class of ${dir.employment_class} · PreLaw Advisor calculation`
-                  : undefined
-              }
-            />
-          </div>
-          <Note>
-            All figures are the latest verified values from ABA required disclosures. Open the
-            Admissions, Costs, Outcomes and Bar Passage tabs for other years, full breakdowns and
-            source documents. The job share is PreLaw Advisor&rsquo;s arithmetic (full-time,
-            long-term bar-passage-required positions ÷ total graduates), not an ABA-published
-            figure.
-          </Note>
-        </section>
-
         <section aria-labelledby="percentiles-h">
           <SectionHeading id="percentiles-h">
             Published class percentiles{dir?.stats_year ? ` — fall ${dir.stats_year}` : ""}
           </SectionHeading>
-          <div className="border-border bg-surface space-y-6 rounded-xl border p-5">
+          <div className="border-border space-y-6 border-y py-6">
             <PercentileBar
               label="LSAT"
               p={{
@@ -187,7 +100,7 @@ export async function OverviewTab({ school, ctx }: TabProps) {
             {ctx ? (
               ctx.lsat === null && ctx.gpa === null ? (
                 <>
-                  <Link className="text-primary hover:underline" href="/profile">
+                  <Link className="link" href="/profile">
                     Add your scores
                   </Link>{" "}
                   to see where your numbers fall.
@@ -195,7 +108,7 @@ export async function OverviewTab({ school, ctx }: TabProps) {
               ) : null
             ) : (
               <>
-                <Link className="text-primary hover:underline" href="/sign-in">
+                <Link className="link" href="/sign-in">
                   Sign in
                 </Link>{" "}
                 to compare your own numbers privately.
@@ -272,11 +185,11 @@ export async function OverviewTab({ school, ctx }: TabProps) {
         <section aria-labelledby="deadlines-h">
           <SectionHeading id="deadlines-h">{cycle.label} deadlines</SectionHeading>
           {deadlines.length ? (
-            <ul className="divide-border border-border bg-surface divide-y rounded-xl border text-sm">
+            <ul className="divide-border border-border divide-y border-y text-sm">
               {deadlines.map((d) => (
                 <li
                   key={d.label + d.deadline_date}
-                  className="flex items-center justify-between gap-2 px-4 py-2.5"
+                  className="flex items-center justify-between gap-2 py-2.5"
                 >
                   <span>{d.label}</span>
                   <span className="flex items-center gap-2">
@@ -301,13 +214,10 @@ export async function OverviewTab({ school, ctx }: TabProps) {
               ))}
             </ul>
           ) : (
-            <p className="border-border-strong bg-surface text-fg-muted rounded-xl border border-dashed px-4 py-3 text-sm">
+            <p className="border-border-strong text-fg-muted border-l-2 pl-3 text-sm">
               No {cycle.label} deadlines have been verified yet from the school&rsquo;s official
               site. Check the{" "}
-              <Link
-                className="text-primary hover:underline"
-                href={`/schools/${school.slug}?tab=requirements`}
-              >
+              <Link className="link" href={`/schools/${school.slug}?tab=requirements`}>
                 Requirements
               </Link>{" "}
               tab for prior-cycle data reported to the ABA.

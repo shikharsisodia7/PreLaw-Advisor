@@ -47,7 +47,7 @@ export function PercentileBar({
         )}
       </figcaption>
       <div className="relative h-9" aria-hidden>
-        <div className="bg-surface-muted absolute top-4 right-0 left-0 h-1 rounded-full" />
+        <div className="bg-surface-muted absolute top-4 right-0 left-0 h-1 rounded-sm" />
         {complete ? (
           <>
             <div

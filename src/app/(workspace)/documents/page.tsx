@@ -38,7 +38,7 @@ export default async function DocumentsPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-semibold">Documents</h1>
+        <h1 className="t-h2">Documents</h1>
         <p className="text-fg-muted mt-1 text-sm">
           Private storage for your planning copies — résumé, statements, unofficial transcripts,
           award and decision letters. Only you can open these files; download links expire after one

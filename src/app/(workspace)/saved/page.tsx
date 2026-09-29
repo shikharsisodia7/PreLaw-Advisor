@@ -77,7 +77,7 @@ export default async function SavedPage({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold">Saved schools</h1>
+          <h1 className="t-h2">Saved schools</h1>
           <p className="text-fg-muted mt-1 text-sm">
             Organize your list. Status changes are kept as history.
           </p>
@@ -92,7 +92,7 @@ export default async function SavedPage({
           <Link
             href="/saved"
             aria-current={!filter ? "true" : undefined}
-            className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-full border px-3 py-1 text-xs font-medium"
+            className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-sm border px-3 py-1 text-xs font-medium"
           >
             All ({rows.length})
           </Link>
@@ -101,7 +101,7 @@ export default async function SavedPage({
               key={s}
               href={`/saved?status=${s}`}
               aria-current={filter === s ? "true" : undefined}
-              className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-full border px-3 py-1 text-xs font-medium"
+              className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-sm border px-3 py-1 text-xs font-medium"
             >
               {humanize(s)} ({counts.get(s)})
             </Link>

@@ -1,6 +1,12 @@
 import Link from "next/link";
-import { and, count, desc, eq, sql, type SQL } from "drizzle-orm";
-import { candidateChanges, lawSchools, sourceSnapshots } from "@/db/schema";
+import { and, count, desc, eq, ilike, inArray, sql, type SQL } from "drizzle-orm";
+import {
+  candidateChanges,
+  lawSchools,
+  practiceAreas,
+  programs,
+  sourceSnapshots,
+} from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { humanize } from "@/lib/status";
 import { approveChange, rejectChange } from "@/server/actions/admin";
@@ -32,9 +38,11 @@ export default async function ChangesPage({
     : "pending";
   const table = sp.table && /^[a-z0-9_]+$/.test(sp.table) ? sp.table : undefined;
   const page = Math.max(1, Number(sp.page) || 1);
+  const school = (sp.school ?? "").slice(0, 80).trim();
   const db = getDb();
   const conds: SQL[] = [eq(candidateChanges.status, status as "pending")];
   if (table) conds.push(eq(candidateChanges.entityTable, table));
+  if (school) conds.push(ilike(lawSchools.name, `%${school.replace(/[%_\\]/g, "")}%`));
   const where = and(...conds);
   const [rows, [total], tables] = await Promise.all([
     db
@@ -44,6 +52,8 @@ export default async function ChangesPage({
         slug: lawSchools.slug,
         snapTitle: sourceSnapshots.title,
         snapUrl: sourceSnapshots.url,
+        retrievedAt: sourceSnapshots.retrievedAt,
+        parser: sourceSnapshots.parserVersion,
       })
       .from(candidateChanges)
       .leftJoin(lawSchools, eq(lawSchools.id, candidateChanges.lawSchoolId))
@@ -52,12 +62,39 @@ export default async function ChangesPage({
       .orderBy(desc(candidateChanges.createdAt))
       .limit(PAGE)
       .offset((page - 1) * PAGE),
-    db.select({ n: count() }).from(candidateChanges).where(where),
+    db
+      .select({ n: count() })
+      .from(candidateChanges)
+      .leftJoin(lawSchools, eq(lawSchools.id, candidateChanges.lawSchoolId))
+      .where(where),
     db.execute<{ t: string; n: number }>(
       sql`select entity_table as t, count(*)::int as n from candidate_changes where status = ${status} group by 1 order by 2 desc`,
     ),
   ]);
-  const self = `/admin/changes?status=${status}${table ? `&table=${table}` : ""}&page=${page}`;
+  // Area links are keyed by ids; show the names a reviewer needs to judge them.
+  const linkKeys = rows
+    .filter(({ c }) => c.entityTable === "program_practice_area_links")
+    .map(({ c }) => c.entityKey as Record<string, string>);
+  const areaIds = [...new Set(linkKeys.map((k) => k.practiceAreaId).filter(Boolean))] as string[];
+  const programIds = [...new Set(linkKeys.map((k) => k.programId).filter(Boolean))] as string[];
+  const [areaRows, programRows] = await Promise.all([
+    areaIds.length
+      ? db
+          .select({ id: practiceAreas.id, name: practiceAreas.name })
+          .from(practiceAreas)
+          .where(inArray(practiceAreas.id, areaIds))
+      : [],
+    programIds.length
+      ? db
+          .select({ id: programs.id, name: programs.name, kind: programs.kind })
+          .from(programs)
+          .where(inArray(programs.id, programIds))
+      : [],
+  ]);
+  const areaName = new Map(areaRows.map((a) => [a.id, a.name]));
+  const programName = new Map(programRows.map((p) => [p.id, `${p.name} (${humanize(p.kind)})`]));
+  const qs = `status=${status}${table ? `&table=${table}` : ""}${school ? `&school=${encodeURIComponent(school)}` : ""}`;
+  const self = `/admin/changes?${qs}&page=${page}`;
 
   async function onApprove(fd: FormData) {
     "use server";
@@ -97,7 +134,16 @@ export default async function ChangesPage({
             ))}
           </Select>
         </label>
-        <button className="border-border-strong hover:bg-surface-muted h-9 rounded-lg border px-3 font-medium">
+        <label className="flex flex-col gap-1">
+          School
+          <Input
+            name="school"
+            defaultValue={school}
+            placeholder="Name contains…"
+            className="h-9 w-56"
+          />
+        </label>
+        <button className="border-fg hover:bg-fg hover:text-bg h-9 border px-3 font-semibold">
           Filter
         </button>
       </form>
@@ -109,10 +155,17 @@ export default async function ChangesPage({
         <EmptyState title="Nothing here">No changes match these filters.</EmptyState>
       ) : (
         <ul className="space-y-3">
-          {rows.map(({ c, school, slug, snapTitle, snapUrl }) => {
+          {rows.map(({ c, school, slug, snapTitle, snapUrl, retrievedAt, parser }) => {
             const href = safeExternalUrl(snapUrl);
+            const key = c.entityKey as Record<string, string>;
+            const subject =
+              c.entityTable === "program_practice_area_links"
+                ? `${programName.get(key.programId ?? "") ?? "Program"} → ${areaName.get(key.practiceAreaId ?? "") ?? "area"}`
+                : c.entityTable === "programs" && key.name
+                  ? `${key.name} (${humanize(key.kind ?? "program")})`
+                  : null;
             return (
-              <li key={c.id} className="border-border bg-surface rounded-xl border p-4">
+              <li key={c.id} className="border-rule border-t-2 pt-4 pb-2">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold">
@@ -128,17 +181,41 @@ export default async function ChangesPage({
                         {c.field === "__record__" ? "new record" : c.field}
                       </span>
                     </p>
-                    <p className="text-fg-muted text-xs">
-                      Key {JSON.stringify(c.entityKey)} · confidence {c.confidence ?? "—"} ·{" "}
-                      {new Date(c.createdAt).toLocaleString("en-US")}
-                    </p>
+                    {subject ? <p className="mt-0.5 font-serif text-lg">{subject}</p> : null}
+                    <dl className="text-fg-muted mt-1 grid gap-x-6 gap-y-0.5 text-xs sm:grid-cols-2">
+                      <div>
+                        <dt className="inline">Retrieved: </dt>
+                        <dd className="inline">
+                          {retrievedAt ? new Date(retrievedAt).toLocaleString("en-US") : "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline">Parser: </dt>
+                        <dd className="inline">{parser ?? "—"}</dd>
+                      </div>
+                      <div>
+                        <dt className="inline">Confidence: </dt>
+                        <dd className="inline">{c.confidence ?? "—"}</dd>
+                      </div>
+                      <div>
+                        <dt className="inline">Queued: </dt>
+                        <dd className="inline">{new Date(c.createdAt).toLocaleString("en-US")}</dd>
+                      </div>
+                    </dl>
+                    <details className="text-fg-muted mt-1 text-xs">
+                      <summary className="cursor-pointer">Record key</summary>
+                      <code className="break-all">{JSON.stringify(c.entityKey)}</code>
+                    </details>
                   </div>
                   <Badge tone={c.validationPassed ? "success" : "warning"}>
                     {c.validationPassed ? "Checks passed" : "Checks failed"}
                   </Badge>
                 </div>
                 {c.validationErrors.length ? (
-                  <ul className="text-warning mt-2 list-disc pl-5 text-xs">
+                  <p className="t-eyebrow text-fg-muted mt-3">Reason for review</p>
+                ) : null}
+                {c.validationErrors.length ? (
+                  <ul className="text-warning mt-1 list-disc pl-5 text-xs">
                     {c.validationErrors.map((e) => (
                       <li key={e}>{e}</li>
                     ))}
@@ -166,12 +243,7 @@ export default async function ChangesPage({
                 <p className="mt-2 text-xs">
                   Source:{" "}
                   {href ? (
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline"
-                    >
+                    <a href={href} target="_blank" rel="noopener noreferrer" className="link">
                       {snapTitle}
                     </a>
                   ) : (
@@ -181,10 +253,7 @@ export default async function ChangesPage({
                     <>
                       {" "}
                       ·{" "}
-                      <Link
-                        href={`/admin/sources/${c.snapshotId}`}
-                        className="text-primary hover:underline"
-                      >
+                      <Link href={`/admin/sources/${c.snapshotId}`} className="link">
                         inspect snapshot
                       </Link>
                     </>
@@ -233,20 +302,14 @@ export default async function ChangesPage({
       )}
       <nav aria-label="Pagination" className="flex justify-between text-sm">
         {page > 1 ? (
-          <Link
-            className="text-primary hover:underline"
-            href={`/admin/changes?status=${status}${table ? `&table=${table}` : ""}&page=${page - 1}`}
-          >
+          <Link className="link" href={`/admin/changes?${qs}&page=${page - 1}`}>
             ← Newer
           </Link>
         ) : (
           <span />
         )}
         {(total?.n ?? 0) > page * PAGE ? (
-          <Link
-            className="text-primary hover:underline"
-            href={`/admin/changes?status=${status}${table ? `&table=${table}` : ""}&page=${page + 1}`}
-          >
+          <Link className="link" href={`/admin/changes?${qs}&page=${page + 1}`}>
             Older →
           </Link>
         ) : (

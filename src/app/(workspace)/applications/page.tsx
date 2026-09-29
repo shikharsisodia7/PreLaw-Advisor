@@ -17,7 +17,7 @@ export default async function ApplicationsPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold">Applications</h1>
+          <h1 className="t-h2">Applications</h1>
           <p className="text-fg-muted mt-1 text-sm">
             One workspace per school and cycle: checklist, essays, recommendations, documents,
             decision and offers.
@@ -78,7 +78,7 @@ export default async function ApplicationsPage() {
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-2">
                       <div
-                        className="bg-surface-muted h-2 w-24 rounded-full"
+                        className="bg-surface-muted h-2 w-24 rounded-sm"
                         role="progressbar"
                         aria-valuenow={a.progress.percent}
                         aria-valuemin={0}
@@ -86,7 +86,7 @@ export default async function ApplicationsPage() {
                         aria-label={`${a.schoolName} checklist`}
                       >
                         <div
-                          className="bg-primary h-2 rounded-full"
+                          className="bg-primary h-2 rounded-sm"
                           style={{ width: `${a.progress.percent}%` }}
                         />
                       </div>

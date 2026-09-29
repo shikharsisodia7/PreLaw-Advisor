@@ -4,8 +4,8 @@ export const metadata: Metadata = { title: "Terms of use" };
 
 export default function TermsPage() {
   return (
-    <article className="mx-auto max-w-3xl space-y-5 px-4 py-10 sm:px-6">
-      <h1 className="text-4xl font-semibold">Terms of use</h1>
+    <article className="info-article">
+      <h1>Terms of use</h1>
       <p>
         PreLaw Advisor provides educational planning information. It is not legal advice, does not
         predict or guarantee admission, and is not a substitute for the official instructions

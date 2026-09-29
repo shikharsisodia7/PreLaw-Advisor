@@ -21,7 +21,7 @@ export default async function AdvisorPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-semibold">Advisor</h1>
+        <h1 className="t-h2">Advisor</h1>
         <p className="text-fg-muted mt-1 max-w-3xl text-sm">
           Ask about published statistics, differences between schools, or what&rsquo;s left on your
           checklist. Answers use only verified PreLaw Advisor records and cite them. The advisor

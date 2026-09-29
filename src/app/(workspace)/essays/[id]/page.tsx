@@ -107,7 +107,7 @@ export default async function EssayPage({
         </Link>{" "}
         / <span className="text-fg">{essay.title}</span>
       </nav>
-      <h1 className="text-3xl font-semibold">{essay.title}</h1>
+      <h1 className="t-h2">{essay.title}</h1>
       <FlashMessage sp={sp} />
       {essay.promptText ? (
         <Card>

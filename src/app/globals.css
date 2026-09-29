@@ -3,59 +3,86 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * PreLaw Advisor design tokens. Neutrals carry ~85% of the interface; the brand red is an
- * accent used sparingly (primary action + one emphasis per screen). All text pairs meet
- * WCAG AA contrast in both themes.
+ * PreLaw Advisor design system.
+ *
+ * Character: an editorial, institutional publication rather than an app template. Pages are
+ * built from type, rules, columns and flat section bands; boxes are used only where a box is
+ * the right structure for the information (a form, a table, a popover).
+ *
+ * Palette: red, white, warm neutrals, charcoal and a restrained slate. The red is an accent:
+ * the primary action, rules and one emphasis per view. All text pairs meet WCAG AA contrast
+ * in both themes.
  */
 :root {
-  --bg: #faf8f5;
-  --surface: #ffffff;
-  --surface-muted: #f2efeb;
-  --fg: #242424;
-  --fg-muted: #5f5f5f;
-  --border: #dedad4;
-  --border-strong: #c9c3bb;
-  --primary: #9d2235;
-  --primary-strong: #74182a;
-  --primary-deep: #4d101c;
-  --primary-soft: #f7e9eb;
+  /* Brand */
+  --primary: #a32035;
+  --primary-strong: #7e1627;
+  --primary-deep: #56101b;
+  --primary-soft: #f6e6e8;
   --on-primary: #ffffff;
-  --success: #1f6f43;
-  --success-soft: #e6f2eb;
-  --warning: #8a5a00;
-  --warning-soft: #fdf3dc;
-  --danger: #b42318;
-  --danger-soft: #fdecea;
-  --info: #1d4f7a;
-  --info-soft: #e8f0f7;
-  --focus: #9d2235;
-  --shadow: 0 1px 2px rgb(36 36 36 / 0.06), 0 4px 16px rgb(36 36 36 / 0.05);
+  /* Neutrals */
+  --ink: #1f1f1f;
+  --fog: #e0dad3;
+  --fog-light: #efece9;
+  --adobe: #f1e7cc;
+  --adobe-light: #f8f3e5;
+  --slate: #425766;
+  --slate-soft: #e6ebef;
+  /* Roles */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #f5f3f0;
+  --band: var(--fog-light);
+  --band-warm: var(--adobe-light);
+  --fg: #1f1f1f;
+  --fg-muted: #565656;
+  --border: #e0dad3;
+  --border-strong: #c4bcb2;
+  --rule: #1f1f1f;
+  --success: #1b6a40;
+  --success-soft: #e5f1ea;
+  --warning: #7d5200;
+  --warning-soft: #fbf1d9;
+  --danger: #a5211a;
+  --danger-soft: #fbe9e7;
+  --info: #35505f;
+  --info-soft: #e6ebef;
+  --focus: #425766;
+  --shadow: 0 1px 2px rgb(31 31 31 / 0.08), 0 6px 20px rgb(31 31 31 / 0.08);
   color-scheme: light;
 }
 
 .dark {
-  --bg: #141213;
-  --surface: #1c191a;
-  --surface-muted: #242021;
-  --fg: #f2efeb;
-  --fg-muted: #b3aca7;
-  --border: #36302f;
-  --border-strong: #4a4240;
-  --primary: #e8808e;
-  --primary-strong: #f2a6b0;
-  --primary-deep: #f7c7cd;
-  --primary-soft: #3a1c22;
-  --on-primary: #1a0a0d;
-  --success: #6fcf97;
+  --primary: #ee8e9b;
+  --primary-strong: #f4afb8;
+  --primary-deep: #f9ced4;
+  --primary-soft: #3b1b21;
+  --on-primary: #1b0a0d;
+  --ink: #f3efea;
+  --fog: #3a3431;
+  --fog-light: #211d1c;
+  --adobe: #3a3222;
+  --adobe-light: #241f17;
+  --slate: #a9bccb;
+  --slate-soft: #1c252c;
+  --bg: #151313;
+  --surface: #1b1818;
+  --surface-muted: #231f1f;
+  --fg: #f3efea;
+  --fg-muted: #b8b0aa;
+  --border: #36302e;
+  --border-strong: #4c4441;
+  --rule: #f3efea;
+  --success: #74d19b;
   --success-soft: #12291d;
   --warning: #f2c46d;
   --warning-soft: #2e2410;
-  --danger: #ff8a7a;
+  --danger: #ff9385;
   --danger-soft: #331613;
-  --info: #8fbde6;
-  --info-soft: #14222e;
-  --focus: #f2a6b0;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
+  --info: #a9bccb;
+  --info-soft: #1c252c;
+  --focus: #a9bccb;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 20px rgb(0 0 0 / 0.4);
   color-scheme: dark;
 }
 
@@ -63,6 +90,14 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
+  --color-band: var(--band);
+  --color-band-warm: var(--band-warm);
+  --color-ink: var(--ink);
+  --color-fog: var(--fog);
+  --color-adobe: var(--adobe);
+  --color-slate: var(--slate);
+  --color-slate-soft: var(--slate-soft);
+  --color-rule: var(--rule);
   --color-fg: var(--fg);
   --color-fg-muted: var(--fg-muted);
   --color-border: var(--border);
@@ -83,26 +118,41 @@
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: var(--font-display), ui-serif, Georgia, "Times New Roman", serif;
   --shadow-card: var(--shadow);
+
+  /* Corners are nearly square throughout. `rounded-full` is kept for avatars only. */
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+
+  /* Page measure */
+  --container-page: 76rem;
+  --container-prose: 44rem;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
+    scroll-padding-top: 6rem;
   }
   body {
     background: var(--bg);
     color: var(--fg);
     font-family: var(--font-sans);
     font-feature-settings: "kern", "liga";
-    line-height: 1.55;
+    font-size: 1rem;
+    line-height: 1.6;
   }
   h1,
   h2,
   h3 {
     font-family: var(--font-serif);
-    letter-spacing: -0.01em;
-    line-height: 1.2;
+    letter-spacing: -0.012em;
+    line-height: 1.15;
     text-wrap: balance;
   }
   p {
@@ -111,16 +161,108 @@
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
-    border-radius: 4px;
   }
   ::selection {
-    background: var(--primary-soft);
+    background: var(--adobe);
+    color: #1f1f1f;
   }
   table {
     font-variant-numeric: tabular-nums;
   }
   .num {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/*
+ * Type scale. Eight steps, used by name. Display and heading steps are serif and regular
+ * weight; emphasis comes from size and space, not from bold.
+ */
+@utility t-display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+  line-height: 1.04;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+@utility t-h1 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(2.125rem, 1.6rem + 2.1vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+@utility t-h2 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(1.625rem, 1.35rem + 1.1vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+}
+@utility t-h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 1.3125rem;
+  line-height: 1.25;
+  letter-spacing: -0.006em;
+}
+@utility t-eyebrow {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+@utility t-lead {
+  font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+  line-height: 1.55;
+}
+@utility t-meta {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+@utility t-data {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: 1.875rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+/* Page container and section rhythm. */
+@utility page-x {
+  margin-inline: auto;
+  width: 100%;
+  max-width: var(--container-page);
+  padding-inline: 1.25rem;
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+}
+@utility section-y {
+  padding-block: clamp(3rem, 2rem + 4vw, 5.5rem);
+}
+
+/* A heavy rule above a block, the way a printed section opens. */
+@utility rule-top {
+  border-top: 2px solid var(--rule);
+}
+
+/* Text link inside prose. */
+@utility link {
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  &:hover {
+    color: var(--primary-strong);
+    text-decoration-thickness: 2px;
   }
 }
 
@@ -153,7 +295,6 @@
   );
   background-size: 800px 100%;
   animation: shimmer 1.4s linear infinite;
-  border-radius: 6px;
 }
 
 .sr-only-focusable:not(:focus):not(:focus-within) {
@@ -163,4 +304,84 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Long-form information pages (about, methodology, privacy, terms). */
+.info-article {
+  margin-inline: auto;
+  max-width: 47rem;
+  padding: clamp(2.5rem, 2rem + 3vw, 4.5rem) 1.25rem 5rem;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+.info-article > * + * {
+  margin-top: 1.25rem;
+}
+.info-article h1 {
+  font-weight: 400;
+  font-size: clamp(2.125rem, 1.6rem + 2.1vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.018em;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid var(--rule);
+}
+.info-article h2 {
+  font-weight: 400;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  margin-top: 3rem;
+}
+.info-article h3 {
+  font-weight: 600;
+  font-size: 1.25rem;
+  margin-top: 2rem;
+}
+.info-article section > * + * {
+  margin-top: 0.875rem;
+}
+.info-article ul,
+.info-article ol {
+  font-size: 1rem;
+  padding-left: 1.25rem;
+}
+.info-article ul {
+  list-style: disc;
+}
+.info-article ol {
+  list-style: decimal;
+}
+.info-article li + li {
+  margin-top: 0.625rem;
+}
+.info-article li::marker {
+  color: var(--primary);
+}
+.info-article dl {
+  border-top: 1px solid var(--border);
+  font-size: 1rem;
+}
+.info-article dl > div {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+@media (min-width: 40rem) {
+  .info-article dl > div {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+}
+.info-article dt {
+  font-weight: 600;
+}
+.info-article dd {
+  color: var(--fg-muted);
+}
+.info-article a:not([class]) {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.info-article table {
+  font-size: 0.9375rem;
 }

@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 const NAV = [
   ["/admin", "Overview"],
   ["/admin/changes", "Review queue"],
-  ["/admin/health", "Data health"],
+  ["/admin/health", "Coverage"],
+  ["/admin/crawl", "Crawl health"],
   ["/admin/runs", "Ingestion runs"],
   ["/admin/sources", "Sources"],
   ["/admin/overrides", "Overrides"],
@@ -21,15 +22,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!res.ok && res.reason === "unauthenticated") redirect("/sign-in?next=/admin");
   if (!res.ok) return <PermissionDenied />;
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <div className="border-border mb-6 flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-        <h1 className="text-2xl font-semibold">Data administration</h1>
-        <nav aria-label="Admin" className="flex flex-wrap gap-1">
+    <div className="page-x pt-8 pb-24">
+      <div className="border-rule mb-8 flex flex-wrap items-end justify-between gap-3 border-b-2 pb-4">
+        <h1 className="t-h2">Data administration</h1>
+        <nav aria-label="Admin" className="flex flex-wrap gap-x-1">
           {NAV.map(([href, label]) => (
             <Link
               key={href}
               href={href}
-              className="text-fg-muted hover:bg-surface-muted hover:text-fg rounded-md px-3 py-1.5 text-sm font-medium"
+              className="text-fg-muted hover:text-primary px-2.5 py-1.5 text-sm font-semibold"
             >
               {label}
             </Link>

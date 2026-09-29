@@ -101,7 +101,7 @@ export default async function SchoolHealth({ params }: { params: Promise<{ slug:
           <CardHeader
             title="Candidate changes"
             description={
-              <Link href="/admin/changes" className="text-primary hover:underline">
+              <Link href="/admin/changes" className="link">
                 Open review queue
               </Link>
             }
@@ -146,7 +146,7 @@ export default async function SchoolHealth({ params }: { params: Promise<{ slug:
           <CardHeader
             title="Manual overrides"
             description={
-              <Link href="/admin/overrides" className="text-primary hover:underline">
+              <Link href="/admin/overrides" className="link">
                 Manage
               </Link>
             }

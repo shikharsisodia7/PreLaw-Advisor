@@ -1,11 +1,15 @@
 "use server";
 
-import { and, desc, eq, max } from "drizzle-orm";
+import { and, desc, eq, inArray, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
+  applicantPracticeInterests,
+  applicantProfileMajors,
   applicantProfiles,
   applicantTestScores,
+  cipFields,
+  practiceAreas,
   applicationDeadlines,
   applications,
   essaySchoolLinks,
@@ -21,6 +25,9 @@ import { withUserScope } from "@/lib/db/user-scope";
 import { REGIONS, STATES } from "@/lib/geo";
 import { getSessionUser } from "@/lib/session";
 import { ESSAY_STATUSES, RECOMMENDATION_STATUSES } from "@/lib/status";
+import { CAREER_SETTING_KEYS, FORMAT_PREFERENCE_KEYS } from "@/lib/taxonomy/career-settings";
+import { majorLabel } from "@/lib/taxonomy/cip";
+import { buildMajorRows, legacyFormatPreference } from "@/lib/taxonomy/profile";
 import { ensureCycle } from "@/server/cycles";
 import { type ActionResult, fail, ok } from "./result";
 
@@ -76,8 +83,41 @@ const profileSchema = z.object({
     .array(z.string().refine((s) => s in STATES))
     .max(20)
     .default([]),
-  careerInterests: z.array(z.string().trim().min(1).max(60)).max(12).default([]),
+  careerInterests: z.array(z.string().trim().min(1).max(60)).max(12).optional(),
   ftPtPreference: z.enum(["full_time", "part_time", "either"]).optional().nullable(),
+  /** Majors and minors. When omitted, the stored ones are left as they are. */
+  majors: z
+    .array(
+      z.object({
+        kind: z.enum(["primary_major", "additional_major", "minor"]),
+        text: z.string().max(200).default(""),
+        code: z
+          .string()
+          .max(8)
+          .default("")
+          .refine((c) => c === "" || /^\d{2}\.\d{2}(\d{2})?$/.test(c), "Invalid field code"),
+      }),
+    )
+    .max(8)
+    .optional(),
+  /** Slugs of areas of law. Kept apart from career settings. */
+  practiceAreas: z
+    .array(
+      z
+        .string()
+        .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+        .max(80),
+    )
+    .max(12)
+    .optional(),
+  careerSettings: z
+    .array(z.string().refine((k) => CAREER_SETTING_KEYS.has(k), "Unknown career setting"))
+    .max(14)
+    .optional(),
+  formatPreferences: z
+    .array(z.string().refine((k) => FORMAT_PREFERENCE_KEYS.has(k), "Unknown format"))
+    .max(3)
+    .optional(),
   desiredStartYear: optNum(2000, 2100),
   annualBudget: optNum(0, 1_000_000),
   notes: optText(5000),
@@ -94,20 +134,90 @@ export async function saveProfile(input: ProfileInput): Promise<ActionResult> {
       p.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
       "invalid",
     );
-  const { cycle, ...d } = p.data;
+  const {
+    cycle,
+    majors,
+    practiceAreas: areaSlugs,
+    careerSettings,
+    formatPreferences,
+    ...d
+  } = p.data;
   const cycleRow = cycle ? await ensureCycle(cycle) : null;
-  const values = {
-    ...d,
-    cycleId: cycleRow?.id ?? null,
-    ftPtPreference: d.ftPtPreference ?? null,
-    updatedAt: new Date(),
-  };
-  await withUserScope(u.id, (tx) =>
-    tx
+
+  // Reference data is looked up before the user-scoped transaction begins.
+  const codes = [...new Set((majors ?? []).map((m) => m.code).filter(Boolean))];
+  const titles = new Map(
+    codes.length
+      ? (
+          await getDb()
+            .select({ code: cipFields.code, title: cipFields.title })
+            .from(cipFields)
+            .where(inArray(cipFields.code, codes))
+        ).map((r) => [r.code, r.title] as const)
+      : [],
+  );
+  const areaIds = areaSlugs?.length
+    ? (
+        await getDb()
+          .select({ id: practiceAreas.id })
+          .from(practiceAreas)
+          .where(and(inArray(practiceAreas.slug, areaSlugs), eq(practiceAreas.status, "active")))
+      ).map((r) => r.id)
+    : [];
+
+  await withUserScope(u.id, async (tx) => {
+    const existing = majors
+      ? await tx.select().from(applicantProfileMajors).orderBy(applicantProfileMajors.position)
+      : [];
+    const rows = majors ? buildMajorRows(majors, titles, existing) : null;
+    const primary = rows?.find((r) => r.kind === "primary_major");
+    const { careerInterests, undergraduateMajor, ftPtPreference, ...rest } = d;
+    const values = {
+      ...rest,
+      // Older columns are kept in step so nothing that still reads them goes stale.
+      ...(rows
+        ? {
+            undergraduateMajor: primary
+              ? majorLabel({
+                  cipTitle: primary.cipCode ? titles.get(primary.cipCode) : null,
+                  customName: primary.customName,
+                  originalText: primary.originalText,
+                }).slice(0, 200)
+              : null,
+          }
+        : undergraduateMajor !== undefined
+          ? { undergraduateMajor }
+          : {}),
+      ...(careerInterests ? { careerInterests } : {}),
+      ...(careerSettings ? { careerSettings: [...new Set(careerSettings)] } : {}),
+      ...(formatPreferences
+        ? {
+            formatPreferences: [...new Set(formatPreferences)],
+            ftPtPreference: legacyFormatPreference(formatPreferences),
+          }
+        : { ftPtPreference: ftPtPreference ?? null }),
+      cycleId: cycleRow?.id ?? null,
+      updatedAt: new Date(),
+    };
+    await tx
       .insert(applicantProfiles)
       .values({ userId: u.id, ...values })
-      .onConflictDoUpdate({ target: applicantProfiles.userId, set: values }),
-  );
+      .onConflictDoUpdate({ target: applicantProfiles.userId, set: values });
+    if (rows) {
+      await tx.delete(applicantProfileMajors).where(eq(applicantProfileMajors.userId, u.id));
+      if (rows.length)
+        await tx.insert(applicantProfileMajors).values(rows.map((r) => ({ ...r, userId: u.id })));
+    }
+    if (areaSlugs) {
+      await tx
+        .delete(applicantPracticeInterests)
+        .where(eq(applicantPracticeInterests.userId, u.id));
+      if (areaIds.length)
+        await tx
+          .insert(applicantPracticeInterests)
+          .values(areaIds.map((id) => ({ userId: u.id, practiceAreaId: id })));
+    }
+  });
   revalidatePath("/profile");
   revalidatePath("/dashboard");
   return ok();

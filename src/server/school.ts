@@ -41,12 +41,13 @@ import { withUserScope } from "@/lib/db/user-scope";
 export const SCHOOL_TABS = [
   { key: "overview", label: "Overview" },
   { key: "admissions", label: "Admissions" },
-  { key: "requirements", label: "Requirements" },
+  { key: "requirements", label: "Application Requirements" },
   { key: "costs", label: "Costs & Aid" },
   { key: "outcomes", label: "Outcomes" },
   { key: "bar", label: "Bar Passage" },
   { key: "programs", label: "Programs" },
-  { key: "application", label: "Application" },
+  { key: "areas", label: "Areas of Law" },
+  { key: "application", label: "My Application" },
   { key: "sources", label: "Sources" },
 ] as const;
 export type SchoolTab = (typeof SCHOOL_TABS)[number]["key"];
@@ -373,7 +374,13 @@ export async function loadCurricular(schoolId: string, year: number) {
   const progs = await db
     .select()
     .from(programs)
-    .where(and(eq(programs.lawSchoolId, schoolId), eq(programs.verificationStatus, "verified")))
+    .where(
+      and(
+        eq(programs.lawSchoolId, schoolId),
+        eq(programs.verificationStatus, "verified"),
+        eq(programs.status, "active"),
+      ),
+    )
     .orderBy(asc(programs.kind), asc(programs.name));
   const sources = await sourcesFor([...cur, ...fac, ...progs].map((r) => r.snapshotId));
   return { curricular: cur[0] ?? null, faculty: fac[0] ?? null, programs: progs, sources };

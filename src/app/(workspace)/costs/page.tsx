@@ -96,7 +96,7 @@ export default async function CostsPage({
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-semibold">Costs &amp; scholarship offers</h1>
+        <h1 className="t-h2">Costs &amp; scholarship offers</h1>
         <p className="text-fg-muted mt-1 text-sm">
           Tuition, fees and living estimates are school-reported (ABA Standard 509, latest verified
           year). Totals are PreLaw Advisor calculations. No scholarship is assumed until you record
@@ -115,7 +115,7 @@ export default async function CostsPage({
                   key={r}
                   href={`/costs?residency=${r}`}
                   aria-current={residency === r ? "true" : undefined}
-                  className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-full border px-3 py-1"
+                  className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-sm border px-3 py-1"
                 >
                   {r === "resident" ? "In-state tuition" : "Out-of-state tuition"}
                 </Link>

@@ -64,13 +64,10 @@ export function SignInForm({ next }: { next?: string }) {
         {pending ? "Signing in…" : "Sign in"}
       </Button>
       <p className="flex justify-between text-sm">
-        <Link className="text-primary hover:underline" href="/forgot-password">
+        <Link className="link" href="/forgot-password">
           Forgot password?
         </Link>
-        <Link
-          className="text-primary hover:underline"
-          href={`/sign-up${next ? `?next=${encodeURIComponent(dest)}` : ""}`}
-        >
+        <Link className="link" href={`/sign-up${next ? `?next=${encodeURIComponent(dest)}` : ""}`}>
           Create an account
         </Link>
       </p>
@@ -151,7 +148,7 @@ export function SignUpForm({ next }: { next?: string }) {
         <input type="checkbox" name="terms" className="mt-0.5 h-4 w-4 accent-[var(--primary)]" />
         <span>
           I agree to the{" "}
-          <Link href="/terms" className="text-primary hover:underline" target="_blank">
+          <Link href="/terms" className="link" target="_blank">
             terms of use
           </Link>{" "}
           and understand PreLaw Advisor provides educational planning information, not legal advice.
@@ -163,10 +160,7 @@ export function SignUpForm({ next }: { next?: string }) {
       </Button>
       <p className="text-center text-sm">
         Already have an account?{" "}
-        <Link
-          className="text-primary hover:underline"
-          href={`/sign-in${next ? `?next=${encodeURIComponent(dest)}` : ""}`}
-        >
+        <Link className="link" href={`/sign-in${next ? `?next=${encodeURIComponent(dest)}` : ""}`}>
           Sign in
         </Link>
       </p>

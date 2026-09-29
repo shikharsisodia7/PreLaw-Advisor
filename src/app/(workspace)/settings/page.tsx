@@ -11,7 +11,7 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-semibold">Account settings</h1>
+        <h1 className="t-h2">Account settings</h1>
         <p className="text-fg-muted mt-1 text-sm">
           Signed in as {user.email}
           {user.emailVerified ? "" : " (email not yet confirmed)"}.

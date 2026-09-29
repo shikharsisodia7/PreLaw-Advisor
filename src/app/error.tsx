@@ -14,7 +14,7 @@ export default function ErrorPage({
   }, [error]);
   return (
     <div className="mx-auto max-w-lg px-4 py-20 text-center">
-      <h1 className="text-3xl font-semibold">Something went wrong</h1>
+      <h1 className="t-h2">Something went wrong</h1>
       <p className="text-fg-muted mt-2">
         We couldn&rsquo;t load this page. Your data is safe; please try again.
       </p>

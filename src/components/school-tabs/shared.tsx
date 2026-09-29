@@ -36,7 +36,7 @@ export function YearPicker({
           key={y}
           href={`/schools/${school.slug}?tab=${tab}&${param}=${encodeURIComponent(String(y))}`}
           aria-current={String(y) === String(selected) ? "true" : undefined}
-          className="border-border text-fg-muted hover:bg-surface-muted aria-[current=true]:border-primary aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-full border px-2.5 py-0.5 text-xs font-medium"
+          className="border-border text-fg-muted hover:bg-surface-muted aria-[current=true]:border-primary aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-sm border px-2.5 py-0.5 text-xs font-medium"
         >
           {format(y)}
         </Link>
@@ -55,8 +55,8 @@ export function SectionHeading({
   source?: ReactNode;
 }) {
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <h2 id={id} className="text-xl font-semibold">
+    <div className="border-rule mb-5 flex flex-wrap items-end justify-between gap-2 border-b pb-2.5">
+      <h2 id={id} className="t-h3 text-[1.375rem]">
         {children}
       </h2>
       {source}
@@ -66,11 +66,11 @@ export function SectionHeading({
 
 export function KeyValue({ items }: { items: { k: ReactNode; v: ReactNode }[] }) {
   return (
-    <dl className="divide-border border-border bg-surface divide-y rounded-xl border">
+    <dl className="divide-border border-border divide-y border-y">
       {items.map((it, i) => (
         <div
           key={i}
-          className="grid grid-cols-1 gap-1 px-4 py-3 text-sm sm:grid-cols-[14rem_1fr] sm:gap-4"
+          className="grid grid-cols-1 gap-1 py-3 text-sm sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4"
         >
           <dt className="text-fg-muted">{it.k}</dt>
           <dd className="text-fg">{it.v}</dd>
