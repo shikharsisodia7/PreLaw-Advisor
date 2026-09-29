@@ -130,7 +130,7 @@ export default async function DashboardPage() {
         </ButtonLink>
       </header>
 
-      <section aria-labelledby="attention-h" className="bg-band-warm border-rule border-t-2">
+      <section aria-labelledby="attention-h" className="bg-band-warm border-rule border-t">
         <h2 id="attention-h" className="sr-only">
           What needs attention
         </h2>

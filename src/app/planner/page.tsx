@@ -85,7 +85,7 @@ export default async function PlannerPage() {
           {PARTS.map((p, i) => (
             <li
               key={p.title}
-              className="border-rule grid gap-x-10 gap-y-2 border-t py-7 first:border-t-2 md:grid-cols-[4rem_minmax(0,5fr)_minmax(0,7fr)]"
+              className="border-rule grid gap-x-10 gap-y-2 border-t py-7 first:border-t md:grid-cols-[4rem_minmax(0,5fr)_minmax(0,7fr)]"
             >
               <span className="num text-primary font-serif text-2xl leading-none">
                 {String(i + 1).padStart(2, "0")}
@@ -151,7 +151,7 @@ export default async function PlannerPage() {
             <ButtonLink
               href={user ? "/dashboard" : "/sign-up"}
               size="lg"
-              className="border border-white bg-transparent text-white hover:bg-white hover:text-[#1f1f1f]"
+              className="border-on-primary text-on-primary rounded-md border bg-transparent hover:bg-black/10"
             >
               {user ? "Open my workspace" : "Create a free workspace"}
             </ButtonLink>

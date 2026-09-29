@@ -49,7 +49,7 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
     <nav
       ref={ref}
       aria-label="Primary"
-      className="hidden items-stretch lg:flex"
+      className="hidden items-center lg:flex"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(null);
       }}
@@ -64,38 +64,31 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
               aria-expanded={expanded}
               aria-controls={`nav-panel-${g.key}`}
               onClick={() => setOpen(expanded ? null : g.key)}
-              className="text-fg hover:text-primary aria-expanded:text-primary relative inline-flex items-center gap-1.5 px-4 text-[0.9375rem] font-semibold"
+              data-current={isCurrent(g) || undefined}
+              className="relative my-auto inline-flex h-8 items-center gap-1 rounded-md px-3 text-[0.8125rem] font-medium hover:bg-black/5 aria-expanded:bg-black/10 data-[current]:bg-black/[0.07]"
             >
               {g.label}
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`}
+                className={`h-3.5 w-3.5 opacity-70 transition-transform ${expanded ? "rotate-180" : ""}`}
                 aria-hidden
-              />
-              <span
-                aria-hidden
-                className={`absolute inset-x-4 bottom-0 h-[3px] ${
-                  expanded || isCurrent(g) ? "bg-primary" : "bg-transparent"
-                }`}
               />
             </button>
             <div
               id={`nav-panel-${g.key}`}
               hidden={!expanded}
-              className="border-rule bg-bg shadow-card absolute top-full left-0 z-50 w-[22rem] border-t-2"
+              className="border-border-strong bg-surface shadow-card absolute top-full left-0 z-50 mt-1 w-[21rem] rounded-lg border p-1"
             >
-              <ul className="divide-border divide-y">
+              <ul>
                 {g.links.map((l) => (
                   <li key={l.href}>
                     <Link
                       href={l.href}
                       aria-current={pathname === l.href ? "page" : undefined}
                       onClick={() => setOpen(null)}
-                      className="group hover:bg-band-warm block px-5 py-3.5"
+                      className="group hover:aqua block rounded-md px-3 py-2"
                     >
-                      <span className="group-hover:text-primary block font-serif text-[1.0625rem]">
-                        {l.label}
-                      </span>
-                      <span className="text-fg-muted mt-0.5 block text-[0.8125rem] leading-snug">
+                      <span className="block text-[0.875rem] font-semibold">{l.label}</span>
+                      <span className="text-fg-muted mt-0.5 block text-[0.75rem] leading-snug group-hover:text-white/90">
                         {l.description}
                       </span>
                     </Link>

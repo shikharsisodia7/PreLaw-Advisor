@@ -200,7 +200,7 @@ export default async function SchoolsPage({ searchParams }: { searchParams: SP }
         ) : null}
 
         <section aria-labelledby="results-heading" className="mt-10 min-w-0">
-          <div className="border-rule flex flex-wrap items-end justify-between gap-4 border-b-2 pb-4">
+          <div className="border-rule flex flex-wrap items-end justify-between gap-4 border-b pb-4">
             <div>
               <h2 id="results-heading" className="t-h2">
                 {total.toLocaleString("en-US")} {total === 1 ? "school" : "schools"}
@@ -316,13 +316,13 @@ function FilterPanel({
 }) {
   return (
     <details
-      className="group border-border-strong border-x border-b"
+      className="group border-border-strong overflow-hidden rounded-lg border"
       open={activeCount > 0 && !hasQuery}
     >
-      <summary className="bg-slate flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 text-white [&::-webkit-details-marker]:hidden">
+      <summary className="chrome flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-2 [&::-webkit-details-marker]:hidden">
         <span className="flex items-baseline gap-3">
-          <span className="text-[1.0625rem] font-semibold">Filters</span>
-          <span className="text-[0.8125rem] text-white/80">
+          <span className="text-[0.9375rem] font-semibold">Filters</span>
+          <span className="text-fg-muted text-[0.8125rem]">
             {activeCount > 0 ? `${activeCount} applied` : "Location, format, area of law, figures"}
           </span>
         </span>

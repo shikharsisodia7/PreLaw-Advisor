@@ -59,12 +59,12 @@ export function actionEmail(opts: {
   url: string;
 }): Omit<EmailMessage, "to" | "subject"> {
   const text = `${opts.heading}\n\n${opts.body}\n\n${opts.actionLabel}: ${opts.url}\n\nIf you did not request this, you can ignore this email.\n\n— PreLaw Advisor`;
-  const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;color:#242424;background:#faf8f5;padding:24px">
+  const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;color:#242424;background:#f3f5f8;padding:24px">
 <div style="max-width:520px;margin:auto;background:#fff;border:1px solid #dedad4;border-radius:12px;padding:28px">
-<p style="font-family:Georgia,serif;font-size:20px;margin:0 0 12px;color:#74182a">PreLaw Advisor</p>
+<p style="font-family:system-ui,sans-serif;font-weight:600;font-size:18px;margin:0 0 12px;color:#1f52a8">PreLaw Advisor</p>
 <h1 style="font-size:18px;margin:0 0 12px">${escapeHtml(opts.heading)}</h1>
 <p style="line-height:1.55">${escapeHtml(opts.body)}</p>
-<p><a href="${escapeHtml(opts.url)}" style="display:inline-block;background:#9d2235;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${escapeHtml(opts.actionLabel)}</a></p>
+<p><a href="${escapeHtml(opts.url)}" style="display:inline-block;background:#2b66c9;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${escapeHtml(opts.actionLabel)}</a></p>
 <p style="font-size:13px;color:#6b6b6b">If you did not request this, you can ignore this email.</p>
 </div></body></html>`;
   return { text, html };

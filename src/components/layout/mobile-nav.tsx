@@ -59,7 +59,7 @@ export function MobileNav({
       <Link
         href={n.href}
         aria-current={pathname === n.href ? "page" : undefined}
-        className="text-fg aria-[current=page]:text-primary border-border block border-b py-3 font-serif text-[1.1875rem]"
+        className="text-fg aria-[current=page]:text-primary border-border block border-b py-3 text-[1rem] font-medium"
       >
         {n.label}
       </Link>
@@ -74,7 +74,7 @@ export function MobileNav({
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
         onClick={() => setOpen((v) => !v)}
-        className="text-fg border-fg inline-flex h-10 w-10 items-center justify-center border"
+        className="raised text-fg inline-flex h-8 w-8 items-center justify-center rounded-md"
       >
         {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
         <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
@@ -83,7 +83,7 @@ export function MobileNav({
         <div
           id="mobile-nav-panel"
           ref={panelRef}
-          className="bg-bg border-rule fixed inset-x-0 top-[var(--header-h,4rem)] bottom-0 z-40 overflow-y-auto border-t-2 px-5 pt-2 pb-12"
+          className="bg-bg border-border-strong fixed inset-x-0 top-[var(--header-h,3.25rem)] bottom-0 z-40 overflow-y-auto border-t px-5 pt-2 pb-12"
         >
           <nav aria-label="Mobile">
             {groups.map((g) => (
@@ -108,13 +108,13 @@ export function MobileNav({
               <div className="mt-8 grid gap-3">
                 <Link
                   href="/sign-up"
-                  className="bg-primary text-on-primary px-4 py-3 text-center font-semibold"
+                  className="aqua rounded-md px-4 py-2.5 text-center font-medium"
                 >
                   Create account
                 </Link>
                 <Link
                   href="/sign-in"
-                  className="border-fg border px-4 py-3 text-center font-semibold"
+                  className="raised rounded-md px-4 py-2.5 text-center font-medium"
                 >
                   Sign in
                 </Link>

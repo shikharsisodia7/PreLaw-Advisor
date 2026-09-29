@@ -165,7 +165,7 @@ export default async function ChangesPage({
                   ? `${key.name} (${humanize(key.kind ?? "program")})`
                   : null;
             return (
-              <li key={c.id} className="border-rule border-t-2 pt-4 pb-2">
+              <li key={c.id} className="border-rule border-t pt-4 pb-2">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold">

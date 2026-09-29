@@ -328,7 +328,7 @@ export default async function ComparePage({
               key={c.key}
               href={toggleHref(c.key)}
               data-shown={!hidden.has(c.key)}
-              className="text-fg-muted data-[shown=true]:text-fg data-[shown=true]:border-primary hover:text-fg border-b-2 border-transparent pb-1 text-sm font-medium"
+              className="text-fg-muted data-[shown=true]:text-fg data-[shown=true]:border-primary hover:text-fg border-b border-transparent pb-1 text-sm font-medium"
             >
               <span className="sr-only">{hidden.has(c.key) ? "Show" : "Hide"} </span>
               {c.label}
@@ -336,7 +336,7 @@ export default async function ComparePage({
           ))}
         </nav>
 
-        <div className="border-rule relative mt-8 hidden overflow-x-auto border-t-2 md:block">
+        <div className="border-rule relative mt-8 hidden overflow-x-auto border-t md:block">
           <table className="w-full table-fixed text-[0.9375rem]">
             <caption className="sr-only">Side-by-side comparison of {cols.length} schools</caption>
             <thead>
@@ -392,7 +392,7 @@ export default async function ComparePage({
           {cols.map((c) => (
             <section
               key={String(c.d.id)}
-              className="border-rule border-t-2 pt-5"
+              className="border-rule border-t pt-5"
               aria-label={String(c.d.name)}
             >
               <Link

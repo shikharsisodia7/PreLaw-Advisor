@@ -4,8 +4,9 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /*
- * Editorial layout primitives. Pages are composed from flat bands, rules and columns.
- * None of these draws a box around its content.
+ * Layout primitives. Pages are composed from full-width panes: a white content pane, a blue
+ * source-list pane, a graphite pane and a blue call-to-action pane. Boxes are used only where a
+ * box is the right structure for the information.
  */
 
 type Tone = "plain" | "fog" | "warm" | "ink" | "red";
@@ -14,8 +15,8 @@ const BAND: Record<Tone, string> = {
   plain: "bg-bg text-fg",
   fog: "bg-band text-fg",
   warm: "bg-band-warm text-fg",
-  ink: "bg-[#1f1f1f] text-white",
-  red: "bg-[#a32035] text-white",
+  ink: "bg-[#25282e] text-white",
+  red: "bg-primary text-on-primary",
 };
 
 /** A full-width section band with the page container inside it. */
@@ -94,8 +95,8 @@ export function PageMasthead({
   tone?: "warm" | "fog" | "plain";
 }) {
   return (
-    <header className={cn(BAND[tone], "border-rule border-b-2")}>
-      <div className="page-x pt-8 pb-10 sm:pt-10 sm:pb-14">
+    <header className={cn(BAND[tone], "border-border-strong border-b")}>
+      <div className="page-x pt-6 pb-8 sm:pt-8 sm:pb-10">
         {breadcrumbs ? <Breadcrumbs items={breadcrumbs} /> : null}
         <div
           className={cn(
@@ -106,8 +107,8 @@ export function PageMasthead({
         >
           <div className="min-w-0">
             {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-            <h1 className={cn("t-h1", !!eyebrow && "mt-3")}>{title}</h1>
-            {lead ? <p className="t-lead text-fg-muted mt-5 max-w-3xl">{lead}</p> : null}
+            <h1 className={cn("t-h1", !!eyebrow && "mt-2")}>{title}</h1>
+            {lead ? <p className="t-lead text-fg-muted mt-3 max-w-3xl">{lead}</p> : null}
             {actions ? <div className="mt-7 flex flex-wrap gap-3">{actions}</div> : null}
           </div>
           {aside ? <div className="min-w-0">{aside}</div> : null}
@@ -137,10 +138,10 @@ export function SectionIntro({
     <div className={cn("flex flex-wrap items-end justify-between gap-x-8 gap-y-4", className)}>
       <div className="max-w-3xl min-w-0">
         {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        <h2 id={id} className={cn("t-h2", !!eyebrow && "mt-3")}>
+        <h2 id={id} className={cn("t-h2", !!eyebrow && "mt-2")}>
           {title}
         </h2>
-        {children ? <div className="text-fg-muted mt-4 text-[1.0625rem]">{children}</div> : null}
+        {children ? <div className="text-fg-muted mt-3 text-[0.9375rem]">{children}</div> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>
@@ -163,7 +164,7 @@ export function ArrowLink({
     <Link
       href={href}
       className={cn(
-        "group inline-flex items-center gap-2 text-[0.9375rem] font-semibold underline-offset-4 hover:underline",
+        "group inline-flex items-center gap-1.5 text-[0.875rem] font-medium underline-offset-4 hover:underline",
         invert ? "text-white" : "text-primary hover:text-primary-strong",
         className,
       )}
@@ -192,7 +193,7 @@ export function SplitFeature({
   return (
     <div
       className={cn(
-        "grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
+        "grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
         reverse && "lg:[&>*:first-child]:order-2",
         className,
       )}
@@ -203,7 +204,7 @@ export function SplitFeature({
   );
 }
 
-/** Closing call to action: a flat red band, one sentence and one or two actions. */
+/** Closing call to action: a blue pane, one sentence and one or two actions. */
 export function CTASection({
   title,
   children,
@@ -214,11 +215,11 @@ export function CTASection({
   actions: ReactNode;
 }) {
   return (
-    <section className="bg-[#a32035] text-white">
-      <div className="page-x grid gap-8 py-14 sm:py-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
+    <section className="bg-primary text-on-primary">
+      <div className="page-x grid gap-6 py-10 sm:py-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
         <div>
           <h2 className="t-h1">{title}</h2>
-          {children ? <p className="t-lead mt-5 max-w-2xl text-white/90">{children}</p> : null}
+          {children ? <p className="t-lead text-on-primary mt-3 max-w-2xl">{children}</p> : null}
         </div>
         <div className="flex flex-wrap gap-3 lg:justify-end">{actions}</div>
       </div>
@@ -231,7 +232,7 @@ export function Prose({ children, className }: { children: ReactNode; className?
   return (
     <div
       className={cn(
-        "[&_h2]:t-h2 [&_h3]:t-h3 max-w-[44rem] space-y-5 text-[1.0625rem] leading-[1.7] [&_h2]:mt-12 [&_h2]:mb-1 [&_h3]:mt-8 [&_li]:ml-5 [&_li]:list-disc [&_li]:pl-1 [&_ul]:space-y-2",
+        "[&_h2]:t-h2 [&_h3]:t-h3 max-w-[44rem] space-y-4 text-[0.9375rem] leading-[1.7] [&_h2]:mt-12 [&_h2]:mb-1 [&_h3]:mt-8 [&_li]:ml-5 [&_li]:list-disc [&_li]:pl-1 [&_ul]:space-y-2",
         className,
       )}
     >

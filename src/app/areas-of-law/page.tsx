@@ -110,7 +110,7 @@ export default async function AreasPage({ searchParams }: { searchParams: SP }) 
                   <li
                     key={g.slug}
                     id={first ? `letter-${letter}` : undefined}
-                    className="border-rule grid gap-x-10 gap-y-3 border-t py-6 first:border-t-2 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+                    className="border-rule grid gap-x-10 gap-y-3 border-t py-6 first:border-t md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
                   >
                     <div>
                       <h2 className="font-serif text-[1.5rem] leading-tight">

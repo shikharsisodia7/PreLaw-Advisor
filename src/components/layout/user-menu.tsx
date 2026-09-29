@@ -47,9 +47,9 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="hover:bg-surface-muted inline-flex h-10 items-center gap-1.5 rounded-lg px-1.5"
+        className="inline-flex h-8 items-center gap-1 rounded-md px-1 hover:bg-black/5"
       >
-        <span className="bg-primary-soft text-primary-strong inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold">
+        <span className="bg-primary-soft text-primary-strong inline-flex h-6 w-6 items-center justify-center rounded-full text-[0.6875rem] font-semibold">
           {initials || "?"}
         </span>
         <ChevronDown className="text-fg-muted h-4 w-4" aria-hidden />
@@ -58,7 +58,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
       {open ? (
         <div
           role="menu"
-          className="border-border bg-surface shadow-card absolute right-0 mt-2 w-64 rounded-xl border p-2"
+          className="border-border-strong bg-surface shadow-card absolute right-0 mt-1 w-64 rounded-lg border p-1"
         >
           <div className="px-3 py-2">
             <p className="truncate text-sm font-semibold">{name}</p>
@@ -75,7 +75,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
               role="menuitem"
               href={href!}
               onClick={() => setOpen(false)}
-              className="hover:bg-surface-muted block rounded-md px-3 py-2 text-sm"
+              className="hover:aqua block rounded-md px-3 py-1.5 text-sm"
             >
               {label}
             </Link>
@@ -85,7 +85,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
             type="button"
             disabled={busy}
             onClick={signOut}
-            className="hover:bg-surface-muted block w-full rounded-md px-3 py-2 text-left text-sm disabled:opacity-60"
+            className="hover:aqua block w-full rounded-md px-3 py-1.5 text-left text-sm disabled:opacity-60"
           >
             {busy ? "Signing out…" : "Sign out"}
           </button>

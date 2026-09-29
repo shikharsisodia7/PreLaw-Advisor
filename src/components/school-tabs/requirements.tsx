@@ -77,7 +77,7 @@ export async function RequirementsTab({ school, sp }: TabProps) {
         r.essays.length === 0 &&
         r.tests.length === 0 &&
         !r.recs ? (
-          <div className="border-rule bg-band-warm text-fg-muted border-t-2 px-6 py-6 text-sm">
+          <div className="border-border bg-band-warm text-fg-muted rounded-lg border px-6 py-6 text-sm">
             No {cycleLabel} requirements from {school.name}&rsquo;s own website have been verified
             yet. Always confirm requirements on the school&rsquo;s official admissions site and in
             LSAC before applying.
@@ -203,9 +203,7 @@ export async function RequirementsTab({ school, sp }: TabProps) {
             {r.recs ? (
               <p className="text-sm">
                 <span className="font-semibold">Letters of recommendation:</span>{" "}
-                {r.recs.requiredCount ?? r.recs.minimumCount ?? "—"} required
-                {r.recs.maximumCount ? `, up to ${r.recs.maximumCount} accepted` : ""}.{" "}
-                {r.recs.preferredRecommenders ?? ""}
+                {recommendationSummary(r.recs)} {r.recs.preferredRecommenders ?? ""}
               </p>
             ) : null}
             {r.essays.length ? (
@@ -288,4 +286,19 @@ export async function RequirementsTab({ school, sp }: TabProps) {
       </section>
     </div>
   );
+}
+
+/** States what the school published, and nothing it did not: a minimum, a maximum, or both. */
+function recommendationSummary(r: {
+  requiredCount: number | null;
+  minimumCount: number | null;
+  maximumCount: number | null;
+}): string {
+  const min = r.requiredCount ?? r.minimumCount;
+  const max = r.maximumCount;
+  if (min === 0) return max ? `None required; up to ${max} accepted.` : "None required.";
+  if (min && max && max > min) return `${min} required; up to ${max} accepted.`;
+  if (min) return `${min} required.`;
+  if (max) return `Up to ${max} accepted; the required number is not stated.`;
+  return "Not stated.";
 }

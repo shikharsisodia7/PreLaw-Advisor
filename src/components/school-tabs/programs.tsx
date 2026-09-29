@@ -154,7 +154,7 @@ export async function ProgramsTab({ school, sp }: TabProps) {
             </DataFreshness>
           </div>
         ) : (
-          <div className="border-rule bg-band-warm border-t-2 px-6 py-6">
+          <div className="border-border bg-band-warm rounded-lg border px-6 py-6">
             <p className="t-h3">
               {coverage ? COVERAGE_STATE_LABELS[coverage.state] : "Not yet reviewed"}
             </p>

@@ -32,14 +32,20 @@ export function StatStrip({
         ? "sm:grid-cols-2 lg:grid-cols-4"
         : "sm:grid-cols-3";
   return (
-    <dl className={cn("rule-top grid grid-cols-2", cols, className)}>
+    <dl
+      className={cn(
+        "border-border bg-band-warm grid grid-cols-2 overflow-hidden rounded-lg border",
+        cols,
+        className,
+      )}
+    >
       {stats.map((s, i) => (
         <div
           key={i}
-          className="border-border border-b px-0 py-5 pr-5 sm:border-b-0 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:pl-5"
+          className="border-border border-b px-4 py-4 sm:border-b-0 sm:[&:not(:first-child)]:border-l"
         >
           <dt className="t-eyebrow text-fg-muted">{s.label}</dt>
-          <dd className="t-data mt-2">{s.value}</dd>
+          <dd className="t-data mt-1.5">{s.value}</dd>
           {s.note ? <dd className="t-meta mt-1.5">{s.note}</dd> : null}
         </div>
       ))}

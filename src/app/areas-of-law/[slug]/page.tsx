@@ -195,7 +195,7 @@ export default async function AreaPage({ params }: { params: Params }) {
                   </ArrowLink>
                 </>
               ) : (
-                <div className="border-rule bg-band-warm mt-6 max-w-[44rem] border-t-2 px-6 py-6">
+                <div className="border-border bg-band-warm mt-6 max-w-[44rem] rounded-lg border px-6 py-6">
                   <p className="t-h3">No verified programs yet</p>
                   <p className="text-fg-muted mt-2 text-[0.9375rem]">
                     No school program has been verified under this area so far. That reflects what

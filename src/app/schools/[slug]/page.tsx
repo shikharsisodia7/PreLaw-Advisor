@@ -110,7 +110,7 @@ export default async function SchoolPage({
 
   return (
     <div className="pb-20">
-      <header className="bg-band border-rule border-b-2">
+      <header className="bg-band border-rule border-b">
         <div className="page-x pt-8 pb-8 sm:pt-10">
           <Breadcrumbs
             items={[
