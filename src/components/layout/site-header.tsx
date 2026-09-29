@@ -17,7 +17,7 @@ export async function SiteHeader() {
   const user = await getSessionUser();
   const admin = user ? (await getUserRoles(user.id)).has("admin") : false;
   return (
-    <header className="sticky top-0 z-40 [--header-h:6.5rem] lg:[--header-h:7rem]">
+    <header className="sticky top-0 z-40 [--header-h:7.5rem] lg:[--header-h:8rem]">
       <div className="bar-sky">
         <div className="page-x flex h-11 items-center gap-4">
           <form
@@ -68,7 +68,7 @@ export async function SiteHeader() {
         </div>
       </div>
       <div className="bg-bg border-border border-b shadow-[0_2px_8px_rgb(22_30_60/0.08)]">
-        <div className="page-x flex h-[4.25rem] items-center gap-2 lg:h-[4.5rem]">
+        <div className="page-x flex h-[5rem] items-center gap-2 lg:h-[5.25rem]">
           <Link
             href="/"
             aria-label="PreLaw Advisor home"

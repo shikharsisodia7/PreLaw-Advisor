@@ -14,7 +14,7 @@ export function SiteFooter() {
           <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <div className="max-w-md space-y-4">
               <div className="flex items-center gap-3">
-                <LogoMark className="h-9 w-9" />
+                <LogoMark size={56} />
                 <span className="text-xl leading-[0.95] font-bold tracking-[-0.03em]">
                   prelaw
                   <br />

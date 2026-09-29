@@ -11,7 +11,7 @@ Read `README.md` and `docs/` first. The rules below are product invariants, not 
 - **Uncertain data goes to review.** Failed validation, override-protected fields and every crawled current-cycle requirement become `candidate_changes`. Never auto-publish crawler output.
 - **No rankings, no admission probabilities, no "winner"** in comparisons. Positioning is descriptive against published percentiles.
 - **No LSAC scraping, no commercial ranking scraping.** Respect robots.txt (`politeFetch(..., { respectRobots: true })`).
-- **Independent branding.** No Santa Clara University (or any institution's) marks, seal, typography or implied affiliation. The footer disclaimer must stay verbatim.
+- **Independent branding.** The site seal in `public/brand/` is supplied by the site owner and is the only mark used; it depicts a mission church and so resembles Santa Clara University's, which the owner has accepted. Do not add any other institution's marks, seal or typography, and never imply affiliation: the footer disclaimer must stay verbatim.
 - **Private data only through `withUserScope(userId, fn)`.** It sets the RLS context. Never query workspace tables with the owner connection from request code.
 - **Say "areas of law", never "law majors".** Law school has no majors. Areas are described and never ranked, and no school is called best for an area.
 - **A school is linked to an area only by evidence.** Read `school_practice_area_evidence` (verified link to a verified program from the school's own site). A keyword match creates a candidate and nothing more.

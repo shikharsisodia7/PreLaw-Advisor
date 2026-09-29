@@ -24,7 +24,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="bg-band">
         <div className="mx-auto flex max-w-md flex-col px-5 py-12 sm:py-16">
           <div className="mb-8">
-            <LogoMark className="h-11 w-11" />
+            <LogoMark size={72} title="PreLaw Advisor" />
           </div>
           <div className="bg-surface rounded-2xl p-6 shadow-[0_2px_8px_rgb(22_30_60/0.08)] sm:p-8">
             {children}
