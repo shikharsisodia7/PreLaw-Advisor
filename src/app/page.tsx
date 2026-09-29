@@ -6,7 +6,6 @@ import { currentCycle } from "@/lib/cycles";
 import { getSessionUser } from "@/lib/session";
 import { featuredAreas, taxonomyCounts } from "@/server/taxonomy";
 import { ButtonLink } from "@/components/ui/button";
-import { BrowserWindow } from "@/components/editorial/window";
 import {
   ArrowLink,
   Band,
@@ -42,22 +41,6 @@ async function stats() {
   }
 }
 
-type Recent = { slug: string; name: string; city: string | null; state: string | null };
-
-/** The most recently updated records, shown as real entries in the hero window. */
-async function recent(): Promise<Recent[]> {
-  try {
-    const r = await getDb().execute<Recent>(sql`
-      select slug, name, city, state from law_schools
-      where directory_status = 'active'
-      order by updated_at desc, name limit 7`);
-    return r.rows;
-  } catch (err) {
-    console.error("Home records unavailable", err instanceof Error ? err.message : "unknown");
-    return [];
-  }
-}
-
 async function taxonomy() {
   try {
     const [areas, counts] = await Promise.all([featuredAreas(12), taxonomyCounts()]);
@@ -68,28 +51,28 @@ async function taxonomy() {
   }
 }
 
-const PATHS = [
+const STEPS = [
   {
-    title: "Explore law schools",
-    body: "Search every ABA-approved J.D. program by place, format, cost and published admissions figures. Each profile shows the year and the document behind every number.",
+    title: "Explore schools",
+    body: "Search every ABA-approved J.D. program by place, format, cost and published admissions figures.",
     href: "/schools",
     cta: "Open the directory",
   },
   {
-    title: "Explore areas of law",
-    body: "Read what lawyers in a field actually do and where they work, then see which schools publish a clinic, certificate or concentration in it.",
+    title: "Learn the fields",
+    body: "Read what lawyers in each area of law do, and see which schools publish a clinic, certificate or concentration in it.",
     href: "/areas-of-law",
     cta: "Browse areas of law",
   },
   {
-    title: "Understand degrees and formats",
-    body: "Full-time, part-time, hybrid, joint degrees, the LL.M. and master’s degrees for non-lawyers: what each one is, and what ABA approval does and does not cover.",
-    href: "/degrees",
-    cta: "Compare program types",
+    title: "Check the costs",
+    body: "Compare tuition, grants, employment outcomes and bar passage, each from the year shown.",
+    href: "/costs-and-outcomes",
+    cta: "See costs and outcomes",
   },
   {
     title: "Plan your applications",
-    body: "Keep each school’s requirements, your essays, your recommenders and every deadline in one private workspace instead of a spreadsheet.",
+    body: "Keep each school's requirements, your essays, your recommenders and every deadline in one private workspace.",
     href: "/planner",
     cta: "See the planner",
   },
@@ -106,12 +89,7 @@ const WORKSPACE = [
 ];
 
 export default async function HomePage() {
-  const [s, user, tax, records] = await Promise.all([
-    stats(),
-    getSessionUser(),
-    taxonomy(),
-    recent(),
-  ]);
+  const [s, user, tax] = await Promise.all([stats(), getSessionUser(), taxonomy()]);
   const cycle = currentCycle();
   const range = (a: number | null | undefined, b: number | null | undefined) =>
     a && b ? `${a}–${String(b).slice(2)}` : "—";
@@ -119,40 +97,32 @@ export default async function HomePage() {
   return (
     <div>
       {/* Hero */}
-      <section className="bg-band border-border-strong border-b">
-        <div className="page-x grid gap-10 py-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-center lg:gap-14 lg:py-14">
-          <div>
-            <Eyebrow>Independent law school research</Eyebrow>
-            <h1 className="t-display mt-3">
-              Build your path to law school with better information.
-            </h1>
-            <p className="t-lead text-fg-muted mt-5 max-w-2xl">
-              Research law schools, understand the areas of law, compare official costs and
-              outcomes, and plan every application in one private workspace. Each figure comes from
-              an official source you can open and read.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-2.5">
-              <ButtonLink href="/schools" size="lg">
-                Explore law schools
-              </ButtonLink>
-              <ButtonLink href={user ? "/applications" : "/planner"} size="lg" variant="secondary">
-                Build my application plan
-              </ButtonLink>
-            </div>
+      <section className="field-hero">
+        <div className="page-x pt-16 pb-20 sm:pt-24 sm:pb-28 lg:pt-32 lg:pb-36">
+          <h1 className="t-display max-w-4xl">
+            Choose your law school with the facts in front of you.
+          </h1>
+          <p className="t-lead mt-8 max-w-2xl text-white/95">
+            Research every ABA-approved law school from official records, understand the areas of
+            law, compare costs and outcomes, and plan each application in one private workspace.
+            Every figure comes from a source you can open and read.
+          </p>
+          <div className="mt-10 flex flex-wrap items-center gap-4">
+            <ButtonLink href={user ? "/dashboard" : "/sign-up"} size="lg" variant="inverse">
+              {user ? "Open my workspace" : "Start your plan"}
+            </ButtonLink>
+            <ButtonLink href="/schools" size="lg" variant="secondary">
+              Explore law schools
+            </ButtonLink>
           </div>
-          <BrowserWindow title="Recently updated records" className="w-full">
-            <form
-              action="/schools"
-              method="get"
-              role="search"
-              className="border-border border-b p-2.5"
-            >
-              <label htmlFor="home-q" className="sr-only">
-                Search the directory
-              </label>
-              <div className="relative">
+          <form action="/schools" method="get" role="search" className="mt-12 max-w-xl">
+            <label htmlFor="home-q" className="t-eyebrow block text-[#bfe6ff]">
+              Or search the directory
+            </label>
+            <div className="mt-3 flex gap-2">
+              <div className="relative min-w-0 flex-1">
                 <Search
-                  className="text-fg-muted pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
+                  className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-[#4d5366]"
                   aria-hidden
                 />
                 <input
@@ -160,38 +130,50 @@ export default async function HomePage() {
                   name="q"
                   type="search"
                   placeholder="part-time schools in California"
-                  className="border-border-strong bg-surface placeholder:text-fg-muted h-8 w-full rounded-full border py-0 pr-3 pl-8 text-[0.8125rem] shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)]"
+                  className="h-12 w-full rounded-full border-2 border-white bg-white py-0 pr-4 pl-12 text-base text-[#161618] placeholder:text-[#4d5366]"
                 />
               </div>
-            </form>
-            {records.length ? (
-              <ul className="divide-border divide-y">
-                {records.map((r) => (
-                  <li key={r.slug}>
-                    <Link
-                      href={`/schools/${r.slug}`}
-                      className="hover:aqua group flex items-baseline justify-between gap-3 px-3.5 py-2 text-[0.8125rem]"
-                    >
-                      <span className="min-w-0 truncate font-medium">{r.name}</span>
-                      <span className="text-fg-muted shrink-0 text-[0.75rem] group-hover:text-white/90">
-                        {[r.city, r.state].filter(Boolean).join(", ")}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-fg-muted p-4 text-sm">Records will appear here.</p>
-            )}
-            <p className="chrome border-t px-3.5 py-1 text-[0.6875rem]">
-              {s?.schools ?? "—"} schools in the directory
-            </p>
-          </BrowserWindow>
+              <button className="pill-dark inline-flex h-12 items-center rounded-full px-6 font-bold hover:bg-white hover:text-[#161618]">
+                Search
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      {/* Four steps on lime */}
+      <section aria-labelledby="steps-h" className="bg-bg">
+        <div className="page-x -mt-10 pb-6 sm:-mt-14">
+          <div className="bg-lime text-on-lime px-6 py-12 sm:px-10 sm:py-16">
+            <h2 id="steps-h" className="sr-only">
+              How to use PreLaw Advisor
+            </h2>
+            <ol className="grid gap-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-0">
+              {STEPS.map((p, i) => (
+                <li
+                  key={p.href}
+                  className="lg:border-on-lime/40 lg:px-8 lg:first:pl-0 lg:last:pr-0 lg:[&:not(:first-child)]:border-l"
+                >
+                  <span aria-hidden className="num block text-[4.5rem] leading-none font-bold">
+                    {i + 1}
+                  </span>
+                  <h3 className="t-h3 mt-6 text-[1.75rem] leading-[1.1]">{p.title}</h3>
+                  <p className="mt-4 text-[1.0625rem] leading-[1.55]">{p.body}</p>
+                  <Link
+                    href={p.href}
+                    className="mt-4 inline-block font-bold underline decoration-2 underline-offset-4"
+                  >
+                    {p.cta}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </section>
 
       {/* Live dataset figures */}
-      <Band flush innerClassName="py-8 sm:py-10">
+      <Band tone="plain" flush innerClassName="py-14 sm:py-16">
         <h2 className="sr-only">What is in the database</h2>
         <StatStrip
           columns={4}
@@ -220,19 +202,44 @@ export default async function HomePage() {
         />
       </Band>
 
+      {/* The guide, in a gradient-bordered card */}
+      <section aria-labelledby="guide-h" className="bg-bg">
+        <div className="page-x pb-16 sm:pb-24">
+          <div className="card-gradient mx-auto max-w-4xl p-8 sm:p-14">
+            <h2 id="guide-h" className="t-h1 max-w-2xl">
+              Your complete law school application guide
+            </h2>
+            <hr className="border-fg mt-8 w-16 border-t-[3px]" />
+            <p className="t-lead mt-8 max-w-2xl">
+              It&rsquo;s go time, and the guide covers each step: the LSAT or GRE, the personal
+              statement, letters of recommendation, fee waivers and the deadlines that matter. Read
+              it once, then use the planner to keep track.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <ButtonLink href="/admissions-guide" size="lg">
+                Read the admissions guide
+              </ButtonLink>
+              <ButtonLink href="/degrees" size="lg" variant="secondary">
+                Compare program types
+              </ButtonLink>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Mission */}
       <Band tone="fog" labelledBy="why-h">
         <SplitFeature
           heading={
             <>
               <Eyebrow>Why this exists</Eyebrow>
-              <h2 id="why-h" className="t-h2 mt-2">
+              <h2 id="why-h" className="t-h2 mt-3">
                 Choosing a law school should not depend on who you happen to know.
               </h2>
             </>
           }
         >
-          <div className="space-y-4 text-[0.9375rem] leading-[1.7]">
+          <div className="space-y-5 text-[1.125rem] leading-[1.7]">
             <p>
               The facts that matter are public, but they are scattered. Admissions figures sit in
               one ABA disclosure, employment outcomes in another, bar passage in a third, and this
@@ -251,32 +258,9 @@ export default async function HomePage() {
         </SplitFeature>
       </Band>
 
-      {/* Explore your path */}
-      <Band labelledBy="paths-h">
-        <SectionIntro id="paths-h" eyebrow="Explore your path" title="Four places to begin" />
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-          {PATHS.map((p) => (
-            <li
-              key={p.href}
-              className="border-border bg-surface flex flex-col rounded-lg border p-5"
-            >
-              <h3 className="t-h3">
-                <Link href={p.href} className="hover:text-primary">
-                  {p.title}
-                </Link>
-              </h3>
-              <p className="text-fg-muted mt-2 flex-1 text-[0.875rem]">{p.body}</p>
-              <ArrowLink href={p.href} className="mt-4">
-                {p.cta}
-              </ArrowLink>
-            </li>
-          ))}
-        </ul>
-      </Band>
-
       {/* Areas of law */}
       {tax.areas.length ? (
-        <Band tone="warm" labelledBy="areas-h">
+        <Band tone="plain" labelledBy="areas-h">
           <SectionIntro
             id="areas-h"
             eyebrow="Areas of law"
@@ -288,7 +272,7 @@ export default async function HomePage() {
               Each one explains the work, the places lawyers do it and the related fields.
             </p>
           </SectionIntro>
-          <div className="mt-6 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
             {tax.areas.map((a) => (
               <PracticeAreaLink
                 key={a.slug}
@@ -303,21 +287,21 @@ export default async function HomePage() {
 
       {/* Data and trust */}
       <Band tone="ink" labelledBy="data-h">
-        <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div>
-            <p className="t-eyebrow text-[#9ec2fb]">How the data works</p>
-            <h2 id="data-h" className="t-h2 mt-2">
+            <p className="t-eyebrow text-[#a9ddfb]">How the data works</p>
+            <h2 id="data-h" className="t-h2 mt-3">
               Official records, shown with their sources.
             </h2>
-            <p className="mt-4 text-[0.9375rem] leading-[1.7] text-white/80">
+            <p className="mt-5 text-lg leading-[1.7] text-white/85">
               Every figure on a school profile names the document it came from, the year it
               describes and the date we retrieved it.
             </p>
-            <ArrowLink href="/methodology" invert className="mt-5">
+            <ArrowLink href="/methodology" invert className="mt-6">
               Read the methodology
             </ArrowLink>
           </div>
-          <dl className="grid gap-x-8 sm:grid-cols-2">
+          <dl className="grid gap-x-10 sm:grid-cols-2">
             {[
               [
                 "ABA required disclosures",
@@ -344,9 +328,9 @@ export default async function HomePage() {
                 "Your numbers are shown against a school’s published percentiles. They are never turned into odds.",
               ],
             ].map(([t, d]) => (
-              <div key={t} className="border-t border-white/20 py-4">
-                <dt className="text-[0.9375rem] font-semibold">{t}</dt>
-                <dd className="mt-1 text-[0.8125rem] text-white/75">{d}</dd>
+              <div key={t} className="border-t border-white/25 py-5">
+                <dt className="text-lg font-bold">{t}</dt>
+                <dd className="mt-1.5 text-base text-white/80">{d}</dd>
               </div>
             ))}
           </dl>
@@ -354,34 +338,34 @@ export default async function HomePage() {
       </Band>
 
       {/* Application planning */}
-      <Band labelledBy="plan-h">
+      <Band tone="warm" labelledBy="plan-h">
         <SplitFeature
           heading={
             <>
               <Eyebrow>Application planning</Eyebrow>
-              <h2 id="plan-h" className="t-h2 mt-2">
+              <h2 id="plan-h" className="t-h2 mt-3">
                 One private workspace for the whole cycle.
               </h2>
-              <p className="text-fg-muted mt-4 text-[0.9375rem]">
+              <p className="text-fg-muted mt-5 text-lg">
                 Free to use. Your workspace is visible only to you, and you can delete your account
                 and everything in it at any time.
               </p>
-              <div className="mt-6">
-                <ButtonLink href={user ? "/dashboard" : "/sign-up"} variant="secondary">
-                  {user ? "Open my workspace" : "Create a free workspace"}
+              <div className="mt-7">
+                <ButtonLink href={user ? "/dashboard" : "/sign-up"} size="lg">
+                  {user ? "Open my workspace" : "Create an account"}
                 </ButtonLink>
               </div>
             </>
           }
         >
-          <dl className="border-border bg-surface overflow-hidden rounded-lg border">
+          <dl className="bg-surface border-border overflow-hidden rounded-xl border">
             {WORKSPACE.map(([t, d]) => (
               <div
                 key={t}
-                className="border-border grid gap-1 border-b px-4 py-3 last:border-b-0 sm:grid-cols-[10rem_1fr] sm:gap-6"
+                className="border-border grid gap-1 border-b px-5 py-4 last:border-b-0 sm:grid-cols-[11rem_1fr] sm:gap-6"
               >
-                <dt className="text-[0.875rem] font-semibold">{t}</dt>
-                <dd className="text-fg-muted text-[0.8125rem]">{d}</dd>
+                <dt className="text-base font-bold">{t}</dt>
+                <dd className="text-fg-muted text-base">{d}</dd>
               </div>
             ))}
           </dl>
@@ -397,7 +381,7 @@ export default async function HomePage() {
             </ButtonLink>
             <Link
               href="/areas-of-law"
-              className="border-on-primary text-on-primary inline-flex h-10 items-center rounded-md border px-6 text-[0.9375rem] font-medium hover:bg-black/10"
+              className="inline-flex h-12 items-center rounded-full border-2 border-white px-8 text-[1.0625rem] font-bold text-white hover:bg-white hover:text-[#161618]"
             >
               Explore areas of law
             </Link>

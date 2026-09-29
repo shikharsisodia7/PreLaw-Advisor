@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 export function Card({ className, ...props }: ComponentProps<"section">) {
   return (
     <section
-      className={cn("border-border bg-surface rounded-lg border p-4 sm:p-5", className)}
+      className={cn("border-border bg-surface rounded-xl border p-5 sm:p-6", className)}
       {...props}
     />
   );
@@ -28,7 +28,7 @@ export function CardHeader({
       <div className="min-w-0">
         <As
           id={id}
-          className={As === "h2" ? "text-[1.0625rem] font-semibold" : "text-base font-semibold"}
+          className={As === "h2" ? "text-xl font-bold tracking-tight" : "text-lg font-bold"}
         >
           {title}
         </As>
@@ -51,9 +51,11 @@ export function StatTile({
   className?: string;
 }) {
   return (
-    <div className={cn("border-border bg-band-warm rounded-lg border px-3.5 py-3", className)}>
+    <div className={cn("border-border bg-surface rounded-xl border px-4 py-4", className)}>
       <div className="t-eyebrow text-fg-muted">{label}</div>
-      <div className="num text-fg mt-1 text-[1.5rem] leading-tight font-semibold">{value}</div>
+      <div className="num text-fg mt-1.5 text-[2rem] leading-none font-bold tracking-tight">
+        {value}
+      </div>
       {sub ? <div className="text-fg-muted mt-0.5 text-xs">{sub}</div> : null}
     </div>
   );

@@ -36,7 +36,7 @@ export function YearPicker({
           key={y}
           href={`/schools/${school.slug}?tab=${tab}&${param}=${encodeURIComponent(String(y))}`}
           aria-current={String(y) === String(selected) ? "true" : undefined}
-          className="border-border text-fg-muted hover:bg-surface-muted aria-[current=true]:border-primary aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-sm border px-2.5 py-0.5 text-xs font-medium"
+          className="border-border text-fg-muted hover:bg-surface-muted aria-[current=true]:border-primary aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-full border px-2.5 py-0.5 text-xs font-medium"
         >
           {format(y)}
         </Link>

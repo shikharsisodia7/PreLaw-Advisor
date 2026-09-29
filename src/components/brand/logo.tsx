@@ -1,40 +1,50 @@
 /**
- * PreLaw Advisor mark: three plain shafts between an entablature and a base, on a rounded
- * Aqua-blue tile. Original artwork. It is a generic architectural motif and is not derived
+ * PreLaw Advisor mark: three plain shafts between an entablature and a base, drawn as a
+ * layered outline. Original artwork. It is a generic architectural motif and is not derived
  * from any institution's seal, shield, crest or logo.
  */
-export function LogoMark({ className = "h-7 w-7", title }: { className?: string; title?: string }) {
+export function LogoMark({ className = "h-9 w-9", title }: { className?: string; title?: string }) {
   return (
     <svg
-      viewBox="0 0 32 32"
+      viewBox="0 0 36 36"
       className={className}
       role={title ? "img" : undefined}
       aria-hidden={title ? undefined : true}
       aria-label={title}
+      fill="none"
     >
       <defs>
-        <linearGradient id="pla-mark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#6ea6f4" />
-          <stop offset="0.55" stopColor="#2b66c9" />
-          <stop offset="1" stopColor="#2459b8" />
+        <linearGradient id="pla-mark" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#a9ddfb" />
+          <stop offset="1" stopColor="#2f7fd0" />
         </linearGradient>
       </defs>
-      <rect x="0.5" y="0.5" width="31" height="31" rx="7" fill="url(#pla-mark)" stroke="#1c4a9c" />
-      <rect x="6" y="7" width="20" height="2.5" rx="0.5" fill="#fff" />
-      <rect x="8.5" y="12" width="3" height="9.5" fill="#fff" />
-      <rect x="14.5" y="12" width="3" height="9.5" fill="#fff" />
-      <rect x="20.5" y="12" width="3" height="9.5" fill="#fff" />
-      <rect x="6" y="24" width="20" height="2.5" rx="0.5" fill="#fff" />
+      <path
+        d="M4 12 18 4l14 8v2H4z"
+        stroke="url(#pla-mark)"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9 17v10M18 17v10M27 17v10"
+        stroke="url(#pla-mark)"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <path d="M4 32h28" stroke="url(#pla-mark)" strokeWidth="2.6" strokeLinecap="round" />
     </svg>
   );
 }
 
+/** Two-line lowercase wordmark. */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+    <span className={`inline-flex items-center gap-2 ${className}`}>
       <LogoMark />
-      <span className="text-[1.0625rem] leading-none font-semibold tracking-tight">
-        PreLaw Advisor
+      <span className="text-[1.1875rem] leading-[0.95] font-bold tracking-[-0.03em]">
+        prelaw
+        <br />
+        advisor
       </span>
     </span>
   );

@@ -43,7 +43,7 @@ CLI scripts load `.env.local` and override the shell environment on purpose. On 
 
 ## Design
 
-The look is a calm native-desktop browser in the manner of Camino on the Mac: a brushed-metal toolbar and status bar (`chrome`), a white content pane, blue source-list panes, Aqua-blue buttons (`aqua`, `raised`), rounded native-control corners, and the system UI face (Lucida Grande / Lucida Sans Unicode, no web fonts). Gradients are limited to those three surface utilities; no shadows beyond the window and menu shadow, no blur or glass. Pages compose `src/components/editorial/*` and use the `t-*`, `page-x` and `section-y` utilities from `globals.css` instead of ad hoc sizes. Never hard-code a color: use the tokens so dark mode keeps AA contrast.
+The look follows the Common App's public site: a pale sky utility bar over a white navigation bar, a slate-blue gradient hero field (`field-hero`) with very large bold geometric-sans headlines (Figtree), near-black pill buttons (`pill-dark`, `pill-outline`, `pill-light`), a lime steps panel, gradient-bordered feature cards (`card-gradient`), and lavender panes for forms and the signed-in workspace (a horizontal tab bar, white cards). Only original artwork, wording and marks are used; nothing is copied from the Common App. Use the `t-*`, `page-x` and `section-y` utilities from `globals.css` and the color tokens; never hard-code a color, so dark mode keeps AA contrast.
 
 ## Gotchas
 

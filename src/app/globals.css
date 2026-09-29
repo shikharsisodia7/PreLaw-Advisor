@@ -5,45 +5,49 @@
 /*
  * PreLaw Advisor design system.
  *
- * Character: a calm native-desktop browser in the manner of Camino on the Mac. A brushed-metal
- * toolbar, a white content pane, blue source lists and Aqua-blue selection and buttons, set in
- * the system UI face. Surfaces get their depth from thin borders and one soft gradient, never
- * from heavy shadows or blur. Pages are laid out as panes: a toolbar above, content in the
- * middle, a status bar below.
+ * Character: a friendly, confident application platform in the manner of the Common App. A pale
+ * sky utility bar above a white navigation bar, a slate-blue gradient hero with a very large
+ * geometric-sans headline, pill-shaped buttons, a lime panel for the steps, and lavender panes
+ * for forms and dashboards. Type does the work: large, bold and tightly set. Color is used in
+ * big flat fields, not as small decoration.
  *
  * All text pairs meet WCAG AA contrast in both themes.
  */
 :root {
-  /* Brand: Aqua blue */
-  --primary: #2b66c9;
-  --primary-strong: #1f52a8;
-  --primary-deep: #163f87;
-  --primary-soft: #e2ecfb;
+  /* Brand */
+  --primary: #1a5fb4;
+  --primary-strong: #124a91;
+  --primary-deep: #0d3870;
+  --primary-soft: #e4edfb;
   --on-primary: #ffffff;
-  /* Chrome: toolbar and status bar metal */
-  --chrome-top: #f4f4f5;
-  --chrome-bottom: #d9dadd;
-  --chrome-edge: #a1a3a9;
-  --chrome-text: #1c1c1e;
+  /* Fields */
+  --sky: #a9ddfb;
+  --on-sky: #0f1d2e;
+  --hero-from: #38496b;
+  --hero-to: #5d74b0;
+  --lime: #bcd870;
+  --on-lime: #101a05;
+  --pill: #1c1c1e;
+  --on-pill: #ffffff;
   /* Neutrals */
-  --ink: #1c1c1e;
-  --fog: #d3d6dc;
-  --fog-light: #ebeff5;
+  --ink: #161618;
+  --fog: #d5d9e6;
+  --fog-light: #eef1fa;
   --adobe: #cfe0fa;
-  --adobe-light: #f3f6fb;
-  --slate: #3b4658;
-  --slate-soft: #e6ebf3;
+  --adobe-light: #f6f8fc;
+  --slate: #38496b;
+  --slate-soft: #e9edf7;
   /* Roles */
   --bg: #ffffff;
   --surface: #ffffff;
-  --surface-muted: #f3f5f8;
+  --surface-muted: #f3f5fb;
   --band: var(--fog-light);
   --band-warm: var(--adobe-light);
-  --fg: #1c1c1e;
-  --fg-muted: #55595f;
-  --border: #d3d6dc;
-  --border-strong: #a9adb6;
-  --rule: #b7bbc4;
+  --fg: #161618;
+  --fg-muted: #4d5366;
+  --border: #d5d9e6;
+  --border-strong: #8f97ad;
+  --rule: #161618;
   --success: #17683d;
   --success-soft: #e3f1ea;
   --warning: #7a5200;
@@ -52,36 +56,40 @@
   --danger-soft: #fbe9e7;
   --info: #2b4a75;
   --info-soft: #e6ecf6;
-  --focus: #2b66c9;
-  --shadow: 0 1px 1px rgb(0 0 0 / 0.06), 0 2px 8px rgb(20 30 50 / 0.1);
+  --focus: #1a5fb4;
+  --shadow: 0 2px 4px rgb(22 22 24 / 0.06), 0 8px 24px rgb(22 30 60 / 0.1);
   color-scheme: light;
 }
 
 .dark {
-  --primary: #7db0ff;
-  --primary-strong: #a4c6ff;
-  --primary-deep: #c9dcff;
+  --primary: #8fb8ff;
+  --primary-strong: #b3d0ff;
+  --primary-deep: #d4e3ff;
   --primary-soft: #1b2a45;
   --on-primary: #08152b;
-  --chrome-top: #3a3b40;
-  --chrome-bottom: #2b2c30;
-  --chrome-edge: #17181b;
-  --chrome-text: #f1f2f4;
+  --sky: #24486b;
+  --on-sky: #eaf5ff;
+  --hero-from: #1c2740;
+  --hero-to: #34497d;
+  --lime: #557020;
+  --on-lime: #ffffff;
+  --pill: #f1f2f4;
+  --on-pill: #161618;
   --ink: #f1f2f4;
-  --fog: #34363c;
-  --fog-light: #1f2126;
+  --fog: #33363f;
+  --fog-light: #1f222a;
   --adobe: #26375a;
-  --adobe-light: #202329;
+  --adobe-light: #1b1e25;
   --slate: #b7c3d6;
   --slate-soft: #22262d;
-  --bg: #18191c;
-  --surface: #1f2024;
-  --surface-muted: #26282d;
+  --bg: #14161a;
+  --surface: #1b1e24;
+  --surface-muted: #23262d;
   --fg: #f1f2f4;
-  --fg-muted: #b3b7be;
-  --border: #33353b;
-  --border-strong: #4a4d55;
-  --rule: #4a4d55;
+  --fg-muted: #b3b8c4;
+  --border: #33363f;
+  --border-strong: #565b69;
+  --rule: #f1f2f4;
   --success: #74d19b;
   --success-soft: #12291d;
   --warning: #f2c46d;
@@ -90,8 +98,8 @@
   --danger-soft: #331613;
   --info: #b7c3d6;
   --info-soft: #22262d;
-  --focus: #7db0ff;
-  --shadow: 0 1px 1px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.4);
+  --focus: #8fb8ff;
+  --shadow: 0 2px 4px rgb(0 0 0 / 0.5), 0 8px 24px rgb(0 0 0 / 0.4);
   color-scheme: dark;
 }
 
@@ -116,6 +124,12 @@
   --color-primary-deep: var(--primary-deep);
   --color-primary-soft: var(--primary-soft);
   --color-on-primary: var(--on-primary);
+  --color-sky: var(--sky);
+  --color-on-sky: var(--on-sky);
+  --color-lime: var(--lime);
+  --color-on-lime: var(--on-lime);
+  --color-pill: var(--pill);
+  --color-on-pill: var(--on-pill);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
@@ -124,24 +138,20 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
-  /* System UI face: Lucida Grande on the Mac, Lucida Sans Unicode on Windows. No web fonts. */
-  --font-sans:
-    "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: var(--font-sans);
   --shadow-card: var(--shadow);
 
-  /* Native-control corners. */
   --radius-xs: 3px;
   --radius-sm: 4px;
-  --radius-md: 5px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
-  --radius-3xl: 12px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
 
   /* Page measure */
-  --container-page: 76rem;
+  --container-page: 80rem;
   --container-prose: 44rem;
 }
 
@@ -149,30 +159,31 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
-    scroll-padding-top: 6rem;
+    scroll-padding-top: 8rem;
   }
   body {
     background: var(--bg);
     color: var(--fg);
     font-family: var(--font-sans);
-    font-size: 0.9375rem;
+    font-size: 1rem;
     line-height: 1.6;
   }
   h1,
   h2,
   h3 {
     font-family: var(--font-sans);
-    letter-spacing: -0.008em;
-    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
     text-wrap: balance;
   }
   p {
     text-wrap: pretty;
   }
   :focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--focus) 55%, transparent);
-    outline-offset: 1px;
-    border-radius: 3px;
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
   ::selection {
     background: var(--adobe);
@@ -187,78 +198,95 @@
 }
 
 /*
- * Type scale. Eight steps, used by name. Headings are the system face at semibold weight and
- * modest size: a desktop application speaks quietly.
+ * Type scale. Headings are bold and tightly set, and large: the headline is the design.
  */
 @utility t-display {
-  font-weight: 600;
-  font-size: clamp(1.875rem, 1.4rem + 2.2vw, 3rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  font-size: clamp(2.75rem, 1.6rem + 5vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 @utility t-h1 {
-  font-weight: 600;
-  font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.375rem);
-  line-height: 1.15;
-  letter-spacing: -0.016em;
+  font-weight: 700;
+  font-size: clamp(2.125rem, 1.5rem + 2.8vw, 3.5rem);
+  line-height: 1.06;
+  letter-spacing: -0.028em;
   text-wrap: balance;
 }
 @utility t-h2 {
-  font-weight: 600;
-  font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.75rem);
-  line-height: 1.2;
-  letter-spacing: -0.012em;
+  font-weight: 700;
+  font-size: clamp(1.75rem, 1.35rem + 1.7vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 @utility t-h3 {
-  font-weight: 600;
-  font-size: 1.0625rem;
-  line-height: 1.3;
+  font-weight: 700;
+  font-size: 1.375rem;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
 }
 @utility t-eyebrow {
-  font-weight: 600;
-  font-size: 0.6875rem;
+  font-weight: 700;
+  font-size: 0.8125rem;
   line-height: 1.2;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 @utility t-lead {
-  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.125rem);
-  line-height: 1.6;
+  font-size: clamp(1.125rem, 1.05rem + 0.5vw, 1.4375rem);
+  line-height: 1.5;
 }
 @utility t-meta {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--fg-muted);
 }
 @utility t-data {
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
-  font-size: 1.625rem;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-size: 2.25rem;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
 }
 
-/* Brushed-metal chrome: toolbars, status bars, table headers. */
-@utility chrome {
-  background: linear-gradient(to bottom, var(--chrome-top), var(--chrome-bottom));
-  border-color: var(--chrome-edge);
-  color: var(--chrome-text);
+/* Pill buttons and the pale utility bar. */
+@utility pill-dark {
+  background: var(--pill);
+  color: var(--on-pill);
+  border: 2px solid var(--pill);
 }
-/* A raised control: the secondary button surface. */
-@utility raised {
-  background: linear-gradient(to bottom, var(--surface), var(--fog-light));
-  border: 1px solid var(--border-strong);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7);
+@utility pill-light {
+  background: #ffffff;
+  color: #161618;
+  border: 2px solid #ffffff;
 }
-/* The Aqua default button surface. */
-@utility aqua {
-  background: linear-gradient(to bottom, #6ea6f4, #2b66c9 55%, #2459b8);
-  border: 1px solid #1c4a9c;
-  color: #fff;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
-  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.25);
+@utility pill-outline {
+  background: transparent;
+  color: var(--fg);
+  border: 2px solid var(--fg);
+}
+@utility pill-fill {
+  background: var(--primary);
+  color: var(--on-primary);
+  border: 2px solid var(--primary);
+}
+@utility bar-sky {
+  background: var(--sky);
+  color: var(--on-sky);
+}
+/* The slate-blue hero field. */
+@utility field-hero {
+  background: linear-gradient(to bottom, var(--hero-from), var(--hero-to));
+  color: #ffffff;
+}
+/* A card with the gradient border used for feature callouts. */
+@utility card-gradient {
+  border: 12px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(135deg, #a3d78d, #6ec1d6) border-box;
 }
 
 /* Page container and section rhythm. */
@@ -268,16 +296,16 @@
   max-width: var(--container-page);
   padding-inline: 1.25rem;
   @media (width >= 40rem) {
-    padding-inline: 2rem;
+    padding-inline: 2.5rem;
   }
 }
 @utility section-y {
-  padding-block: clamp(2rem, 1.5rem + 2.5vw, 3.5rem);
+  padding-block: clamp(3rem, 2rem + 4vw, 6rem);
 }
 
 /* A thin rule above a block. */
 @utility rule-top {
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--border-strong);
 }
 
 /* Text link inside prose. */
@@ -337,28 +365,25 @@
   margin-inline: auto;
   max-width: 47rem;
   padding: clamp(2.5rem, 2rem + 3vw, 4.5rem) 1.25rem 5rem;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   line-height: 1.7;
 }
 .info-article > * + * {
   margin-top: 1.25rem;
 }
 .info-article h1 {
-  font-weight: 600;
-  font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
-  line-height: 1.15;
-  letter-spacing: -0.016em;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--rule);
+  font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.028em;
+  padding-bottom: 1.5rem;
+  border-bottom: 3px solid var(--fg);
 }
 .info-article h2 {
-  font-weight: 600;
-  font-size: 1.375rem;
-  line-height: 1.25;
-  margin-top: 2.5rem;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  margin-top: 3rem;
 }
 .info-article h3 {
-  font-weight: 600;
   font-size: 1.25rem;
   margin-top: 2rem;
 }
@@ -398,7 +423,7 @@
   }
 }
 .info-article dt {
-  font-weight: 600;
+  font-weight: 700;
 }
 .info-article dd {
   color: var(--fg-muted);
@@ -410,4 +435,37 @@
 }
 .info-article table {
   font-size: 0.9375rem;
+}
+
+/* Controls placed on the hero field keep their contrast. */
+.field-hero .t-meta,
+.field-hero .text-fg-muted {
+  color: rgb(255 255 255 / 0.9);
+}
+.field-hero .pill-dark,
+.field-hero .pill-fill {
+  background: #ffffff;
+  color: #161618;
+  border-color: #ffffff;
+}
+.field-hero .pill-outline {
+  color: #ffffff;
+  border-color: #ffffff;
+}
+.field-hero .pill-outline:hover {
+  background: #ffffff;
+  color: #161618;
+}
+
+.field-hero .link {
+  color: #ffffff;
+}
+
+/* Cards placed on the hero field keep their own text colors. */
+.field-hero .bg-surface {
+  color: var(--fg);
+}
+.field-hero .bg-surface .text-fg-muted,
+.field-hero .bg-surface .t-meta {
+  color: var(--fg-muted);
 }

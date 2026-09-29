@@ -92,11 +92,9 @@ export function CompareToggle({
       aria-pressed={selected}
       title={full ? `You can compare up to ${MAX_COMPARE} schools` : undefined}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-sm border text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50",
-        compact ? "h-8 px-2.5" : "h-10 px-3.5",
-        selected
-          ? "border-slate bg-slate text-white"
-          : "border-border-strong text-fg hover:border-fg bg-transparent",
+        "inline-flex items-center gap-1.5 rounded-full text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50",
+        compact ? "h-8 px-3 text-[0.8125rem]" : "h-10 px-5",
+        selected ? "pill-dark" : "pill-outline hover:opacity-70",
       )}
     >
       {selected ? (
@@ -149,10 +147,10 @@ export function CompareTray() {
           href={href}
           aria-disabled={items.length < 2}
           className={cn(
-            "rounded-lg px-4 py-2 text-sm font-medium",
+            "rounded-full px-5 py-2 text-sm font-bold",
             items.length < 2
               ? "bg-surface-muted text-fg-muted pointer-events-none"
-              : "bg-primary text-on-primary hover:bg-primary-strong",
+              : "pill-dark hover:opacity-85",
           )}
         >
           {items.length < 2 ? "Add one more" : "Compare now"}

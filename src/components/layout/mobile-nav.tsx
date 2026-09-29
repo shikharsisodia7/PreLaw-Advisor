@@ -59,7 +59,7 @@ export function MobileNav({
       <Link
         href={n.href}
         aria-current={pathname === n.href ? "page" : undefined}
-        className="text-fg aria-[current=page]:text-primary border-border block border-b py-3 text-[1rem] font-medium"
+        className="text-fg aria-[current=page]:text-primary border-border block border-b py-3.5 text-lg font-bold"
       >
         {n.label}
       </Link>
@@ -74,7 +74,7 @@ export function MobileNav({
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
         onClick={() => setOpen((v) => !v)}
-        className="raised text-fg inline-flex h-8 w-8 items-center justify-center rounded-md"
+        className="pill-outline inline-flex h-10 w-10 items-center justify-center rounded-full"
       >
         {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
         <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
@@ -83,7 +83,7 @@ export function MobileNav({
         <div
           id="mobile-nav-panel"
           ref={panelRef}
-          className="bg-bg border-border-strong fixed inset-x-0 top-[var(--header-h,3.25rem)] bottom-0 z-40 overflow-y-auto border-t px-5 pt-2 pb-12"
+          className="bg-bg fixed inset-x-0 top-[var(--header-h,6.5rem)] bottom-0 z-40 overflow-y-auto px-5 pt-2 pb-12"
         >
           <nav aria-label="Mobile">
             {groups.map((g) => (
@@ -108,13 +108,13 @@ export function MobileNav({
               <div className="mt-8 grid gap-3">
                 <Link
                   href="/sign-up"
-                  className="aqua rounded-md px-4 py-2.5 text-center font-medium"
+                  className="pill-dark rounded-full px-4 py-3 text-center font-bold"
                 >
                   Create account
                 </Link>
                 <Link
                   href="/sign-in"
-                  className="raised rounded-md px-4 py-2.5 text-center font-medium"
+                  className="pill-outline rounded-full px-4 py-3 text-center font-bold"
                 >
                   Sign in
                 </Link>

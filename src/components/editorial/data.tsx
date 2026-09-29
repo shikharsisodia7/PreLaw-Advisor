@@ -40,10 +40,7 @@ export function StatStrip({
       )}
     >
       {stats.map((s, i) => (
-        <div
-          key={i}
-          className="border-border border-b px-4 py-4 sm:border-b-0 sm:[&:not(:first-child)]:border-l"
-        >
+        <div key={i} className="border-border bg-surface rounded-xl border px-5 py-5">
           <dt className="t-eyebrow text-fg-muted">{s.label}</dt>
           <dd className="t-data mt-1.5">{s.value}</dd>
           {s.note ? <dd className="t-meta mt-1.5">{s.note}</dd> : null}

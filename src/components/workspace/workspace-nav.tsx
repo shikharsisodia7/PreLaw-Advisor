@@ -34,19 +34,19 @@ export function WorkspaceNav() {
   const pathname = usePathname();
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   return (
-    <nav aria-label="Workspace" className="min-w-0 lg:sticky lg:top-28 lg:self-start">
-      <p className="t-eyebrow text-fg border-rule mb-2 hidden border-b pb-2 lg:block">
-        My workspace
-      </p>
-      <ul className="border-border relative -mx-5 flex gap-4 overflow-x-auto border-b px-5 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:border-b-0 lg:px-0">
+    <nav
+      aria-label="Workspace"
+      className="bg-surface border-border sticky top-[var(--header-h,6.5rem)] z-30 border-b"
+    >
+      <ul className="page-x relative flex gap-1 overflow-x-auto">
         {ITEMS.map(({ href, label, icon: Icon }) => (
           <li key={href} className="shrink-0">
             <Link
               href={href}
               aria-current={active(href) ? "page" : undefined}
-              className="text-fg-muted hover:text-fg aria-[current=page]:border-primary aria-[current=page]:text-fg flex items-center gap-2.5 border-b border-transparent px-1 py-2 text-[0.9375rem] font-medium whitespace-nowrap lg:border-b-0 lg:border-l-2 lg:px-3 lg:py-1.5"
+              className="text-fg-muted hover:text-fg aria-[current=page]:border-primary aria-[current=page]:text-fg flex items-center gap-2 border-b-[3px] border-transparent px-2.5 py-3.5 text-[0.9375rem] font-semibold whitespace-nowrap aria-[current=page]:font-bold"
             >
-              <Icon className="h-4 w-4 lg:hidden" aria-hidden />
+              <Icon className="hidden h-4 w-4 2xl:block" aria-hidden />
               {label}
             </Link>
           </li>
