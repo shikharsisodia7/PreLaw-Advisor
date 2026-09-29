@@ -164,7 +164,7 @@ export function EssayEditor({
       <aside>
         <h2 className="mb-2 text-sm font-semibold">Version history</h2>
         {versions.length ? (
-          <ol className="max-h-[28rem] space-y-1.5 overflow-y-auto text-sm">
+          <ol className="relative max-h-[28rem] space-y-1.5 overflow-y-auto text-sm">
             {versions.map((v) => (
               <li key={v.n} className="border-border bg-surface rounded-lg border px-3 py-2">
                 <div className="flex items-center justify-between gap-2">

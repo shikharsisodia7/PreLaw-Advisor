@@ -155,15 +155,14 @@ export async function dashboardData(userId: string, today: string) {
   const schoolIds = [...new Set(data.saved.map((s) => s.lawSchoolId))];
   const changes = schoolIds.length
     ? await getDb()
+        // One line per school, kind of data and day, so a batch of reviewed records reads as
+        // one update rather than dozens of identical lines.
         .select({
-          id: candidateChanges.id,
-          field: candidateChanges.field,
           entityTable: candidateChanges.entityTable,
-          status: candidateChanges.status,
-          createdAt: candidateChanges.createdAt,
-          reviewedAt: candidateChanges.reviewedAt,
           schoolName: lawSchools.name,
           slug: lawSchools.slug,
+          count: sql<number>`count(*)::int`,
+          on: sql<string>`max(coalesce(${candidateChanges.reviewedAt}, ${candidateChanges.createdAt}))::date::text`,
         })
         .from(candidateChanges)
         .innerJoin(lawSchools, eq(lawSchools.id, candidateChanges.lawSchoolId))
@@ -173,7 +172,15 @@ export async function dashboardData(userId: string, today: string) {
             inArray(candidateChanges.status, ["auto_approved", "approved"]),
           ),
         )
-        .orderBy(desc(candidateChanges.createdAt))
+        .groupBy(
+          candidateChanges.entityTable,
+          lawSchools.name,
+          lawSchools.slug,
+          sql`coalesce(${candidateChanges.reviewedAt}, ${candidateChanges.createdAt})::date`,
+        )
+        .orderBy(
+          desc(sql`max(coalesce(${candidateChanges.reviewedAt}, ${candidateChanges.createdAt}))`),
+        )
         .limit(8)
     : [];
   return { ...data, changes };

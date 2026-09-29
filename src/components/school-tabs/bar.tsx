@@ -69,7 +69,7 @@ export async function BarTab({ school, sp }: TabProps) {
               takers. It gives context for the school&rsquo;s own rate.
             </Note>
             {d.jurisdictions.length ? (
-              <div className="border-border bg-surface mt-4 overflow-x-auto rounded-xl border">
+              <div className="border-border bg-surface relative mt-4 overflow-x-auto rounded-xl border">
                 <table className="w-full min-w-[32rem] text-sm">
                   <caption className="sr-only">First-time results by jurisdiction</caption>
                   <thead className="bg-surface-muted text-fg-muted text-left text-xs">
@@ -163,7 +163,7 @@ export async function BarTab({ school, sp }: TabProps) {
       {firstHistory.length > 1 ? (
         <section aria-labelledby="hist-h">
           <SectionHeading id="hist-h">First-time passage history</SectionHeading>
-          <div className="border-border bg-surface overflow-x-auto rounded-xl border">
+          <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
             <table className="w-full min-w-[26rem] text-sm">
               <caption className="sr-only">First-time pass rate by graduating class</caption>
               <thead className="bg-surface-muted text-fg-muted text-left text-xs">

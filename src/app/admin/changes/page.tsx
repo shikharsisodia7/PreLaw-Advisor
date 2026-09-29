@@ -224,13 +224,13 @@ export default async function ChangesPage({
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
                   <div>
                     <p className="text-fg-muted text-xs font-semibold">Current value</p>
-                    <pre className="bg-danger-soft/60 mt-1 max-h-48 overflow-auto rounded-lg p-2 text-xs whitespace-pre-wrap">
+                    <pre className="bg-danger-soft/60 relative mt-1 max-h-48 overflow-auto rounded-lg p-2 text-xs whitespace-pre-wrap">
                       {show(c.oldValue)}
                     </pre>
                   </div>
                   <div>
                     <p className="text-fg-muted text-xs font-semibold">Proposed value</p>
-                    <pre className="bg-success-soft/60 mt-1 max-h-48 overflow-auto rounded-lg p-2 text-xs whitespace-pre-wrap">
+                    <pre className="bg-success-soft/60 relative mt-1 max-h-48 overflow-auto rounded-lg p-2 text-xs whitespace-pre-wrap">
                       {show(c.newValue)}
                     </pre>
                   </div>

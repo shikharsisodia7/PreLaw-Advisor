@@ -13,7 +13,7 @@ export default async function AuditPage() {
     .orderBy(desc(adminAuditLog.createdAt))
     .limit(300);
   return (
-    <div className="border-border bg-surface overflow-x-auto rounded-xl border">
+    <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
       <table className="w-full min-w-[40rem] text-sm">
         <caption className="sr-only">Administrator audit log</caption>
         <thead className="bg-surface-muted text-fg-muted text-left text-xs">
@@ -47,7 +47,7 @@ export default async function AuditPage() {
                 {a.entityTable ? `${humanize(a.entityTable)} ${a.entityId ?? ""}` : "—"}
               </td>
               <td className="px-3 py-2">
-                <pre className="max-w-md overflow-auto text-xs whitespace-pre-wrap">
+                <pre className="relative max-w-md overflow-auto text-xs whitespace-pre-wrap">
                   {JSON.stringify(a.details)}
                 </pre>
               </td>

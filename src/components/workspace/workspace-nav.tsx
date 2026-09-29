@@ -34,11 +34,11 @@ export function WorkspaceNav() {
   const pathname = usePathname();
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   return (
-    <nav aria-label="Workspace" className="lg:sticky lg:top-28 lg:self-start">
+    <nav aria-label="Workspace" className="min-w-0 lg:sticky lg:top-28 lg:self-start">
       <p className="t-eyebrow text-fg border-rule mb-2 hidden border-b pb-2 lg:block">
         My workspace
       </p>
-      <ul className="border-border -mx-5 flex gap-4 overflow-x-auto border-b px-5 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:border-b-0 lg:px-0">
+      <ul className="border-border relative -mx-5 flex gap-4 overflow-x-auto border-b px-5 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:border-b-0 lg:px-0">
         {ITEMS.map(({ href, label, icon: Icon }) => (
           <li key={href} className="shrink-0">
             <Link

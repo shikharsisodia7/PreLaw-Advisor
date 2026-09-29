@@ -63,6 +63,16 @@ async function main() {
       const status = res?.status() ?? 0;
       if (status >= 400 && name !== "not-found")
         problems.push(`[${width}] ${name}: HTTP ${status}`);
+      const gap = await page.evaluate(() => {
+        const f = document.querySelector("footer");
+        return f
+          ? Math.round(
+              document.documentElement.scrollHeight -
+                (f.getBoundingClientRect().bottom + window.scrollY),
+            )
+          : 0;
+      });
+      if (gap > 4) problems.push(`[${width}] ${name}: ${gap}px of empty space below the footer`);
       await page.screenshot({ path: path.join(out, `${name}-${width}.png`), fullPage: true });
     }
     await ctx.close();

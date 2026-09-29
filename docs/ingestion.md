@@ -104,3 +104,7 @@ Examples: LSAT 120–180 and GPA 0–4.33 with 25th ≤ 50th ≤ 75th percentile
 ## Adding a year
 
 The ABA usually publishes 509 data in December, employment in spring, and bar passage in spring. Run the relevant job with `--year`, then `data:verify` and `data:coverage`. Prior years are untouched.
+
+## Reviewer reading (admissions)
+
+The automatic admissions job proposes candidates; a reviewer reading closes what it cannot parse. See "Reading current-cycle admissions by hand" in `admin.md`. `refreshProgramStates` in `practice-area-links.ts` sets the program-offerings coverage state from the reviewed program rows.

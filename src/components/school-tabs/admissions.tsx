@@ -62,7 +62,7 @@ export async function AdmissionsTab({ school, sp, ctx }: TabProps) {
         <SectionHeading id="class-h" source={<SourceCitation source={src} align="right" />}>
           First-year class — fall {year}
         </SectionHeading>
-        <div className="border-border bg-surface overflow-x-auto rounded-xl border">
+        <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
           <table className="w-full min-w-[34rem] text-sm">
             <caption className="sr-only">First-year class statistics by enrollment status</caption>
             <thead className="bg-surface-muted text-fg-muted text-left text-xs">

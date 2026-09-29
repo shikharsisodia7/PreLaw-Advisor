@@ -327,8 +327,8 @@ export default async function ComparePage({
             <Link
               key={c.key}
               href={toggleHref(c.key)}
-              aria-pressed={!hidden.has(c.key)}
-              className="text-fg-muted aria-pressed:text-fg aria-pressed:border-primary hover:text-fg border-b-2 border-transparent pb-1 text-sm font-medium"
+              data-shown={!hidden.has(c.key)}
+              className="text-fg-muted data-[shown=true]:text-fg data-[shown=true]:border-primary hover:text-fg border-b-2 border-transparent pb-1 text-sm font-medium"
             >
               <span className="sr-only">{hidden.has(c.key) ? "Show" : "Hide"} </span>
               {c.label}
@@ -336,7 +336,7 @@ export default async function ComparePage({
           ))}
         </nav>
 
-        <div className="border-rule mt-8 hidden overflow-x-auto border-t-2 md:block">
+        <div className="border-rule relative mt-8 hidden overflow-x-auto border-t-2 md:block">
           <table className="w-full table-fixed text-[0.9375rem]">
             <caption className="sr-only">Side-by-side comparison of {cols.length} schools</caption>
             <thead>

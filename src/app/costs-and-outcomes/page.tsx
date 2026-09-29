@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { ABA_DISCLOSURES_SITE } from "@/ingest/aba/api";
 import { ArrowLink, Band, PageMasthead, SectionIntro } from "@/components/editorial/layout";
 import { DataFreshness, SourceBlock, StatStrip } from "@/components/editorial/data";
+
+/** The ABA site that publishes every school's required disclosures. */
+const ABA_DISCLOSURES_SITE = "https://www.abarequireddisclosures.org";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {

@@ -65,7 +65,7 @@ export async function CostsTab({ school, sp, signedIn }: TabProps) {
           Tuition &amp; mandatory fees — {d.academicYear}
         </SectionHeading>
         {shown.length ? (
-          <div className="border-border bg-surface overflow-x-auto rounded-xl border">
+          <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
             <table className="w-full min-w-[28rem] text-sm">
               <caption className="sr-only">Tuition and fees by program and residency</caption>
               <thead className="bg-surface-muted text-fg-muted text-left text-xs">
@@ -180,7 +180,7 @@ export async function CostsTab({ school, sp, signedIn }: TabProps) {
           Grants &amp; scholarships ({year}–{year + 1} students)
         </SectionHeading>
         {grantsAll ? (
-          <div className="border-border bg-surface overflow-x-auto rounded-xl border">
+          <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
             <table className="w-full min-w-[36rem] text-sm">
               <caption className="sr-only">Grant recipients and amounts</caption>
               <thead className="bg-surface-muted text-fg-muted text-left text-xs">

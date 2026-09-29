@@ -55,63 +55,67 @@ export default async function HealthPage({
           where the absence of a value is verified and explained. The target is no unresolved
           schools, not a value in every field.
         </p>
-        <table className="mt-4 w-full text-sm">
-          <caption className="sr-only">Coverage by dimension</caption>
-          <thead className="text-left">
-            <tr className="border-border-strong border-b">
-              <th scope="col" className="t-eyebrow text-fg-muted py-2 pr-3 font-semibold">
-                Dimension
-              </th>
-              <th
-                scope="col"
-                className="t-eyebrow text-fg-muted px-3 py-2 text-right font-semibold"
-              >
-                Value
-              </th>
-              <th
-                scope="col"
-                className="t-eyebrow text-fg-muted px-3 py-2 text-right font-semibold"
-              >
-                Resolved
-              </th>
-              <th scope="col" className="t-eyebrow text-fg-muted py-2 pl-3 font-semibold">
-                States
-              </th>
-            </tr>
-          </thead>
-          {Object.entries(COVERAGE_GROUPS).map(([key, g]) => (
-            <tbody key={key}>
-              <tr>
+        <div className="relative mt-4 overflow-x-auto">
+          <table className="w-full min-w-[36rem] text-sm">
+            <caption className="sr-only">Coverage by dimension</caption>
+            <thead className="text-left">
+              <tr className="border-border-strong border-b">
+                <th scope="col" className="t-eyebrow text-fg-muted py-2 pr-3 font-semibold">
+                  Dimension
+                </th>
                 <th
-                  scope="colgroup"
-                  colSpan={4}
-                  className="pt-5 pb-1 text-left font-serif text-base"
+                  scope="col"
+                  className="t-eyebrow text-fg-muted px-3 py-2 text-right font-semibold"
                 >
-                  {g.label}
+                  Value
+                </th>
+                <th
+                  scope="col"
+                  className="t-eyebrow text-fg-muted px-3 py-2 text-right font-semibold"
+                >
+                  Resolved
+                </th>
+                <th scope="col" className="t-eyebrow text-fg-muted py-2 pl-3 font-semibold">
+                  States
                 </th>
               </tr>
-              {g.dimensions.map((d) => (
-                <tr key={d} className="border-border border-b align-top">
-                  <th scope="row" className="py-2 pr-3 text-left font-normal">
-                    <Link href={`/admin/health?missing=${d}`} className="link">
-                      {DIMENSION_LABELS[d]}
-                    </Link>
+            </thead>
+            {Object.entries(COVERAGE_GROUPS).map(([key, g]) => (
+              <tbody key={key}>
+                <tr>
+                  <th
+                    scope="colgroup"
+                    colSpan={4}
+                    className="pt-5 pb-1 text-left font-serif text-base"
+                  >
+                    {g.label}
                   </th>
-                  <td className="num px-3 py-2 text-right">{report.percentages[d].toFixed(1)}%</td>
-                  <td className="num px-3 py-2 text-right font-semibold">
-                    {report.resolved[d].toFixed(1)}%
-                  </td>
-                  <td className="text-fg-muted py-2 pl-3 text-xs">
-                    {Object.entries(report.stateCounts[d])
-                      .sort((a, b) => b[1] - a[1])
-                      .map(([s, c]) => `${label(s as DimensionState)} ${c}`)
-                      .join(" · ")}
-                  </td>
                 </tr>
-              ))}
-            </tbody>
-          ))}
-        </table>
+                {g.dimensions.map((d) => (
+                  <tr key={d} className="border-border border-b align-top">
+                    <th scope="row" className="py-2 pr-3 text-left font-normal">
+                      <Link href={`/admin/health?missing=${d}`} className="link">
+                        {DIMENSION_LABELS[d]}
+                      </Link>
+                    </th>
+                    <td className="num px-3 py-2 text-right">
+                      {report.percentages[d].toFixed(1)}%
+                    </td>
+                    <td className="num px-3 py-2 text-right font-semibold">
+                      {report.resolved[d].toFixed(1)}%
+                    </td>
+                    <td className="text-fg-muted py-2 pl-3 text-xs">
+                      {Object.entries(report.stateCounts[d])
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([s, c]) => `${label(s as DimensionState)} ${c}`)
+                        .join(" · ")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
       </section>
 
       <section aria-labelledby="schools-h" className="space-y-4">
@@ -153,7 +157,7 @@ export default async function HealthPage({
         <p className="text-fg-muted text-xs">
           {(Object.keys(MARK) as DimensionState[]).map((k) => `${MARK[k]} ${label(k)}`).join(" · ")}
         </p>
-        <div className="border-border overflow-x-auto border">
+        <div className="border-border relative overflow-x-auto border">
           <table className="w-full min-w-[72rem] text-xs">
             <caption className="sr-only">Per-school data coverage</caption>
             <thead className="bg-surface-muted text-fg-muted text-left">

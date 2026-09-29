@@ -65,3 +65,22 @@ Reviewer: Claude (AI assistant), delegated by the site owner. Every decision car
 
 - **ABA records that failed validation.** Approved when the only problem was an internal arithmetic mismatch within 5% (the ABA's figures, published as reported). Rejected when a value was impossible or self-contradictory (percentages over 100, unordered percentiles, "filled" greater than "available") or a mismatch exceeded 5%.
 - **Crawled current-cycle findings.** Every value was checked against the stored evidence sentence from the school's official page. Rejected when the page belonged to another program (LL.M., transfer, undergraduate, part-time or special programs), when the date fell outside the 2026-2027 cycle, when the text was advisory ("recommended", "encouraged", "typical length") rather than a requirement, or when the evidence did not show the value.
+
+### Reading current-cycle admissions by hand (2026-09-29)
+
+Crawled admissions values are only candidates, so the remaining gaps were closed by reading each school's own first-year J.D. pages. Two tools keep the evidence attached:
+
+```bash
+npx tsx scripts/admin/admissions-digest.ts <dir> [--slugs a,b] [--starts starts.json] [--browser] [--render] [--focus]
+npx tsx scripts/admin/admissions-record.ts <dir> <findings.json> --reviewer "Name (role)" [--dry-run]
+```
+
+`admissions-digest.ts` saves each page as a snapshot and prints numbered sentences (`P2.14`). `admissions-record.ts` records a value by pointing at the sentence that states it, refuses anything the sentence does not print (a fee, the day or year of a date), refuses dates outside the cycle, and refuses an inferred year on a page that names only an earlier cycle. Every record is approved in the reviewer's name with the quoted sentence as evidence. Findings files are described at the top of the script (`req`, `deadlines`, `tests`, `essays`, `recs`, `site`, `notPublished`).
+
+Rules used:
+
+- A value is recorded only when the school's own J.D. page states it. Transfer, visiting, LL.M., part-time-only and other programs are ignored.
+- A page that prints a date without a year is read as the next such date in the cycle, and the record says so.
+- `--browser` reads a page in installed Chrome only after the plain crawler was refused (HTTP 403, or a certificate chain Node cannot verify). robots.txt is read in the same browser and still decides; a disallowed path, an unreadable robots.txt or a challenge page leaves the school `retrieval_blocked`. Snapshots read this way carry the parser version `reviewer-digest-browser-v1`.
+- `site` corrects a school's web address when the recorded one no longer answers; the change goes through review like any other.
+- Schools with no readable pages stay unresolved. Nothing is filled in.

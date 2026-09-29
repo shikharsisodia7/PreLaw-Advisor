@@ -106,7 +106,7 @@ export default async function SnapshotPage({ params }: { params: Promise<{ id: s
           .map((u) => `${u.t} (${u.n})`)
           .join(", ") || "none"}
       </p>
-      <pre className="border-border bg-surface max-h-[60vh] overflow-auto rounded-xl border p-4 text-xs whitespace-pre-wrap">
+      <pre className="border-border bg-surface relative max-h-[60vh] overflow-auto rounded-xl border p-4 text-xs whitespace-pre-wrap">
         {preview}
       </pre>
     </div>

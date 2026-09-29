@@ -7,7 +7,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   const path = (await headers()).get("x-pathname") ?? "/dashboard";
   await requireUser(path);
   return (
-    <div className="page-x grid gap-x-12 gap-y-6 pt-8 pb-24 lg:grid-cols-[12rem_minmax(0,1fr)] lg:pt-12">
+    <div className="page-x grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-6 pt-8 pb-24 lg:grid-cols-[12rem_minmax(0,1fr)] lg:pt-12">
       <WorkspaceNav />
       <div className="min-w-0">{children}</div>
     </div>

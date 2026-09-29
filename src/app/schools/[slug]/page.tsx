@@ -241,7 +241,7 @@ export default async function SchoolPage({
         aria-label="School sections"
         className="bg-bg border-border-strong sticky top-[calc(var(--header-h,4rem)+0.25rem)] z-30 border-b [--header-h:4rem] lg:[--header-h:4.5rem]"
       >
-        <div className="page-x overflow-x-auto">
+        <div className="page-x relative overflow-x-auto">
           <ul className="flex min-w-max gap-x-7">
             {SCHOOL_TABS.map((t) => (
               <li key={t.key}>

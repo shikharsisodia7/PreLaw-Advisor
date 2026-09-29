@@ -28,8 +28,8 @@ export default async function RunsPage({
         .limit(200)
     : [];
   return (
-    <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
-      <ul className="divide-border border-border bg-surface max-h-[75vh] divide-y overflow-y-auto rounded-xl border text-sm">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <ul className="divide-border border-border bg-surface relative max-h-[75vh] divide-y overflow-y-auto rounded-xl border text-sm">
         {runs.map((r) => (
           <li key={r.id}>
             <a
@@ -64,7 +64,7 @@ export default async function RunsPage({
         ))}
       </ul>
       {selected ? (
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <div className="border-border bg-surface rounded-xl border p-4 text-sm">
             <h2 className="text-lg font-semibold">{selected.job} run</h2>
             <p className="text-fg-muted">
@@ -83,12 +83,12 @@ export default async function RunsPage({
             </p>
             <details className="mt-2">
               <summary className="text-primary cursor-pointer">Summary &amp; parameters</summary>
-              <pre className="bg-surface-muted mt-2 max-h-72 overflow-auto rounded p-2 text-xs">
+              <pre className="bg-surface-muted relative mt-2 max-h-72 overflow-auto rounded p-2 text-xs">
                 {JSON.stringify({ params: selected.params, summary: selected.summary }, null, 2)}
               </pre>
             </details>
           </div>
-          <div className="border-border bg-surface overflow-x-auto rounded-xl border">
+          <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
             <table className="w-full min-w-[40rem] text-xs">
               <caption className="sr-only">Errors in this run</caption>
               <thead className="bg-surface-muted text-fg-muted text-left">

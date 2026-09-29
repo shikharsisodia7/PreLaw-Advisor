@@ -55,7 +55,7 @@ export default async function DocumentsPage() {
         />
       </Card>
       {docs.length ? (
-        <div className="border-border bg-surface overflow-x-auto rounded-xl border">
+        <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
           <table className="w-full min-w-[36rem] text-sm">
             <caption className="sr-only">Your documents</caption>
             <thead className="bg-surface-muted text-fg-muted text-left text-xs">

@@ -83,6 +83,22 @@ async function interestEvidence(userId: string) {
   return { hasInterests: true, rows: r.rows };
 }
 
+/** What a change to each kind of record means to an applicant. */
+const CHANGE_LABELS: Record<string, string> = {
+  programs: "Programs",
+  program_practice_area_links: "Areas of law",
+  admissions_requirements: "Application requirements",
+  application_deadlines: "Deadlines",
+  essay_prompts: "Essays and statements",
+  test_policies: "Admission tests",
+  recommendation_requirements: "Recommendation letters",
+  admissions_statistics: "Admissions statistics",
+  tuition_costs: "Tuition",
+  employment_reports: "Employment outcomes",
+  bar_passage_reports: "Bar passage",
+  law_schools: "School details",
+};
+
 export default async function DashboardPage() {
   const user = await requireUser("/dashboard");
   const today = todayIn();
@@ -318,13 +334,20 @@ export default async function DashboardPage() {
           {d.changes.length ? (
             <ul className="divide-border divide-y text-[0.9375rem]">
               {d.changes.map((c) => (
-                <li key={c.id} className="flex items-baseline justify-between gap-3 py-3">
-                  <Link href={`/schools/${c.slug}`} className="hover:text-primary min-w-0 truncate">
-                    {c.schoolName}: {humanize(c.entityTable)},{" "}
-                    {c.field === "__record__" ? "new record" : humanize(c.field)}
+                <li
+                  key={`${c.slug}-${c.entityTable}-${c.on}`}
+                  className="flex items-baseline justify-between gap-3 py-3"
+                >
+                  <Link href={`/schools/${c.slug}`} className="hover:text-primary min-w-0">
+                    {c.schoolName}
+                    <span className="text-fg-muted">
+                      {" · "}
+                      {CHANGE_LABELS[c.entityTable] ?? humanize(c.entityTable)}
+                      {c.count > 1 ? ` (${c.count} updates)` : ""}
+                    </span>
                   </Link>
                   <span className="t-meta num shrink-0">
-                    {new Date(c.reviewedAt ?? c.createdAt).toLocaleDateString("en-US")}
+                    {formatDateOnly(c.on, { short: true })}
                   </span>
                 </li>
               ))}

@@ -49,7 +49,7 @@ export async function OutcomesTab({ school, sp }: TabProps) {
     if (!rows.length)
       return <p className="text-fg-muted text-sm italic">Not reported for this class.</p>;
     return (
-      <div className="border-border bg-surface overflow-x-auto rounded-xl border">
+      <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
         <table className="w-full min-w-[36rem] text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-surface-muted text-fg-muted text-left text-xs">

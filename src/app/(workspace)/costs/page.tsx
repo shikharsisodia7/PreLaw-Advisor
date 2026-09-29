@@ -124,7 +124,7 @@ export default async function CostsPage({
           }
         />
         {comparisons.length ? (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[44rem] text-sm">
               <caption className="sr-only">Estimated costs at schools that admitted you</caption>
               <thead className="text-fg-muted text-left text-xs">

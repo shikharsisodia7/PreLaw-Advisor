@@ -457,7 +457,7 @@ export default async function ProfilePage({
               {chosenAreas.map((a) => a.name).join(" · ")}
             </p>
           ) : null}
-          <div className="border-border max-h-[26rem] overflow-y-auto border-y">
+          <div className="border-border relative max-h-[26rem] overflow-y-auto border-y">
             {groups.map((g) => (
               <fieldset key={g.slug} className="border-border border-b py-3 last:border-b-0">
                 <legend className="sr-only">{g.name}</legend>

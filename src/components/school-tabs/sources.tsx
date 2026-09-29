@@ -13,7 +13,7 @@ export async function SourcesTab({ school }: TabProps) {
       {rows.length === 0 ? (
         <EmptyState title="No sources recorded" />
       ) : (
-        <div className="border-border bg-surface overflow-x-auto rounded-xl border">
+        <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
           <table className="w-full min-w-[40rem] text-sm">
             <caption className="sr-only">Source documents used for {school.name}</caption>
             <thead className="bg-surface-muted text-fg-muted text-left text-xs">

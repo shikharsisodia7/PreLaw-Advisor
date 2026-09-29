@@ -73,8 +73,50 @@ export async function runAreaLinksJob(ctx: RunContext, opts: AreaLinksOptions = 
     }
   }
   stats.schools = schools.size;
+  await refreshProgramStates(ctx);
   await refreshAreaMappingStates(ctx);
   return stats;
+}
+
+/**
+ * Bring each school's program state in line with what review decided. The crawl leaves a
+ * school at "awaiting review"; once its queue is empty the state is "verified" when programs
+ * were published, and "could not be read" when every name read was rejected.
+ */
+export async function refreshProgramStates(ctx: RunContext) {
+  const rows = await ctx.db.execute<{
+    id: string;
+    website_url: string | null;
+    verified: number;
+    pending: number;
+    state: string | null;
+  }>(sql`
+    select s.id, s.website_url,
+      (select count(*)::int from programs p where p.law_school_id = s.id and p.verification_status = 'verified' and p.status = 'active') as verified,
+      (select count(*)::int from candidate_changes c where c.law_school_id = s.id and c.entity_table = 'programs' and c.status = 'pending') as pending,
+      (select cs.state from school_coverage_states cs where cs.law_school_id = s.id and cs.dimension = 'programOfferings' and cs.cycle_id is null) as state
+    from law_schools s where s.directory_status = 'active'`);
+  for (const r of rows.rows) {
+    if (r.pending > 0) continue;
+    if (r.verified > 0) {
+      await setCoverageState(ctx, {
+        lawSchoolId: r.id,
+        dimension: "programOfferings",
+        state: "verified_present",
+        reason: `${r.verified} program(s) read from the school's own site and reviewed.`,
+        sourceUrl: r.website_url,
+      });
+    } else if (r.state === "pending_review") {
+      await setCoverageState(ctx, {
+        lawSchoolId: r.id,
+        dimension: "programOfferings",
+        state: "parse_failed",
+        reason:
+          "Official pages were retrieved, but none of the names read from them was a specific program.",
+        sourceUrl: r.website_url,
+      });
+    }
+  }
 }
 
 /**

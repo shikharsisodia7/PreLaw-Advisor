@@ -76,7 +76,8 @@ export function SourceCitation({
     <details className={cn("group relative inline-block text-left", className)}>
       <summary className="text-fg-muted hover:text-fg inline-flex cursor-pointer list-none items-center gap-1 rounded px-1 text-xs font-medium underline decoration-dotted underline-offset-4 [&::-webkit-details-marker]:hidden">
         <FileText className="h-3.5 w-3.5" aria-hidden />
-        {label}
+        {/* An empty label shows the icon alone, which still needs a name. */}
+        {label || <span className="sr-only">Source</span>}
       </summary>
       <div
         className={cn(

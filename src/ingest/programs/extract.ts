@@ -510,7 +510,13 @@ export function scoreProgramLinks(
     const url = u.toString();
     if (!withinSchoolSite(url, schoolSite)) return;
     const text = clean($(el).text()).slice(0, 100);
-    const path = decodeURIComponent(u.pathname).replace(/[-_/]+/g, " ");
+    let path = u.pathname;
+    try {
+      path = decodeURIComponent(u.pathname);
+    } catch {
+      // A malformed escape: score the raw path.
+    }
+    path = path.replace(/[-_/]+/g, " ");
     if (LINK_EXCLUDE.test(`${u.pathname} ${text}`)) return;
     let score = 0;
     for (const [re, w] of LINK_SCORES) if (re.test(text) || re.test(path)) score += w;

@@ -97,7 +97,7 @@ export default async function CrawlHealthPage() {
           nothing. These items stay unresolved until a reviewer checks the school&rsquo;s page.
         </p>
         {states.rows.length ? (
-          <div className="mt-4 overflow-x-auto">
+          <div className="relative mt-4 overflow-x-auto">
             <table className="w-full min-w-[52rem] text-sm">
               <caption className="sr-only">Coverage states that need attention</caption>
               <thead className="text-left">
@@ -141,7 +141,7 @@ export default async function CrawlHealthPage() {
           Fetch failures in the latest runs ({failures.rows.length})
         </h2>
         {failures.rows.length ? (
-          <div className="mt-4 overflow-x-auto">
+          <div className="relative mt-4 overflow-x-auto">
             <table className="w-full min-w-[52rem] text-sm">
               <caption className="sr-only">Fetch failures</caption>
               <thead className="text-left">
