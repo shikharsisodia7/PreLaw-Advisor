@@ -42,6 +42,7 @@ export const ENTITY_TABLES: Record<
   test_policies: { table: s.testPolicies, provenance: true },
   recommendation_requirements: { table: s.recommendationRequirements, provenance: true },
   programs: { table: s.programs, provenance: true },
+  program_practice_area_links: { table: s.programPracticeAreaLinks, provenance: true },
 };
 
 export const CHILD_TABLES: Record<string, PgTable> = {

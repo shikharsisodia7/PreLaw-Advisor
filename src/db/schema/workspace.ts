@@ -73,6 +73,20 @@ export const applicantProfiles = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    /**
+     * Where the applicant hopes to work (large firm, government, in-house …). Kept apart from
+     * areas of law, which live in `applicant_practice_interests`. `careerInterests` above is
+     * the pre-taxonomy field and is retained unmodified.
+     */
+    careerSettings: text("career_settings")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Any of full_time, part_time, distance. */
+    formatPreferences: text("format_preferences")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     ftPtPreference: ftPtPreference("ft_pt_preference"),
     desiredStartYear: integer("desired_start_year"),
     annualBudget: numeric("annual_budget", { precision: 10, scale: 0, mode: "number" }),

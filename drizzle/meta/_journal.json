@@ -43,6 +43,20 @@
       "when": 1790183520189,
       "tag": "0005_directory_tuition_latest",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1790620000000,
+      "tag": "0006_taxonomy",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1790620001000,
+      "tag": "0007_taxonomy_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -46,6 +46,9 @@ export async function approveCandidate(
           { table: string; foreignKey: string; rows: Record<string, unknown>[] } | undefined;
         delete nv._children;
         const row: Record<string, unknown> = { ...key, ...nv };
+        // Tables that track sightings start their history when the record is published.
+        if (cols.firstSeenAt && row.firstSeenAt == null) row.firstSeenAt = now;
+        if (cols.lastSeenAt && row.lastSeenAt == null) row.lastSeenAt = now;
         if (reg.provenance)
           Object.assign(row, {
             snapshotId: change.snapshotId,
@@ -68,7 +71,13 @@ export async function approveCandidate(
       } else {
         entityId = String((change.entityKey as Record<string, unknown>).id);
         if (!cols[change.field]) throw new Error(`Unknown field ${change.field}`);
-        const patch: Record<string, unknown> = { [change.field]: change.newValue };
+        const col = cols[change.field]!;
+        // Candidate values are stored as JSON, so a timestamp arrives as an ISO string.
+        const value =
+          col.dataType === "date" && typeof change.newValue === "string"
+            ? new Date(change.newValue)
+            : change.newValue;
+        const patch: Record<string, unknown> = { [change.field]: value };
         if (reg.provenance)
           Object.assign(patch, {
             snapshotId: change.snapshotId,

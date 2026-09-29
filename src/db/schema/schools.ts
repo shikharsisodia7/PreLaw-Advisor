@@ -20,7 +20,6 @@ import {
   costComponent,
   directoryStatus,
   institutionType,
-  programKind,
   programTrack,
   residency,
   tuitionBasis,
@@ -523,6 +522,38 @@ export const barPassageOutcomes = pgTable(
 
 // ── Programs ────────────────────────────────────────────────────────────────
 
+/**
+ * Normalized program taxonomy. `programs.kind` references `key`. Categories keep degree
+ * types (J.D. formats, post-J.D., non-J.D. master's, certificates, joint degrees) apart from
+ * curricular and experiential offerings, and apart from areas of law.
+ */
+export const programTypes = pgTable(
+  "program_types",
+  {
+    key: text("key").primaryKey(),
+    name: text("name").notNull(),
+    pluralName: text("plural_name").notNull(),
+    category: text("category").notNull(),
+    description: text("description").notNull(),
+    /** How the ABA Council's authority relates to this type (approval vs. acquiescence). */
+    abaRelationship: text("aba_relationship"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "program_types_category",
+      sql`${t.category} in ('jd_format','post_jd','non_jd_masters','certificate','joint_degree','curricular','experiential','center','cocurricular','other')`,
+    ),
+  ],
+);
+
+/**
+ * A structured academic or experiential offering published on a school's own website.
+ * Programs are never deleted when a school stops listing them: `status` becomes "removed"
+ * and `removedAt` records when, so history and provenance survive.
+ */
 export const programs = pgTable(
   "programs",
   {
@@ -530,16 +561,30 @@ export const programs = pgTable(
     lawSchoolId: uuid("law_school_id")
       .notNull()
       .references(() => lawSchools.id, { onDelete: "cascade" }),
-    kind: programKind("kind").notNull(),
+    kind: text("kind")
+      .notNull()
+      .references(() => programTypes.key),
     name: text("name").notNull(),
     description: text("description"),
     partnerDegree: text("partner_degree"), // e.g. "MBA" for a J.D./MBA
+    /** Normalized pairing for joint degrees, e.g. "J.D./M.B.A.". */
+    degreePairing: text("degree_pairing"),
     url: text("url"),
+    /** The official page the program was read from. */
+    sourceUrl: text("source_url"),
+    /** Verbatim text on that page naming the program. */
+    evidenceExcerpt: text("evidence_excerpt"),
+    status: text("status").notNull().default("active"),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
     ...provenanceColumns(),
   },
   (t) => [
     uniqueIndex("programs_uq").on(t.lawSchoolId, t.kind, t.name),
     index("programs_kind_idx").on(t.kind),
+    index("programs_pairing_idx").on(t.degreePairing),
+    check("programs_status", sql`${t.status} in ('active','removed')`),
     index("programs_search_idx").using(
       "gin",
       sql`to_tsvector('english', ${t.name} || ' ' || coalesce(${t.description}, ''))`,

@@ -49,6 +49,9 @@ export const ingestionJob = pgEnum("ingestion_job", [
   "admissions",
   "verify",
   "coverage",
+  "majors",
+  "practice_areas",
+  "programs",
 ]);
 
 export const runStatus = pgEnum("run_status", ["running", "succeeded", "partial", "failed"]);
@@ -94,21 +97,6 @@ export const requirementLevel = pgEnum("requirement_level", [
 ]);
 
 export const testKind = pgEnum("test_kind", ["lsat", "gre", "jd_next", "other"]);
-
-export const programKind = pgEnum("program_kind", [
-  "jd_full_time",
-  "jd_part_time",
-  "jd_hybrid",
-  "joint_degree",
-  "certificate",
-  "concentration",
-  "clinic",
-  "externship",
-  "journal",
-  "moot_court",
-  "study_abroad",
-  "other",
-]);
 
 export const costComponent = pgEnum("cost_component", [
   "tuition",
