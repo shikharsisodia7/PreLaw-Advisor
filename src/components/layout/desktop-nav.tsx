@@ -54,6 +54,15 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(null);
       }}
     >
+      <Link
+        href="/schools"
+        aria-current={
+          pathname === "/schools" || pathname.startsWith("/schools/") ? "page" : undefined
+        }
+        className="hover:bg-band my-auto mr-1 inline-flex h-10 items-center rounded-full px-3.5 text-[0.9375rem] font-bold tracking-[0.06em] uppercase decoration-2 underline-offset-8 aria-[current=page]:underline"
+      >
+        Find schools
+      </Link>
       {groups.map((g) => {
         const expanded = open === g.key;
         return (
@@ -65,18 +74,18 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
               aria-controls={`nav-panel-${g.key}`}
               onClick={() => setOpen(expanded ? null : g.key)}
               data-current={isCurrent(g) || undefined}
-              className="relative my-auto inline-flex h-8 items-center gap-1 rounded-md px-3 text-[0.8125rem] font-medium hover:bg-black/5 aria-expanded:bg-black/10 data-[current]:bg-black/[0.07]"
+              className="hover:bg-band aria-expanded:bg-band relative my-auto inline-flex h-10 items-center gap-1 rounded-full px-3.5 text-[0.9375rem] font-medium data-[current]:font-bold"
             >
               {g.label}
               <ChevronDown
-                className={`h-3.5 w-3.5 opacity-70 transition-transform ${expanded ? "rotate-180" : ""}`}
+                className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`}
                 aria-hidden
               />
             </button>
             <div
               id={`nav-panel-${g.key}`}
               hidden={!expanded}
-              className="border-border-strong bg-surface shadow-card absolute top-full left-0 z-50 mt-1 w-[21rem] rounded-lg border p-1"
+              className="bg-surface shadow-card absolute top-full left-0 z-50 mt-2 w-[22rem] rounded-2xl p-2"
             >
               <ul>
                 {g.links.map((l) => (
@@ -85,10 +94,10 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
                       href={l.href}
                       aria-current={pathname === l.href ? "page" : undefined}
                       onClick={() => setOpen(null)}
-                      className="group hover:aqua block rounded-md px-3 py-2"
+                      className="group hover:bg-band block rounded-xl px-4 py-3"
                     >
-                      <span className="block text-[0.875rem] font-semibold">{l.label}</span>
-                      <span className="text-fg-muted mt-0.5 block text-[0.75rem] leading-snug group-hover:text-white/90">
+                      <span className="block text-base font-bold">{l.label}</span>
+                      <span className="text-fg-muted mt-0.5 block text-sm leading-snug">
                         {l.description}
                       </span>
                     </Link>

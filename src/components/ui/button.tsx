@@ -6,20 +6,22 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "link" | "inverse"
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-55 select-none whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-full font-bold tracking-[-0.005em] transition-[filter,background-color,color] disabled:cursor-not-allowed disabled:opacity-55 select-none whitespace-nowrap";
 const variants: Record<Variant, string> = {
-  primary: "aqua hover:brightness-95 active:brightness-90",
-  secondary: "raised text-fg hover:brightness-95 active:brightness-90",
-  ghost: "text-fg hover:bg-fog-light",
-  danger: "border border-danger/40 bg-danger-soft text-danger hover:bg-danger hover:text-white",
+  /** The main action: a near-black pill. */
+  primary: "pill-dark hover:opacity-85",
+  /** A quieter action: an outlined pill. */
+  secondary: "pill-outline hover:bg-fg hover:text-bg",
+  ghost: "text-fg hover:bg-band",
+  danger: "border-2 border-danger/50 bg-danger-soft text-danger hover:bg-danger hover:text-white",
   link: "text-primary underline-offset-4 hover:underline px-0",
-  /** For use on the blue and dark bands. */
-  inverse: "raised text-fg hover:brightness-95",
+  /** For use on the gradient, blue and dark fields. */
+  inverse: "pill-light hover:opacity-90",
 };
 const sizes: Record<Size, string> = {
-  sm: "h-7 px-3 text-[0.8125rem]",
-  md: "h-8 px-4 text-sm",
-  lg: "h-10 px-6 text-[0.9375rem]",
+  sm: "h-8 px-4 text-[0.8125rem]",
+  md: "h-10 px-5 text-[0.9375rem]",
+  lg: "h-12 px-8 text-[1.0625rem]",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {

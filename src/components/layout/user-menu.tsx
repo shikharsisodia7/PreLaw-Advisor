@@ -47,9 +47,9 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-8 items-center gap-1 rounded-md px-1 hover:bg-black/5"
+        className="hover:bg-band inline-flex h-11 items-center gap-1 rounded-full px-1.5"
       >
-        <span className="bg-primary-soft text-primary-strong inline-flex h-6 w-6 items-center justify-center rounded-full text-[0.6875rem] font-semibold">
+        <span className="bg-primary-soft text-primary-strong inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
           {initials || "?"}
         </span>
         <ChevronDown className="text-fg-muted h-4 w-4" aria-hidden />
@@ -58,7 +58,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
       {open ? (
         <div
           role="menu"
-          className="border-border-strong bg-surface shadow-card absolute right-0 mt-1 w-64 rounded-lg border p-1"
+          className="bg-surface shadow-card absolute right-0 mt-2 w-72 rounded-2xl p-2"
         >
           <div className="px-3 py-2">
             <p className="truncate text-sm font-semibold">{name}</p>
@@ -75,7 +75,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
               role="menuitem"
               href={href!}
               onClick={() => setOpen(false)}
-              className="hover:aqua block rounded-md px-3 py-1.5 text-sm"
+              className="hover:bg-band block rounded-xl px-4 py-2.5 text-[0.9375rem] font-medium"
             >
               {label}
             </Link>
@@ -85,7 +85,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
             type="button"
             disabled={busy}
             onClick={signOut}
-            className="hover:aqua block w-full rounded-md px-3 py-1.5 text-left text-sm disabled:opacity-60"
+            className="hover:bg-band block w-full rounded-xl px-4 py-2.5 text-left text-[0.9375rem] font-medium disabled:opacity-60"
           >
             {busy ? "Signing out…" : "Sign out"}
           </button>

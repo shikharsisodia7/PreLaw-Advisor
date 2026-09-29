@@ -110,7 +110,7 @@ export default async function SchoolPage({
 
   return (
     <div className="pb-20">
-      <header className="bg-band border-rule border-b">
+      <header className="field-hero masthead">
         <div className="page-x pt-8 pb-8 sm:pt-10">
           <Breadcrumbs
             items={[
@@ -121,7 +121,7 @@ export default async function SchoolPage({
           />
           <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
             <div className="min-w-0">
-              <p className="t-eyebrow text-primary">
+              <p className="t-eyebrow text-[#bfe6ff]">
                 {location || "Location not published in the school’s ABA report"}
               </p>
               <h1 className="t-h1 mt-3">{school.name}</h1>
@@ -155,7 +155,12 @@ export default async function SchoolPage({
                   <div>
                     <dt className="sr-only">Website</dt>
                     <dd>
-                      <a href={website} target="_blank" rel="noopener noreferrer" className="link">
+                      <a
+                        href={website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-bold underline underline-offset-4"
+                      >
                         Official website
                         <ExternalLink className="ml-1 inline h-3.5 w-3.5" aria-hidden />
                         <span className="sr-only"> (opens in a new tab)</span>
@@ -175,7 +180,7 @@ export default async function SchoolPage({
               <CompareToggle slug={school.slug} name={school.name} />
               <Link
                 href={`/schools/${school.slug}?tab=application`}
-                className="bg-primary text-on-primary hover:bg-primary-strong inline-flex h-10 items-center rounded-sm px-4 text-sm font-semibold"
+                className="pill-dark inline-flex h-10 items-center rounded-full px-5 text-sm font-bold hover:opacity-85"
               >
                 {ctx?.applications.length ? "View my application" : "Add to my applications"}
               </Link>

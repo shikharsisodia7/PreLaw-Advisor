@@ -92,7 +92,7 @@ export default async function SavedPage({
           <Link
             href="/saved"
             aria-current={!filter ? "true" : undefined}
-            className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-sm border px-3 py-1 text-xs font-medium"
+            className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-full border px-3 py-1 text-xs font-medium"
           >
             All ({rows.length})
           </Link>
@@ -101,7 +101,7 @@ export default async function SavedPage({
               key={s}
               href={`/saved?status=${s}`}
               aria-current={filter === s ? "true" : undefined}
-              className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-sm border px-3 py-1 text-xs font-medium"
+              className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-full border px-3 py-1 text-xs font-medium"
             >
               {humanize(s)} ({counts.get(s)})
             </Link>

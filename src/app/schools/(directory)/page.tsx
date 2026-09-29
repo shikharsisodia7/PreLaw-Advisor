@@ -316,12 +316,12 @@ function FilterPanel({
 }) {
   return (
     <details
-      className="group border-border-strong overflow-hidden rounded-lg border"
+      className="group border-border overflow-hidden rounded-xl border-2"
       open={activeCount > 0 && !hasQuery}
     >
-      <summary className="chrome flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-2 [&::-webkit-details-marker]:hidden">
+      <summary className="bg-band flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 [&::-webkit-details-marker]:hidden">
         <span className="flex items-baseline gap-3">
-          <span className="text-[0.9375rem] font-semibold">Filters</span>
+          <span className="text-lg font-bold">Filters</span>
           <span className="text-fg-muted text-[0.8125rem]">
             {activeCount > 0 ? `${activeCount} applied` : "Location, format, area of law, figures"}
           </span>
@@ -679,7 +679,7 @@ type ResultProps = {
 function ResultsTable({ rows, savedIds, signedIn, evidence }: ResultProps) {
   const sample = rows.find((r) => r.stats_year) ?? rows[0];
   return (
-    <div className="hidden md:block">
+    <div className="hidden md:relative md:block md:overflow-x-auto">
       <table className="w-full text-sm">
         <caption className="sr-only">
           Law schools with latest published admissions, cost and bar-passage figures
