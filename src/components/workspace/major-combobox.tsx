@@ -139,7 +139,7 @@ export function MajorCombobox({
         role="listbox"
         aria-label={`${label} suggestions`}
         hidden={!showList}
-        className="border-rule bg-bg shadow-card absolute top-full right-0 left-0 z-30 mt-1 max-h-72 overflow-y-auto border-t-2"
+        className="border-rule bg-bg shadow-card absolute top-full right-0 left-0 z-30 mt-1 max-h-72 overflow-y-auto border-t"
       >
         {results.map((m, i) => (
           <li

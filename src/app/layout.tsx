@@ -1,16 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Source_Sans_3, Source_Serif_4 } from "next/font/google";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import "./globals.css";
-
-const display = Source_Serif_4({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-  weight: ["400", "600", "700"],
-});
-const body = Source_Sans_3({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000"),
@@ -28,8 +19,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf8f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#141213" },
+    { media: "(prefers-color-scheme: light)", color: "#e6e7ea" },
+    { media: "(prefers-color-scheme: dark)", color: "#2b2c30" },
   ],
 };
 
@@ -38,14 +29,14 @@ const themeScript = `(function(){try{var t=localStorage.getItem('pla-theme');var
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-dvh flex-col antialiased">
         <a
           href="#main"
-          className="sr-only-focusable bg-primary text-on-primary fixed top-2 left-2 z-50 rounded-md px-3 py-2 text-sm font-medium"
+          className="sr-only-focusable bg-primary text-on-primary fixed top-2 left-2 z-50 rounded-md px-3 py-2 text-sm font-semibold"
         >
           Skip to content
         </a>

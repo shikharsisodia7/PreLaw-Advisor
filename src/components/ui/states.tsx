@@ -18,7 +18,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "border-rule bg-band-warm flex flex-col items-start border-t-2 px-6 py-8 text-left",
+        "border-border bg-band-warm flex flex-col items-start rounded-lg border px-6 py-8 text-left",
         className,
       )}
     >

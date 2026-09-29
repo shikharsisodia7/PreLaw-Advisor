@@ -22,8 +22,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!res.ok && res.reason === "unauthenticated") redirect("/sign-in?next=/admin");
   if (!res.ok) return <PermissionDenied />;
   return (
-    <div className="page-x pt-8 pb-24">
-      <div className="border-rule mb-8 flex flex-wrap items-end justify-between gap-3 border-b-2 pb-4">
+    <div className="page-x min-w-0 pt-8 pb-24">
+      <div className="border-rule mb-8 flex flex-wrap items-end justify-between gap-3 border-b pb-4">
         <h1 className="t-h2">Data administration</h1>
         <nav aria-label="Admin" className="flex flex-wrap gap-x-1">
           {NAV.map(([href, label]) => (

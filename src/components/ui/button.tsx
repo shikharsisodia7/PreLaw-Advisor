@@ -6,20 +6,20 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "link" | "inverse"
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-sm font-semibold tracking-[0.01em] transition-colors disabled:cursor-not-allowed disabled:opacity-55 select-none whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-[filter] disabled:cursor-not-allowed disabled:opacity-55 select-none whitespace-nowrap";
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary-strong",
-  secondary: "border border-fg bg-transparent text-fg hover:bg-fg hover:text-bg",
-  ghost: "text-fg hover:bg-surface-muted",
+  primary: "aqua hover:brightness-95 active:brightness-90",
+  secondary: "raised text-fg hover:brightness-95 active:brightness-90",
+  ghost: "text-fg hover:bg-fog-light",
   danger: "border border-danger/40 bg-danger-soft text-danger hover:bg-danger hover:text-white",
   link: "text-primary underline-offset-4 hover:underline px-0",
-  /** For use on the red and ink bands. */
-  inverse: "bg-white text-[#1f1f1f] hover:bg-[#f8f3e5]",
+  /** For use on the blue and dark bands. */
+  inverse: "raised text-fg hover:brightness-95",
 };
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
-  lg: "h-12 px-6 text-base",
+  sm: "h-7 px-3 text-[0.8125rem]",
+  md: "h-8 px-4 text-sm",
+  lg: "h-10 px-6 text-[0.9375rem]",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {

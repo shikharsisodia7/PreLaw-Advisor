@@ -43,7 +43,7 @@ CLI scripts load `.env.local` and override the shell environment on purpose. On 
 
 ## Design
 
-Pages are built from `src/components/editorial/*`: flat bands, heavy rules, serif display type at regular weight, near-square corners. No gradients, glass, blur or rounded cards. Use the `t-*`, `page-x` and `section-y` utilities from `globals.css` instead of ad hoc sizes.
+The look is a calm native-desktop browser in the manner of Camino on the Mac: a brushed-metal toolbar and status bar (`chrome`), a white content pane, blue source-list panes, Aqua-blue buttons (`aqua`, `raised`), rounded native-control corners, and the system UI face (Lucida Grande / Lucida Sans Unicode, no web fonts). Gradients are limited to those three surface utilities; no shadows beyond the window and menu shadow, no blur or glass. Pages compose `src/components/editorial/*` and use the `t-*`, `page-x` and `section-y` utilities from `globals.css` instead of ad hoc sizes. Never hard-code a color: use the tokens so dark mode keeps AA contrast.
 
 ## Gotchas
 

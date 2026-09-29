@@ -122,7 +122,10 @@ export default async function HealthPage({
         <h2 id="schools-h" className="t-h3 border-rule border-b pb-2">
           Per school
         </h2>
-        <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
+        <form
+          method="get"
+          className="flex flex-wrap items-end gap-3 text-sm [&_label]:max-w-full [&_select]:max-w-full"
+        >
           <label className="flex flex-col gap-1">
             Dimension
             <select

@@ -118,7 +118,7 @@ export function CompareTray() {
     <div
       role="region"
       aria-label="Schools selected for comparison"
-      className="border-rule bg-bg fixed inset-x-0 bottom-0 z-30 border-t-2"
+      className="border-rule bg-bg fixed inset-x-0 bottom-0 z-30 border-t"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
         <Columns3 className="text-fg-muted h-5 w-5" aria-hidden />
