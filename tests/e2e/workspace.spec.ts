@@ -103,8 +103,42 @@ test("an applicant can run a full application workflow", async ({ page }) => {
 
   // Dashboard summarizes it all
   await page.goto("/dashboard");
-  await expect(page.getByText("What to work on next")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Upcoming deadlines" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Applications in progress" })).toBeVisible();
   await expect(page.getByText("Scholarship essay due").first()).toBeVisible();
+});
+
+test("the profile keeps majors, areas of interest and career settings apart", async ({ page }) => {
+  await signUp(page, "taxonomy");
+
+  // A listed field is chosen from the suggestions and keeps its code.
+  const primary = page.getByRole("combobox", { name: "Primary major" });
+  await primary.fill("poli sci");
+  await page.getByRole("option", { name: /Political Science and Government, General/ }).click();
+  await expect(primary).toHaveValue(/Political Science and Government, General/);
+  await expect(page.getByText("Matched to CIP 45.1001.")).toBeVisible();
+
+  // A field that is not listed is kept in the applicant's own words.
+  const additional = page.getByRole("combobox", { name: "Additional major" });
+  await additional.fill("Peace and Justice Studies");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("checkbox", { name: "Immigration Law", exact: true }).check();
+  await page.getByRole("checkbox", { name: "Government", exact: true }).check();
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByText("Profile saved.")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "Primary major" })).toHaveValue(
+    /Political Science and Government, General/,
+  );
+  await expect(page.getByRole("combobox", { name: "Additional major" })).toHaveValue(
+    "Peace and Justice Studies",
+  );
+  await expect(page.getByRole("checkbox", { name: "Immigration Law", exact: true })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Government", exact: true })).toBeChecked();
+  await expect(page.getByText(/Selected:.*Immigration Law/)).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/chance of admission|law majors?\b/i);
 });
 
 test("spoofed file types are rejected", async ({ page }) => {

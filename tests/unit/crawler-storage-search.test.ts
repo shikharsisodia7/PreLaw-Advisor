@@ -136,7 +136,9 @@ describe("natural-language search → inspectable filters", () => {
   });
   it("public interest clinics", () => {
     const p = parseSearchQuery("public interest clinics");
-    expect(p.filters.program).toBe("public interest clinics");
+    // Recognised as an area of law plus a program type, both matched against verified data.
+    expect(p.filters.area).toBe("public-interest-law");
+    expect(p.filters.programKind).toBe("clinic");
     expect(p.filters.type).toBeUndefined();
   });
   it("keeps unrecognised words as plain text search", () => {

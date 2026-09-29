@@ -13,7 +13,7 @@ test("home page shows live dataset counts and the independence disclaimer", asyn
 test("natural-language search becomes inspectable filters", async ({ page }) => {
   await page.goto("/schools?q=California%20part-time%20law%20schools");
   await expect(page.getByText("We read your search as these filters:")).toBeVisible();
-  await expect(page.getByText("ABA-approved part-time program").first()).toBeVisible();
+  await expect(page.getByText("ABA-approved part-time program", { exact: true })).toBeVisible();
   const heading = page.getByRole("heading", { name: /\d+ schools?/ });
   await expect(heading).toBeVisible();
   const n = Number((await heading.textContent())!.match(/\d+/)![0]);
@@ -39,22 +39,20 @@ test("school page shows sourced statistics across every tab", async ({ page }) =
   await expect(page.getByText("Median LSAT")).toBeVisible();
   for (const tab of [
     "Admissions",
-    "Requirements",
+    "Application Requirements",
     "Costs & Aid",
     "Outcomes",
     "Bar Passage",
     "Programs",
-    "Application",
+    "Areas of Law",
+    "My Application",
     "Sources",
   ]) {
-    await page
+    const link = page
       .getByRole("navigation", { name: "School sections" })
-      .getByRole("link", { name: tab, exact: true })
-      .click();
-    await expect(page.getByRole("link", { name: tab, exact: true })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+      .getByRole("link", { name: tab, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "page");
     await expect(page.locator("main")).not.toContainText("Application error");
   }
   await page.goto(`/schools/${SCHOOL}?tab=admissions`);
@@ -84,6 +82,74 @@ test("comparison shows schools side by side without a winner", async ({ page }) 
   await page.getByRole("link", { name: "Hide Employment" }).click();
   await expect(page.getByRole("table")).not.toContainText("FT/LT J.D.-advantage jobs");
   await expect(page.locator("main")).not.toContainText(/best school|ranked #|top pick/i);
+});
+
+test("home page leads to the four starting points", async ({ page }) => {
+  await page.goto("/");
+  const main = page.locator("main");
+  await expect(main.getByRole("link", { name: "Explore law schools" }).first()).toBeVisible();
+  await main.getByRole("link", { name: /Browse areas of law/ }).click();
+  await expect(page).toHaveURL(/\/areas-of-law$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/law majors?\b/i);
+});
+
+test("primary navigation groups pages under Explore, Plan and Resources", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  for (const group of ["Explore", "Plan", "Resources"])
+    await expect(nav.getByRole("button", { name: group })).toBeVisible();
+  await nav.getByRole("button", { name: "Explore" }).click();
+  await nav.getByRole("link", { name: /Areas of Law/ }).click();
+  await expect(page).toHaveURL(/\/areas-of-law/);
+});
+
+test("areas of law are described and never ranked", async ({ page }) => {
+  await page.goto("/areas-of-law");
+  await page.getByRole("link", { name: "Immigration Law" }).first().click();
+  await expect(page).toHaveURL(/\/areas-of-law\/immigration-law/);
+  await expect(page.getByRole("heading", { level: 1, name: "Immigration Law" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sources" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Schools with verified programs/ })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/\b(best|top|ranked|#1)\b schools?/i);
+});
+
+test("a school appears under an area only with a named program as evidence", async ({ page }) => {
+  await page.goto("/schools?area=immigration-law");
+  const heading = page.getByRole("heading", { name: /\d+ schools?/ });
+  await expect(heading).toBeVisible();
+  const n = Number((await heading.textContent())!.match(/\d+/)![0]);
+  expect(n).toBeGreaterThan(0);
+  expect(n).toBeLessThan(198);
+  const results = page.getByRole("table");
+  await expect(results.getByText("Why this school matches").first()).toBeVisible();
+  await expect(results.getByText(/Immigra|Asylum|Refugee/).first()).toBeVisible();
+});
+
+test("old area addresses redirect and unknown areas are not found", async ({ page }) => {
+  await page.goto("/fields-of-law");
+  await expect(page).toHaveURL(/\/areas-of-law$/);
+  const res = await page.goto("/areas-of-law/not-a-real-area");
+  expect(res?.status()).toBe(404);
+});
+
+test("degree types state what ABA approval covers", async ({ page }) => {
+  await page.goto("/degrees");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText(/does not approve or accredit/).first()).toBeVisible();
+});
+
+test("undergraduate majors can be searched and are not treated as predictors", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/undergraduate-majors");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("main")).toContainText(/every major|any major/i);
+  const res = await request.get("/api/majors?q=poli%20sci");
+  expect(res.status()).toBe(200);
+  const body = (await res.json()) as { results: { code: string; title: string }[] };
+  expect(body.results.map((r) => r.code)).toContain("45.1001");
 });
 
 test("unknown school returns the not-found page", async ({ page }) => {
