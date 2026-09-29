@@ -13,6 +13,12 @@ Read `README.md` and `docs/` first. The rules below are product invariants, not 
 - **No LSAC scraping, no commercial ranking scraping.** Respect robots.txt (`politeFetch(..., { respectRobots: true })`).
 - **Independent branding.** No Santa Clara University (or any institution's) marks, seal, typography or implied affiliation. The footer disclaimer must stay verbatim.
 - **Private data only through `withUserScope(userId, fn)`.** It sets the RLS context. Never query workspace tables with the owner connection from request code.
+- **Say "areas of law", never "law majors".** Law school has no majors. Areas are described and never ranked, and no school is called best for an area.
+- **A school is linked to an area only by evidence.** Read `school_practice_area_evidence` (verified link to a verified program from the school's own site). A keyword match creates a candidate and nothing more.
+- **A major is not a predictor.** CIP codes record what an applicant studied. Never score, weight or rank by major, and always keep the applicant's own wording.
+- **Keep degree types apart.** J.D. formats, joint degrees, post-J.D. degrees, non-J.D. degrees and certificates are different things. The ABA approves J.D. programs only; for other degrees say "acquiescence", never "approved" or "accredited".
+- **Explain absence, never fill it.** Use `school_coverage_states`. Rolling admission with no published deadline is a state, not a date. A blocked fetch is not evidence that something does not exist.
+- **Never delete history when status changes.** A school that loses approval or a program that disappears is marked, not removed.
 - Deadlines are **date-only** (`date` column plus optional time and zone). Never round-trip them through `Date`/UTC.
 
 ## Next.js 16 specifics used here
@@ -29,12 +35,20 @@ Read `README.md` and `docs/` first. The rules below are product invariants, not 
 npm run lint && npm run typecheck && npm test      # fast checks
 npm run test:integration                           # needs Postgres (TEST_DATABASE_URL, db name must contain "test")
 npm run build && npm run test:e2e                  # E2E on :3100; needs a DB with ingested data
-npm run data:<schools|aba509|employment|bar|admissions|verify|refresh|coverage>
+npm run data:<schools|aba509|employment|bar|admissions|practice-areas|majors|programs|area-links|verify|refresh|coverage>
+npx tsx scripts/dev/screenshots.ts                 # visual QA at 390/768/1024/1440 into .data/shots
 ```
 
 CLI scripts load `.env.local` and override the shell environment on purpose. On this developer's machine the shell exports another project's `DATABASE_URL`, so run Next with `env -u DATABASE_URL` locally.
 
+## Design
+
+Pages are built from `src/components/editorial/*`: flat bands, heavy rules, serif display type at regular weight, near-square corners. No gradients, glass, blur or rounded cards. Use the `t-*`, `page-x` and `section-y` utilities from `globals.css` instead of ad hoc sizes.
+
 ## Gotchas
+
+- The migrator runs pending migrations in one transaction, so a migration cannot use an enum value it adds. `programs.kind` is text with a foreign key for that reason.
+- The area matcher skips wording that review found too general (`TOO_GENERAL` in `area-match.ts`). Add to that list rather than approving weak links.
 
 - The ABA Council page is behind a bot challenge. The `schools` job falls back to installed Chrome via Playwright, then to saved HTML (`--council-html-dir`).
 - ABA XLSX files use namespaced SpreadsheetML. `src/ingest/aba/workbook.ts` (fflate) reads them, and exceljs cannot.

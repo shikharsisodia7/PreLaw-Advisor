@@ -9,6 +9,21 @@ PostgreSQL 15+ via Drizzle ORM. Schema lives in `src/db/schema/*`, and SQL migra
 | `0002_document_blobs.sql` / `0003_document_blobs_rls.sql` | Document bytes (`bytea`) for the `database` storage driver, plus their RLS. At-rest encryption comes from the Postgres host |
 | `0004_directory_view.sql`                                 | `school_directory` view: latest _verified_ figures per source for the directory                                             |
 
+| `0005_directory_tuition_latest.sql` | Directory view uses the latest tuition year per school |
+| `0006_taxonomy.sql` | Areas of law, program types, CIP fields, program evidence columns, coverage states, applicant majors and interests, the `school_practice_area_evidence` view. Migrates legacy profile values |
+| `0007_taxonomy_rls.sql` | Grants and RLS policies for the new tables |
+
+The migrator runs all pending migrations in one transaction, and Postgres cannot use a new enum value in the transaction that adds it. `programs.kind` is therefore `text` with a foreign key to `program_types(key)`, not an enum.
+
+## Taxonomy tables
+
+- **Areas of law (public):** `practice_areas` (self-referencing `parent_id`), `practice_area_aliases` (normalized form unique across the catalog), `practice_area_relationships` (stored once, `area_id < related_area_id`), `practice_area_sources`.
+- **Programs (public):** `program_types`, and `programs` with `degree_pairing`, `source_url`, `evidence_excerpt`, `status` (`active` or `removed`), `first_seen_at`, `last_seen_at`, `removed_at`.
+- **Evidence (public):** `program_practice_area_links`. The view `school_practice_area_evidence` returns only verified links to verified, active programs. It is the only path from a school to an area of law.
+- **Majors (public):** `cip_fields` (levels 2, 4, 6), `cip_field_aliases`.
+- **Coverage (public):** `school_coverage_states`.
+- **Applicant selections (private, RLS):** `applicant_profile_majors`, `applicant_practice_interests`. `applicant_profiles` gains `career_settings` and `format_preferences`. The older `undergraduate_major`, `career_interests` and `ft_pt_preference` columns are kept in step and not dropped.
+
 ## Table groups
 
 - **Auth:** `auth_user`, `auth_session`, `auth_account`, `auth_verification` (Better Auth) and `user_roles` (`admin`).

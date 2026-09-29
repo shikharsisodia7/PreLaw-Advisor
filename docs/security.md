@@ -51,6 +51,20 @@ Atomic Postgres upsert counters (`rate_limits`) work across serverless instances
 - All Server Action inputs are validated with Zod: length limits, enums, date formats and numeric ranges.
 - Queries use Drizzle's parameterized builders. The few raw SQL fragments use bound parameters.
 
+## Crawled content
+
+- School pages are untrusted input. They are parsed as data with scripts, styles, forms and iframes removed, and are never executed or rendered as HTML. Extracted text is shown as plain text.
+- The crawler follows links only within the law school's own site (`withinSchoolSite`), only over `http(s)`, and respects robots.txt.
+- Program and source links are rendered only after `safeExternalUrl` accepts them.
+
+## Public taxonomy endpoint
+
+`GET /api/majors?q=` returns at most 12 matches, caps the query at 80 characters, uses bound parameters and is limited to 120 requests per minute per IP. It needs no session because the taxonomy is public reference data.
+
+## Applicant selections
+
+`applicant_profile_majors` and `applicant_practice_interests` are private tables under RLS. Submitted CIP codes and area slugs are checked against the catalog, and unknown values are dropped. Covered by `tests/integration/taxonomy.test.ts`.
+
 ## Secrets
 
 - Secrets are read from environment variables on the server only. Only `NEXT_PUBLIC_DEFAULT_TIME_ZONE` reaches the browser.

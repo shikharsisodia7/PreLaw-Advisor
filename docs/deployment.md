@@ -51,7 +51,17 @@ npm run data:refresh            # plus data:admissions etc., against the local D
 bash scripts/db/sync-public-data.sh .env.neon-prod
 ```
 
-The script replaces only public reference tables (never accounts or workspaces), strips binary snapshot bytes (hashes and URLs are kept), and runs in one transaction that re-validates every foreign key. It refuses to run once production has admin review activity, because the copy would overwrite those decisions. After that point, run the data jobs directly against production (`PRELAW_ENV_FILE=.env.neon-prod`) and review new items in the admin console.
+The script replaces only public reference tables (never accounts or workspaces), strips binary snapshot bytes (hashes and URLs are kept), and runs in one transaction that re-validates every foreign key.
+
+It refuses to run when production holds a manual override, or a review decision that the local database does not hold with the same outcome. To carry production's decisions, export them and replay them locally first (`npm run admin:review -- apply decisions.json`), then copy.
+
+### Order for a release that changes the schema
+
+1. Back up production: `pg_dump` to a file outside the repository.
+2. Apply migrations to production. Migrations are written so the running release keeps working on the new schema.
+3. Copy public data.
+4. Merge to `main`, which deploys.
+5. Check the live site.
 
 ### Scheduled refreshes
 

@@ -10,7 +10,18 @@ PreLaw Advisor publishes only data from official sources. Every stored fact reco
 | ABA Council "ABA-approved law schools" list (`americanbar.org`)          | Approval status: approved, provisional (`+`), probation (`*`), teach-out (`**`)                                                                                                                                                                                                            | Public HTML. Served behind a bot challenge, so the CLI uses installed Chrome via Playwright, or a saved copy with `--council-html-dir` |
 | Each school's official admissions pages                                  | Current-cycle requirements, deadlines, essay prompts, test policies, recommendation requirements                                                                                                                                                                                           | Crawled with robots.txt compliance. Every finding goes to admin review                                                                 |
 
-**Not used:** LSAC (no bulk scraping), commercial rankings, forums, or self-reported applicant data.
+| Each school's official program pages | Clinics, certificates, concentrations, centers, journals, externships, joint degrees and other degrees | Crawled on the school's own site only, with robots.txt compliance. Every finding goes to admin review |
+| NCES CIP 2020 (`nces.ed.gov/ipeds/cipcode`) | Undergraduate fields of study: codes and titles | Public CSV from a U.S. government site |
+| LSAC "Fields of Law", ABA section pages, USPTO | Reference reading for PreLaw Advisor's own descriptions of areas of law. Cited per area in `practice_area_sources`. No text is copied | Public pages, read by a person. Not crawled in bulk |
+
+**Not used:** LSAC data (no scraping, no copying of datasets), commercial rankings or admissions summaries, forums, or self-reported applicant data.
+
+## Areas of law, programs and majors
+
+- The area catalog is an original taxonomy. It is not a ranking, and areas overlap.
+- A school is connected to an area only through a verified program on its own site that names the area. A keyword match creates a review candidate and nothing else.
+- The ABA approves J.D. programs. It does not approve or accredit other degrees. A school offering an LL.M. or a master's degree has the ABA's acquiescence, and the site says so in those words.
+- A major is a record of what an applicant studied. It is never used to predict or score anything.
 
 ## Report-year semantics
 

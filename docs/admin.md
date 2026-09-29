@@ -13,6 +13,7 @@ Every admin mutation re-checks the role on the server (`assertAdmin`) and writes
 | **Overview** `/admin`                                   | Pending review count, recent runs, open errors, stale schools                                                                                                                   |
 | **Review queue** `/admin/changes`                       | Candidate changes from ingestion and crawling, filterable by school/table/field. Each shows old → new value, validation failures, confidence and a link to the source snapshot. |
 | **Data health** `/admin/health`, `/admin/health/[slug]` | Per-school coverage by dataset and year, crawl-target health, open errors                                                                                                       |
+| **Crawl** `/admin/crawl`                                | Crawl targets per school: last success, last error, blocked and unreachable sites                                                                                               |
 | **Runs** `/admin/runs`                                  | Ingestion runs with counts, errors and summaries                                                                                                                                |
 | **Sources** `/admin/sources`, `/admin/sources/[id]`     | Registered data sources and their stored snapshots (hash, size, retrieval time)                                                                                                 |
 | **Overrides** `/admin/overrides`                        | Manual corrections with a required reason and official source URL                                                                                                               |
@@ -39,6 +40,26 @@ PRELAW_ENV_FILE=.env.neon-prod npm run admin:review -- apply decisions.json --re
 ```
 
 `decisions.json` is `[{ "id": "…", "decision": "approve" | "reject", "note": "…" }]`. Every decision needs a note. The reviewer's name is stored on the item and in the audit log.
+
+### Reviewing a large queue
+
+```bash
+npx tsx scripts/admin/review-export.ts programs .data/review            # numbered list + index
+npx tsx scripts/admin/review-export-admissions.ts .data/review           # the five admissions tables
+# write .data/review/<table>.rejects.N.json: { "<reason>": [numbers] }
+npx tsx scripts/admin/review-decide.ts programs .data/review decisions.json
+npm run admin:review -- apply decisions.json --reviewer "Name (role)"
+```
+
+`review-decide.ts` rejects the listed numbers with the stated reason and approves the rest. Read every line before running it: anything not rejected is published.
+
+### Review standard used for the second pass (2026-09-28)
+
+Reviewer: Claude (AI assistant), delegated by the site owner. Every decision carries a note and is in the audit log.
+
+- **Programs (4,372 reviewed: 2,839 approved, 1,533 rejected).** Approved when the school's own page names a specific program of that type. Rejected as a generic heading, as navigation or news, as belonging to another organization or another part of the university, as a duplicate, as a course title or outside competition, or because the extracted name included text that is not part of the name.
+- **Current-cycle admissions (424 reviewed: 227 approved, 197 rejected).** Same standard as the first pass. A record with several fields was rejected whole when any one field was wrong, because approval publishes every field. A fee that the page says is waived was not published as the fee.
+- **Area-of-law links (1,688 reviewed: 1,490 approved, 198 rejected).** Approved when the program's name states the area. Rejected when the match rested on a general word or the term meant something else in context.
 
 ### Review standard used for the first pass (2026-09-23)
 
