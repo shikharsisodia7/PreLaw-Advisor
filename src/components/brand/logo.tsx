@@ -16,7 +16,13 @@ export function LogoMark({
 }) {
   return (
     <Image
-      src={size > 64 ? "/brand/logo-256.png" : "/brand/logo-128.png"}
+      src={
+        size > 256
+          ? "/brand/logo-512.png"
+          : size > 64
+            ? "/brand/logo-256.png"
+            : "/brand/logo-128.png"
+      }
       alt={title ?? ""}
       width={size}
       height={size}
@@ -26,15 +32,13 @@ export function LogoMark({
   );
 }
 
-/** The seal beside a two-line lowercase wordmark. */
+/** The seal beside the name, set in the headline face. */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-3 ${className}`}>
-      <LogoMark size={60} />
-      <span className="text-[1.1875rem] leading-[0.95] font-bold tracking-[-0.03em]">
-        prelaw
-        <br />
-        advisor
+      <LogoMark size={56} />
+      <span className="font-serif text-[1.4375rem] leading-none font-semibold tracking-[-0.015em]">
+        PreLaw Advisor
       </span>
     </span>
   );

@@ -9,15 +9,14 @@ import { cn } from "@/lib/cn";
  * box is the right structure for the information.
  */
 
-type Tone = "plain" | "fog" | "warm" | "ink" | "red" | "lime";
+type Tone = "plain" | "fog" | "warm" | "ink" | "red";
 
 const BAND: Record<Tone, string> = {
   plain: "bg-bg text-fg",
   fog: "bg-band text-fg",
   warm: "bg-band-warm text-fg",
-  ink: "bg-[#232c42] text-white",
+  ink: "bg-[#1f1f1f] text-white",
   red: "field-hero",
-  lime: "bg-lime text-on-lime",
 };
 
 /** A full-width section band with the page container inside it. */
@@ -106,7 +105,7 @@ export function PageMasthead({
           )}
         >
           <div className="min-w-0">
-            {eyebrow ? <p className="t-eyebrow text-[#bfe6ff]">{eyebrow}</p> : null}
+            {eyebrow ? <p className="t-eyebrow text-field-accent">{eyebrow}</p> : null}
             <h1 className={cn("t-h1", !!eyebrow && "mt-3")}>{title}</h1>
             {lead ? <p className="t-lead mt-5 max-w-3xl text-white/95">{lead}</p> : null}
             {actions ? <div className="mt-7 flex flex-wrap gap-3">{actions}</div> : null}
@@ -164,7 +163,7 @@ export function ArrowLink({
     <Link
       href={href}
       className={cn(
-        "group inline-flex items-center gap-2 text-base font-bold underline decoration-2 underline-offset-4",
+        "group inline-flex items-center gap-2 text-[0.9375rem] font-bold underline decoration-2 underline-offset-4",
         invert ? "text-white" : "text-primary hover:text-primary-strong",
         className,
       )}

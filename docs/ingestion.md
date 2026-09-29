@@ -108,3 +108,7 @@ The ABA usually publishes 509 data in December, employment in spring, and bar pa
 ## Reviewer reading (admissions)
 
 The automatic admissions job proposes candidates; a reviewer reading closes what it cannot parse. See "Reading current-cycle admissions by hand" in `admin.md`. `refreshProgramStates` in `practice-area-links.ts` sets the program-offerings coverage state from the reviewed program rows.
+
+## World schools (`src/ingest/jobs/world-schools.ts`)
+
+One SPARQL request to the Wikidata query service per run, with an identifying user agent. The job refuses to write if the response has fewer than 800 schools, links schools on the ABA list to their directory entry by website host, and keeps every earlier row. The query service is the one source read without robots.txt, which governs page crawlers; it is a public API meant for programs.

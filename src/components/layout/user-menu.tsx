@@ -47,7 +47,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="hover:bg-band inline-flex h-11 items-center gap-1 rounded-full px-1.5"
+        className="hover:bg-band inline-flex h-10 items-center gap-1 rounded-md px-1.5"
       >
         <span className="bg-primary-soft text-primary-strong inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
           {initials || "?"}
@@ -58,7 +58,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
       {open ? (
         <div
           role="menu"
-          className="bg-surface shadow-card absolute right-0 mt-2 w-72 rounded-2xl p-2"
+          className="border-rule bg-bg shadow-card absolute right-0 w-72 border-t-2 p-1"
         >
           <div className="px-3 py-2">
             <p className="truncate text-sm font-semibold">{name}</p>
@@ -75,7 +75,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
               role="menuitem"
               href={href!}
               onClick={() => setOpen(false)}
-              className="hover:bg-band block rounded-xl px-4 py-2.5 text-[0.9375rem] font-medium"
+              className="hover:bg-band-warm block px-4 py-2.5 text-[0.9375rem] font-medium"
             >
               {label}
             </Link>
@@ -85,7 +85,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
             type="button"
             disabled={busy}
             onClick={signOut}
-            className="hover:bg-band block w-full rounded-xl px-4 py-2.5 text-left text-[0.9375rem] font-medium disabled:opacity-60"
+            className="hover:bg-band-warm block w-full px-4 py-2.5 text-left text-[0.9375rem] font-medium disabled:opacity-60"
           >
             {busy ? "Signing out…" : "Sign out"}
           </button>

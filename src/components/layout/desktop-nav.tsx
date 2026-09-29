@@ -49,7 +49,7 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
     <nav
       ref={ref}
       aria-label="Primary"
-      className="hidden items-center lg:flex"
+      className="hidden items-stretch lg:flex"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(null);
       }}
@@ -59,9 +59,9 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
         aria-current={
           pathname === "/schools" || pathname.startsWith("/schools/") ? "page" : undefined
         }
-        className="hover:bg-band my-auto mr-1 inline-flex h-10 items-center rounded-full px-3.5 text-[0.9375rem] font-bold tracking-[0.06em] uppercase decoration-2 underline-offset-8 aria-[current=page]:underline"
+        className="hover:text-primary aria-[current=page]:text-primary relative inline-flex items-center px-3.5 text-[0.9375rem] font-semibold"
       >
-        Find schools
+        Law Schools
       </Link>
       {groups.map((g) => {
         const expanded = open === g.key;
@@ -85,19 +85,21 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
             <div
               id={`nav-panel-${g.key}`}
               hidden={!expanded}
-              className="bg-surface shadow-card absolute top-full left-0 z-50 mt-2 w-[22rem] rounded-2xl p-2"
+              className="border-rule bg-bg shadow-card absolute top-full left-0 z-50 w-[22rem] border-t-2"
             >
-              <ul>
+              <ul className="divide-border divide-y">
                 {g.links.map((l) => (
                   <li key={l.href}>
                     <Link
                       href={l.href}
                       aria-current={pathname === l.href ? "page" : undefined}
                       onClick={() => setOpen(null)}
-                      className="group hover:bg-band block rounded-xl px-4 py-3"
+                      className="group hover:bg-band-warm block px-5 py-3.5"
                     >
-                      <span className="block text-base font-bold">{l.label}</span>
-                      <span className="text-fg-muted mt-0.5 block text-sm leading-snug">
+                      <span className="group-hover:text-primary block font-serif text-[1.0625rem] font-semibold">
+                        {l.label}
+                      </span>
+                      <span className="text-fg-muted mt-0.5 block text-[0.8125rem] leading-snug">
                         {l.description}
                       </span>
                     </Link>

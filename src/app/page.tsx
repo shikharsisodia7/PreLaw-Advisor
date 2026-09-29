@@ -5,6 +5,8 @@ import { getDb } from "@/lib/db/client";
 import { currentCycle } from "@/lib/cycles";
 import { getSessionUser } from "@/lib/session";
 import { featuredAreas, taxonomyCounts } from "@/server/taxonomy";
+import { LogoMark } from "@/components/brand/logo";
+import { worldSummary } from "@/server/world";
 import { ButtonLink } from "@/components/ui/button";
 import {
   ArrowLink,
@@ -89,86 +91,107 @@ const WORKSPACE = [
 ];
 
 export default async function HomePage() {
-  const [s, user, tax] = await Promise.all([stats(), getSessionUser(), taxonomy()]);
+  const [s, user, tax, world] = await Promise.all([
+    stats(),
+    getSessionUser(),
+    taxonomy(),
+    worldSummary().catch(() => null),
+  ]);
   const cycle = currentCycle();
   const range = (a: number | null | undefined, b: number | null | undefined) =>
     a && b ? `${a}–${String(b).slice(2)}` : "—";
 
   return (
     <div>
-      {/* Hero */}
+      {/* Hero: the seal beside the promise, on solid red */}
       <section className="field-hero">
-        <div className="page-x pt-16 pb-20 sm:pt-24 sm:pb-28 lg:pt-32 lg:pb-36">
-          <h1 className="t-display max-w-4xl">
-            Choose your law school with the facts in front of you.
-          </h1>
-          <p className="t-lead mt-8 max-w-2xl text-white/95">
-            Research every ABA-approved law school from official records, understand the areas of
-            law, compare costs and outcomes, and plan each application in one private workspace.
-            Every figure comes from a source you can open and read.
-          </p>
-          <div className="mt-10 flex flex-wrap items-center gap-4">
-            <ButtonLink href={user ? "/dashboard" : "/sign-up"} size="lg" variant="inverse">
-              {user ? "Open my workspace" : "Start your plan"}
-            </ButtonLink>
-            <ButtonLink href="/schools" size="lg" variant="secondary">
-              Explore law schools
-            </ButtonLink>
-          </div>
-          <form action="/schools" method="get" role="search" className="mt-12 max-w-xl">
-            <label htmlFor="home-q" className="t-eyebrow block text-[#bfe6ff]">
-              Or search the directory
-            </label>
-            <div className="mt-3 flex gap-2">
-              <div className="relative min-w-0 flex-1">
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-[#4d5366]"
-                  aria-hidden
-                />
-                <input
-                  id="home-q"
-                  name="q"
-                  type="search"
-                  placeholder="part-time schools in California"
-                  className="h-12 w-full rounded-full border-2 border-white bg-white py-0 pr-4 pl-12 text-base text-[#161618] placeholder:text-[#4d5366]"
-                />
-              </div>
-              <button className="pill-dark inline-flex h-12 items-center rounded-full px-6 font-bold hover:bg-white hover:text-[#161618]">
-                Search
-              </button>
+        <div className="page-x grid gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-center lg:gap-16">
+          <div>
+            <p className="t-eyebrow text-field-accent">Independent law school research</p>
+            <h1 className="t-display mt-4">
+              Choose your law school with the facts in front of you.
+            </h1>
+            <p className="t-lead mt-6 max-w-2xl text-white/95">
+              Research every ABA-approved law school from official records, understand the areas of
+              law, compare costs and outcomes, and plan each application in one private workspace.
+              Every figure comes from a source you can open and read.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <ButtonLink href={user ? "/dashboard" : "/sign-up"} size="lg" variant="inverse">
+                {user ? "Open my workspace" : "Start your plan"}
+              </ButtonLink>
+              <ButtonLink href="/schools" size="lg" variant="secondary">
+                Explore law schools
+              </ButtonLink>
+              <ButtonLink href="/world" size="lg" variant="secondary">
+                Schools worldwide
+              </ButtonLink>
             </div>
-          </form>
+            <form action="/schools" method="get" role="search" className="mt-10 max-w-xl">
+              <label htmlFor="home-q" className="t-eyebrow text-field-accent block">
+                Or search the directory
+              </label>
+              <div className="mt-2 flex gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-[#565656]"
+                    aria-hidden
+                  />
+                  <input
+                    id="home-q"
+                    name="q"
+                    type="search"
+                    placeholder="part-time schools in California"
+                    className="h-12 w-full rounded-md border-2 border-white bg-white py-0 pr-4 pl-11 text-base text-[#1f1f1f] placeholder:text-[#565656]"
+                  />
+                </div>
+                <button className="inline-flex h-12 items-center rounded-md border-2 border-white px-6 font-bold text-white hover:bg-white hover:text-[#1f1f1f]">
+                  Search
+                </button>
+              </div>
+            </form>
+          </div>
+          <div className="hidden flex-col items-center lg:flex">
+            <div className="rounded-full bg-white p-3">
+              <LogoMark size={340} title="PreLaw Advisor seal" className="!bg-transparent" />
+            </div>
+            <p className="mt-6 max-w-xs text-center text-white/95">
+              {s?.schools ?? "Every"} ABA-approved J.D. programs, and law schools in{" "}
+              {world?.countries ?? "over a hundred"} countries.
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* Four steps on lime */}
-      <section aria-labelledby="steps-h" className="bg-bg">
-        <div className="page-x -mt-10 pb-6 sm:-mt-14">
-          <div className="bg-lime text-on-lime px-6 py-12 sm:px-10 sm:py-16">
-            <h2 id="steps-h" className="sr-only">
-              How to use PreLaw Advisor
-            </h2>
-            <ol className="grid gap-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-0">
-              {STEPS.map((p, i) => (
-                <li
-                  key={p.href}
-                  className="lg:border-on-lime/40 lg:px-8 lg:first:pl-0 lg:last:pr-0 lg:[&:not(:first-child)]:border-l"
+      {/* Four steps, set as a ledger */}
+      <section aria-labelledby="steps-h" className="bg-band-warm border-border-strong border-b">
+        <div className="page-x py-14 sm:py-16">
+          <h2 id="steps-h" className="t-eyebrow text-primary">
+            How to use PreLaw Advisor
+          </h2>
+          <ol className="mt-6 grid gap-x-0 gap-y-10 md:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((p, i) => (
+              <li
+                key={p.href}
+                className="border-rule lg:[&:not(:last-child)]:border-border border-t-2 pt-5 md:pr-8 lg:[&:not(:first-child)]:pl-8 lg:[&:not(:last-child)]:border-r"
+              >
+                <span
+                  aria-hidden
+                  className="num text-primary block font-serif text-[3.5rem] leading-none font-semibold"
                 >
-                  <span aria-hidden className="num block text-[4.5rem] leading-none font-bold">
-                    {i + 1}
-                  </span>
-                  <h3 className="t-h3 mt-6 text-[1.75rem] leading-[1.1]">{p.title}</h3>
-                  <p className="mt-4 text-[1.0625rem] leading-[1.55]">{p.body}</p>
-                  <Link
-                    href={p.href}
-                    className="mt-4 inline-block font-bold underline decoration-2 underline-offset-4"
-                  >
-                    {p.cta}
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </div>
+                  {i + 1}
+                </span>
+                <h3 className="t-h3 mt-4">{p.title}</h3>
+                <p className="text-fg-muted mt-2 text-[1rem] leading-[1.6]">{p.body}</p>
+                <Link
+                  href={p.href}
+                  className="text-primary mt-3 inline-block font-bold underline decoration-2 underline-offset-4"
+                >
+                  {p.cta}
+                </Link>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -202,20 +225,19 @@ export default async function HomePage() {
         />
       </Band>
 
-      {/* The guide, in a gradient-bordered card */}
+      {/* The guide, as a note */}
       <section aria-labelledby="guide-h" className="bg-bg">
-        <div className="page-x pb-16 sm:pb-24">
-          <div className="card-gradient mx-auto max-w-4xl p-8 sm:p-14">
-            <h2 id="guide-h" className="t-h1 max-w-2xl">
+        <div className="page-x pb-14 sm:pb-20">
+          <div className="card-note max-w-4xl p-8 sm:p-12">
+            <h2 id="guide-h" className="t-h2 max-w-2xl">
               Your complete law school application guide
             </h2>
-            <hr className="border-fg mt-8 w-16 border-t-[3px]" />
-            <p className="t-lead mt-8 max-w-2xl">
-              It&rsquo;s go time, and the guide covers each step: the LSAT or GRE, the personal
-              statement, letters of recommendation, fee waivers and the deadlines that matter. Read
-              it once, then use the planner to keep track.
+            <p className="t-lead mt-5 max-w-2xl">
+              The guide covers each step: the LSAT or GRE, the personal statement, letters of
+              recommendation, fee waivers and the deadlines that matter. Read it once, then use the
+              planner to keep track.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap gap-3">
               <ButtonLink href="/admissions-guide" size="lg">
                 Read the admissions guide
               </ButtonLink>
@@ -289,7 +311,7 @@ export default async function HomePage() {
       <Band tone="ink" labelledBy="data-h">
         <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div>
-            <p className="t-eyebrow text-[#a9ddfb]">How the data works</p>
+            <p className="t-eyebrow text-field-accent">How the data works</p>
             <h2 id="data-h" className="t-h2 mt-3">
               Official records, shown with their sources.
             </h2>
@@ -329,7 +351,7 @@ export default async function HomePage() {
               ],
             ].map(([t, d]) => (
               <div key={t} className="border-t border-white/25 py-5">
-                <dt className="text-lg font-bold">{t}</dt>
+                <dt className="font-serif text-xl font-semibold">{t}</dt>
                 <dd className="mt-1.5 text-base text-white/80">{d}</dd>
               </div>
             ))}
@@ -381,7 +403,7 @@ export default async function HomePage() {
             </ButtonLink>
             <Link
               href="/areas-of-law"
-              className="inline-flex h-12 items-center rounded-full border-2 border-white px-8 text-[1.0625rem] font-bold text-white hover:bg-white hover:text-[#161618]"
+              className="inline-flex h-12 items-center rounded-md border-2 border-white px-8 text-[1.0625rem] font-bold text-white hover:bg-white hover:text-[#1f1f1f]"
             >
               Explore areas of law
             </Link>

@@ -84,3 +84,12 @@ Rules used:
 - `--browser` reads a page in installed Chrome only after the plain crawler was refused (HTTP 403, or a certificate chain Node cannot verify). robots.txt is read in the same browser and still decides; a disallowed path, an unreadable robots.txt or a challenge page leaves the school `retrieval_blocked`. Snapshots read this way carry the parser version `reviewer-digest-browser-v1`.
 - `site` corrects a school's web address when the recorded one no longer answers; the change goes through review like any other.
 - Schools with no readable pages stay unresolved. Nothing is filled in.
+
+### Reading world schools' admissions pages
+
+```bash
+npx tsx scripts/admin/world-digest.ts <dir> --countries GB,IE,AU
+npx tsx scripts/admin/world-record.ts <dir> <findings.json> --reviewer "Name (role)" [--dry-run]
+```
+
+The digest prints numbered sentences from each school's own pages (English wording only). `findings.json` is `{ "Q123": [["admission_test", "CLAT", "P2.25"]] }`. The recorder refuses a fact when the sentence does not exist, the value is long, or a figure in the value is not printed in the cited sentence. A university-wide page is not evidence about a law programme, so facts are recorded only when the sentence is about the law programme or the school applies it to law applicants. Most schools yield nothing, and they stay "Not recorded".

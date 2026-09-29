@@ -57,6 +57,13 @@
       "when": 1790620001000,
       "tag": "0007_taxonomy_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790620002000,
+      "tag": "0008_world_schools",
+      "breakpoints": true
     }
   ]
 }

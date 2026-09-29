@@ -48,7 +48,7 @@ export function SaveButton({
         disabled={pending}
         aria-pressed={saved}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full text-sm font-bold transition-colors disabled:opacity-60",
+          "inline-flex items-center gap-1.5 rounded-md text-sm font-bold transition-colors disabled:opacity-60",
           compact ? "h-8 px-3 text-[0.8125rem]" : "h-10 px-5",
           saved ? "pill-dark" : "pill-outline hover:opacity-70",
         )}

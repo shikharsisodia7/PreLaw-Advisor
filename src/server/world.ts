@@ -1,0 +1,112 @@
+import { sql } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+
+export type WorldSchool = {
+  id: string;
+  wikidata_id: string;
+  name: string;
+  country_code: string | null;
+  country_name: string;
+  city: string | null;
+  website_url: string | null;
+  inception_year: number | null;
+  parent_name: string | null;
+  source_url: string;
+  source_license: string;
+  retrieved_at: Date | string;
+  last_seen_at: Date | string;
+  matched_slug: string | null;
+  matched_name: string | null;
+  fact_count: number;
+};
+
+/** URL-safe form of a country name, e.g. "United Kingdom" → "united-kingdom". */
+export function countrySlug(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+const SELECT = sql`
+  select w.id, w.wikidata_id, w.name, w.country_code, w.country_name, w.city, w.website_url,
+    w.inception_year, w.parent_name, w.source_url, w.source_license, w.retrieved_at, w.last_seen_at,
+    l.slug as matched_slug, l.name as matched_name,
+    (select count(*)::int from world_school_facts f where f.world_school_id = w.id) as fact_count
+  from world_law_schools w
+  left join law_schools l on l.id = w.matched_law_school_id`;
+
+export async function worldSummary() {
+  const r = await getDb().execute<{
+    schools: number;
+    countries: number;
+    with_website: number;
+    not_on_aba_list: number;
+    with_facts: number;
+    retrieved: Date | string | null;
+  }>(sql`
+    select count(*)::int as schools,
+      count(distinct country_name)::int as countries,
+      count(*) filter (where website_url is not null)::int as with_website,
+      count(*) filter (where country_code = 'US' and matched_law_school_id is null)::int as not_on_aba_list,
+      (select count(distinct world_school_id)::int from world_school_facts) as with_facts,
+      max(retrieved_at) as retrieved
+    from world_law_schools`);
+  return r.rows[0]!;
+}
+
+export async function listCountries() {
+  const r = await getDb().execute<{
+    country_name: string;
+    country_code: string | null;
+    schools: number;
+    with_website: number;
+    with_facts: number;
+  }>(sql`
+    select w.country_name, max(w.country_code) as country_code, count(*)::int as schools,
+      count(*) filter (where w.website_url is not null)::int as with_website,
+      count(distinct f.world_school_id)::int as with_facts
+    from world_law_schools w
+    left join world_school_facts f on f.world_school_id = w.id
+    group by w.country_name
+    order by (w.country_name = 'Country not stated'), w.country_name`);
+  return r.rows.map((c) => ({ ...c, slug: countrySlug(c.country_name) }));
+}
+
+export async function schoolsInCountry(slug: string) {
+  const countries = await listCountries();
+  const country = countries.find((c) => c.slug === slug);
+  if (!country) return null;
+  const r = await getDb().execute<WorldSchool>(sql`
+    ${SELECT} where w.country_name = ${country.country_name} order by w.name`);
+  return { country, schools: r.rows };
+}
+
+export async function searchWorldSchools(q: string, limit = 60) {
+  const like = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+  const r = await getDb().execute<WorldSchool>(sql`
+    ${SELECT}
+    where w.name ilike ${like} or w.country_name ilike ${like} or coalesce(w.city, '') ilike ${like}
+    order by w.country_name, w.name limit ${limit}`);
+  return r.rows;
+}
+
+export async function getWorldSchool(qid: string) {
+  if (!/^Q\d+$/.test(qid)) return null;
+  const r = await getDb().execute<WorldSchool>(sql`${SELECT} where w.wikidata_id = ${qid}`);
+  const school = r.rows[0];
+  if (!school) return null;
+  const facts = await getDb().execute<{
+    fact_key: string;
+    value: string;
+    evidence: string;
+    source_url: string;
+    retrieved_at: Date | string;
+    reviewed_by: string;
+  }>(sql`
+    select fact_key, value, evidence, source_url, retrieved_at, reviewed_by
+    from world_school_facts where world_school_id = ${school.id} order by fact_key`);
+  return { school, facts: facts.rows };
+}

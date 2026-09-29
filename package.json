@@ -37,7 +37,8 @@
     "data:refresh": "tsx scripts/data/cli.ts refresh",
     "data:coverage": "tsx scripts/data/cli.ts coverage",
     "audit:deps": "npm audit --omit=dev --audit-level=high",
-    "admin:review": "tsx scripts/admin/review.ts"
+    "admin:review": "tsx scripts/admin/review.ts",
+    "data:world-schools": "tsx scripts/data/cli.ts world-schools"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1138.0",

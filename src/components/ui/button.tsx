@@ -6,7 +6,7 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "link" | "inverse"
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-bold tracking-[-0.005em] transition-[filter,background-color,color] disabled:cursor-not-allowed disabled:opacity-55 select-none whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-md font-bold tracking-[0.005em] transition-[filter,background-color,color] disabled:cursor-not-allowed disabled:opacity-55 select-none whitespace-nowrap";
 const variants: Record<Variant, string> = {
   /** The main action: a near-black pill. */
   primary: "pill-dark hover:opacity-85",

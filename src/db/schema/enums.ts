@@ -52,6 +52,7 @@ export const ingestionJob = pgEnum("ingestion_job", [
   "majors",
   "practice_areas",
   "programs",
+  "world_schools",
 ]);
 
 export const runStatus = pgEnum("run_status", ["running", "succeeded", "partial", "failed"]);

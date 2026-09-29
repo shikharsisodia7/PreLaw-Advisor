@@ -46,3 +46,10 @@ The current admissions cycle runs Aug 1 – Jul 31 (`src/lib/cycles.ts`). Requir
 ## Coverage
 
 `npm run data:coverage` writes [coverage/COVERAGE.md](coverage/COVERAGE.md) and `coverage/coverage.json`. The report states per-dimension coverage honestly, including dimensions that are waiting on human review.
+
+## World law schools (Wikidata)
+
+- **What:** law schools, faculties of law and faculties of canon law worldwide, from Wikidata (CC0): name, country, city where stated, official website, founding year and parent institution. Stored in `world_law_schools` with the Wikidata record as the source of each row.
+- **What it is not:** a statement of accreditation, quality or admissions. Coverage is community-maintained and uneven by country, so a missing school is not evidence that it does not exist. In the United States, entries not on the ABA Council's list are labeled as such, and nothing else is claimed about them.
+- **Admissions facts:** stored in `world_school_facts` only when a reviewer has read the school's own page and recorded the sentence that states the fact. A school without facts shows "Not recorded". Nothing is filled in from another school, a country default or memory.
+- **Refresh:** `npm run data:world-schools`. Rows are upserted by Wikidata id and never deleted; `last_seen_at` shows when a school was last present in the source.

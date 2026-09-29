@@ -13,6 +13,11 @@ export const NAV_GROUPS: NavGroup[] = [
         description: "Every ABA-approved J.D. program, with official figures.",
       },
       {
+        href: "/world",
+        label: "World Law Schools",
+        description: "Law schools in over a hundred countries, each with its source.",
+      },
+      {
         href: "/areas-of-law",
         label: "Areas of Law",
         description: "What lawyers in each field do, and where it is taught.",

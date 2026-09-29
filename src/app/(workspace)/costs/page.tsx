@@ -115,7 +115,7 @@ export default async function CostsPage({
                   key={r}
                   href={`/costs?residency=${r}`}
                   aria-current={residency === r ? "true" : undefined}
-                  className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-full border px-3 py-1"
+                  className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-md border px-3 py-1"
                 >
                   {r === "resident" ? "In-state tuition" : "Out-of-state tuition"}
                 </Link>

@@ -121,7 +121,7 @@ export default async function SchoolPage({
           />
           <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
             <div className="min-w-0">
-              <p className="t-eyebrow text-[#bfe6ff]">
+              <p className="t-eyebrow text-field-accent">
                 {location || "Location not published in the school’s ABA report"}
               </p>
               <h1 className="t-h1 mt-3">{school.name}</h1>
@@ -180,7 +180,7 @@ export default async function SchoolPage({
               <CompareToggle slug={school.slug} name={school.name} />
               <Link
                 href={`/schools/${school.slug}?tab=application`}
-                className="pill-dark inline-flex h-10 items-center rounded-full px-5 text-sm font-bold hover:opacity-85"
+                className="pill-dark inline-flex h-10 items-center rounded-md px-5 text-sm font-bold hover:opacity-90"
               >
                 {ctx?.applications.length ? "View my application" : "Add to my applications"}
               </Link>

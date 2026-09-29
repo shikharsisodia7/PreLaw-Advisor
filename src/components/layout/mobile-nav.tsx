@@ -59,7 +59,7 @@ export function MobileNav({
       <Link
         href={n.href}
         aria-current={pathname === n.href ? "page" : undefined}
-        className="text-fg aria-[current=page]:text-primary border-border block border-b py-3.5 text-lg font-bold"
+        className="text-fg aria-[current=page]:text-primary border-border block border-b py-3.5 font-serif text-xl font-semibold"
       >
         {n.label}
       </Link>
@@ -74,7 +74,7 @@ export function MobileNav({
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
         onClick={() => setOpen((v) => !v)}
-        className="pill-outline inline-flex h-10 w-10 items-center justify-center rounded-full"
+        className="pill-outline inline-flex h-10 w-10 items-center justify-center rounded-md"
       >
         {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
         <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
@@ -108,13 +108,13 @@ export function MobileNav({
               <div className="mt-8 grid gap-3">
                 <Link
                   href="/sign-up"
-                  className="pill-dark rounded-full px-4 py-3 text-center font-bold"
+                  className="pill-dark rounded-md px-4 py-3 text-center font-bold"
                 >
                   Create account
                 </Link>
                 <Link
                   href="/sign-in"
-                  className="pill-outline rounded-full px-4 py-3 text-center font-bold"
+                  className="pill-outline rounded-md px-4 py-3 text-center font-bold"
                 >
                   Sign in
                 </Link>

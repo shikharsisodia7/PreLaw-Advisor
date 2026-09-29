@@ -72,4 +72,14 @@ export const SOURCES = {
     usageNotes:
       "Public federal statistical standard. Codes and titles are stored; definitions are linked, not copied.",
   },
+  wikidata: {
+    key: "wikidata_law_schools",
+    organization: "Wikimedia Foundation",
+    title: "Wikidata: instances of law school",
+    homepageUrl: "https://www.wikidata.org/",
+    description:
+      "Openly licensed (CC0) structured data listing law schools worldwide with country, city, website and founding year.",
+    usageNotes:
+      "Community-maintained, so coverage is uneven by country. Used only to list schools; admissions facts come from each school's own pages.",
+  },
 } satisfies Record<string, SourceDef>;
