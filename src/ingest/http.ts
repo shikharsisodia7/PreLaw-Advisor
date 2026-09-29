@@ -10,9 +10,16 @@
  * - checks content type and size before returning a body
  * - consults robots.txt for crawl targets (structured official APIs are called explicitly)
  *
+ * - optionally keeps a local page cache (CRAWL_CACHE_DIR) so a re-parse does not re-request
+ *   pages a school already served within CRAWL_CACHE_TTL_HOURS
+ *
  * A failed fetch is returned as a typed failure — callers must record it as an ingestion
  * error, never as evidence that data does not exist.
  */
+
+import { createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 
 export const USER_AGENT =
   process.env.CRAWLER_USER_AGENT ??
@@ -53,7 +60,72 @@ export type FetchOptions = {
   respectRobots?: boolean;
   minHostIntervalMs?: number;
   headers?: Record<string, string>;
+  /**
+   * Reuse a cached copy of this URL when one is fresh. Only honoured when CRAWL_CACHE_DIR is
+   * set. "refresh" ignores any cached copy but still stores the new response.
+   */
+  cache?: boolean | "refresh";
 };
+
+// ── page cache ──────────────────────────────────────────────────────────────
+
+type CacheMeta = {
+  url: string;
+  finalUrl: string;
+  status: number;
+  contentType: string;
+  retrievedAt: string;
+};
+
+function cachePaths(url: string): { meta: string; body: string } | null {
+  const dir = process.env.CRAWL_CACHE_DIR;
+  if (!dir) return null;
+  const key = createHash("sha256").update(url).digest("hex");
+  const base = path.join(dir, key.slice(0, 2), key);
+  return { meta: `${base}.json`, body: `${base}.bin` };
+}
+
+async function readCache(url: string): Promise<FetchSuccess | null> {
+  const p = cachePaths(url);
+  if (!p) return null;
+  try {
+    const meta = JSON.parse(await fs.readFile(p.meta, "utf8")) as CacheMeta;
+    const ttlMs = Number(process.env.CRAWL_CACHE_TTL_HOURS ?? 72) * 3_600_000;
+    const retrievedAt = new Date(meta.retrievedAt);
+    if (Date.now() - retrievedAt.getTime() > ttlMs) return null;
+    return {
+      ok: true,
+      url,
+      finalUrl: meta.finalUrl,
+      status: meta.status,
+      contentType: meta.contentType,
+      body: await fs.readFile(p.body),
+      // The time the page was actually retrieved, not the time the cache was read.
+      retrievedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function writeCache(res: FetchSuccess): Promise<void> {
+  const p = cachePaths(res.url);
+  if (!p) return;
+  try {
+    await fs.mkdir(path.dirname(p.meta), { recursive: true });
+    await fs.writeFile(p.body, res.body);
+    const meta: CacheMeta = {
+      url: res.url,
+      finalUrl: res.finalUrl,
+      status: res.status,
+      contentType: res.contentType,
+      retrievedAt: res.retrievedAt.toISOString(),
+    };
+    await fs.writeFile(p.meta, JSON.stringify(meta));
+  } catch {
+    // A cache that cannot be written is only a missed optimisation.
+  }
+}
 
 const hostLastRequest = new Map<string, number>();
 const robotsCache = new Map<string, Promise<RobotsRules>>();
@@ -203,6 +275,7 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
     respectRobots = false,
     minHostIntervalMs = 1_000,
     headers = {},
+    cache = false,
   } = opts;
 
   let parsed: URL;
@@ -227,6 +300,11 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
     }
     if (rules.crawlDelayMs)
       hostInterval = Math.max(hostInterval, Math.min(rules.crawlDelayMs, 30_000));
+  }
+
+  if (cache === true) {
+    const hit = await readCache(url);
+    if (hit && (!accept || accept.test(hit.contentType))) return hit;
   }
 
   let lastFailure: FetchFailure | null = null;
@@ -291,7 +369,7 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
           message: `Body exceeds ${maxBytes}`,
         };
       }
-      return {
+      const success: FetchSuccess = {
         ok: true,
         url,
         finalUrl: res.url || url,
@@ -300,6 +378,8 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
         body,
         retrievedAt: new Date(),
       };
+      if (cache) await writeCache(success);
+      return success;
     } catch (err) {
       const isTimeout =
         err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");

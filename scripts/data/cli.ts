@@ -6,6 +6,11 @@
  *   npm run data:employment [-- --year 2025 | --years 2011-2025]
  *   npm run data:bar       [-- --year 2026 | --years 2018-2026]
  *   npm run data:admissions [-- --school <slug> --limit 20 --dry-run]
+ *   npm run data:majors    [-- --file <CIPCode2020.csv> --dry-run]
+ *   npm run data:practice-areas [-- --dry-run]           (publishes the taxonomy catalog)
+ *   npm run data:programs  [-- --school <slug> --state CA --kind clinic --limit 20 --dry-run
+ *                              --force-refresh --max-pages 14]
+ *   npm run data:area-links [-- --school <slug> --area <slug> --dry-run]
  *   npm run data:verify
  *   npm run data:refresh   (schools + latest 509/employment/bar + verify)
  *   npm run data:coverage  [-- --json <file> --md <file>]
@@ -16,6 +21,8 @@
 import { loadEnv } from "../lib/load-env";
 
 loadEnv();
+// Crawled pages are cached on disk so a re-parse does not re-request them from the school.
+process.env.CRAWL_CACHE_DIR ??= ".data/crawl-cache";
 
 type Args = { _: string[]; flags: Record<string, string | boolean> };
 
@@ -53,6 +60,9 @@ async function main() {
   const db = getDb();
   const dryRun = !!args.flags["dry-run"];
   const school = typeof args.flags.school === "string" ? args.flags.school : undefined;
+  const flag = (k: string) =>
+    typeof args.flags[k] === "string" ? String(args.flags[k]) : undefined;
+  const limit = args.flags.limit ? Number(args.flags.limit) : undefined;
   const started = Date.now();
 
   const run = async <T>(
@@ -115,9 +125,41 @@ async function main() {
         await run("admissions", (ctx) =>
           runAdmissionsJob(ctx, {
             school,
-            limit: args.flags.limit ? Number(args.flags.limit) : undefined,
+            state: flag("state"),
+            limit,
+            skipCrawl: !!args.flags["skip-crawl"],
+            forceRefresh: !!args.flags["force-refresh"],
           }),
         );
+        break;
+      }
+      case "majors": {
+        const { runMajorsJob } = await import("@/ingest/jobs/majors");
+        await run("majors", (ctx) => runMajorsJob(ctx, { file: flag("file") }));
+        break;
+      }
+      case "practice-areas": {
+        const { runTaxonomyJob } = await import("@/ingest/jobs/taxonomy");
+        await run("practice_areas", (ctx) => runTaxonomyJob(ctx));
+        break;
+      }
+      case "programs": {
+        const { runProgramsJob } = await import("@/ingest/jobs/programs");
+        await run("programs", (ctx) =>
+          runProgramsJob(ctx, {
+            school,
+            state: flag("state"),
+            kind: flag("kind"),
+            limit,
+            forceRefresh: !!args.flags["force-refresh"],
+            maxPages: args.flags["max-pages"] ? Number(args.flags["max-pages"]) : undefined,
+          }),
+        );
+        break;
+      }
+      case "area-links": {
+        const { runAreaLinksJob } = await import("@/ingest/jobs/practice-area-links");
+        await run("practice_areas", (ctx) => runAreaLinksJob(ctx, { school, area: flag("area") }));
         break;
       }
       case "verify": {

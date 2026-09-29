@@ -51,4 +51,25 @@ export const SOURCES = {
     usageNotes:
       "Crawled politely (robots.txt respected, rate-limited, identified user agent). Extracted values enter the review queue before publication.",
   },
+  schoolPrograms: {
+    key: "school_official_programs",
+    organization: "Individual law schools",
+    title: "Official law school academic program pages",
+    homepageUrl:
+      "https://www.americanbar.org/groups/legal_education/accreditation/approved-law-schools/",
+    description:
+      "Each law school's own pages listing its degrees, joint degrees, certificates, concentrations, clinics, centers, journals and advocacy programs.",
+    usageNotes:
+      "Crawled politely (robots.txt respected, rate-limited, identified user agent). Every program found enters the review queue before publication.",
+  },
+  ncesCip: {
+    key: "nces_cip_2020",
+    organization: "National Center for Education Statistics",
+    title: "Classification of Instructional Programs (CIP) 2020",
+    homepageUrl: "https://nces.ed.gov/ipeds/cipcode/",
+    description:
+      "The federal taxonomy of instructional programs, used as the normalized vocabulary for undergraduate fields of study.",
+    usageNotes:
+      "Public federal statistical standard. Codes and titles are stored; definitions are linked, not copied.",
+  },
 } satisfies Record<string, SourceDef>;

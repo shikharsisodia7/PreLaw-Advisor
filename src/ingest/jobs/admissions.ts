@@ -12,6 +12,7 @@ import {
 import { currentCycle, cycleForAba509Report } from "@/lib/cycles";
 import { ensureCycle } from "@/lib/db/cycles";
 import { politeFetch } from "../http";
+import { refreshAdmissionsStates, type CrawlOutcome } from "../admissions/states";
 import { scoreLinks } from "../admissions/discover";
 import {
   extractAdmissions,
@@ -32,7 +33,14 @@ import {
 } from "../store";
 import { nonNegative, validIsoDate, type CheckResult } from "../validate";
 
-export type AdmissionsOptions = { school?: string; limit?: number; skipCrawl?: boolean };
+export type AdmissionsOptions = {
+  school?: string;
+  state?: string;
+  limit?: number;
+  skipCrawl?: boolean;
+  /** Re-request pages even when a fresh cached copy exists. */
+  forceRefresh?: boolean;
+};
 
 /** Crawled values always require human review before publication. */
 const REVIEW: CheckResult = {
@@ -44,7 +52,10 @@ const REVIEW: CheckResult = {
 export async function runAdmissionsJob(ctx: RunContext, opts: AdmissionsOptions = {}) {
   const summary: Record<string, unknown> = {};
   summary.aba509 = await importAbaReportedRequirements(ctx, opts);
-  if (!opts.skipCrawl) summary.crawl = await crawlCurrentCycle(ctx, opts);
+  const outcomes = new Map<string, CrawlOutcome>();
+  if (!opts.skipCrawl) summary.crawl = await crawlCurrentCycle(ctx, opts, outcomes);
+  const cycle = await ensureCycle(currentCycle().label);
+  if (cycle && !ctx.dryRun) summary.states = await refreshAdmissionsStates(ctx, cycle, outcomes);
   return summary;
 }
 
@@ -150,7 +161,11 @@ function best<T>(
   return out;
 }
 
-async function crawlCurrentCycle(ctx: RunContext, opts: AdmissionsOptions) {
+async function crawlCurrentCycle(
+  ctx: RunContext,
+  opts: AdmissionsOptions,
+  outcomes: Map<string, CrawlOutcome>,
+) {
   const src = await ensureDataSource(ctx.db, SOURCES.schoolWebsite);
   const info = currentCycle();
   const cycle = await ensureCycle(info.label);
@@ -161,11 +176,13 @@ async function crawlCurrentCycle(ctx: RunContext, opts: AdmissionsOptions) {
       slug: lawSchools.slug,
       name: lawSchools.name,
       website: lawSchools.websiteUrl,
+      state: lawSchools.state,
     })
     .from(lawSchools)
     .where(and(eq(lawSchools.directoryStatus, "active"), isNotNull(lawSchools.websiteUrl)));
   const targets = schools
     .filter((s) => !opts.school || s.slug.includes(opts.school))
+    .filter((s) => !opts.state || s.state === opts.state.toUpperCase())
     .slice(0, opts.limit ?? Infinity);
   const cycleRe = new RegExp(
     `(fall\\s+${info.entryYear}|${info.entryYear - 1}\\s*[-–/]\\s*(?:20)?${String(info.entryYear).slice(2)})`,
@@ -184,10 +201,12 @@ async function crawlCurrentCycle(ctx: RunContext, opts: AdmissionsOptions) {
     chunk(targets, Math.ceil(targets.length / 4) || 1).map(async (batch) => {
       for (const s of batch) {
         try {
-          const pages = await crawlSchool(ctx, s, src, cycleRe, stats);
+          const pages = await crawlSchool(ctx, s, src, cycleRe, stats, opts, outcomes);
           if (!pages.length) continue;
           stats.reachable++;
-          stats.candidates += await proposeFromPages(ctx, s.id, cycle.id, pages);
+          const n = await proposeFromPages(ctx, s.id, cycle.id, pages, info);
+          stats.candidates += n;
+          outcomes.set(s.id, n > 0 ? "findings" : "no_findings");
         } catch (err) {
           stats.failures++;
           await recordError(ctx, {
@@ -232,18 +251,28 @@ async function crawlSchool(
   src: string,
   cycleRe: RegExp,
   stats: { pagesFetched: number; blockedByRobots: number },
+  opts: AdmissionsOptions,
+  outcomes: Map<string, CrawlOutcome>,
 ): Promise<Page[]> {
-  const home = await politeFetch(s.website!, {
+  const fetchOpts = {
     accept: /html/i,
     respectRobots: true,
     minHostIntervalMs: 1500,
     retries: 1,
     timeoutMs: 30_000,
     maxBytes: 4_000_000,
-  });
+    cache: opts.forceRefresh ? ("refresh" as const) : true,
+  };
+  const home = await politeFetch(s.website!, fetchOpts);
   const now = new Date();
   if (!home.ok) {
     if (home.code === "robots_disallowed") stats.blockedByRobots++;
+    outcomes.set(
+      s.id,
+      home.code === "robots_disallowed" || [401, 403, 406, 429, 503].includes(home.status ?? 0)
+        ? "blocked"
+        : "unreachable",
+    );
     await recordTarget(ctx, s.id, s.website!, "homepage", {
       lastFetchedAt: now,
       lastHttpStatus: home.status,
@@ -261,21 +290,14 @@ async function crawlSchool(
   }
   stats.pagesFetched++;
   const homeHtml = home.body.toString("utf8");
-  const queue = scoreLinks(homeHtml, home.finalUrl).slice(0, 3);
+  const queue = scoreLinks(homeHtml, home.finalUrl).slice(0, 5);
   const seen = new Set<string>([home.finalUrl]);
   const pages: Page[] = [];
-  for (let i = 0; i < queue.length && pages.length < 5; i++) {
+  for (let i = 0; i < queue.length && pages.length < 8; i++) {
     const cand = queue[i]!;
     if (seen.has(cand.url)) continue;
     seen.add(cand.url);
-    const res = await politeFetch(cand.url, {
-      accept: /html/i,
-      respectRobots: true,
-      minHostIntervalMs: 1500,
-      retries: 1,
-      timeoutMs: 30_000,
-      maxBytes: 4_000_000,
-    });
+    const res = await politeFetch(cand.url, fetchOpts);
     const t = new Date();
     if (!res.ok) {
       if (res.code === "robots_disallowed") stats.blockedByRobots++;
@@ -316,14 +338,15 @@ async function crawlSchool(
       robotsAllowed: true,
     });
     // Follow one level of strongly-scored links (deadlines / requirements pages).
-    if (i < 3) {
+    if (i < 5) {
       for (const next of scoreLinks(html, res.finalUrl)
         .filter((l) => l.score >= 6)
-        .slice(0, 3)) {
+        .slice(0, 4)) {
         if (!seen.has(next.url) && !queue.some((q) => q.url === next.url)) queue.push(next);
       }
     }
   }
+  if (!pages.length) outcomes.set(s.id, "no_findings");
   if (pages[0] && !ctx.dryRun) {
     await ctx.db
       .update(lawSchools)
@@ -338,6 +361,7 @@ async function proposeFromPages(
   lawSchoolId: string,
   cycleId: string,
   pages: Page[],
+  cycle: { label: string; entryYear: number; startsOn: string; endsOn: string },
 ): Promise<number> {
   let n = 0;
   const base = { lawSchoolId, parserVersion: PARSER_VERSION_ADMISSIONS, checks: [REVIEW] };
@@ -377,9 +401,15 @@ async function proposeFromPages(
   const seenDeadlines = new Set<string>();
   for (const page of pages) {
     for (const d of page.findings.deadlines) {
-      if (!d.value.year) continue; // a date without a year is never given one automatically
-      const date = isoDate(d.value.year, d.value.month, d.value.day);
+      // A date printed without a year is proposed only when the page itself names this
+      // cycle, and the reviewer is told the year was taken from that reference. It is never
+      // published without review.
+      const inferred = !d.value.year;
+      if (inferred && !page.mentionsCycle) continue;
+      const year = d.value.year ?? (d.value.month >= 8 ? cycle.entryYear - 1 : cycle.entryYear);
+      const date = isoDate(year, d.value.month, d.value.day);
       if (!date) continue;
+      if (inferred && (date < cycle.startsOn || date > cycle.endsOn)) continue;
       const k = `${d.value.kind}:${date}`;
       if (seenDeadlines.has(k)) continue;
       seenDeadlines.add(k);
@@ -393,12 +423,59 @@ async function proposeFromPages(
           deadlineTime: null,
           timeZone: null,
           binding: d.value.binding,
-          notes: null,
+          notes: inferred
+            ? `The page prints this date without a year; the year follows from its reference to the ${cycle.label} cycle.`
+            : null,
           sourceUrl: page.url,
         },
         snapshotId: page.snapshotId,
-        confidence: d.confidence + (page.mentionsCycle ? 0.1 : 0),
-        evidence: d.evidence,
+        confidence: inferred ? 0.5 : d.confidence + (page.mentionsCycle ? 0.1 : 0),
+        evidence: inferred
+          ? `[Year not printed; taken from the page's reference to the ${cycle.label} cycle] ${d.evidence}`
+          : d.evidence,
+      });
+      n++;
+    }
+  }
+  const essaysSeen = new Set<string>();
+  for (const page of pages) {
+    for (const e of page.findings.optionalEssays) {
+      const t = e.value.toLowerCase();
+      const kind = /addend/.test(t)
+        ? "addendum"
+        : /why [a-z]/.test(t)
+          ? "why_school"
+          : /diversity|perspective|background/.test(t)
+            ? "diversity"
+            : /supplemental/.test(t)
+              ? "supplemental"
+              : "optional";
+      if (essaysSeen.has(kind)) continue;
+      essaysSeen.add(kind);
+      const title = {
+        addendum: "Addendum",
+        why_school: "Why this school",
+        diversity: "Perspective or background statement",
+        supplemental: "Supplemental essay",
+        optional: "Optional statement",
+      }[kind];
+      await applyRecord(ctx, {
+        ...base,
+        table: essayPrompts,
+        tableName: "essay_prompts",
+        key: { lawSchoolId, cycleId, kind, title },
+        values: {
+          requirement: /\brequired\b/.test(t) && !/not required/.test(t) ? "required" : "optional",
+          promptText: null,
+          pageLimit: null,
+          wordLimit: null,
+          characterLimit: null,
+          formattingNotes: null,
+          sourceUrl: page.url,
+        },
+        snapshotId: page.snapshotId,
+        confidence: e.confidence,
+        evidence: e.evidence,
       });
       n++;
     }

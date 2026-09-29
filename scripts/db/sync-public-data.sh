@@ -7,8 +7,10 @@
 # binary snapshot bytes removed (hash, URL and size are kept, so evidence stays re-fetchable).
 #
 # Safety:
-#   - refuses to run once the target has admin review activity (reviewed candidates, overrides
-#     or audit entries), because this copy would overwrite those decisions
+#   - refuses to run when the target holds a review decision that the local database does not
+#     hold with the same outcome, or any manual override, because this copy would undo them.
+#     Decisions made on the target are first replayed locally (npm run admin:review -- apply),
+#     after which the copy carries them back unchanged.
 #   - never copies or truncates auth_*, user_roles, rate_limits, admin_audit_log,
 #     manual_overrides or any workspace table
 #   - runs in ONE transaction; foreign keys are dropped and re-added (re-adding validates every
@@ -33,15 +35,23 @@ PUBLIC_TABLES=(
   faculty_statistics ingestion_errors ingestion_runs law_school_aliases law_schools programs
   recommendation_requirements record_revisions scholarship_statistics source_snapshots
   test_policies transfer_statistics tuition_costs verification_records
+  program_types practice_areas practice_area_aliases practice_area_relationships
+  practice_area_sources program_practice_area_links cip_fields cip_field_aliases
+  school_coverage_states
 )
 
-echo "Checking the target for admin review activity…"
-activity="$($PG psql "$TARGET_URL" -Atc "select
-  (select count(*) from candidate_changes where reviewed_by is not null)
-  + (select count(*) from manual_overrides)
-  + (select count(*) from admin_audit_log)")"
-if [ "$activity" != "0" ]; then
-  echo "Refusing: the target has $activity admin review/override/audit rows that this copy would overwrite." >&2
+echo "Checking the target for review decisions the local database does not hold…"
+overrides="$($PG psql "$TARGET_URL" -Atc "select count(*) from manual_overrides")"
+if [ "$overrides" != "0" ]; then
+  echo "Refusing: the target has $overrides manual override(s) that this copy would undo." >&2
+  exit 1
+fi
+decided="$($PG psql "$TARGET_URL" -Atc "select id || ':' || status from candidate_changes where status in ('approved','rejected') order by 1")"
+local_decided="$($PG psql -U prelaw -d prelaw -Atc "select id || ':' || status from candidate_changes where status in ('approved','rejected') order by 1")"
+missing="$(comm -23 <(printf '%s\n' "$decided" | sed '/^$/d' | sort) <(printf '%s\n' "$local_decided" | sed '/^$/d' | sort) | wc -l | tr -d ' ')"
+if [ "$missing" != "0" ]; then
+  echo "Refusing: $missing review decision(s) on the target are not in the local database." >&2
+  echo "Replay them locally first (npm run admin:review -- apply <decisions.json>)." >&2
   exit 1
 fi
 

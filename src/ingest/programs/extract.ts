@@ -1,0 +1,525 @@
+/**
+ * Deterministic extraction of structured programs from a law school's own web pages.
+ *
+ * A program is recognised by its own name ("Immigration Law Clinic", "J.D./M.B.A.",
+ * "Certificate in Health Law"), read from a heading, list item, link or table cell. Every
+ * finding keeps the verbatim text it came from and the page it was on.
+ *
+ * Findings are CANDIDATES. Nothing extracted here is published without review, and nothing is
+ * inferred: a school that mentions environmental law in a news story has not thereby been
+ * found to offer an environmental law program.
+ */
+import * as cheerio from "cheerio";
+import { resolveArea } from "@/lib/taxonomy/practice-areas";
+import { findDegreePairings } from "@/lib/taxonomy/program-types";
+
+export const PARSER_VERSION_PROGRAMS = "programs-generic-v3";
+
+export type ProgramFinding = {
+  kind: string;
+  /** The program's name in canonical form (see `canonicalName`). */
+  name: string;
+  degreePairing: string | null;
+  partnerDegree: string | null;
+  /** Link target when the name was a link, else null. */
+  url: string | null;
+  /** The text exactly as printed on the page. */
+  evidence: string;
+  confidence: number;
+};
+
+export type PageContext = {
+  url: string;
+  title: string;
+  h1: string;
+  /** What the page as a whole is about, judged from its URL, title and main heading. */
+  topic: PageTopic | null;
+};
+
+export type PageTopic =
+  | "clinics"
+  | "joint_degrees"
+  | "certificates"
+  | "concentrations"
+  | "centers"
+  | "journals"
+  | "advocacy"
+  | "externships"
+  | "degrees"
+  | "study_abroad";
+
+const TOPIC_PATTERNS: [PageTopic, RegExp][] = [
+  ["joint_degrees", /\b(joint|dual|concurrent|combined)[-\s]+degrees?\b/i],
+  ["clinics", /\bclinic(s|al)?\b/i],
+  ["certificates", /\bcertificates?\b/i],
+  [
+    "concentrations",
+    /\b(concentrations?|specializations?|areas? of (study|focus|concentration|emphasis)|pathways?|focus areas?|tracks)\b/i,
+  ],
+  ["centers", /\b(centers?|institutes?)\b/i],
+  ["journals", /\b(journals?|law reviews?|publications)\b/i],
+  ["advocacy", /\b(moot court|trial advocacy|advocacy programs?|mock trial)\b/i],
+  ["externships", /\b(externships?|field placements?)\b/i],
+  ["study_abroad", /\b(study abroad|international programs?|exchange programs?)\b/i],
+  ["degrees", /\b(degree programs?|degrees|ll\.?m\.?|graduate programs?)\b/i],
+];
+
+export function classifyPage(url: string, title: string, h1: string): PageTopic | null {
+  let path = "";
+  try {
+    path = decodeURIComponent(new URL(url).pathname).replace(/[-_/]+/g, " ");
+  } catch {
+    path = "";
+  }
+  // The main heading says most about a page; the URL path and <title> are weaker signals.
+  for (const hay of [h1, path, title]) {
+    for (const [topic, re] of TOPIC_PATTERNS) if (re.test(hay)) return topic;
+  }
+  return null;
+}
+
+// ── Staying on the law school's own site ────────────────────────────────────
+
+function host(h: string): string {
+  return h.toLowerCase().replace(/^www\./, "");
+}
+
+/**
+ * Whether `url` belongs to the law school whose site is `base`. A law school is often a
+ * section of its university's site ("umt.edu/law/"), so sharing a domain is not enough: the
+ * university's aquatics center is not a program of the law school.
+ *
+ *  - base with a path ("umt.edu/law/")  → same host and under that path
+ *  - base on its own host ("law.duke.edu") → same host
+ */
+export function withinSchoolSite(url: string, base: string): boolean {
+  try {
+    const u = new URL(url);
+    const b = new URL(base);
+    if (host(u.hostname) !== host(b.hostname)) return false;
+    const basePath = b.pathname.replace(/\/+$/, "").replace(/\/(index|home|default)\.\w+$/i, "");
+    if (!basePath) return true;
+    const p = u.pathname.replace(/\/+$/, "");
+    return p === basePath || p.startsWith(`${basePath}/`);
+  } catch {
+    return false;
+  }
+}
+
+// ── Names ───────────────────────────────────────────────────────────────────
+
+const GENERIC =
+  /^(our |the |all |view |see |explore |about |list of |more |learn |meet |visit |find |browse |current |featured |other |additional |law |legal |jd |j\.d\. |student |academic )*(clinics?|clinical programs?|clinical education|clinic programs?|centers?|institutes?|centers? (and|&) (institutes?|programs?|clinics?)|institutes? (and|&) centers?|journals?|law journals?|law reviews?|journals? (and|&) (law reviews?|publications)|certificates?|certificate programs?|concentrations?|specializations?|joint degrees?|dual degrees?|joint (and|&) dual degrees?|joint degree programs?|dual degree programs?|externships?|externship programs?|field placements?|moot court|study abroad|degrees?|degree programs?|programs?|academics?)( programs?| overview| home| directory| list| offerings?)?$/i;
+
+/** Words that mark navigation, news, logistics and people rather than a program's name. */
+const NOISE =
+  /\b(apply|application|deadline|faq|frequently asked|contact|staff|faculty|director|coordinator|professor|news|event|calendar|alumni|alumna|alumnus|giving|donate|donor|newsletter|annual report|handbook|requirement|eligib\w*|how to|register|registration|schedule|tuition|scholarship|fellowship|award|prize|testimonial|podcast|video|photo|gallery|blog|story|stories|symposium|conference|lecture|webinar|cle|job opening|career service|hiring|login|log in|sign in|subscribe|submission|masthead|archive|volume|issue|editorial board|write-on|write on|membership|tryout|bylaw|roster|room|hours|directions|map|parking|intake|seeking help|need help|get help|legal help|request|refer|appointment|internship|initiative|impact|project|legacy|detail|option|travel|highlight|procedure|leadership|homepage|payment|funding|banquet|bootcamp|placement approval|key question|approval process)s?\b|\b\d{4}\b|[’']\d{2}\b|\$\d/i;
+
+/** A headline reports that something happened; a program name does not contain a verb. */
+const HEADLINE =
+  /\b(launch|explor|submit|expand|earn|creat|grant|celebrat|announc|welcom|host|receiv|win|join|lead|fight|build|open|offer|provid|allow|help|name)(s|es|ed|ing)\b|\b(is|are|was|were|will|has|have|shall|to lead|to fight|to study)\b/i;
+
+/** Words that turn a program's name into a page about it ("Clinic Faculty", "LL.M. Students"). */
+const ABOUT_WORDS =
+  /\b(fellows?|students?|candidates?|graduates?|editors?|administrators?|members?|board|judges?|volunteers?|courses?|coursework|curriculum|enrollment|opportunities|offerings|overview|seminar|practicum|admissions?|brochure|viewbook|orientation|competitions?|tournaments?|teams?|club|society|association|experience|resources|information|covers|winners?|division|president|credits?|fieldwork|independent study|elective|required)\b/i;
+
+/** Places that are called a center but are not an academic program of the law school. */
+const NOT_ACADEMIC_CENTER =
+  /\b(hospital|medical center|health center|performing arts|arena|stadium|convention|conference center|career|professional development|continuing legal education|writing center|student center|campus center|university center|fitness|recreation|aquatics?|counseling|wellness|visitor|welcome|help center|testing|data center|learning center|child care|day care|technology center|copy center|service center|community center|civic center|media center|reading center|advising|academic success|undergraduate|english language|skills center|times union|research (center|institute))\b/i;
+
+/** "Columbia Law School’s Center for …": a program belonging to another institution. */
+const OTHER_INSTITUTION = /\b(university|college|school|ualbany)[’']s\b/i;
+
+/** Icon names and link decorations that leak into link text. */
+const DECORATION =
+  /\s*(\(?opens in (a )?new (tab|window)\)?|open_in_new|expand_more|expand_less|arrow_forward|chevron_right|keyboard_arrow_\w+|\badd\b|\blink\b|learn more|read more|»|→)\s*$/i;
+
+function clean(s: string): string {
+  return s
+    .replace(/[ ​]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s•·\-–—:|>»,]+|[\s•·\-–—:|>»,]+$/g, "")
+    .trim();
+}
+
+function wordCount(s: string): number {
+  return s.split(/\s+/).filter(Boolean).length;
+}
+
+/** "DEATH PENALTY CLINIC" → "Death Penalty Clinic". Mixed-case names are left alone. */
+function fromCapitals(s: string): string {
+  const letters = s.replace(/[^A-Za-z]/g, "");
+  if (letters.length < 6 || letters !== letters.toUpperCase()) return s;
+  const small = new Set(["and", "or", "of", "the", "in", "for", "on", "to", "at", "with"]);
+  return s
+    .toLowerCase()
+    .split(" ")
+    .map((w, i) =>
+      i > 0 && small.has(w)
+        ? w
+        : w.replace(/(^|[-/(])([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase()),
+    )
+    .join(" ");
+}
+
+/**
+ * Reduce a label to the program's own name: drop a leading call to action, icon text, a
+ * course number, a term or acronym in parentheses and an "Advanced" prefix, so one program
+ * read from several places is one finding.
+ */
+export function canonicalName(raw: string): string {
+  let t = clean(raw);
+  for (let i = 0; i < 3; i++) t = clean(t.replace(DECORATION, ""));
+  t = t.replace(
+    /^(learn more about|read more about|more about|find out more about|learn about|about|visit|explore|view|see|discover|go to|connect with|in)\s+(the\s+|our\s+)?(?=[A-Z])/i,
+    "",
+  );
+  // "Hybrid Clinic: Domestic Violence Prosecution Hybrid Clinic" → the part after the colon.
+  const colon = /^[^:]{3,40}:\s*(.{6,})$/.exec(t);
+  if (colon && /\b(clinic|certificate|center|institute|journal|review)\b/i.test(colon[1]!))
+    t = colon[1]!;
+  t = t
+    .replace(/\s*\((fall|spring|summer|winter|year[- ]long|full[- ]year|offered)[^)]*\)\s*$/i, "")
+    .replace(/\s*\(([A-Z][A-Za-z&®.-]{1,9})\)\s*$/, "")
+    .replace(/\s*[–-]\s*advanced$/i, "")
+    .replace(/^advanced\s+/i, "")
+    .replace(/^the\s+(?=[A-Z])/, "")
+    .replace(/[®™]/g, "")
+    .replace(/…$/, "");
+  return fromCapitals(clean(t));
+}
+
+/** A name is plausible when it is short, title-like and not a sentence or a call to action. */
+export function plausibleName(name: string): boolean {
+  if (name.length < 6 || name.length > 100) return false;
+  const words = wordCount(name);
+  if (words < 2 || words > 12) return false;
+  if (/^[([“"']/.test(name) || /[;|"“”]/.test(name) || /\?$/.test(name)) return false;
+  if (/[.!]$/.test(name) && !/\b(?:[A-Za-z]\.){1,4}$/.test(name)) return false;
+  if (/[.!?]\s+[A-Z]/.test(name.replace(/\b(?:[A-Za-z]{1,4}\.){1,4}/g, ""))) return false;
+  // Two labels run together ("Law ClinicHealth Law Clinic").
+  if (/[a-z]{3}[A-Z][a-z]/.test(name.replace(/\b(Mc|Mac|De|La|Le)[A-Z]/g, ""))) return false;
+  // Course numbers ("LAW JD 709 …").
+  if (/^[A-Z]{2,4}\s+([A-Z]{2}\s+)?\d{3}/.test(name) || /\b\d{3}[A-Z]?\b/.test(name)) return false;
+  if (GENERIC.test(name) || NOISE.test(name) || HEADLINE.test(name)) return false;
+  if (name.replace(/[^A-Za-z]/g, "").length < 5) return false;
+  // Title-like: most significant words capitalised.
+  const sig = name.split(/\s+/).filter((w) => w.length > 3 && /^[A-Za-z]/.test(w));
+  const capped = sig.filter((w) => /^[A-Z]/.test(w)).length;
+  if (sig.length >= 2 && capped / sig.length < 0.6) return false;
+  return true;
+}
+
+const LLM = /\bLL\.?\s?M\.?(?![A-Za-z])|\bMaster of Laws\b/;
+const SJD =
+  /\bS\.?J\.?D\.?(?![A-Za-z])|\bJ\.?S\.?D\.?(?![A-Za-z])|\bDoctor of (the )?(Juridical|Judicial) Science|\bDoctor of the Science of Law/;
+const MASTERS =
+  /\bMaster of (Legal Studies|Studies in Law|Jurisprudence|Science in Law|Science of Law|Science in Legal Studies|Arts in Legal Studies)\b|\bJuris Master\b|\bM\.?L\.?S\.?(?![A-Za-z])|\bM\.?S\.?L\.?(?![A-Za-z])|\bM\.J\.(?![A-Za-z])|\bJ\.M\.(?![A-Za-z])/;
+
+/** Degrees are named consistently so that "LLM Degree" and "Master of Laws" are one program. */
+function degreeFinding(name: string): { kind: string; name: string } | null {
+  const kind = LLM.test(name)
+    ? "llm"
+    : SJD.test(name)
+      ? "sjd_jsd"
+      : MASTERS.test(name)
+        ? "masters_legal_studies"
+        : null;
+  if (!kind) return null;
+  if (wordCount(name) > 9 || /\b(university|college)\b/i.test(name) || /[(),]/.test(name))
+    return null;
+  if (/\bJ\.?\s?D\.?\b/.test(name) || /\bpre-/i.test(name) || ABOUT_WORDS.test(name)) return null;
+  if (/\b(dual|joint)\b/i.test(name)) return null;
+  const online = /\bonline\b/i.test(name) ? " (online)" : "";
+  const bare = name.replace(/\s+online$/i, "");
+  const field = /\bin\s+([A-Z][^()]{3,60})$/.exec(bare);
+  const f = field ? clean(field[1]!) : null;
+  if (kind === "masters_legal_studies") {
+    const base = /juris master|\bJ\.M\./i.test(name)
+      ? "Juris Master"
+      : /\bM\.?S\.?L\.?\b|studies in law/i.test(name)
+        ? "M.S.L."
+        : /\bM\.J\.|jurisprudence/i.test(name)
+          ? "M.J."
+          : "Master of Legal Studies";
+    return { kind, name: `${base}${f ? ` in ${f}` : ""}${online}` };
+  }
+  const label = kind === "llm" ? "LL.M." : "S.J.D. / J.S.D.";
+  const prefix = /^(executive|general|international)\b/i.exec(name)?.[1];
+  const lead = prefix ? `${prefix[0]!.toUpperCase()}${prefix.slice(1).toLowerCase()} ` : "";
+  return { kind, name: `${lead}${label}${f ? ` in ${f}` : " program"}${online}` };
+}
+
+function classifyName(
+  name: string,
+  topic: PageTopic | null,
+): { kind: string; name: string; confidence: number } | null {
+  if (OTHER_INSTITUTION.test(name)) return null;
+  if (LLM.test(name) || SJD.test(name) || MASTERS.test(name)) {
+    const d = degreeFinding(name);
+    return d ? { ...d, confidence: 0.7 } : null;
+  }
+  if (ABOUT_WORDS.test(name)) return null;
+  const as = (kind: string, confidence: number) => ({ kind, name, confidence });
+  if (/\bclinic\b/i.test(name)) {
+    if (
+      /^(hybrid|first|new|legal|law|the first) clinic$/i.test(name) ||
+      /\bclinic (in|at) the\b/i.test(name)
+    )
+      return null;
+    return as("clinic", topic === "clinics" ? 0.85 : 0.7);
+  }
+  if (/\b(externship|field placement|semester[- ]in[- ]practice)\b/i.test(name))
+    return as("externship", topic === "externships" ? 0.8 : 0.65);
+  if (/\bcertificate\b/i.test(name))
+    return as("certificate", topic === "certificates" ? 0.85 : 0.7);
+  if (/\b(concentration|specialization|area of focus|area of emphasis|pathway)\b/i.test(name))
+    return as("concentration", topic === "concentrations" ? 0.85 : 0.65);
+  if (/\b(law review|law journal|journal of|journal on|journal|law forum)\b/i.test(name)) {
+    if (/,/.test(name) && !/journal of|review of/i.test(name)) return null;
+    return as("journal", topic === "journals" ? 0.85 : 0.65);
+  }
+  if (/\b(moot court|trial advocacy|mock trial|advocacy (program|society|center))\b/i.test(name)) {
+    // The bare activity ("Trial Advocacy", "Moot Court & Mock Trial") is a course or a heading.
+    if (
+      /^((trial|appellate) advocacy|mock trial|moot court)( (and|&) (mock trial|moot court|trial advocacy))?( i+)?( (and|&) i+)?( law)?$/i.test(
+        name,
+      )
+    )
+      return null;
+    return as("moot_court", topic === "advocacy" ? 0.8 : 0.65);
+  }
+  if (/\b(center|centre|institute)\b/i.test(name)) {
+    if (NOT_ACADEMIC_CENTER.test(name)) return null;
+    // "Ilya Shapiro, Cato Institute": a person's affiliation, not a program.
+    if (/,/.test(name.split(/\b(center|centre|institute)\b/i)[0]!)) return null;
+    if (/^summer\b/i.test(name)) return null;
+    return as("center_institute", topic === "centers" ? 0.85 : 0.7);
+  }
+  if (
+    /\b(study abroad|summer abroad|exchange program|semester abroad)\b/i.test(name) ||
+    /^summer (program )?in [A-Z][a-z]+/.test(name)
+  )
+    return as("study_abroad", topic === "study_abroad" ? 0.8 : 0.6);
+  return null;
+}
+
+/**
+ * On a page that IS a list of concentrations, a bare field name is a concentration, but only
+ * when the catalog of areas of law recognises it as a field. A course title, a student
+ * organization or a navigation link is not.
+ */
+function concentrationFromList(name: string): boolean {
+  if (wordCount(name) > 7 || name.length > 64) return false;
+  return resolveArea(name) !== null;
+}
+
+/** A page that lists more fields than any school has concentrations is a course catalog. */
+const MAX_LISTED_CONCENTRATIONS = 18;
+
+/** The pairing with its field of study, e.g. "J.D./M.S. in Bioethics". */
+function jointDegreeName(text: string, pairing: string): string {
+  const stripped = text
+    .replace(/\b(J\.?\s?D\.?|Dual|Joint|Degree|Programs?)\b/g, " ")
+    .replace(/\s+/g, " ");
+  const field =
+    /\b(?:in|[-–—])\s+((?:[A-Z][\w.&'’-]*)(?:[\s,]+(?:[A-Z][\w.&'’-]*|and|of|the|&)){0,7})/.exec(
+      stripped,
+    );
+  const f = field ? clean(field[1]!) : null;
+  return f && f.length >= 4 && f.length <= 60 && !/^(Medicine|Business Administration)$/i.test(f)
+    ? `${pairing} in ${f}`
+    : pairing;
+}
+
+export function extractPrograms(
+  html: string,
+  pageUrl: string,
+  schoolSite: string = pageUrl,
+): {
+  page: PageContext;
+  findings: ProgramFinding[];
+} {
+  const $ = cheerio.load(html);
+  const title = clean($("title").first().text());
+  $("script, style, noscript, template, svg, iframe, form").remove();
+  // Icon fonts print their glyph names as text.
+  $("[class*=material-icons], [class*=material-symbols], [aria-hidden=true]").remove();
+  const h1 = clean($("h1").first().text());
+  const topic = classifyPage(pageUrl, title, h1);
+  const page: PageContext = { url: pageUrl, title, h1, topic };
+
+  // Site-wide chrome repeats on every page and says nothing about this page's subject.
+  const chrome = new Set<unknown>();
+  $("nav, header, footer, [role=navigation], [role=banner], [role=contentinfo], aside").each(
+    (_i, el) => {
+      chrome.add(el);
+      $(el)
+        .find("*")
+        .each((_j, d) => {
+          chrome.add(d);
+        });
+    },
+  );
+
+  const out = new Map<string, ProgramFinding>();
+  const listed: ProgramFinding[] = [];
+  const add = (f: ProgramFinding) => {
+    const key = `${f.kind}|${f.name
+      .toLowerCase()
+      .replace(/&/g, "and")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()}`;
+    const prev = out.get(key);
+    if (!prev || f.confidence > prev.confidence || (!prev.url && f.url)) out.set(key, f);
+  };
+
+  const resolve = (href: string | undefined): string | null => {
+    if (!href || /^(#|javascript:|mailto:|tel:)/i.test(href)) return null;
+    try {
+      const u = new URL(href, pageUrl);
+      if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+      u.hash = "";
+      return u.toString();
+    } catch {
+      return null;
+    }
+  };
+
+  $("h1, h2, h3, h4, h5, li, a, dt, td, th, summary, button, strong, figcaption").each((_i, el) => {
+    const node = $(el);
+    const tag = (el as { tagName?: string }).tagName?.toLowerCase() ?? "";
+    // A list item or cell that only wraps a link is read through the link itself.
+    if ((tag === "li" || tag === "td" || tag === "dt") && node.children("a").length === 1) {
+      if (clean(node.text()) === clean(node.children("a").first().text())) return;
+    }
+    const rawText = clean(node.text());
+    if (!rawText || rawText.length > 160) return;
+    const href =
+      tag === "a" ? resolve(node.attr("href")) : resolve(node.find("a").first().attr("href"));
+    // A link that leaves the law school's site points at someone else's program.
+    if (tag === "a" && href && !withinSchoolSite(href, schoolSite)) return;
+    const url = href && withinSchoolSite(href, schoolSite) ? href : null;
+    const text = canonicalName(rawText);
+    if (!text) return;
+    const inChrome = chrome.has(el);
+
+    // Joint degrees are recognised by the pairing itself.
+    const pairings = findDegreePairings(text);
+    if (pairings.length) {
+      if (wordCount(text) > 10 || HEADLINE.test(text) || NOISE.test(text)) return;
+      if (/\b(practicum|course|seminar|students?)\b/i.test(text)) return;
+      for (const p of pairings) {
+        const bachelor = p.partner === "B.A." || p.partner === "B.S.";
+        add({
+          kind: bachelor ? "jd_accelerated" : "joint_degree",
+          name: pairings.length === 1 && !bachelor ? jointDegreeName(text, p.pairing) : p.pairing,
+          degreePairing: p.pairing,
+          partnerDegree: p.partner,
+          url,
+          evidence: rawText,
+          confidence: bachelor ? 0.65 : topic === "joint_degrees" ? 0.85 : 0.7,
+        });
+      }
+      return;
+    }
+
+    if (!plausibleName(text)) return;
+    const c = classifyName(text, topic);
+    if (c) {
+      add({
+        kind: c.kind,
+        name: c.name,
+        degreePairing: null,
+        partnerDegree: null,
+        url,
+        evidence: rawText,
+        confidence: inChrome ? Math.min(c.confidence, 0.6) : c.confidence,
+      });
+      return;
+    }
+    if (
+      topic === "concentrations" &&
+      !inChrome &&
+      (tag === "li" ||
+        tag === "a" ||
+        /^h[2-4]$/.test(tag) ||
+        tag === "summary" ||
+        tag === "button") &&
+      concentrationFromList(text)
+    ) {
+      listed.push({
+        kind: "concentration",
+        name: text,
+        degreePairing: null,
+        partnerDegree: null,
+        url,
+        evidence: `${rawText} — listed on “${h1 || title}”`,
+        confidence: 0.6,
+      });
+    }
+  });
+
+  const distinct = new Map(listed.map((f) => [f.name.toLowerCase(), f]));
+  if (distinct.size <= MAX_LISTED_CONCENTRATIONS) for (const f of distinct.values()) add(f);
+
+  return { page, findings: [...out.values()] };
+}
+
+// ── Discovery ───────────────────────────────────────────────────────────────
+
+const LINK_SCORES: [RegExp, number][] = [
+  [/\bclinic(s|al)?\b/i, 6],
+  [/\b(joint|dual|concurrent|combined)[-\s]+degrees?\b/i, 6],
+  [/\bcertificates?\b/i, 5],
+  [/\b(concentrations?|specializations?|areas? of (study|focus)|pathways?)\b/i, 5],
+  [/\b(centers?|institutes?)\b/i, 5],
+  [/\b(journals?|law reviews?)\b/i, 5],
+  [/\b(moot court|trial advocacy|advocacy)\b/i, 4],
+  [/\b(externships?|field placements?|experiential)\b/i, 4],
+  [/\b(degrees?|degree programs?|ll\.?m|graduate programs?)\b/i, 4],
+  [/\b(academics?|programs?|curriculum)\b/i, 3],
+  [/\b(study abroad|international programs?)\b/i, 3],
+];
+
+const LINK_EXCLUDE =
+  /\b(news|events?|calendar|alumni|giving|donate|faculty[- ]?(directory|profiles?)|directory|people|staff|library|login|careers?[- ]services|admissions?|apply|tuition|financial[- ]aid|blog|stories|press|media|podcast|contact|about|visit|map|privacy|accessibility|search|sitemap|bookstore|registrar|forms?|course[- ]?(catalog|descriptions?|listings?|schedule)|courses)\b|\.(pdf|docx?|pptx?|xlsx?|jpg|png|zip)$|mailto:|tel:/i;
+
+export type ProgramLink = { url: string; text: string; score: number };
+
+/** Links on a page that look like they lead to lists of programs, best first. */
+export function scoreProgramLinks(
+  html: string,
+  baseUrl: string,
+  schoolSite: string,
+): ProgramLink[] {
+  const $ = cheerio.load(html);
+  const out = new Map<string, ProgramLink>();
+  $("a[href]").each((_i, el) => {
+    const href = $(el).attr("href") ?? "";
+    if (!href || href.startsWith("#") || /^(javascript|mailto|tel):/i.test(href)) return;
+    let u: URL;
+    try {
+      u = new URL(href, baseUrl);
+    } catch {
+      return;
+    }
+    if (u.protocol !== "https:" && u.protocol !== "http:") return;
+    u.hash = "";
+    u.search = "";
+    const url = u.toString();
+    if (!withinSchoolSite(url, schoolSite)) return;
+    const text = clean($(el).text()).slice(0, 100);
+    const path = decodeURIComponent(u.pathname).replace(/[-_/]+/g, " ");
+    if (LINK_EXCLUDE.test(`${u.pathname} ${text}`)) return;
+    let score = 0;
+    for (const [re, w] of LINK_SCORES) if (re.test(text) || re.test(path)) score += w;
+    if (score < 3) return;
+    // Index pages sit near the top of a site; a deep path is more likely one program's page.
+    const depth = u.pathname.split("/").filter(Boolean).length;
+    if (depth > 5) score -= 2;
+    const prev = out.get(url);
+    if (!prev || prev.score < score) out.set(url, { url, text, score });
+  });
+  return [...out.values()].sort((a, b) => b.score - a.score);
+}

@@ -43,7 +43,17 @@ export type RunContext = {
 
 type Values = Record<string, unknown>;
 
-type JobName = "schools" | "aba509" | "employment" | "bar" | "admissions" | "verify" | "coverage";
+export type JobName =
+  | "schools"
+  | "aba509"
+  | "employment"
+  | "bar"
+  | "admissions"
+  | "verify"
+  | "coverage"
+  | "majors"
+  | "practice_areas"
+  | "programs";
 
 export async function startRun(
   db: Database,

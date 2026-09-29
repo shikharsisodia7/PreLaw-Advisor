@@ -21,6 +21,41 @@ export type CouncilEntry = {
   note: string | null;
 };
 
+/**
+ * The official website the Council list links each school to, keyed by the list name as
+ * printed ("High Point"). This is the only ABA-published website for a school that has not
+ * yet filed a 509 report.
+ */
+export function parseCouncilLinks(html: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const re = /<a\b[^>]*\bhref\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const text = m[3]!
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&#39;|&rsquo;|&#8217;/g, "'")
+      .replace(/\s+/g, " ")
+      .trim();
+    // List entries are printed as "Name (1937)", optionally with status markers.
+    const entry = /^(.*?)\s*[+*]*\s*\((?:[^)]*\d{4}[^)]*)\)/.exec(text);
+    if (!entry) continue;
+    const name = entry[1]!.replace(/[+*]/g, "").trim();
+    let url: URL;
+    try {
+      url = new URL(m[2]!.trim());
+    } catch {
+      continue;
+    }
+    if (url.protocol !== "https:" && url.protocol !== "http:") continue;
+    if (/(^|\.)americanbar\.org$/i.test(url.hostname)) continue;
+    url.protocol = "https:";
+    if (name && !out.has(name)) out.set(name, url.toString());
+  }
+  return out;
+}
+
 /** Reduce an HTML page to its visible text lines. */
 export function htmlToLines(html: string): string[] {
   return html

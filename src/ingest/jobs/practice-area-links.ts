@@ -1,0 +1,124 @@
+import { and, eq, sql } from "drizzle-orm";
+import { lawSchools, programPracticeAreaLinks, programs } from "@/db/schema";
+import { EVIDENCE_KINDS, matchAreas } from "@/lib/taxonomy/area-match";
+import { setCoverageState } from "../coverage-states";
+import { applyRecord, type RunContext } from "../store";
+import type { CheckResult } from "../validate";
+import { loadAreaIds } from "./taxonomy";
+
+export const PARSER_VERSION_AREA_LINKS = "area-keyword-v1";
+
+export type AreaLinksOptions = { school?: string; area?: string };
+
+/** A keyword match is a lead for a reviewer. It is never published on its own. */
+const REVIEW: CheckResult = {
+  rule: "keyword_match_requires_admin_review",
+  passed: false,
+  message: "Proposed from the wording of a program name",
+};
+
+/**
+ * Propose links between VERIFIED programs and areas of law. Programs still awaiting review
+ * are skipped: evidence must rest on a program that is itself published.
+ */
+export async function runAreaLinksJob(ctx: RunContext, opts: AreaLinksOptions = {}) {
+  const areaIds = await loadAreaIds(ctx.db);
+  if (opts.area && !areaIds.has(opts.area)) throw new Error(`Unknown area "${opts.area}"`);
+  const rows = await ctx.db
+    .select({
+      id: programs.id,
+      lawSchoolId: programs.lawSchoolId,
+      slug: lawSchools.slug,
+      kind: programs.kind,
+      name: programs.name,
+      sourceUrl: programs.sourceUrl,
+      snapshotId: programs.snapshotId,
+    })
+    .from(programs)
+    .innerJoin(lawSchools, eq(lawSchools.id, programs.lawSchoolId))
+    .where(and(eq(programs.verificationStatus, "verified"), eq(programs.status, "active")));
+
+  const stats = { programs: 0, proposed: 0, schools: 0, byArea: {} as Record<string, number> };
+  const schools = new Set<string>();
+  for (const p of rows) {
+    if (opts.school && !p.slug.includes(opts.school)) continue;
+    if (!EVIDENCE_KINDS.has(p.kind)) continue;
+    stats.programs++;
+    schools.add(p.lawSchoolId);
+    for (const m of matchAreas(p.name, p.kind)) {
+      if (opts.area && m.slug !== opts.area) continue;
+      const areaId = areaIds.get(m.slug);
+      if (!areaId) continue;
+      const res = await applyRecord(ctx, {
+        table: programPracticeAreaLinks,
+        tableName: "program_practice_area_links",
+        key: { programId: p.id, practiceAreaId: areaId },
+        values: {
+          lawSchoolId: p.lawSchoolId,
+          matchMethod: "keyword",
+          matchedTerm: m.term,
+          sourceUrl: p.sourceUrl,
+        },
+        lawSchoolId: p.lawSchoolId,
+        snapshotId: p.snapshotId,
+        parserVersion: PARSER_VERSION_AREA_LINKS,
+        checks: [REVIEW],
+        confidence: m.confidence,
+        evidence: `“${p.name}” (${p.kind}) → ${m.slug}, matched on “${m.term}”`,
+      });
+      if (res.action === "pending") {
+        stats.proposed++;
+        stats.byArea[m.slug] = (stats.byArea[m.slug] ?? 0) + 1;
+      }
+    }
+  }
+  stats.schools = schools.size;
+  await refreshAreaMappingStates(ctx);
+  return stats;
+}
+
+/**
+ * Record, per school, where its area mapping stands. A school whose verified programs match
+ * no area is "not published", which is an answer, not a gap.
+ */
+export async function refreshAreaMappingStates(ctx: RunContext) {
+  const rows = await ctx.db.execute<{
+    id: string;
+    verified_programs: number;
+    verified_links: number;
+    pending_links: number;
+    pending_programs: number;
+  }>(sql`
+    select s.id,
+      (select count(*)::int from programs p where p.law_school_id = s.id and p.verification_status = 'verified' and p.status = 'active') as verified_programs,
+      (select count(*)::int from program_practice_area_links l where l.law_school_id = s.id and l.verification_status = 'verified') as verified_links,
+      (select count(*)::int from candidate_changes c where c.law_school_id = s.id and c.entity_table = 'program_practice_area_links' and c.status = 'pending') as pending_links,
+      (select count(*)::int from candidate_changes c where c.law_school_id = s.id and c.entity_table = 'programs' and c.status = 'pending') as pending_programs
+    from law_schools s where s.directory_status = 'active'`);
+  for (const r of rows.rows) {
+    if (r.pending_links > 0 || r.pending_programs > 0) {
+      await setCoverageState(ctx, {
+        lawSchoolId: r.id,
+        dimension: "practiceAreaMapping",
+        state: "pending_review",
+        reason: `${r.pending_links} proposed area link(s) and ${r.pending_programs} program(s) await review.`,
+      });
+    } else if (r.verified_links > 0) {
+      await setCoverageState(ctx, {
+        lawSchoolId: r.id,
+        dimension: "practiceAreaMapping",
+        state: "verified_present",
+        reason: `${r.verified_links} verified link(s) between the school's programs and areas of law.`,
+      });
+    } else if (r.verified_programs > 0) {
+      await setCoverageState(ctx, {
+        lawSchoolId: r.id,
+        dimension: "practiceAreaMapping",
+        state: "verified_not_published",
+        reason: `The school's ${r.verified_programs} verified program(s) name no area of law in the catalog.`,
+      });
+    }
+    // With no verified programs the mapping cannot be assessed; the programOfferings state
+    // already explains why, so no mapping state is written.
+  }
+}
