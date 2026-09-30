@@ -81,3 +81,45 @@ export const worldSchoolFacts = pgTable(
   },
   (t) => [unique("world_school_facts_uq").on(t.worldSchoolId, t.factKey)],
 );
+
+export const STATE_BAR_CATEGORIES = [
+  "jointly_accredited",
+  "state_accredited",
+  "unaccredited_correspondence",
+  "unaccredited_distance",
+  "unaccredited_fixed_facility",
+] as const;
+export type StateBarCategory = (typeof STATE_BAR_CATEGORIES)[number];
+
+/**
+ * How a state bar classifies a law school outside the ABA list, exactly as its own directory
+ * groups it (currently the State Bar of California). Nothing here is inferred.
+ */
+export const stateBarSchools = pgTable(
+  "state_bar_schools",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    jurisdiction: text("jurisdiction").notNull(),
+    name: text("name").notNull(),
+    category: text("category").$type<StateBarCategory>().notNull(),
+    branchNote: text("branch_note"),
+    markerNote: text("marker_note"),
+    address: text("address"),
+    city: text("city"),
+    websiteUrl: text("website_url"),
+    worldSchoolId: uuid("world_school_id").references(() => worldLawSchools.id, {
+      onDelete: "set null",
+    }),
+    sourceUrl: text("source_url").notNull(),
+    retrievedAt: timestamp("retrieved_at", { withTimezone: true }).notNull(),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    runId: uuid("run_id").references(() => ingestionRuns.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("state_bar_schools_uq").on(t.jurisdiction, t.name),
+    index("state_bar_schools_world_idx").on(t.worldSchoolId),
+  ],
+);

@@ -7,6 +7,7 @@
  *   npm run data:bar       [-- --year 2026 | --years 2018-2026]
  *   npm run data:admissions [-- --school <slug> --limit 20 --dry-run]
  *   npm run data:world-schools [-- --dry-run]
+ *   npm run data:state-bar-schools [-- --dry-run]
  *   npm run data:majors    [-- --file <CIPCode2020.csv> --dry-run]
  *   npm run data:practice-areas [-- --dry-run]           (publishes the taxonomy catalog)
  *   npm run data:programs  [-- --school <slug> --state CA --kind clinic --limit 20 --dry-run
@@ -137,6 +138,11 @@ async function main() {
       case "world-schools": {
         const { runWorldSchoolsJob } = await import("@/ingest/jobs/world-schools");
         await run("world_schools", (ctx) => runWorldSchoolsJob(ctx));
+        break;
+      }
+      case "state-bar-schools": {
+        const { runStateBarSchoolsJob } = await import("@/ingest/jobs/state-bar-schools");
+        await run("state_bar_schools", (ctx) => runStateBarSchoolsJob(ctx));
         break;
       }
       case "majors": {

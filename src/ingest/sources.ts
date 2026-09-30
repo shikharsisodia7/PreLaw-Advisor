@@ -82,4 +82,14 @@ export const SOURCES = {
     usageNotes:
       "Community-maintained, so coverage is uneven by country. Used only to list schools; admissions facts come from each school's own pages.",
   },
+  calBarSchools: {
+    key: "calbar_law_schools",
+    organization: "State Bar of California, Committee of Bar Examiners",
+    title: "Law Schools in California",
+    homepageUrl: "https://www.calbar.ca.gov/admissions/law-schools/law-schools-directory",
+    description:
+      "The State Bar's own directory of California law schools: ABA-approved, jointly accredited, State Bar-accredited and registered unaccredited schools.",
+    usageNotes:
+      "Public listing. Used only to state how the State Bar classifies a school outside the ABA list; each entry links back to this page.",
+  },
 } satisfies Record<string, SourceDef>;

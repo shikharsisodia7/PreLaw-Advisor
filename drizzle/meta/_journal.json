@@ -78,6 +78,13 @@
       "when": 1790620004000,
       "tag": "0010_world_dissolved",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1790620005000,
+      "tag": "0011_state_bar_schools",
+      "breakpoints": true
     }
   ]
 }

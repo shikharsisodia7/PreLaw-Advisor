@@ -54,7 +54,8 @@ export type JobName =
   | "majors"
   | "practice_areas"
   | "programs"
-  | "world_schools";
+  | "world_schools"
+  | "state_bar_schools";
 
 export async function startRun(
   db: Database,

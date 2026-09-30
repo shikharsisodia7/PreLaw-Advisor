@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
-import { countrySlug, getWorldSchool } from "@/server/world";
+import { countrySlug, getWorldSchool, STATE_BAR_LABELS } from "@/server/world";
 import { Band, PageMasthead, SectionIntro } from "@/components/editorial/layout";
 import { DataFreshness, MetadataRow, SourceBlock } from "@/components/editorial/data";
 import { ButtonLink } from "@/components/ui/button";
@@ -103,6 +103,29 @@ export default async function WorldSchoolPage({ params }: { params: Promise<{ qi
                   ? "Not matched to a school on the ABA Council's current list"
                   : "Not applicable outside the United States",
             },
+            ...(school.state_bar_category
+              ? [
+                  {
+                    label: "State Bar",
+                    value: (
+                      <>
+                        {STATE_BAR_LABELS[school.state_bar_category]}
+                        {school.state_bar_note ? `. ${school.state_bar_note}` : ""}{" "}
+                        {safeExternalUrl(school.state_bar_source) ? (
+                          <a
+                            href={safeExternalUrl(school.state_bar_source)!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="link"
+                          >
+                            (State Bar of California)
+                          </a>
+                        ) : null}
+                      </>
+                    ),
+                  },
+                ]
+              : []),
           ]}
         />
       </Band>

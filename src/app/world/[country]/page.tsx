@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { schoolsInCountry } from "@/server/world";
-import { Band, PageMasthead } from "@/components/editorial/layout";
+import { listStateBarSchools, schoolsInCountry, STATE_BAR_LABELS } from "@/server/world";
+import { safeExternalUrl } from "@/components/data/source";
+import { Band, PageMasthead, SectionIntro } from "@/components/editorial/layout";
 import { DataFreshness } from "@/components/editorial/data";
 import { Badge } from "@/components/ui/badge";
 
@@ -39,6 +40,7 @@ export default async function CountryPage({
     view === "aba" ? s.matched_slug : view === "other" ? !s.matched_slug : true,
   );
   const base = `/world/${found.country.slug}`;
+  const california = isUs ? await listStateBarSchools() : [];
 
   return (
     <div>
@@ -55,7 +57,7 @@ export default async function CountryPage({
       <Band tone="plain">
         <DataFreshness className="max-w-3xl">
           {isUs
-            ? "Schools marked “ABA list” are matched to a school on the ABA Council's current list and have a full profile in the directory. A school without the mark was not matched. It may be a school outside the ABA list, a closed school, or a school listed under a different name, and this page does not say whether another body accredits it."
+            ? "Schools marked “ABA list” are matched to a school on the ABA Council's current list and have a full profile in the directory. A school without the mark was not matched. It may be a school outside the ABA list, a closed school, or a school listed under a different name, and only the California schools listed below carry a State Bar classification. For any other state, this page does not say whether a state authority accredits a school."
             : "Entries come from Wikidata, so coverage varies. A school's absence does not mean it does not exist, and being listed says nothing about accreditation."}
         </DataFreshness>
         {isUs ? (
@@ -90,6 +92,9 @@ export default async function CountryPage({
                 <span className="font-bold">{s.name}</span>
                 <span className="flex flex-wrap items-center gap-2 text-sm">
                   {s.matched_slug ? <Badge tone="primary">ABA list</Badge> : null}
+                  {s.state_bar_category ? (
+                    <Badge tone="neutral">{STATE_BAR_LABELS[s.state_bar_category]}</Badge>
+                  ) : null}
                   {s.dissolved_year ? (
                     <Badge tone="warning">Closed {s.dissolved_year}</Badge>
                   ) : null}
@@ -101,6 +106,87 @@ export default async function CountryPage({
           ))}
         </ul>
       </Band>
+      {california.length ? (
+        <Band tone="fog" labelledBy="ca-h">
+          <SectionIntro
+            id="ca-h"
+            eyebrow="Outside the ABA list"
+            title="California schools by State Bar classification"
+          >
+            <p>
+              California lets people qualify for its bar through some schools the ABA does not
+              approve. This is the State Bar of California&rsquo;s own grouping, copied as published
+              (read {new Date(california[0]!.retrieved_at).toISOString().slice(0, 10)}). It is not a
+              ranking, but the groups differ in what they mean for taking the bar exam, so check the
+              State Bar&rsquo;s rules before enrolling.
+            </p>
+          </SectionIntro>
+          {Object.entries(STATE_BAR_LABELS).map(([cat, label]) => {
+            const group = california.filter((c) => c.category === cat);
+            if (!group.length) return null;
+            return (
+              <div key={cat} className="mt-8">
+                <h3 className="font-bold">{label.replace("California: ", "")}</h3>
+                <ul className="border-border bg-surface mt-3 divide-y overflow-hidden rounded-xl border">
+                  {group.map((c) => {
+                    const site = safeExternalUrl(c.website_url);
+                    return (
+                      <li
+                        key={c.id}
+                        className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3.5"
+                      >
+                        <span>
+                          {c.wikidata_id ? (
+                            <Link
+                              href={`/world/school/${c.wikidata_id}`}
+                              className="link font-bold"
+                            >
+                              {c.name}
+                            </Link>
+                          ) : (
+                            <span className="font-bold">{c.name}</span>
+                          )}
+                          {c.branch_note ? (
+                            <span className="text-fg-muted"> {c.branch_note}</span>
+                          ) : null}
+                          {c.marker_note ? (
+                            <span className="text-fg-muted block text-sm">{c.marker_note}</span>
+                          ) : null}
+                        </span>
+                        <span className="text-fg-muted flex items-center gap-3 text-sm">
+                          {c.city}
+                          {site ? (
+                            <a
+                              href={site}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="link"
+                            >
+                              Website
+                            </a>
+                          ) : null}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+          <p className="text-fg-muted mt-6 text-sm">
+            Source:{" "}
+            <a
+              href={california[0]!.source_url}
+              className="link"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              State Bar of California, Law Schools in California
+            </a>
+            .
+          </p>
+        </Band>
+      ) : null}
     </div>
   );
 }

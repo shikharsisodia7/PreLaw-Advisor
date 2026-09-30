@@ -19,6 +19,17 @@ export type WorldSchool = {
   matched_slug: string | null;
   matched_name: string | null;
   fact_count: number;
+  state_bar_category: string | null;
+  state_bar_note: string | null;
+  state_bar_source: string | null;
+};
+
+export const STATE_BAR_LABELS: Record<string, string> = {
+  jointly_accredited: "California: jointly accredited",
+  state_accredited: "California: State Bar-accredited",
+  unaccredited_correspondence: "California: registered, unaccredited (correspondence)",
+  unaccredited_distance: "California: registered, unaccredited (distance-learning)",
+  unaccredited_fixed_facility: "California: registered, unaccredited (fixed-facility)",
 };
 
 /** URL-safe form of a country name, e.g. "United Kingdom" → "united-kingdom". */
@@ -35,9 +46,12 @@ const SELECT = sql`
   select w.id, w.wikidata_id, w.name, w.country_code, w.country_name, w.city, w.website_url,
     w.inception_year, w.dissolved_year, w.parent_name, w.source_url, w.source_license, w.retrieved_at, w.last_seen_at,
     l.slug as matched_slug, l.name as matched_name,
+    sb.category as state_bar_category, sb.marker_note as state_bar_note, sb.source_url as state_bar_source,
     (select count(*)::int from world_school_facts f where f.world_school_id = w.id) as fact_count
   from world_law_schools w
-  left join law_schools l on l.id = w.matched_law_school_id`;
+  left join law_schools l on l.id = w.matched_law_school_id
+  left join lateral (select category, marker_note, source_url from state_bar_schools
+    where world_school_id = w.id order by last_seen_at desc limit 1) sb on true`;
 
 export async function worldSummary() {
   const r = await getDb().execute<{
@@ -110,4 +124,28 @@ export async function getWorldSchool(qid: string) {
     select fact_key, value, evidence, source_url, retrieved_at, reviewed_by
     from world_school_facts where world_school_id = ${school.id} order by fact_key`);
   return { school, facts: facts.rows };
+}
+
+export type StateBarSchool = {
+  id: string;
+  name: string;
+  category: string;
+  branch_note: string | null;
+  marker_note: string | null;
+  city: string | null;
+  website_url: string | null;
+  source_url: string;
+  retrieved_at: Date | string;
+  wikidata_id: string | null;
+};
+
+/** Schools the State Bar of California lists outside the ABA list, grouped as the Bar groups them. */
+export async function listStateBarSchools() {
+  const r = await getDb().execute<StateBarSchool>(sql`
+    select s.id, s.name, s.category, s.branch_note, s.marker_note, s.city, s.website_url,
+      s.source_url, s.retrieved_at, w.wikidata_id
+    from state_bar_schools s left join world_law_schools w on w.id = s.world_school_id
+    where s.jurisdiction = 'CA'
+    order by array_position(array['jointly_accredited','state_accredited','unaccredited_correspondence','unaccredited_distance','unaccredited_fixed_facility'], s.category), s.name`);
+  return r.rows;
 }
