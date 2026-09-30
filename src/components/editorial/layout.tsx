@@ -95,19 +95,23 @@ export function PageMasthead({
 }) {
   return (
     <header className="field-hero masthead">
-      <div className="page-x pt-6 pb-10 sm:pt-8 sm:pb-14">
+      <div className="page-x pt-5 pb-7 sm:pt-6 sm:pb-8">
         {breadcrumbs ? <Breadcrumbs items={breadcrumbs} /> : null}
         <div
           className={cn(
             "grid gap-8",
-            !!breadcrumbs && "mt-8",
+            !!breadcrumbs && "mt-5",
             !!aside && "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end",
           )}
         >
           <div className="min-w-0">
             {eyebrow ? <p className="t-eyebrow text-field-accent">{eyebrow}</p> : null}
-            <h1 className={cn("t-h1", !!eyebrow && "mt-3")}>{title}</h1>
-            {lead ? <p className="t-lead mt-5 max-w-3xl text-white/95">{lead}</p> : null}
+            <h1 className={cn("t-h2", !!eyebrow && "mt-3")}>{title}</h1>
+            {lead ? (
+              <p className="mt-3 max-w-3xl text-[1.0625rem] leading-relaxed text-white/95">
+                {lead}
+              </p>
+            ) : null}
             {actions ? <div className="mt-7 flex flex-wrap gap-3">{actions}</div> : null}
           </div>
           {aside ? <div className="min-w-0">{aside}</div> : null}

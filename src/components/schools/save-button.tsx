@@ -47,9 +47,10 @@ export function SaveButton({
         onClick={onClick}
         disabled={pending}
         aria-pressed={saved}
+        title={compact ? (saved ? "Saved: remove" : "Save this school") : undefined}
         className={cn(
           "inline-flex items-center gap-1.5 rounded-md text-sm font-bold transition-colors disabled:opacity-60",
-          compact ? "h-8 px-3 text-[0.8125rem]" : "h-10 px-5",
+          compact ? "h-9 w-9 justify-center" : "h-10 px-5",
           saved ? "pill-dark" : "pill-outline hover:opacity-70",
         )}
       >
@@ -58,7 +59,7 @@ export function SaveButton({
         ) : (
           <Bookmark className="h-4 w-4" aria-hidden />
         )}
-        <span>{saved ? "Saved" : "Save"}</span>
+        <span className={compact ? "sr-only" : undefined}>{saved ? "Saved" : "Save"}</span>
         <span className="sr-only"> {schoolName}</span>
       </button>
       {error ? (

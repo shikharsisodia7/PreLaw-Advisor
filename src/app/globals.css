@@ -56,6 +56,19 @@
   --info-soft: #e6ebef;
   --focus: #425766;
   --shadow: 0 1px 2px rgb(31 31 31 / 0.08), 0 6px 20px rgb(31 31 31 / 0.08);
+  /* Tile-map and chart shades, from few to many. Each has its own text color. */
+  --tile-0: #f5f3f0;
+  --tile-0-fg: #565656;
+  --tile-1: #f1e7cc;
+  --tile-1-fg: #1f1f1f;
+  --tile-2: #e9c6bd;
+  --tile-2-fg: #1f1f1f;
+  --tile-3: #d38f93;
+  --tile-3-fg: #1f1f1f;
+  --tile-4: #a32035;
+  --tile-4-fg: #ffffff;
+  --tile-5: #56101b;
+  --tile-5-fg: #ffffff;
   color-scheme: light;
 }
 
@@ -95,6 +108,18 @@
   --info-soft: #1c252c;
   --focus: #a9bccb;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 20px rgb(0 0 0 / 0.4);
+  --tile-0: #231f1f;
+  --tile-0-fg: #b8b0aa;
+  --tile-1: #3a3222;
+  --tile-1-fg: #f3efea;
+  --tile-2: #61383e;
+  --tile-2-fg: #f3efea;
+  --tile-3: #8a4351;
+  --tile-3-fg: #ffffff;
+  --tile-4: #d97a8b;
+  --tile-4-fg: #1b0a0d;
+  --tile-5: #f4a9b5;
+  --tile-5-fg: #1b0a0d;
   color-scheme: dark;
 }
 
