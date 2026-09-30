@@ -45,6 +45,14 @@ const CHECKED_ALIASES: Record<string, string> = {
   "university of north carolina at chapel hill school of law":
     "University of North Carolina School of Law",
   "widener university school of law delaware campus": "Widener University Delaware Law School",
+  "mississippi college school of law": "Mississippi College School of Law",
+  "saint louis university school of law": "Saint Louis University School of Law",
+  "university of illinois chicago school of law": "University of Illinois Chicago School of Law",
+  "university of missouri school of law": "University of Missouri School of Law",
+  "st thomas university school of law": "St. Thomas University College of Law",
+  "university of st thomas school of law": "St Thomas School of Law, University of (Minneapolis)",
+  "university of saint thomas school of law":
+    "St Thomas School of Law, University of (Minneapolis)",
   "nova southeastern university shepard broad law center":
     "Nova Southeastern University Shepard Broad College of Law",
 };
