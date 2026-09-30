@@ -369,7 +369,8 @@ async function main() {
         if (!res.ok) continue;
         if (NOT_JD_FIRST_YEAR.test(new URL(res.finalUrl).pathname)) continue;
         const html = res.body.toString("utf8");
-        const text = htmlToText(html);
+        // Keep a table row on one line ("Deadline — Jan 15") so a date stays with its label.
+        const text = htmlToText(html.replace(/<\/t[dh]>\s*(?=<t[dh])/gi, " — "));
         const focus = s.unresolved.map((d) => FOCUS_ON[d]).filter((r): r is RegExp => !!r);
         const kept = [...new Set(sentences(text).filter((t) => KEEP.test(t)))]
           .filter((t) => !FOCUS || focus.some((r) => r.test(t)))
