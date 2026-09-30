@@ -46,7 +46,7 @@
 - Every `src/app/admin/**/page.tsx` calls `requireAdminPage()` itself; `proxy.ts` is only an optimistic redirect.
 - Post-sign-in redirects go through `safeRedirect` (same-origin paths only).
 - Client IP for rate limits comes from `src/lib/client-ip.ts` (trusted platform header first). `/api/quick-search` and `?q` search are rate limited; uploads have per-user quotas and a zip-inflate cap.
-- Not done yet: a nonce-based Content-Security-Policy (the current policy allows inline styles/scripts that Next injects).
+- Content-Security-Policy is set per request in `src/proxy.ts` with a fresh nonce (scripts need the nonce; `strict-dynamic`). The root layout reads `x-nonce`, which makes every page render per request. Styles keep `unsafe-inline` because React writes style attributes.
 
 ## World law schools
 
