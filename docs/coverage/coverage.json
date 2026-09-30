@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-30T06:39:22.212Z",
+  "generatedAt": "2026-09-30T06:47:57.039Z",
   "cycle": "2026-2027",
   "latestYears": {
     "aba509": 2025,
@@ -26,7 +26,7 @@
     "currentApplicationDeadline": 53.5,
     "testPolicy": 94.4,
     "essays": 89.9,
-    "recommendations": 83.8,
+    "recommendations": 84.3,
     "jdFormats": 99,
     "programOfferings": 81.8,
     "practiceAreaMapping": 77.8
@@ -44,7 +44,7 @@
     "currentApplicationDeadline": 86.9,
     "testPolicy": 94.9,
     "essays": 90.4,
-    "recommendations": 84.3,
+    "recommendations": 84.8,
     "jdFormats": 99,
     "programOfferings": 81.8,
     "practiceAreaMapping": 81.8
@@ -106,9 +106,9 @@
       "parse_failed": 12
     },
     "recommendations": {
-      "verified_present": 166,
+      "verified_present": 167,
       "retrieval_blocked": 8,
-      "parse_failed": 23,
+      "parse_failed": 22,
       "verified_not_applicable": 1
     },
     "jdFormats": {
@@ -1015,13 +1015,6 @@
       "dimension": "practiceAreaMapping",
       "state": "unresolved",
       "reason": "Not yet checked."
-    },
-    {
-      "slug": "university-of-mississippi-school-of-law",
-      "name": "University of Mississippi School of Law",
-      "dimension": "recommendations",
-      "state": "parse_failed",
-      "reason": "Official admissions pages were retrieved, but this item could not be read from them."
     },
     {
       "slug": "university-of-missouri-kansas-city-school-of-law",
@@ -8835,7 +8828,7 @@
         "currentApplicationDeadline": "verified_present",
         "testPolicy": "verified_present",
         "essays": "verified_present",
-        "recommendations": "parse_failed",
+        "recommendations": "verified_present",
         "programOfferings": "verified_present",
         "practiceAreaMapping": "verified_present"
       },
@@ -8860,7 +8853,7 @@
       "currentApplicationDeadline": true,
       "testPolicy": true,
       "essays": true,
-      "recommendations": false,
+      "recommendations": true,
       "jdFormats": true,
       "programOfferings": true,
       "practiceAreaMapping": true
@@ -11124,5 +11117,5 @@
     }
   ],
   "complete": false,
-  "summaryText": "PreLaw Advisor data coverage — 2026-09-30 (cycle 2026-2027)\nActive schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)\nLatest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026\n                                                           value  resolved\nABA quantitative data\n  School basics (name, city, state, website)               100.0%  100.0%\n  Current ABA accreditation status                         100.0%  100.0%\n  Current Standard 509 admissions statistics                99.0%  100.0%\n  Historical 509 (≥ 2 report years)                         99.0%  100.0%\n  Latest employment outcomes                                98.5%  100.0%\n  Latest bar-passage outcomes                               98.5%  100.0%\n  Current tuition / cost data                               99.0%  100.0%\n  Identity + latest facts traceable to verified sources     99.0%  100.0%\nAdmissions cycle\n  Current-cycle admissions requirements                     93.9%   94.4%\n  Current-cycle application deadline                        53.5%   86.9%\n  Current-cycle testing policy                              94.4%   94.9%\n  Current-cycle essays and statements                       89.9%   90.4%\n  Current-cycle recommendation letters                      83.8%   84.3%\nPrograms\n  J.D. formats (ABA lists)                                  99.0%   99.0%\n  Program offerings (school site)                           81.8%   81.8%\nTaxonomy\n  Area-of-law mapping                                       77.8%   81.8%\nPrograms: 2839 verified. Areas of law: 85 (40 subareas), 1490 verified school-program links at 154 schools. Majors: CIP 2020, 2648 codes.\nUnresolved school/dimension pairs: 171\nNOT complete: at least one dimension is resolved for fewer than 99% of schools."
+  "summaryText": "PreLaw Advisor data coverage — 2026-09-30 (cycle 2026-2027)\nActive schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)\nLatest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026\n                                                           value  resolved\nABA quantitative data\n  School basics (name, city, state, website)               100.0%  100.0%\n  Current ABA accreditation status                         100.0%  100.0%\n  Current Standard 509 admissions statistics                99.0%  100.0%\n  Historical 509 (≥ 2 report years)                         99.0%  100.0%\n  Latest employment outcomes                                98.5%  100.0%\n  Latest bar-passage outcomes                               98.5%  100.0%\n  Current tuition / cost data                               99.0%  100.0%\n  Identity + latest facts traceable to verified sources     99.0%  100.0%\nAdmissions cycle\n  Current-cycle admissions requirements                     93.9%   94.4%\n  Current-cycle application deadline                        53.5%   86.9%\n  Current-cycle testing policy                              94.4%   94.9%\n  Current-cycle essays and statements                       89.9%   90.4%\n  Current-cycle recommendation letters                      84.3%   84.8%\nPrograms\n  J.D. formats (ABA lists)                                  99.0%   99.0%\n  Program offerings (school site)                           81.8%   81.8%\nTaxonomy\n  Area-of-law mapping                                       77.8%   81.8%\nPrograms: 2839 verified. Areas of law: 85 (40 subareas), 1490 verified school-program links at 154 schools. Majors: CIP 2020, 2648 codes.\nUnresolved school/dimension pairs: 170\nNOT complete: at least one dimension is resolved for fewer than 99% of schools."
 }

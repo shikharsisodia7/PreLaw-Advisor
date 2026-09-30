@@ -1,6 +1,6 @@
 # Data coverage report
 
-Generated 2026-09-30T06:39:22.212Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
+Generated 2026-09-30T06:47:57.039Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
 
 **Value coverage** is the share of schools with a verified value. **Resolved coverage** adds schools where the absence of a value is itself verified and explained (not applicable, not published, rolling admission). A missing value and a value that does not exist are different things, and only the first is a gap.
 
@@ -23,14 +23,14 @@ Admissions cycle
   Current-cycle application deadline                        53.5%   86.9%
   Current-cycle testing policy                              94.4%   94.9%
   Current-cycle essays and statements                       89.9%   90.4%
-  Current-cycle recommendation letters                      83.8%   84.3%
+  Current-cycle recommendation letters                      84.3%   84.8%
 Programs
   J.D. formats (ABA lists)                                  99.0%   99.0%
   Program offerings (school site)                           81.8%   81.8%
 Taxonomy
   Area-of-law mapping                                       77.8%   81.8%
 Programs: 2839 verified. Areas of law: 85 (40 subareas), 1490 verified school-program links at 154 schools. Majors: CIP 2020, 2648 codes.
-Unresolved school/dimension pairs: 171
+Unresolved school/dimension pairs: 170
 NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 ```
 
@@ -55,7 +55,7 @@ NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 | Current-cycle application deadline | 53.5% | 86.9% | verified_present 106, verified_rolling_no_fixed_deadline 65, parse_failed 17, retrieval_blocked 9, verified_not_applicable 1 |
 | Current-cycle testing policy | 94.4% | 94.9% | verified_present 187, parse_failed 6, retrieval_blocked 4, verified_not_applicable 1 |
 | Current-cycle essays and statements | 89.9% | 90.4% | verified_present 178, parse_failed 12, retrieval_blocked 7, verified_not_applicable 1 |
-| Current-cycle recommendation letters | 83.8% | 84.3% | verified_present 166, parse_failed 23, retrieval_blocked 8, verified_not_applicable 1 |
+| Current-cycle recommendation letters | 84.3% | 84.8% | verified_present 167, parse_failed 22, retrieval_blocked 8, verified_not_applicable 1 |
 
 ## Programs
 
@@ -104,7 +104,7 @@ Verified programs read from schools' own sites. A school with none of a type may
 
 ## Unresolved
 
-171 school/dimension pairs have neither a verified value nor a verified explanation.
+170 school/dimension pairs have neither a verified value nor a verified explanation.
 
 | School | Dimension | State | Reason |
 |---|---|---|---|
@@ -235,7 +235,6 @@ Verified programs read from schools' own sites. A school with none of a type may
 | University of Kentucky J. David Rosenberg College of Law | Area-of-law mapping | Unresolved | Not yet checked. |
 | University of Michigan Law School | Program offerings | Retrieval blocked | The school's site refused automated retrieval (http_error 403). |
 | University of Michigan Law School | Area-of-law mapping | Unresolved | Not yet checked. |
-| University of Mississippi School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | University of Missouri - Kansas City School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | University of North Carolina School of Law | Program offerings | Retrieval blocked | The school's site refused automated retrieval (http_error 403). |
 | University of North Carolina School of Law | Area-of-law mapping | Unresolved | Not yet checked. |
@@ -437,7 +436,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | University of Miami School of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | University of Michigan Law School | MI | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | — |
 | University of Minnesota Law School | MN | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| University of Mississippi School of Law | MS | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | ✓ |
+| University of Mississippi School of Law | MS | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | University of Missouri - Kansas City School of Law | MO | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | ✓ |
 | University of Missouri School of Law | MO | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | University of Nebraska College of Law | NE | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
