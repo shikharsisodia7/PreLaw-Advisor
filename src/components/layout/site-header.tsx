@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
 import { Wordmark } from "@/components/brand/logo";
 import { getSessionUser, getUserRoles } from "@/lib/session";
+import { CommandPalette } from "./command-palette";
 import { DesktopNav } from "./desktop-nav";
 import { MobileNav } from "./mobile-nav";
 import { NAV_GROUPS, WORKSPACE_LINKS } from "./nav-data";
@@ -29,24 +29,7 @@ export async function SiteHeader() {
         </Link>
         <DesktopNav groups={NAV_GROUPS} />
         <div className="ml-auto flex items-center gap-1.5">
-          <form action="/schools" method="get" role="search" className="hidden 2xl:block">
-            <label htmlFor="toolbar-q" className="sr-only">
-              Search law schools
-            </label>
-            <div className="relative">
-              <Search
-                className="text-fg-muted pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
-                aria-hidden
-              />
-              <input
-                id="toolbar-q"
-                name="q"
-                type="search"
-                placeholder="Search schools"
-                className="border-border-strong bg-surface text-fg placeholder:text-fg-muted h-10 w-56 rounded-md border py-0 pr-3 pl-9 text-sm"
-              />
-            </div>
-          </form>
+          <CommandPalette />
           {user ? (
             <Link
               href="/dashboard"

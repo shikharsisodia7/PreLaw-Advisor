@@ -4,7 +4,7 @@ import { SCHOOL, SCHOOL_2 } from "./helpers";
 test("home page shows live dataset counts and the independence disclaimer", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText("ABA-approved J.D. schools")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Browse all \d+ schools/ })).toBeVisible();
   await expect(
     page.getByText(/not affiliated with, endorsed by, or sponsored by Santa Clara University/),
   ).toBeVisible();
@@ -87,8 +87,8 @@ test("comparison shows schools side by side without a winner", async ({ page }) 
 test("home page leads to the four starting points", async ({ page }) => {
   await page.goto("/");
   const main = page.locator("main");
-  await expect(main.getByRole("link", { name: "Explore law schools" }).first()).toBeVisible();
-  await main.getByRole("link", { name: /Browse areas of law/ }).click();
+  await expect(main.getByRole("link", { name: /Browse all \d+ schools/ })).toBeVisible();
+  await main.getByRole("link", { name: /All \d+ areas of law/ }).click();
   await expect(page).toHaveURL(/\/areas-of-law$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/law majors?\b/i);

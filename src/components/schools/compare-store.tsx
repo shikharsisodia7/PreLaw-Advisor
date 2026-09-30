@@ -90,10 +90,18 @@ export function CompareToggle({
       onClick={() => toggle({ slug, name })}
       disabled={full}
       aria-pressed={selected}
-      title={full ? `You can compare up to ${MAX_COMPARE} schools` : undefined}
+      title={
+        full
+          ? `You can compare up to ${MAX_COMPARE} schools`
+          : compact
+            ? selected
+              ? "In your comparison: remove"
+              : "Add to comparison"
+            : undefined
+      }
       className={cn(
         "inline-flex items-center gap-1.5 rounded-md text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50",
-        compact ? "h-8 px-3 text-[0.8125rem]" : "h-10 px-5",
+        compact ? "h-9 w-9 justify-center" : "h-10 px-5",
         selected ? "pill-dark" : "pill-outline hover:opacity-70",
       )}
     >
@@ -102,7 +110,7 @@ export function CompareToggle({
       ) : (
         <Plus className="h-4 w-4" aria-hidden />
       )}
-      <span>{selected ? "Comparing" : "Compare"}</span>
+      <span className={compact ? "sr-only" : undefined}>{selected ? "Comparing" : "Compare"}</span>
       <span className="sr-only"> {name}</span>
     </button>
   );

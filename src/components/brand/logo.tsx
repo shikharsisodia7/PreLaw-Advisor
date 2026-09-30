@@ -36,8 +36,8 @@ export function LogoMark({
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-3 ${className}`}>
-      <LogoMark size={56} />
-      <span className="font-serif text-[1.4375rem] leading-none font-semibold tracking-[-0.015em]">
+      <LogoMark size={56} className="!h-11 !w-11 sm:!h-14 sm:!w-14" />
+      <span className="font-serif text-[1.1875rem] leading-none font-semibold tracking-[-0.015em] sm:text-[1.4375rem]">
         PreLaw Advisor
       </span>
     </span>

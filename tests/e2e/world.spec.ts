@@ -5,7 +5,7 @@ test("world directory lists countries and searches by place", async ({ page }) =
   await expect(page.getByRole("heading", { level: 1, name: /around the world/i })).toBeVisible();
   await expect(page.getByText("Law schools listed")).toBeVisible();
   await page.getByLabel("Search by school, city or country").fill("Kenya");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(/q=Kenya/);
   await expect(page.getByRole("heading", { name: /results for/i })).toBeVisible();
 });
