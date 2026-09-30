@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/session";
 import Link from "next/link";
 import { getDb } from "@/lib/db/client";
 import {
@@ -34,6 +35,7 @@ export default async function HealthPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  await requireAdminPage("/admin/health");
   const sp = await searchParams;
   const report = await buildCoverageReport(getDb());
   const dim =

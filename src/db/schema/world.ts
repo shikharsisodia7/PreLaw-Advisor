@@ -27,6 +27,7 @@ export const worldLawSchools = pgTable(
     city: text("city"),
     websiteUrl: text("website_url"),
     inceptionYear: smallint("inception_year"),
+    dissolvedYear: smallint("dissolved_year"),
     parentName: text("parent_name"),
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),

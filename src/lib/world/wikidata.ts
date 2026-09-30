@@ -11,13 +11,14 @@ export const WIKIDATA_SPARQL_URL = "https://query.wikidata.org/sparql";
  * other subjects, which are not law schools.
  */
 export const WORLD_SCHOOLS_QUERY = `
-SELECT ?s ?sLabel ?cc ?countryLabel ?cityLabel ?web ?inc ?parentLabel ?lat ?lon WHERE {
+SELECT ?s ?sLabel ?cc ?countryLabel ?cityLabel ?web ?inc ?dis ?parentLabel ?lat ?lon WHERE {
   VALUES ?cls { wd:Q1321960 wd:Q3488547 wd:Q118455793 }
   ?s wdt:P31 ?cls .
   OPTIONAL { ?s (wdt:P17|(wdt:P131/wdt:P17)) ?country . OPTIONAL { ?country wdt:P297 ?cc } }
   OPTIONAL { ?s wdt:P131 ?city }
   OPTIONAL { ?s wdt:P856 ?web }
   OPTIONAL { ?s wdt:P571 ?inc }
+  OPTIONAL { ?s wdt:P576 ?dis }
   OPTIONAL { ?s wdt:P361 ?parent }
   OPTIONAL { ?s p:P625/psv:P625 [ wikibase:geoLatitude ?lat ; wikibase:geoLongitude ?lon ] }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,fr,es,pt,de,it" . }
@@ -31,6 +32,7 @@ export type WorldSchoolRow = {
   city: string | null;
   websiteUrl: string | null;
   inceptionYear: number | null;
+  dissolvedYear: number | null;
   parentName: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -41,7 +43,8 @@ type Binding = Record<string, { value: string } | undefined>;
 const QID = /^Q\d+$/;
 
 /** Items typed as law schools that are plainly another subject; skipped and counted. */
-const NOT_A_LAW_SCHOOL = /criminolog|criminal justice|policing|forensic/i;
+const NOT_A_LAW_SCHOOL =
+  /criminolog|criminal justice|policing|forensic|\bdepartment of (?!law\b)|^(?:center|centre|institute|academy) (?:for|on)\b|\bhall \(/i;
 
 /** The label service falls back to the bare identifier when no label exists; that is not a name. */
 const realLabel = (v: string | undefined) => (v && !QID.test(v) ? v.trim() : null);
@@ -101,6 +104,7 @@ export function parseWorldSchools(json: unknown): { rows: WorldSchoolRow[]; skip
       city: realLabel(b.cityLabel?.value),
       websiteUrl: cleanWebsite(b.web?.value),
       inceptionYear: inceptionYear(b.inc?.value),
+      dissolvedYear: inceptionYear(b.dis?.value),
       parentName: realLabel(b.parentLabel?.value),
       latitude: lat !== null && Number.isFinite(lat) && Math.abs(lat) <= 90 ? lat : null,
       longitude: lon !== null && Number.isFinite(lon) && Math.abs(lon) <= 180 ? lon : null,

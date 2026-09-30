@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/session";
 import { desc, eq } from "drizzle-orm";
 import { ingestionErrors, ingestionRuns, lawSchools } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
@@ -10,6 +11,7 @@ export default async function RunsPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  await requireAdminPage("/admin/runs");
   const sp = await searchParams;
   const db = getDb();
   const runs = await db

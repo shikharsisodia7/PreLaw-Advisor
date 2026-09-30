@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
+import { clientIp } from "@/lib/client-ip";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { searchMajors } from "@/server/taxonomy";
 
@@ -14,7 +15,7 @@ export async function GET(req: Request) {
   const q = (new URL(req.url).searchParams.get("q") ?? "").slice(0, 80).trim();
   if (q.length < 2) return NextResponse.json({ results: [] });
   const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || "unknown";
+  const ip = clientIp(h);
   const limit = await consumeRateLimit(`majors:${ip}`, { window: 60, max: 120 });
   if (!limit.allowed)
     return NextResponse.json(

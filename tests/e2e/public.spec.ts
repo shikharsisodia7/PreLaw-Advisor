@@ -36,7 +36,7 @@ test("directory filters and sorting use URL state", async ({ page }) => {
 test("school page shows sourced statistics across every tab", async ({ page }) => {
   await page.goto(`/schools/${SCHOOL}`);
   await expect(page.getByRole("heading", { level: 1, name: /Santa Clara/ })).toBeVisible();
-  await expect(page.getByText("Median LSAT")).toBeVisible();
+  await expect(page.getByRole("term").filter({ hasText: "Median LSAT" }).first()).toBeVisible();
   for (const tab of [
     "Admissions",
     "Application Requirements",

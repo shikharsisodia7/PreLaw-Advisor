@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { worldLawSchools } from "@/db/schema";
+import { matchAbaByName } from "@/lib/world/match";
 import {
   WIKIDATA_SPARQL_URL,
   WORLD_SCHOOLS_QUERY,
@@ -65,6 +66,19 @@ export async function runWorldSchoolsJob(ctx: RunContext) {
     const h = siteHost(s.website_url);
     if (h) byHost.set(h, s.id);
   }
+  // Names and aliases of ABA schools, for schools whose website in Wikidata is missing or old.
+  const names = await ctx.db.execute<{ id: string; name: string; alias: string | null }>(sql`
+    select l.id, l.name, a.alias from law_schools l
+    left join law_school_aliases a on a.law_school_id = l.id
+    where l.directory_status = 'active'`);
+  const abaNames = new Map<string, Set<string>>();
+  for (const r of names.rows) {
+    const set = abaNames.get(r.id) ?? new Set<string>();
+    set.add(r.name);
+    if (r.alias) set.add(r.alias);
+    abaNames.set(r.id, set);
+  }
+  const abaList = [...abaNames.entries()].map(([id, n]) => ({ id, names: [...n] }));
 
   const before = Number(
     (await ctx.db.execute<{ n: string }>(sql`select count(*)::text as n from world_law_schools`))
@@ -73,7 +87,9 @@ export async function runWorldSchoolsJob(ctx: RunContext) {
   let linked = 0;
   for (let i = 0; i < parsed.rows.length; i += 200) {
     const batch = parsed.rows.slice(i, i + 200).map((r) => {
-      const matched = byHost.get(siteHost(r.websiteUrl) ?? "") ?? null;
+      const matched =
+        byHost.get(siteHost(r.websiteUrl) ?? "") ??
+        (r.countryCode === "US" && !r.dissolvedYear ? matchAbaByName(r.name, abaList) : null);
       if (matched) linked++;
       return {
         ...r,
@@ -96,6 +112,7 @@ export async function runWorldSchoolsJob(ctx: RunContext) {
           city: sql`excluded.city`,
           websiteUrl: sql`excluded.website_url`,
           inceptionYear: sql`excluded.inception_year`,
+          dissolvedYear: sql`excluded.dissolved_year`,
           parentName: sql`excluded.parent_name`,
           latitude: sql`excluded.latitude`,
           longitude: sql`excluded.longitude`,

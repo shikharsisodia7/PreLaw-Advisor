@@ -21,6 +21,7 @@ import {
   userNotes,
 } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { withUserScope } from "@/lib/db/user-scope";
 import { REGIONS, STATES } from "@/lib/geo";
 import { getSessionUser } from "@/lib/session";
@@ -345,6 +346,9 @@ export async function saveEssayVersion(
   if (!u) return signedOut();
   const p = versionSchema.safeParse(input);
   if (!p.success) return fail("Essay text is too long.", "invalid");
+  const limited = await consumeRateLimit(`essay-save:${u.id}`, { window: 3600, max: 300 });
+  if (!limited.allowed)
+    return fail("You are saving very quickly. Wait a moment and try again.", "rate_limited");
   const res = await withUserScope(u.id, async (tx) => {
     const essay = (
       await tx
@@ -359,6 +363,7 @@ export async function saveEssayVersion(
       .from(essayVersions)
       .where(eq(essayVersions.essayId, essay.id));
     const versionNumber = (m?.n ?? 0) + 1;
+    if (versionNumber > 500) return "limit" as const;
     await tx.insert(essayVersions).values({
       userId: u.id,
       essayId: essay.id,
@@ -377,6 +382,8 @@ export async function saveEssayVersion(
     return versionNumber;
   });
   if (res === null) return fail("Essay not found.", "not_found");
+  if (res === "limit")
+    return fail("This essay has reached its limit of 500 saved versions.", "invalid");
   revalidatePath(`/essays/${p.data.essayId}`);
   revalidatePath("/essays");
   return ok({ versionNumber: res });

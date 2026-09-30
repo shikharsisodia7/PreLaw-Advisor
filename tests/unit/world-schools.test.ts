@@ -54,10 +54,11 @@ describe("parseWorldSchools", () => {
           b({ s: "http://www.wikidata.org/entity/Q2", sLabel: "Q2" }),
           b({ s: "http://www.wikidata.org/entity/Q3", sLabel: "Faculty of Law, Somewhere" }),
           b({ s: "http://www.wikidata.org/entity/Q4", sLabel: "Department of Criminology" }),
+          b({ s: "http://www.wikidata.org/entity/Q5", sLabel: "Center for Air and Space Law" }),
         ],
       },
     });
-    expect(skipped).toBe(2);
+    expect(skipped).toBe(3);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ countryName: "Country not stated", city: null });
   });
@@ -83,5 +84,30 @@ describe("parseWorldSchools", () => {
     expect(countrySlug("United Kingdom")).toBe("united-kingdom");
     expect(countrySlug("Côte d'Ivoire")).toBe("cote-d-ivoire");
     expect(countrySlug("People's Republic of China")).toBe("people-s-republic-of-china");
+  });
+});
+
+import { matchAbaByName } from "@/lib/world/match";
+
+describe("matchAbaByName", () => {
+  const aba = [
+    { id: "a", names: ["St. John's University School of Law"] },
+    { id: "b", names: ["Texas Tech University School of Law"] },
+    { id: "c", names: ["University of Nebraska College of Law"] },
+    { id: "d", names: ["Widener University Delaware Law School"] },
+    { id: "e", names: ["University of Washington School of Law"] },
+    { id: "f", names: ["Washington University School of Law"] },
+  ];
+  it("treats Saint/St. and Technical/Tech as the same word", () => {
+    expect(matchAbaByName("Saint John's University School of Law", aba)).toBe("a");
+    expect(matchAbaByName("Texas Technical University School of Law", aba)).toBe("b");
+  });
+  it("uses checked aliases only when the ABA record exists", () => {
+    expect(matchAbaByName("University of Nebraska–Lincoln College of Law", aba)).toBe("c");
+    expect(matchAbaByName("Widener University School of Law - Delaware Campus", aba)).toBe("d");
+    expect(matchAbaByName("Nova Southeastern University Shepard Broad Law Center", aba)).toBeNull();
+  });
+  it("refuses an ambiguous name", () => {
+    expect(matchAbaByName("Washington School of Law", aba)).toBeNull();
   });
 });

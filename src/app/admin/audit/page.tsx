@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/session";
 import { desc, eq } from "drizzle-orm";
 import { adminAuditLog, authUser } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
@@ -6,6 +7,7 @@ import { humanize } from "@/lib/status";
 export const dynamic = "force-dynamic";
 
 export default async function AuditPage() {
+  await requireAdminPage("/admin/audit");
   const rows = await getDb()
     .select({ a: adminAuditLog, email: authUser.email })
     .from(adminAuditLog)

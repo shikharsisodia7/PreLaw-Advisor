@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
-import { redirect, unstable_rethrow } from "next/navigation";
+import { redirect, unstable_rethrow, notFound } from "next/navigation";
 import { userRoles } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
@@ -66,5 +66,19 @@ export async function checkAdmin(): Promise<AdminCheck> {
 export async function assertAdmin(): Promise<SessionUser> {
   const res = await checkAdmin();
   if (!res.ok) throw new Error("Not authorized");
+  return res.user;
+}
+
+/**
+ * Authorization for an admin page. A layout is not a security boundary (it may not re-render
+ * when a page is requested on its own), so every admin page calls this before it reads data.
+ * A visitor who is not an admin gets a 404, which does not reveal that the page exists.
+ */
+export async function requireAdminPage(path: string): Promise<SessionUser> {
+  const res = await checkAdmin();
+  if (!res.ok) {
+    if (res.reason === "unauthenticated") redirect(`/sign-in?next=${encodeURIComponent(path)}`);
+    notFound();
+  }
   return res.user;
 }

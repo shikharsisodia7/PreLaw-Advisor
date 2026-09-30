@@ -6,6 +6,7 @@ import { formatDateOnly } from "@/lib/deadlines";
 import { SCALES } from "@/lib/positioning";
 import { loadIdentity, sourcesFor } from "@/server/school";
 import { PercentileBar } from "@/components/data/percentile-bar";
+import { Sparkline, type Point } from "@/components/data/sparkline";
 import { SourceCitation } from "@/components/data/source";
 import { Missing } from "@/components/data/value";
 import { accreditationText } from "@/components/schools/accreditation-badge";
@@ -62,6 +63,53 @@ export async function OverviewTab({ school, ctx }: TabProps) {
   const listSource = school.listSnapshotId ? identity.sources.get(school.listSnapshotId) : null;
   const num = (v: string | null) => (v === null ? null : Number(v));
 
+  // Every verified year on file, one row per report year.
+  const admHist = (
+    await getDb().execute<{
+      report_year: number;
+      lsat_50: number | null;
+      applications: number | null;
+      acceptance_rate: string | null;
+    }>(sql`
+      select report_year, lsat_50, applications, acceptance_rate from admissions_statistics
+      where law_school_id = ${school.id} and cohort = 'all' and verification_status = 'verified'
+      order by report_year`)
+  ).rows;
+  const barHist = (
+    await getDb().execute<{ report_year: number; pass_pct: string | null }>(sql`
+      select report_year, pass_pct from bar_passage_reports
+      where law_school_id = ${school.id} and kind = 'first_time' and verification_status = 'verified'
+      order by report_year`)
+  ).rows;
+  const series = <T,>(rows: T[], year: (r: T) => number, value: (r: T) => number | null): Point[] =>
+    rows.flatMap((r) => {
+      const v = value(r);
+      return v === null || Number.isNaN(v) ? [] : [{ year: year(r), value: v }];
+    });
+  const trends = {
+    lsat: series(
+      admHist,
+      (r) => r.report_year,
+      (r) => r.lsat_50,
+    ),
+    applications: series(
+      admHist,
+      (r) => r.report_year,
+      (r) => r.applications,
+    ),
+    acceptance: series(
+      admHist,
+      (r) => r.report_year,
+      (r) => (r.acceptance_rate === null ? null : Number(r.acceptance_rate)),
+    ),
+    bar: series(
+      barHist,
+      (r) => r.report_year,
+      (r) => (r.pass_pct === null ? null : Number(r.pass_pct)),
+    ),
+  };
+  const hasTrends = Object.values(trends).some((t) => t.length >= 2);
+
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
       <div className="space-y-8">
@@ -116,6 +164,50 @@ export async function OverviewTab({ school, ctx }: TabProps) {
             )}
           </Note>
         </section>
+
+        {hasTrends ? (
+          <section aria-labelledby="trends-h">
+            <SectionHeading id="trends-h">Over the years on file</SectionHeading>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {trends.lsat.length >= 2 ? (
+                <Sparkline
+                  title="Median LSAT"
+                  points={trends.lsat}
+                  format={(n) => String(Math.round(n))}
+                />
+              ) : null}
+              {trends.acceptance.length >= 2 ? (
+                <Sparkline
+                  title="Acceptance rate"
+                  points={trends.acceptance}
+                  format={(n) => n.toFixed(1)}
+                  unit="%"
+                />
+              ) : null}
+              {trends.applications.length >= 2 ? (
+                <Sparkline
+                  title="Applications"
+                  points={trends.applications}
+                  format={(n) => Math.round(n).toLocaleString("en-US")}
+                />
+              ) : null}
+              {trends.bar.length >= 2 ? (
+                <Sparkline
+                  title="First-time bar passage"
+                  points={trends.bar}
+                  format={(n) => n.toFixed(1)}
+                  unit="%"
+                />
+              ) : null}
+            </div>
+            <Note>
+              Each line fits its own range, so it shows direction over time and cannot be compared
+              with another school&rsquo;s. Admissions figures use the ABA report year (the fall
+              entering class); bar passage uses the report year, which covers the previous
+              year&rsquo;s graduates.
+            </Note>
+          </section>
+        ) : null}
       </div>
 
       <aside className="space-y-6">

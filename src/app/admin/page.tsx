@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/session";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
@@ -8,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverview() {
+  await requireAdminPage("/admin");
   const db = getDb();
   const [coverage, counts, runs] = await Promise.all([
     buildCoverageReport(db),

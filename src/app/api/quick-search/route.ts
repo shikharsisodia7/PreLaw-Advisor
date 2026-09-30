@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { clientIp } from "@/lib/client-ip";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 
@@ -16,6 +19,15 @@ export async function GET(req: Request) {
   if (q.length < 2) return NextResponse.json({ schools: [], areas: [] });
   const pattern = like(q);
   try {
+    const limit = await consumeRateLimit(`quick-search:${clientIp(await headers())}`, {
+      window: 60,
+      max: 90,
+    });
+    if (!limit.allowed)
+      return NextResponse.json(
+        { schools: [], areas: [], error: "Too many searches. Wait a moment." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfter ?? 60) } },
+      );
     const db = getDb();
     const [schools, areas] = await Promise.all([
       db.execute<{ slug: string; name: string; city: string | null; state: string | null }>(sql`

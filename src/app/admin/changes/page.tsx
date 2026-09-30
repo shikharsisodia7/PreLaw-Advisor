@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/session";
 import Link from "next/link";
 import { and, count, desc, eq, ilike, inArray, sql, type SQL } from "drizzle-orm";
 import {
@@ -32,6 +33,7 @@ export default async function ChangesPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  await requireAdminPage("/admin/changes");
   const sp = await searchParams;
   const status = ["pending", "approved", "rejected", "auto_approved"].includes(sp.status ?? "")
     ? sp.status!

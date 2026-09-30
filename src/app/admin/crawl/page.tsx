@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/session";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
@@ -15,6 +16,7 @@ const STALE_DAYS = 120;
  * published records that have not been seen on a school's site for a long time.
  */
 export default async function CrawlHealthPage() {
+  await requireAdminPage("/admin/crawl");
   const db = getDb();
   const [states, failures, stalePrograms, staleTargets] = await Promise.all([
     db.execute<{

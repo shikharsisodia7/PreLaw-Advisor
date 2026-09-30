@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { listCountries, searchWorldSchools, worldSummary } from "@/server/world";
+import { searchAllowed, TooManySearches } from "@/server/search-limit";
 import { Band, PageMasthead, SectionIntro } from "@/components/editorial/layout";
 import { DataFreshness, SourceBlock, StatStrip } from "@/components/editorial/data";
 import { ButtonLink } from "@/components/ui/button";
@@ -21,6 +22,7 @@ export default async function WorldPage({
 }) {
   const { q: rawQ } = await searchParams;
   const q = (rawQ ?? "").trim().slice(0, 80);
+  if (q && !(await searchAllowed("world"))) return <TooManySearches />;
   const [summary, countries, results] = await Promise.all([
     worldSummary(),
     listCountries(),

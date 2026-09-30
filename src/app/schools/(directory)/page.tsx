@@ -7,6 +7,7 @@ import { withUserScope } from "@/lib/db/user-scope";
 import { REGIONS, stateName } from "@/lib/geo";
 import { parseSearchQuery, type DirectoryFilters } from "@/lib/search-parse";
 import { getSessionUser } from "@/lib/session";
+import { searchAllowed, TooManySearches } from "@/server/search-limit";
 import {
   directoryFacets,
   filtersFromParams,
@@ -93,6 +94,8 @@ export default async function SchoolsPage({ searchParams }: { searchParams: SP }
     }
   }
 
+  if (filters.q && !(await searchAllowed("schools"))) return <TooManySearches />;
+
   const [{ rows, total }, facets, user] = await Promise.all([
     searchDirectory(filters, sort, page),
     directoryFacets(),
@@ -169,7 +172,7 @@ export default async function SchoolsPage({ searchParams }: { searchParams: SP }
         }
       />
 
-      <div className="page-x mt-8 grid gap-x-10 gap-y-6 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+      <div className="page-x mt-8 grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
         <aside
           aria-label="Filters"
           className="lg:sticky lg:top-[calc(var(--header-h,5.5rem)+1rem)] lg:max-h-[calc(100dvh-var(--header-h,5.5rem)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1"
@@ -316,7 +319,8 @@ export default async function SchoolsPage({ searchParams }: { searchParams: SP }
               LSAT and GPA figures are the published medians of each school&rsquo;s most recent
               entering class, with the 25th and 75th percentiles beneath. Each dataset states its
               own year. They describe a past class and are not an admissions prediction. Results are
-              in the order you choose; the directory does not rank schools.
+              in the order you choose; the directory does not rank schools. Other law schools in the
+              United States, including closed ones, are listed separately without profiles.
             </DataFreshness>
           </section>
         </div>

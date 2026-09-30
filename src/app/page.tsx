@@ -143,7 +143,7 @@ export default async function HomePage() {
               schools and past classes, not anyone&rsquo;s chances.
             </p>
           </div>
-          <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <div>
               <h3 className="t-h3">Where the schools are</h3>
               <div className="mt-4 max-w-2xl">

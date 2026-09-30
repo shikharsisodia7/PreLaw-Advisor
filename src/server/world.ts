@@ -10,6 +10,7 @@ export type WorldSchool = {
   city: string | null;
   website_url: string | null;
   inception_year: number | null;
+  dissolved_year: number | null;
   parent_name: string | null;
   source_url: string;
   source_license: string;
@@ -32,7 +33,7 @@ export function countrySlug(name: string): string {
 
 const SELECT = sql`
   select w.id, w.wikidata_id, w.name, w.country_code, w.country_name, w.city, w.website_url,
-    w.inception_year, w.parent_name, w.source_url, w.source_license, w.retrieved_at, w.last_seen_at,
+    w.inception_year, w.dissolved_year, w.parent_name, w.source_url, w.source_license, w.retrieved_at, w.last_seen_at,
     l.slug as matched_slug, l.name as matched_name,
     (select count(*)::int from world_school_facts f where f.world_school_id = w.id) as fact_count
   from world_law_schools w

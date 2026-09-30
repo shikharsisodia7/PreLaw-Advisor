@@ -70,7 +70,11 @@ function sniffMatches(ext: string, bytes: Uint8Array): boolean {
       try {
         const names = Object.keys(
           unzipSync(bytes, {
-            filter: (f) => f.name === "word/document.xml" || f.name === "[Content_Types].xml",
+            // Entries are inflated only up to a fixed size, so a small crafted archive cannot
+            // expand into gigabytes of memory.
+            filter: (f) =>
+              (f.name === "word/document.xml" || f.name === "[Content_Types].xml") &&
+              f.originalSize <= 20 * 1024 * 1024,
           }),
         );
         return names.includes("word/document.xml") && names.includes("[Content_Types].xml");

@@ -20,7 +20,11 @@ export function safeRedirectPath(
   try {
     const u = new URL(value, "https://prelaw.invalid");
     if (u.origin !== "https://prelaw.invalid") return fallback;
-    return `${u.pathname}${u.search}${u.hash}` || fallback;
+    // URL normalization can turn "/..//evil.com" into "//evil.com", which a browser reads as
+    // another host. The result must itself be a single-slash path.
+    const out = `${u.pathname}${u.search}${u.hash}`;
+    if (!/^\/(?![/\\])/.test(out)) return fallback;
+    return out;
   } catch {
     return fallback;
   }

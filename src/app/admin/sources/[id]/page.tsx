@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/session";
 import { notFound } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
  * so crawled pages cannot inject markup or scripts into the admin console.
  */
 export default async function SnapshotPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage("/admin/sources/id");
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const db = getDb();

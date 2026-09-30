@@ -83,6 +83,7 @@ export default async function WorldSchoolPage({ params }: { params: Promise<{ qi
             { label: "Country", value: school.country_name },
             { label: "City or area", value: school.city ?? "Not stated in the source" },
             { label: "Founded", value: school.inception_year ?? "Not stated in the source" },
+            ...(school.dissolved_year ? [{ label: "Closed", value: school.dissolved_year }] : []),
             { label: "Part of", value: school.parent_name ?? "Not stated in the source" },
             {
               label: "Official website",
@@ -99,7 +100,7 @@ export default async function WorldSchoolPage({ params }: { params: Promise<{ qi
               value: school.matched_slug
                 ? `On the ABA Council's list of approved schools (${school.matched_name})`
                 : school.country_name === "United States"
-                  ? "Not on the ABA Council's list of approved schools"
+                  ? "Not matched to a school on the ABA Council's current list"
                   : "Not applicable outside the United States",
             },
           ]}

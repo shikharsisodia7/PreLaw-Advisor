@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { applications, userDocuments } from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
@@ -27,6 +27,9 @@ const KINDS = [
   "decision_letter",
   "other",
 ] as const;
+const MAX_DOCUMENTS_PER_USER = 100;
+const MAX_TOTAL_BYTES_PER_USER = 100 * 1024 * 1024;
+
 const meta = z.object({
   kind: z.enum(KINDS),
   title: z.string().trim().min(1).max(200),
@@ -78,6 +81,18 @@ export async function POST(req: NextRequest) {
   }
   const key = newStorageKey(user.id, v.ext);
   const created = await withUserScope(user.id, async (tx) => {
+    // A free account may hold a limited number and total size of documents.
+    const [held] = await tx
+      .select({
+        n: sql<number>`count(*)::int`,
+        bytes: sql<number>`coalesce(sum(${userDocuments.byteSize}), 0)::bigint`,
+      })
+      .from(userDocuments);
+    if (
+      (held?.n ?? 0) >= MAX_DOCUMENTS_PER_USER ||
+      Number(held?.bytes ?? 0) + v.size > MAX_TOTAL_BYTES_PER_USER
+    )
+      return "quota" as const;
     if (parsed.data.applicationId) {
       const app = await tx
         .select({ id: applications.id })
@@ -102,6 +117,13 @@ export async function POST(req: NextRequest) {
       .returning({ id: userDocuments.id });
     return row!;
   });
+  if (created === "quota")
+    return NextResponse.json(
+      {
+        error: `Storage is full: an account can hold ${MAX_DOCUMENTS_PER_USER} documents or ${Math.round(MAX_TOTAL_BYTES_PER_USER / 1024 / 1024)} MB. Delete a document to make room.`,
+      },
+      { status: 413 },
+    );
   if (!created) return NextResponse.json({ error: "Application not found." }, { status: 404 });
   try {
     await putObject(user.id, created.id, key, bytes, v.mime);

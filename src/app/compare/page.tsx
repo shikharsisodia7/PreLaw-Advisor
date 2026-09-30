@@ -14,6 +14,7 @@ import { fmt } from "@/components/data/value";
 import { EmptyState } from "@/components/ui/states";
 import { ButtonLink } from "@/components/ui/button";
 import { PageMasthead } from "@/components/editorial/layout";
+import { CompareCharts } from "@/components/data/compare-charts";
 
 export const metadata: Metadata = {
   title: "Compare schools",
@@ -321,6 +322,24 @@ export default async function ComparePage({
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Compare schools" }]}
       />
       <div className="page-x py-10 sm:py-14">
+        {cols.length >= 2 ? (
+          <div className="mb-10">
+            <CompareCharts
+              schools={cols.map((c) => ({
+                name: String(c.d.name),
+                lsat_25: num(c.d.lsat_25),
+                lsat_50: num(c.d.lsat_50),
+                lsat_75: num(c.d.lsat_75),
+                gpa_25: num(c.d.gpa_25),
+                gpa_50: num(c.d.gpa_50),
+                gpa_75: num(c.d.gpa_75),
+                ft_resident_tuition: num(c.d.ft_resident_tuition),
+                first_time_pass_pct: num(c.d.first_time_pass_pct),
+                acceptance_rate: num(c.d.acceptance_rate),
+              }))}
+            />
+          </div>
+        ) : null}
         <nav aria-label="Categories" className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <span className="t-eyebrow text-fg-muted">Sections</span>
           {CATEGORIES.map((c) => (

@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/session";
 import Link from "next/link";
 import { desc, eq, ilike } from "drizzle-orm";
 import { dataSources, sourceSnapshots } from "@/db/schema";
@@ -10,6 +11,7 @@ export default async function SourcesPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  await requireAdminPage("/admin/sources");
   const sp = await searchParams;
   const q = sp.q?.slice(0, 100);
   const db = getDb();

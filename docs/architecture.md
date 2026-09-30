@@ -40,3 +40,14 @@
 - **Explained absence.** `school_coverage_states` records why a value is missing. Pages and the coverage report distinguish a value that does not exist from one that could not be retrieved.
 - **Design system.** A Common App-style application platform look: `src/components/editorial/*` composes pages from full-width fields (gradient hero, lime steps, lavender panes) with bold geometric-sans type and pill buttons. Tokens and the `field-hero`, `pill-*` and `card-gradient` utilities live in `src/app/globals.css`. The palette and artwork are original and no institution's marks are used.
 - **No rankings, no predictions.** Comparison is side-by-side with no winner. Positioning is descriptive, against published percentiles only.
+
+## Security notes (2026-09)
+
+- Every `src/app/admin/**/page.tsx` calls `requireAdminPage()` itself; `proxy.ts` is only an optimistic redirect.
+- Post-sign-in redirects go through `safeRedirect` (same-origin paths only).
+- Client IP for rate limits comes from `src/lib/client-ip.ts` (trusted platform header first). `/api/quick-search` and `?q` search are rate limited; uploads have per-user quotas and a zip-inflate cap.
+- Not done yet: a nonce-based Content-Security-Policy (the current policy allows inline styles/scripts that Next injects).
+
+## World law schools
+
+`world_law_schools` comes from Wikidata (CC0) and only says a school exists and where. A row links to the ABA directory by website host, then by an unambiguous name match (`src/lib/world/match.ts`, including a short hand-checked alias list). Unlinked US rows are described as "not matched to the ABA list", never as "unaccredited". Admissions facts (`world_school_facts`) exist only where a reviewer recorded a sentence from the school's own page.

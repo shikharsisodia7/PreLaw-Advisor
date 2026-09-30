@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/session";
 import { desc, eq } from "drizzle-orm";
 import { authUser, lawSchools, manualOverrides } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
@@ -18,6 +19,7 @@ export default async function OverridesPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  await requireAdminPage("/admin/overrides");
   const sp = await searchParams;
   const rows = await getDb()
     .select({ o: manualOverrides, school: lawSchools.name, admin: authUser.email })

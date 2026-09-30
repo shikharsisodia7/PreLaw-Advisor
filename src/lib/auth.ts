@@ -103,7 +103,7 @@ export const auth = betterAuth({
   },
   advanced: {
     useSecureCookies: appUrl().startsWith("https://"),
-    ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"] },
+    ipAddress: { ipAddressHeaders: ["x-vercel-forwarded-for", "x-real-ip", "x-forwarded-for"] },
   },
   plugins: [nextCookies()],
 });

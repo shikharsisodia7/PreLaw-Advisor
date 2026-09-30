@@ -64,6 +64,20 @@
       "when": 1790620002000,
       "tag": "0008_world_schools",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790620003000,
+      "tag": "0009_search_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1790620004000,
+      "tag": "0010_world_dissolved",
+      "breakpoints": true
     }
   ]
 }

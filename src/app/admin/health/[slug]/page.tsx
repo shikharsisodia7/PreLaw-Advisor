@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/session";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
@@ -18,6 +19,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 export const dynamic = "force-dynamic";
 
 export default async function SchoolHealth({ params }: { params: Promise<{ slug: string }> }) {
+  await requireAdminPage("/admin/health/slug");
   const { slug } = await params;
   const school = await getSchoolBySlug(slug);
   if (!school) notFound();
