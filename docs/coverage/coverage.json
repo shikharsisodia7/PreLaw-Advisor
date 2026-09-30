@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-29T07:03:49.124Z",
+  "generatedAt": "2026-09-30T06:39:22.212Z",
   "cycle": "2026-2027",
   "latestYears": {
     "aba509": 2025,
@@ -22,11 +22,11 @@
     "barPassage": 98.5,
     "costData": 99,
     "verifiedSources": 99,
-    "currentAdmissionsRequirements": 92.9,
-    "currentApplicationDeadline": 53,
-    "testPolicy": 93.4,
-    "essays": 88.9,
-    "recommendations": 82.8,
+    "currentAdmissionsRequirements": 93.9,
+    "currentApplicationDeadline": 53.5,
+    "testPolicy": 94.4,
+    "essays": 89.9,
+    "recommendations": 83.8,
     "jdFormats": 99,
     "programOfferings": 81.8,
     "practiceAreaMapping": 77.8
@@ -40,11 +40,11 @@
     "barPassage": 100,
     "costData": 100,
     "verifiedSources": 100,
-    "currentAdmissionsRequirements": 93.4,
-    "currentApplicationDeadline": 86.4,
-    "testPolicy": 93.9,
-    "essays": 89.4,
-    "recommendations": 83.3,
+    "currentAdmissionsRequirements": 94.4,
+    "currentApplicationDeadline": 86.9,
+    "testPolicy": 94.9,
+    "essays": 90.4,
+    "recommendations": 84.3,
     "jdFormats": 99,
     "programOfferings": 81.8,
     "practiceAreaMapping": 81.8
@@ -81,33 +81,33 @@
       "verified_not_applicable": 2
     },
     "currentAdmissionsRequirements": {
-      "verified_present": 184,
-      "retrieval_blocked": 7,
+      "verified_present": 186,
+      "retrieval_blocked": 5,
       "parse_failed": 6,
       "verified_not_applicable": 1
     },
     "currentApplicationDeadline": {
-      "verified_present": 105,
+      "verified_present": 106,
       "verified_rolling_no_fixed_deadline": 65,
-      "parse_failed": 18,
+      "parse_failed": 17,
       "retrieval_blocked": 9,
       "verified_not_applicable": 1
     },
     "testPolicy": {
-      "verified_present": 185,
-      "retrieval_blocked": 6,
+      "verified_present": 187,
+      "retrieval_blocked": 4,
       "verified_not_applicable": 1,
       "parse_failed": 6
     },
     "essays": {
-      "verified_present": 176,
-      "retrieval_blocked": 9,
+      "verified_present": 178,
+      "retrieval_blocked": 7,
       "verified_not_applicable": 1,
       "parse_failed": 12
     },
     "recommendations": {
-      "verified_present": 164,
-      "retrieval_blocked": 10,
+      "verified_present": 166,
+      "retrieval_blocked": 8,
       "parse_failed": 23,
       "verified_not_applicable": 1
     },
@@ -879,35 +879,7 @@
     {
       "slug": "thurgood-marshall-school-of-law",
       "name": "Thurgood Marshall School of Law",
-      "dimension": "currentAdmissionsRequirements",
-      "state": "retrieval_blocked",
-      "reason": "The school's site could not be reached."
-    },
-    {
-      "slug": "thurgood-marshall-school-of-law",
-      "name": "Thurgood Marshall School of Law",
       "dimension": "currentApplicationDeadline",
-      "state": "retrieval_blocked",
-      "reason": "The school's site could not be reached."
-    },
-    {
-      "slug": "thurgood-marshall-school-of-law",
-      "name": "Thurgood Marshall School of Law",
-      "dimension": "testPolicy",
-      "state": "retrieval_blocked",
-      "reason": "The school's site could not be reached."
-    },
-    {
-      "slug": "thurgood-marshall-school-of-law",
-      "name": "Thurgood Marshall School of Law",
-      "dimension": "essays",
-      "state": "retrieval_blocked",
-      "reason": "The school's site could not be reached."
-    },
-    {
-      "slug": "thurgood-marshall-school-of-law",
-      "name": "Thurgood Marshall School of Law",
-      "dimension": "recommendations",
       "state": "retrieval_blocked",
       "reason": "The school's site could not be reached."
     },
@@ -1073,13 +1045,6 @@
       "reason": "Not yet checked."
     },
     {
-      "slug": "university-of-oklahoma-college-of-law",
-      "name": "University of Oklahoma College of Law",
-      "dimension": "currentApplicationDeadline",
-      "state": "parse_failed",
-      "reason": "Official admissions pages were retrieved, but this item could not be read from them."
-    },
-    {
       "slug": "university-of-pennsylvania-carey-law-school",
       "name": "University of Pennsylvania Carey Law School",
       "dimension": "programOfferings",
@@ -1138,35 +1103,7 @@
     {
       "slug": "university-of-south-dakota",
       "name": "University of South Dakota",
-      "dimension": "currentAdmissionsRequirements",
-      "state": "retrieval_blocked",
-      "reason": "The school's site refused automated retrieval."
-    },
-    {
-      "slug": "university-of-south-dakota",
-      "name": "University of South Dakota",
       "dimension": "currentApplicationDeadline",
-      "state": "retrieval_blocked",
-      "reason": "The school's site refused automated retrieval."
-    },
-    {
-      "slug": "university-of-south-dakota",
-      "name": "University of South Dakota",
-      "dimension": "testPolicy",
-      "state": "retrieval_blocked",
-      "reason": "The school's site refused automated retrieval."
-    },
-    {
-      "slug": "university-of-south-dakota",
-      "name": "University of South Dakota",
-      "dimension": "essays",
-      "state": "retrieval_blocked",
-      "reason": "The school's site refused automated retrieval."
-    },
-    {
-      "slug": "university-of-south-dakota",
-      "name": "University of South Dakota",
-      "dimension": "recommendations",
       "state": "retrieval_blocked",
       "reason": "The school's site refused automated retrieval."
     },
@@ -7375,11 +7312,11 @@
         "costData": "verified_present",
         "verifiedSources": "verified_present",
         "jdFormats": "verified_present",
-        "currentAdmissionsRequirements": "retrieval_blocked",
+        "currentAdmissionsRequirements": "verified_present",
         "currentApplicationDeadline": "retrieval_blocked",
-        "testPolicy": "retrieval_blocked",
-        "essays": "retrieval_blocked",
-        "recommendations": "retrieval_blocked",
+        "testPolicy": "verified_present",
+        "essays": "verified_present",
+        "recommendations": "verified_present",
         "programOfferings": "retrieval_blocked",
         "practiceAreaMapping": "unresolved"
       },
@@ -7400,11 +7337,11 @@
       "barPassage": true,
       "costData": true,
       "verifiedSources": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
-      "testPolicy": false,
-      "essays": false,
-      "recommendations": false,
+      "testPolicy": true,
+      "essays": true,
+      "recommendations": true,
       "jdFormats": true,
       "programOfferings": false,
       "practiceAreaMapping": false
@@ -9336,7 +9273,7 @@
         "verifiedSources": "verified_present",
         "jdFormats": "verified_present",
         "currentAdmissionsRequirements": "verified_present",
-        "currentApplicationDeadline": "parse_failed",
+        "currentApplicationDeadline": "verified_present",
         "testPolicy": "verified_present",
         "essays": "verified_present",
         "recommendations": "verified_present",
@@ -9361,7 +9298,7 @@
       "costData": true,
       "verifiedSources": true,
       "currentAdmissionsRequirements": true,
-      "currentApplicationDeadline": false,
+      "currentApplicationDeadline": true,
       "testPolicy": true,
       "essays": true,
       "recommendations": true,
@@ -9776,11 +9713,11 @@
         "costData": "verified_present",
         "verifiedSources": "verified_present",
         "jdFormats": "verified_present",
-        "currentAdmissionsRequirements": "retrieval_blocked",
+        "currentAdmissionsRequirements": "verified_present",
         "currentApplicationDeadline": "retrieval_blocked",
-        "testPolicy": "retrieval_blocked",
-        "essays": "retrieval_blocked",
-        "recommendations": "retrieval_blocked",
+        "testPolicy": "verified_present",
+        "essays": "verified_present",
+        "recommendations": "verified_present",
         "programOfferings": "retrieval_blocked",
         "practiceAreaMapping": "unresolved"
       },
@@ -9801,11 +9738,11 @@
       "barPassage": true,
       "costData": true,
       "verifiedSources": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
-      "testPolicy": false,
-      "essays": false,
-      "recommendations": false,
+      "testPolicy": true,
+      "essays": true,
+      "recommendations": true,
       "jdFormats": true,
       "programOfferings": false,
       "practiceAreaMapping": false
@@ -11187,5 +11124,5 @@
     }
   ],
   "complete": false,
-  "summaryText": "PreLaw Advisor data coverage — 2026-09-29 (cycle 2026-2027)\nActive schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)\nLatest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026\n                                                           value  resolved\nABA quantitative data\n  School basics (name, city, state, website)               100.0%  100.0%\n  Current ABA accreditation status                         100.0%  100.0%\n  Current Standard 509 admissions statistics                99.0%  100.0%\n  Historical 509 (≥ 2 report years)                         99.0%  100.0%\n  Latest employment outcomes                                98.5%  100.0%\n  Latest bar-passage outcomes                               98.5%  100.0%\n  Current tuition / cost data                               99.0%  100.0%\n  Identity + latest facts traceable to verified sources     99.0%  100.0%\nAdmissions cycle\n  Current-cycle admissions requirements                     92.9%   93.4%\n  Current-cycle application deadline                        53.0%   86.4%\n  Current-cycle testing policy                              93.4%   93.9%\n  Current-cycle essays and statements                       88.9%   89.4%\n  Current-cycle recommendation letters                      82.8%   83.3%\nPrograms\n  J.D. formats (ABA lists)                                  99.0%   99.0%\n  Program offerings (school site)                           81.8%   81.8%\nTaxonomy\n  Area-of-law mapping                                       77.8%   81.8%\nPrograms: 2839 verified. Areas of law: 85 (40 subareas), 1490 verified school-program links at 154 schools. Majors: CIP 2020, 2648 codes.\nUnresolved school/dimension pairs: 180\nNOT complete: at least one dimension is resolved for fewer than 99% of schools."
+  "summaryText": "PreLaw Advisor data coverage — 2026-09-30 (cycle 2026-2027)\nActive schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)\nLatest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026\n                                                           value  resolved\nABA quantitative data\n  School basics (name, city, state, website)               100.0%  100.0%\n  Current ABA accreditation status                         100.0%  100.0%\n  Current Standard 509 admissions statistics                99.0%  100.0%\n  Historical 509 (≥ 2 report years)                         99.0%  100.0%\n  Latest employment outcomes                                98.5%  100.0%\n  Latest bar-passage outcomes                               98.5%  100.0%\n  Current tuition / cost data                               99.0%  100.0%\n  Identity + latest facts traceable to verified sources     99.0%  100.0%\nAdmissions cycle\n  Current-cycle admissions requirements                     93.9%   94.4%\n  Current-cycle application deadline                        53.5%   86.9%\n  Current-cycle testing policy                              94.4%   94.9%\n  Current-cycle essays and statements                       89.9%   90.4%\n  Current-cycle recommendation letters                      83.8%   84.3%\nPrograms\n  J.D. formats (ABA lists)                                  99.0%   99.0%\n  Program offerings (school site)                           81.8%   81.8%\nTaxonomy\n  Area-of-law mapping                                       77.8%   81.8%\nPrograms: 2839 verified. Areas of law: 85 (40 subareas), 1490 verified school-program links at 154 schools. Majors: CIP 2020, 2648 codes.\nUnresolved school/dimension pairs: 171\nNOT complete: at least one dimension is resolved for fewer than 99% of schools."
 }
