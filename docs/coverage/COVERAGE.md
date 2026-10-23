@@ -1,6 +1,6 @@
 # Data coverage report
 
-Generated 2026-10-23T06:17:04.912Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
+Generated 2026-10-23T06:20:56.813Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
 
 **Value coverage** is the share of schools with a verified value. **Resolved coverage** adds schools where the absence of a value is itself verified and explained (not applicable, not published, rolling admission). A missing value and a value that does not exist are different things, and only the first is a gap.
 
@@ -17,7 +17,7 @@ ABA quantitative data
   Latest employment outcomes                                98.5%  100.0%
   Latest bar-passage outcomes                               98.5%  100.0%
   Current tuition / cost data                               99.0%  100.0%
-  Current J.D. enrollment by race, ethnicity and gender     98.5%   99.5%
+  Current J.D. enrollment by race, ethnicity and gender     99.0%  100.0%
   Identity + latest facts traceable to verified sources     99.0%  100.0%
 Admissions cycle
   Current-cycle admissions requirements                     93.9%   94.4%
@@ -31,7 +31,7 @@ Programs
 Taxonomy
   Area-of-law mapping                                       77.8%   81.8%
 Programs: 2839 verified. Areas of law: 85 (40 subareas), 1490 verified school-program links at 154 schools. Majors: CIP 2020, 2648 codes.
-Unresolved school/dimension pairs: 171
+Unresolved school/dimension pairs: 170
 NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 ```
 
@@ -46,7 +46,7 @@ NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 | Latest employment outcomes | 98.5% | 100.0% | verified_present 195, verified_not_applicable 3 |
 | Latest bar-passage outcomes | 98.5% | 100.0% | verified_present 195, verified_not_applicable 3 |
 | Current tuition / cost data | 99.0% | 100.0% | verified_present 196, verified_not_applicable 2 |
-| Current J.D. enrollment by race, ethnicity and gender | 98.5% | 99.5% | verified_present 195, verified_not_applicable 2, unresolved 1 |
+| Current J.D. enrollment by race, ethnicity and gender | 99.0% | 100.0% | verified_present 196, verified_not_applicable 2 |
 | Identity + latest facts traceable to verified sources | 99.0% | 100.0% | verified_present 196, verified_not_applicable 2 |
 
 ## Admissions cycle
@@ -106,7 +106,7 @@ Verified programs read from schools' own sites. A school with none of a type may
 
 ## Unresolved
 
-171 school/dimension pairs have neither a verified value nor a verified explanation.
+170 school/dimension pairs have neither a verified value nor a verified explanation.
 
 | School | Dimension | State | Reason |
 |---|---|---|---|
@@ -168,7 +168,6 @@ Verified programs read from schools' own sites. A school with none of a type may
 | Mercer University School of Law | Area-of-law mapping | Unresolved | Not yet checked. |
 | Michigan State University College of Law | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Michigan State University College of Law | testing policy | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| Mississippi College School of Law | J.D. enrollment by race, ethnicity and gender | Unresolved | No verified enrollment demographics for the latest year. |
 | Mississippi College School of Law | admissions requirements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Mississippi College School of Law | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Mitchell Hamline School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
@@ -353,7 +352,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | McGeorge School of Law | CA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Mercer University School of Law | GA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | — |
 | Michigan State University College of Law | MI | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | F | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Mississippi College School of Law | MS | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | F | F | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Mississippi College School of Law | MS | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | F | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Mitchell Hamline School of Law | MN | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | F | ✓ | ✓ | ✓ |
 | Moritz College of Law | OH | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | NYU School of Law | NY | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

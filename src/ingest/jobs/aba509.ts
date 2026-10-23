@@ -73,7 +73,8 @@ export function disclosureKey(name: string): string {
 /**
  * Hand-checked spellings used by a compilation file that differ from the ABA school list of the
  * same year (the 2023 employment compilation prints its own short names; 2017-2022 509 and bar
- * files print UC Law SF under its new name). Each entry maps the
+ * files print UC Law SF under its new name; 2023+ files print Mississippi College as "Mississippi
+ * Christian University", checked against its own 2025 509 PDF: 401 J.D. students, 271 White). Each entry maps the
  * compilation spelling to the school-list spelling. Only exact, unambiguous pairs are listed;
  * "ATLANTA'S JOHN MARSHALL LAW SCHOOL - SAVANNAH" has no school-list entry and stays unresolved.
  */
@@ -88,6 +89,7 @@ export const COMPILATION_NAME_ALIASES: Record<string, string> = {
   "LEWIS AND CLARK COLLEGE": "LEWIS & CLARK LAW SCHOOL",
   "LINCOLN MEMORIAL": "LINCOLN MEMORIAL UNIVERSITY",
   "MCGEORGE SCHOOL OF LAW": "PACIFIC, UNIVERSITY OF THE",
+  "MISSISSIPPI CHRISTIAN UNIVERSITY": "MISSISSIPPI COLLEGE",
   "MITCHELL|HAMLINE": "MITCHELL/HAMLINE SCHOOL OF LAW",
   "PENNSYLVANIA STATE - DICKINSON LAW": "PENN STATE DICKINSON LAW",
   "PENNSYLVANIA STATE - PENN STATE LAW": "PENN STATE UNIVERSITY",
