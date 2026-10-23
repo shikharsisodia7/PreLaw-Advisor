@@ -55,6 +55,13 @@ test("admin reviews a student report, queues a data job and exports coverage", a
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
   await expect(page.getByText(/→ Resolved/)).toBeVisible();
 
+  // Start from an empty queue (an aborted earlier run may have left a request behind).
+  await page.goto("/admin/jobs");
+  while (await page.getByRole("button", { name: "Cancel" }).count()) {
+    await page.getByRole("button", { name: "Cancel" }).first().click();
+    await expect(page.getByRole("status").filter({ hasText: "Cancelled." })).toBeVisible();
+  }
+
   // Queue a 509 re-run for the school from its data-health page.
   await page.goto(`/admin/health/${SCHOOL}`);
   await page.getByRole("heading", { name: "Re-run a data job for this school" }).isVisible();
