@@ -14,7 +14,9 @@ export default async function globalSetup() {
   const client = new pg.Client({ connectionString: url });
   await client.connect();
   try {
-    await client.query("DELETE FROM rate_limits WHERE key LIKE 'auth:%'");
+    await client.query(
+      "DELETE FROM rate_limits WHERE key LIKE 'auth:%' OR key LIKE 'issue-report:%'",
+    );
   } finally {
     await client.end();
   }

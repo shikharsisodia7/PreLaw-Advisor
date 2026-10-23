@@ -121,8 +121,10 @@ export async function updateIssueReport(fd: FormData): Promise<void> {
     featureArea: str(fd, "featureArea") ?? "",
   });
   const db = getDb();
-  const [current] = p.success
-    ? await db.select().from(issueReports).where(eq(issueReports.id, p.data.id)).limit(1)
+  // Look the report up from the raw id too, so a validation error returns to the same report.
+  const validId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  const [current] = validId
+    ? await db.select().from(issueReports).where(eq(issueReports.id, id)).limit(1)
     : [];
   const self = current ? `/admin/issues/${current.number}` : "/admin/issues";
   if (!p.success)

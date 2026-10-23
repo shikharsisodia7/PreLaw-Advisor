@@ -19,11 +19,19 @@ import { getSchoolBySlug } from "@/server/school";
 import { JobRequestForm } from "@/components/admin/job-request-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
+import { FlashMessage } from "@/components/ui/flash";
 
 export const dynamic = "force-dynamic";
 
-export default async function SchoolHealth({ params }: { params: Promise<{ slug: string }> }) {
+export default async function SchoolHealth({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   const { slug } = await params;
+  const sp = await searchParams;
   await requireAdminPage(`/admin/health/${slug}`);
   const school = await getSchoolBySlug(slug);
   if (!school) notFound();
@@ -68,6 +76,7 @@ export default async function SchoolHealth({ params }: { params: Promise<{ slug:
   const cov = report.schools.find((s) => s.slug === slug);
   return (
     <div className="space-y-6">
+      <FlashMessage sp={sp} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-2xl font-semibold">{school.name}</h2>
         <Link href={`/schools/${slug}`} className="text-primary text-sm hover:underline">
