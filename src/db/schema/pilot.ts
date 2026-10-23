@@ -100,10 +100,7 @@ export const issueReports = pgTable(
       sql`${t.origin} in ('site_form','advisor_feedback','transcript','internal')`,
     ),
     check("issue_reports_priority", sql`${t.priority} in ('low','normal','high')`),
-    check(
-      "issue_reports_description_len",
-      sql`char_length(${t.description}) between 1 and 4000`,
-    ),
+    check("issue_reports_description_len", sql`char_length(${t.description}) between 1 and 4000`),
   ],
 );
 

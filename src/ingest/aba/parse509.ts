@@ -738,7 +738,11 @@ const DEMOGRAPHIC_PREFIXES: {
   degrees: string[];
 }[] = [
   { group: "hispanic", prefixes: ["Hisp", "OtherHisp"], degrees: ["Hispanic JD Degrees Awd"] },
-  { group: "american_indian", prefixes: ["AmericanIndian"], degrees: ["Amer Indian JD Degrees Awd"] },
+  {
+    group: "american_indian",
+    prefixes: ["AmericanIndian"],
+    degrees: ["Amer Indian JD Degrees Awd"],
+  },
   { group: "asian", prefixes: ["Asian"], degrees: ["Asian JD Degrees Awd"] },
   { group: "black", prefixes: ["Black"], degrees: ["Black or African American JD Degrees Awd"] },
   {
@@ -772,10 +776,20 @@ const JD_LEVELS = ["JD1", "JD2", "JD3", "JD4"] as const;
  * Sum of the ABA's printed per-level counts. Null when no level is printed, so a missing value
  * never becomes 0. (The ABA prints gender only per J.D. level, not as a school total.)
  */
-function sumLevels(c: ColumnResolver, r: Cell[], prefixes: string[], gender: string): number | null {
+function sumLevels(
+  c: ColumnResolver,
+  r: Cell[],
+  prefixes: string[],
+  gender: string,
+): number | null {
   let sum: number | null = null;
   for (const lvl of JD_LEVELS) {
-    const v = parseInteger(c.get(r, prefixes.map((p) => `${p}${gender}${lvl}`)));
+    const v = parseInteger(
+      c.get(
+        r,
+        prefixes.map((p) => `${p}${gender}${lvl}`),
+      ),
+    );
     if (v !== null) sum = (sum ?? 0) + v;
   }
   return sum;
@@ -794,7 +808,12 @@ export function parseDemographics(sheet: Sheet): SchoolRow<DemographicsRecord[]>
         women: sumLevels(c, r, prefixes, "Women"),
         anotherGender: sumLevels(c, r, prefixes, "AGI"),
         genderNotReported: sumLevels(c, r, prefixes, "PNR"),
-        jd1: parseInteger(c.get(r, prefixes.map((p) => `${p}JD1Total`))),
+        jd1: parseInteger(
+          c.get(
+            r,
+            prefixes.map((p) => `${p}JD1Total`),
+          ),
+        ),
         jdDegreesAwarded: parseInteger(c.get(r, degrees)),
       });
     }
@@ -827,13 +846,17 @@ const REQUIRED_HEADERS: Record<SectionKey | "demographics", { field: string; any
       any: ["Total FY class", "Total FY class ALL", "TotalFYClassAll", "TotalEnrollees"],
     },
   ],
+  // 2017 prints only the course-title count and 2023-2024 only co-curricular offerings, so either
+  // one satisfies the guard.
   curricular: [
     {
-      field: "course titles",
+      field: "course titles or co-curricular offerings",
       any: [
         "Number of Course Titles Beyond First Year",
         "NumberOfCourseTitles",
         "CourseTitlesBeyondFY",
+        "CocurricularCount",
+        "CoCurricularOfferings",
       ],
     },
   ],
