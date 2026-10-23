@@ -17,6 +17,7 @@
  *   npm run data:refresh   (schools + latest 509/employment/bar + verify)
  *   npm run data:coverage  [-- --json <file> --md <file>]
  *   npm run data:links     [-- --school <slug> --limit 50]   (checks public official links)
+ *   npm run data:reconcile509 -- --year 2025 [--school <slug>]   (compares 509 PDFs with imports)
  *   npm run data:queue     [-- --max 10]   (runs data jobs requested from the admin console)
  *
  * One school failing never aborts a batch: failures are recorded as ingestion errors and
@@ -277,6 +278,13 @@ async function exec(cmd: string | undefined, args: Args) {
         await run("employment", (ctx) => runEmploymentJob(ctx, { years: [] }));
         await run("bar", (ctx) => runBarJob(ctx, { years: [] }));
         await run("verify", (ctx) => runVerifyJob(ctx));
+        break;
+      }
+      case "reconcile509": {
+        const { runReconcile509Job } = await import("@/ingest/jobs/reconcile509");
+        const y = typeof args.flags.year === "string" ? Number(args.flags.year) : NaN;
+        if (!Number.isInteger(y)) throw new Error("reconcile509 needs --year, e.g. --year 2025");
+        await run("verify", (ctx) => runReconcile509Job(ctx, { year: y, school, limit }));
         break;
       }
       case "links": {

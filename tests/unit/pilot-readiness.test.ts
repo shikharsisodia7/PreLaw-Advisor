@@ -313,3 +313,55 @@ describe("browser launches", () => {
     expect(offenders).toEqual(["src/ingest/browser.ts"]);
   });
 });
+
+describe("509 PDF reconciliation", () => {
+  const text = [
+    "2025 First Year Class (Oct 6th 2024-Oct 5th 2025)",
+    "Completed Applications 2575",
+    "Offers of Admission 1354",
+    "Acceptance Rate (Percent) 52.58%",
+    "All Full Time Part Time",
+    "Total in First-year class 256 206 50",
+    "UGPA All Full Time Part Time",
+    "75th Percentile 3.74 3.76 3.59",
+    "50th Percentile 3.50 3.52 3.42",
+    "25th Percentile 3.21 3.25 3.09",
+    "LSAT All Full Time Part Time",
+    "LSAT Admissions Enrollees 238 198 40",
+    "75th Percentile 162 162 163",
+    "50th Percentile 159 159 160",
+    "25th Percentile 157 157 157",
+    "GRE All Full Time Part Time",
+    "75th Percentile GRE Verbal Reasoning 161 162",
+    "Living Off Campus $35,618",
+  ].join("\n");
+
+  it("reads only labelled figures from the PDF text, taking the All column", async () => {
+    const { parse509PdfFigures } = await import("@/ingest/aba/reconcile509");
+    expect(parse509PdfFigures(text)).toEqual({
+      applications: 2575,
+      offers: 1354,
+      acceptanceRate: 52.58,
+      firstYearAll: 256,
+      gpa75: 3.74,
+      gpa50: 3.5,
+      gpa25: 3.21,
+      lsat75: 162,
+      lsat50: 159,
+      lsat25: 157,
+      livingOffCampus: 35618,
+    });
+    expect(parse509PdfFigures("unrelated text").lsat50).toBeNull();
+  });
+
+  it("flags disagreements and missing values without guessing", async () => {
+    const { compareFigures, parse509PdfFigures } = await import("@/ingest/aba/reconcile509");
+    const pdf = parse509PdfFigures(text);
+    const r = compareFigures(pdf, { applications: 2575, lsat50: 160, gpa50: 3.504, offers: null });
+    const v = Object.fromEntries(r.map((x) => [x.field, x.verdict]));
+    expect(v.applications).toBe("match");
+    expect(v.lsat50).toBe("mismatch");
+    expect(v.gpa50).toBe("match");
+    expect(v.offers).toBe("stored_missing");
+  });
+});

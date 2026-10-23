@@ -37,6 +37,7 @@
     "data:refresh": "tsx scripts/data/cli.ts refresh",
     "data:coverage": "tsx scripts/data/cli.ts coverage",
     "data:links": "tsx scripts/data/cli.ts links",
+    "data:reconcile509": "tsx scripts/data/cli.ts reconcile509",
     "data:queue": "tsx scripts/data/cli.ts queue",
     "audit:deps": "npm audit --omit=dev --audit-level=high",
     "admin:review": "tsx scripts/admin/review.ts",
