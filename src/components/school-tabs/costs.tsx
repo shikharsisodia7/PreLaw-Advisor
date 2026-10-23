@@ -5,6 +5,7 @@ import { loadCosts, pickYear, stat509Years, withVerification } from "@/server/sc
 import { SourceCitation } from "@/components/data/source";
 import { fmt, Missing, Val } from "@/components/data/value";
 import { EmptyState } from "@/components/ui/states";
+import { ScholarshipResources } from "@/components/data/scholarship-resources";
 import { Note, SectionHeading, YearPicker, type TabProps } from "./shared";
 
 export async function CostsTab({ school, sp, signedIn }: TabProps) {
@@ -296,6 +297,17 @@ export async function CostsTab({ school, sp, signedIn }: TabProps) {
                   <span className="num">
                     <Val value={c.studentsReceiving} /> received ·{" "}
                     <Val value={c.reducedOrEliminated} /> reduced or eliminated
+                    {c.studentsReceiving && c.reducedOrEliminated !== null ? (
+                      <span className="text-fg-muted">
+                        {" "}
+                        (
+                        {fmt.pct(
+                          ((c.studentsReceiving - c.reducedOrEliminated) / c.studentsReceiving) *
+                            100,
+                        )}{" "}
+                        kept in full)
+                      </span>
+                    ) : null}
                   </span>
                 </li>
               ))}
@@ -306,8 +318,10 @@ export async function CostsTab({ school, sp, signedIn }: TabProps) {
         )}
       </section>
       <p className="text-fg-muted text-xs">
-        Figures are {humanize("school_reported")} to the ABA under Standard 509.
+        Figures are {humanize("school_reported")} to the ABA under Standard 509. &ldquo;Kept in
+        full&rdquo; is PreLaw Advisor&rsquo;s arithmetic from the two published counts.
       </p>
+      <ScholarshipResources />
     </div>
   );
 }

@@ -315,8 +315,8 @@ export async function AdmissionsTab({ school, sp, ctx }: TabProps) {
         )}
         <Note>
           Counts are all J.D. students as reported in the school&rsquo;s Standard 509 report, using
-          the ABA&rsquo;s own categories. Gender columns add the ABA&rsquo;s 1L&ndash;4L counts;
-          the share column is PreLaw Advisor&rsquo;s arithmetic (group ÷ all J.D. students).
+          the ABA&rsquo;s own categories. Gender columns add the ABA&rsquo;s 1L&ndash;4L counts; the
+          share column is PreLaw Advisor&rsquo;s arithmetic (group ÷ all J.D. students).
         </Note>
       </section>
     </div>
@@ -351,8 +351,7 @@ function DemographicsTable({
   }[];
 }) {
   const all = rows.find((r) => r.group === "total")?.total ?? null;
-  const share = (n: number | null) =>
-    n === null || !all ? <Missing /> : fmt.pct((n / all) * 100);
+  const share = (n: number | null) => (n === null || !all ? <Missing /> : fmt.pct((n / all) * 100));
   return (
     <div className="border-border overflow-x-auto rounded-lg border">
       <table className="w-full min-w-[640px] text-sm">
@@ -389,7 +388,9 @@ function DemographicsTable({
           {rows.map((r) => (
             <tr
               key={r.group}
-              className={r.group === "total" || r.group === "people_of_color" ? "font-semibold" : ""}
+              className={
+                r.group === "total" || r.group === "people_of_color" ? "font-semibold" : ""
+              }
             >
               <th scope="row" className="px-3 py-2 text-left font-normal">
                 {GROUP_LABELS[r.group] ?? r.group}

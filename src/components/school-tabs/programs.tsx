@@ -241,9 +241,8 @@ export async function ProgramsTab({ school, sp }: TabProps) {
           ) : null}
           <Note>
             Clinic and simulation seat counts are only mapped from report layouts that define them
-            unambiguously (2025 onward). A seat count is capacity reported to the ABA, not a list
-            of the school&rsquo;s clinics; named clinics above come from the school&rsquo;s own
-            site.
+            unambiguously (2025 onward). A seat count is capacity reported to the ABA, not a list of
+            the school&rsquo;s clinics; named clinics above come from the school&rsquo;s own site.
           </Note>
         </section>
       ) : null}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
+import { ScholarshipResources } from "@/components/data/scholarship-resources";
 import { ArrowLink, Band, PageMasthead, SectionIntro } from "@/components/editorial/layout";
 import { DataFreshness, SourceBlock, StatStrip } from "@/components/editorial/data";
 
@@ -200,21 +201,24 @@ export default async function CostsOutcomesPage() {
               {
                 organization: "American Bar Association",
                 title: "Standard 509 Information Reports",
-                url: `${ABA_DISCLOSURES_SITE}/Disclosure509.aspx`,
+                url: `${ABA_DISCLOSURES_SITE}/requiredDisclosure`,
               },
               {
                 organization: "American Bar Association",
                 title: "Employment Outcomes",
-                url: `${ABA_DISCLOSURES_SITE}/EmploymentOutcomes.aspx`,
+                url: `${ABA_DISCLOSURES_SITE}/employmentOutcomes`,
               },
               {
                 organization: "American Bar Association",
                 title: "Bar Passage Outcomes",
-                url: `${ABA_DISCLOSURES_SITE}/BarPassageOutcomes.aspx`,
+                url: `${ABA_DISCLOSURES_SITE}/barPassageOutcomes`,
               },
             ]}
           />
         </div>
+      </Band>
+      <Band flush innerClassName="py-12">
+        <ScholarshipResources />
       </Band>
     </div>
   );

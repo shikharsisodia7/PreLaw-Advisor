@@ -17,7 +17,7 @@ export const SOURCES = {
     key: "aba_509",
     organization: "American Bar Association, Section of Legal Education and Admissions to the Bar",
     title: "ABA Required Disclosures — Standard 509 Information Reports",
-    homepageUrl: `${ABA_DISCLOSURES_SITE}/Disclosure509.aspx`,
+    homepageUrl: `${ABA_DISCLOSURES_SITE}/requiredDisclosure`,
     description:
       "Standard 509 consumer information that every ABA-approved law school must disclose: admissions, tuition and living expenses, grants and scholarships, enrollment, attrition, transfers, faculty and curriculum.",
     usageNotes: "Official public-disclosure data published by the ABA for consumer use.",
@@ -26,7 +26,7 @@ export const SOURCES = {
     key: "aba_employment",
     organization: "American Bar Association, Section of Legal Education and Admissions to the Bar",
     title: "ABA Required Disclosures — Employment Outcomes",
-    homepageUrl: `${ABA_DISCLOSURES_SITE}/EmploymentOutcomes.aspx`,
+    homepageUrl: `${ABA_DISCLOSURES_SITE}/employmentOutcomes`,
     description:
       "Graduate employment outcomes reported under ABA Standard 509, per graduating class.",
     usageNotes: "Official public-disclosure data published by the ABA for consumer use.",
@@ -35,7 +35,7 @@ export const SOURCES = {
     key: "aba_bar_passage",
     organization: "American Bar Association, Section of Legal Education and Admissions to the Bar",
     title: "ABA Required Disclosures — Bar Passage Outcomes",
-    homepageUrl: `${ABA_DISCLOSURES_SITE}/BarPassageOutcomes.aspx`,
+    homepageUrl: `${ABA_DISCLOSURES_SITE}/barPassageOutcomes`,
     description:
       "First-time and two-year ultimate bar passage outcomes reported under ABA Standard 316.",
     usageNotes: "Official public-disclosure data published by the ABA for consumer use.",
