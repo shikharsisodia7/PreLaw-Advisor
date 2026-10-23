@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { programType } from "@/lib/taxonomy/program-types";
 import { stateName } from "@/lib/geo";
 import { safeExternalUrl } from "@/components/data/source";
+import { ReportIssueLink } from "@/components/data/report-issue";
 import type { AreaEvidence } from "@/server/taxonomy";
 
 /** "clinic" → "Clinic". Falls back to the key for a type added after this build. */
@@ -22,7 +23,14 @@ export type ProgramItem = {
 };
 
 /** A plain list of programs of one kind, each linking to the school's own page. */
-export function ProgramList({ items }: { items: ProgramItem[] }) {
+export function ProgramList({
+  items,
+  schoolSlug,
+}: {
+  items: ProgramItem[];
+  /** When set, each row offers a prefilled "Report" link for that program. */
+  schoolSlug?: string;
+}) {
   return (
     <ul className="divide-border border-border divide-y border-y">
       {items.map((p) => {
@@ -30,18 +38,25 @@ export function ProgramList({ items }: { items: ProgramItem[] }) {
         return (
           <li key={p.id} className="flex items-baseline justify-between gap-4 py-2.5">
             <span className="text-[0.9375rem]">{p.name}</span>
-            {href ? (
-              <a
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="link t-meta shrink-0"
-              >
-                School page
-                <ExternalLink className="ml-1 inline h-3 w-3" aria-hidden />
-                <span className="sr-only"> for {p.name} (opens in a new tab)</span>
-              </a>
-            ) : null}
+            <span className="flex shrink-0 items-baseline gap-4">
+              {href ? (
+                <a href={href} target="_blank" rel="noopener noreferrer" className="link t-meta">
+                  School page
+                  <ExternalLink className="ml-1 inline h-3 w-3" aria-hidden />
+                  <span className="sr-only"> for {p.name} (opens in a new tab)</span>
+                </a>
+              ) : null}
+              {schoolSlug ? (
+                <ReportIssueLink
+                  school={schoolSlug}
+                  section="programs"
+                  field={p.name}
+                  category="incorrect_program"
+                  label="Report"
+                  srContext={`a problem with ${p.name}`}
+                />
+              ) : null}
+            </span>
           </li>
         );
       })}

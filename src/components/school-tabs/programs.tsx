@@ -137,7 +137,7 @@ export async function ProgramsTab({ school, sp }: TabProps) {
                               <span className="num">({items.length})</span>
                             </h4>
                           ) : null}
-                          <ProgramList items={items} />
+                          <ProgramList items={items} schoolSlug={school.slug} />
                         </div>
                       );
                     })}

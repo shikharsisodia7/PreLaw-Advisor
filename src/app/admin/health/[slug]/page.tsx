@@ -6,25 +6,29 @@ import {
   candidateChanges,
   crawlTargets,
   ingestionErrors,
+  issueReports,
   manualOverrides,
   recordRevisions,
 } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { humanize } from "@/lib/status";
 import { buildCoverageReport, COVERAGE_DIMENSIONS, DIMENSION_LABELS } from "@/ingest/coverage";
+import { COVERAGE_STATE_LABELS, isResolved } from "@/ingest/coverage-states";
+import { ISSUE_CATEGORY_LABELS, ISSUE_STATUS_LABELS } from "@/lib/issue-reports";
 import { getSchoolBySlug } from "@/server/school";
+import { JobRequestForm } from "@/components/admin/job-request-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
 
 export default async function SchoolHealth({ params }: { params: Promise<{ slug: string }> }) {
-  await requireAdminPage("/admin/health/slug");
   const { slug } = await params;
+  await requireAdminPage(`/admin/health/${slug}`);
   const school = await getSchoolBySlug(slug);
   if (!school) notFound();
   const db = getDb();
-  const [report, pending, errors, overrides, revisions, targets] = await Promise.all([
+  const [report, pending, errors, overrides, revisions, targets, reports] = await Promise.all([
     buildCoverageReport(db),
     db
       .select()
@@ -50,6 +54,16 @@ export default async function SchoolHealth({ params }: { params: Promise<{ slug:
       .orderBy(desc(recordRevisions.appliedAt))
       .limit(30),
     db.select().from(crawlTargets).where(eq(crawlTargets.lawSchoolId, school.id)),
+    db
+      .select({
+        number: issueReports.number,
+        category: issueReports.category,
+        status: issueReports.status,
+      })
+      .from(issueReports)
+      .where(eq(issueReports.lawSchoolId, school.id))
+      .orderBy(desc(issueReports.createdAt))
+      .limit(20),
   ]);
   const cov = report.schools.find((s) => s.slug === slug);
   return (
@@ -65,16 +79,53 @@ export default async function SchoolHealth({ params }: { params: Promise<{ slug:
         <ul className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
           {COVERAGE_DIMENSIONS.map((d) => (
             <li key={d} className="flex items-center gap-2">
-              {cov?.[d] ? (
-                <Badge tone="success">Present</Badge>
-              ) : (
-                <Badge tone="danger">Missing</Badge>
-              )}{" "}
-              {DIMENSION_LABELS[d]}
+              {(() => {
+                const st = cov?.states[d] ?? "unresolved";
+                const label = st === "unresolved" ? "Unresolved" : COVERAGE_STATE_LABELS[st];
+                const tone =
+                  st === "verified_present"
+                    ? "success"
+                    : isResolved(st === "unresolved" ? null : st)
+                      ? "info"
+                      : "danger";
+                return (
+                  <Badge tone={tone} className="shrink-0">
+                    {label}
+                  </Badge>
+                );
+              })()}{" "}
+              <span>
+                {DIMENSION_LABELS[d]}
+                {cov?.reasons[d] ? (
+                  <span className="text-fg-muted block text-xs">{cov.reasons[d]}</span>
+                ) : null}
+              </span>
             </li>
           ))}
         </ul>
       </Card>
+      <Card>
+        <CardHeader
+          title="Re-run a data job for this school"
+          description="Queued here, run on a trusted machine with npm run data:queue. Findings from school sites still go to review."
+        />
+        <JobRequestForm school={slug} returnTo={`/admin/health/${slug}`} />
+      </Card>
+      {reports.length ? (
+        <Card>
+          <CardHeader title="Issue reports about this school" />
+          <ul className="space-y-1 text-sm">
+            {reports.map((r) => (
+              <li key={r.number}>
+                <Link className="link" href={`/admin/issues/${r.number}`}>
+                  #{r.number}
+                </Link>{" "}
+                {ISSUE_CATEGORY_LABELS[r.category]} · {ISSUE_STATUS_LABELS[r.status]}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       <Card>
         <CardHeader title="Crawl targets (admissions pages)" />
         {targets.length ? (

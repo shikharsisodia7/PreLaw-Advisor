@@ -36,6 +36,8 @@
     "data:verify": "tsx scripts/data/cli.ts verify",
     "data:refresh": "tsx scripts/data/cli.ts refresh",
     "data:coverage": "tsx scripts/data/cli.ts coverage",
+    "data:links": "tsx scripts/data/cli.ts links",
+    "data:queue": "tsx scripts/data/cli.ts queue",
     "audit:deps": "npm audit --omit=dev --audit-level=high",
     "admin:review": "tsx scripts/admin/review.ts",
     "data:world-schools": "tsx scripts/data/cli.ts world-schools",

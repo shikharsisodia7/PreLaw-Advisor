@@ -16,6 +16,7 @@ import { accreditationText } from "@/components/schools/accreditation-badge";
 import { SaveButton } from "@/components/schools/save-button";
 import { CompareToggle, CompareTray } from "@/components/schools/compare-store";
 import { safeExternalUrl } from "@/components/data/source";
+import { ReportIssueLink } from "@/components/data/report-issue";
 import { fmt, Missing } from "@/components/data/value";
 import { Breadcrumbs } from "@/components/editorial/layout";
 import { StatStrip } from "@/components/editorial/data";
@@ -274,6 +275,22 @@ export default async function SchoolPage({
         {tab === "areas" && <AreasTab {...common} />}
         {tab === "application" && <ApplicationTab {...common} />}
         {tab === "sources" && <SourcesTab {...common} />}
+        <aside
+          aria-label="Report a problem with this section"
+          className="border-border bg-surface-muted mt-14 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-5 py-4"
+        >
+          <p className="text-fg-muted text-sm">
+            See something wrong or out of date in this section? A reviewer checks every report
+            against the official source.
+          </p>
+          <ReportIssueLink
+            school={school.slug}
+            section={tab}
+            page={tabHref(tab)}
+            label="Report an issue with this section"
+            className="text-fg text-sm"
+          />
+        </aside>
       </div>
       <CompareTray />
     </div>

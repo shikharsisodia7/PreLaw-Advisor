@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { ISSUE_CATEGORIES, ISSUE_STATUSES, type IssueCategory, type IssueStatus } from "@/db/schema/pilot";
+import {
+  ISSUE_CATEGORIES,
+  ISSUE_STATUSES,
+  type IssueCategory,
+  type IssueStatus,
+} from "@/db/schema/pilot";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
 /** Pure rules for issue reports: labels, validation and spam heuristics. Unit tested. */
@@ -134,11 +139,7 @@ export const adminIssueUpdateSchema = z
     status: z.enum(ISSUE_STATUSES),
     priority: z.enum(["low", "normal", "high"]),
     resolutionNote: optionalText(2000),
-    duplicateOf: z
-      .string()
-      .trim()
-      .regex(/^\d*$/, "Give the report number, e.g. 12")
-      .optional(),
+    duplicateOf: z.string().trim().regex(/^\d*$/, "Give the report number, e.g. 12").optional(),
     linkedCandidateChangeId: z
       .string()
       .trim()

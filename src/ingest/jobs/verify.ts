@@ -15,6 +15,7 @@ const FACT_TABLES = [
   "aba509_basics",
   "admissions_statistics",
   "enrollment_statistics",
+  "enrollment_demographics",
   "scholarship_statistics",
   "conditional_scholarship_statistics",
   "tuition_costs",
