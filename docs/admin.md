@@ -8,16 +8,18 @@ npm run admin:grant -- person@example.com
 
 Every admin mutation re-checks the role on the server (`assertAdmin`) and writes `admin_audit_log`.
 
-| Page                                                    | Purpose                                                                                                                                                                         |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Overview** `/admin`                                   | Pending review count, recent runs, open errors, stale schools                                                                                                                   |
-| **Review queue** `/admin/changes`                       | Candidate changes from ingestion and crawling, filterable by school/table/field. Each shows old → new value, validation failures, confidence and a link to the source snapshot. |
-| **Data health** `/admin/health`, `/admin/health/[slug]` | Per-school coverage by dataset and year, crawl-target health, open errors                                                                                                       |
-| **Crawl** `/admin/crawl`                                | Crawl targets per school: last success, last error, blocked and unreachable sites                                                                                               |
-| **Runs** `/admin/runs`                                  | Ingestion runs with counts, errors and summaries                                                                                                                                |
-| **Sources** `/admin/sources`, `/admin/sources/[id]`     | Registered data sources and their stored snapshots (hash, size, retrieval time)                                                                                                 |
-| **Overrides** `/admin/overrides`                        | Manual corrections with a required reason and official source URL                                                                                                               |
-| **Audit log** `/admin/audit`                            | Every admin action with actor, time and details                                                                                                                                 |
+| Page                                                        | Purpose                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview** `/admin`                                       | Tracked schools, accreditation breakdown, value vs resolved coverage over all schools with unresolved drill-down, new issue reports, queued jobs, broken links, parser failures and ABA schema changes, last successful refresh per job, CSV/JSON coverage export (`/api/admin/coverage`) |
+| **Issue reports** `/admin/issues`, `/admin/issues/[number]` | Student reports from the public form and advisor-feedback items: new, under review, resolved, duplicate, rejected. Closing needs a note; link a review item or record                                                                                                                     |
+| **Data jobs** `/admin/jobs`                                 | Queue a data job (optionally for one school); `npm run data:queue` runs it on a trusted machine                                                                                                                                                                                           |
+| **Review queue** `/admin/changes`                           | Candidate changes from ingestion and crawling, filterable by school/table/field. Each shows old → new value, validation failures, confidence and a link to the source snapshot.                                                                                                           |
+| **Data health** `/admin/health`, `/admin/health/[slug]`     | Per-school coverage by dataset and year, crawl-target health, open errors                                                                                                                                                                                                                 |
+| **Crawl** `/admin/crawl`                                    | Crawl targets per school: last success, last error, blocked and unreachable sites                                                                                                                                                                                                         |
+| **Runs** `/admin/runs`                                      | Ingestion runs with counts, errors and summaries                                                                                                                                                                                                                                          |
+| **Sources** `/admin/sources`, `/admin/sources/[id]`         | Registered data sources and their stored snapshots (hash, size, retrieval time)                                                                                                                                                                                                           |
+| **Overrides** `/admin/overrides`                            | Manual corrections with a required reason and official source URL                                                                                                                                                                                                                         |
+| **Audit log** `/admin/audit`                                | Every admin action with actor, time and details                                                                                                                                                                                                                                           |
 
 ## Reviewing a change
 
@@ -93,3 +95,21 @@ npx tsx scripts/admin/world-record.ts <dir> <findings.json> --reviewer "Name (ro
 ```
 
 The digest prints numbered sentences from each school's own pages (English wording only). `findings.json` is `{ "Q123": [["admission_test", "CLAT", "P2.25"]] }`. The recorder refuses a fact when the sentence does not exist, the value is long, or a figure in the value is not printed in the cited sentence. A university-wide page is not evidence about a law programme, so facts are recorded only when the sentence is about the law programme or the school applies it to law applicants. Most schools yield nothing, and they stay "Not recorded".
+
+## Issue reports (2026-10)
+
+Students file reports from **Report an issue** (footer, every school section, every program row)
+at `/report`. No account or personal information is needed; a signed-in reporter is linked by
+account id only. The form is protected by a hidden field, a minimum fill time, per-address (8 per
+hour) and site-wide (300 per day) limits and Zod validation; script URLs are refused.
+
+A report never changes published data. To act on one:
+
+1. Open it in **Admin > Issue reports** and set _Under review_.
+2. Check the official source (the school's 509 PDF, the ABA compilation, the school's page).
+3. If the source confirms a correction, make it through the review queue (re-run the school's
+   data job from its data-health page) or a manual override with the source URL. Paste the review
+   item id or record into the report.
+4. Resolve, reject or mark duplicate with a note. Every change is in the audit log.
+
+Advisor feedback and transcripts are tracked the same way; see [feedback-workflow.md](feedback-workflow.md).
