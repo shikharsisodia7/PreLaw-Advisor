@@ -52,7 +52,7 @@ export async function runLinkCheckJob(ctx: RunContext, opts: LinkCheckOptions = 
     where url ~* '^https?://' ${f ? sql`and slug like ${`%${f}%`}` : sql``}
     order by url, what`,
   );
-  const links = opts.limit ? rows.rows.slice(0, opts.limit) : rows.rows;
+  const links = interleaveByHost(opts.limit ? rows.rows.slice(0, opts.limit) : rows.rows);
   ctx.log(`Checking ${links.length} distinct official links`);
   const tally: Record<LinkVerdict, number> = { ok: 0, broken: 0, blocked: 0, unreachable: 0 };
   const queue = [...links];
@@ -66,11 +66,14 @@ export async function runLinkCheckJob(ctx: RunContext, opts: LinkCheckOptions = 
         maxBytes: 4 * 1024 * 1024,
         cache: true,
       });
-      const verdict = classifyLinkResult(
+      let verdict = classifyLinkResult(
         res.ok
           ? { ok: true, status: res.status }
           : { ok: false, status: res.status, code: res.code },
       );
+      // Some sites answer every automated request with 404, home page included. A 404 is only
+      // evidence that a page is gone when the same site's home page answers normally.
+      if (verdict === "broken" && !(await siteAnswers(l.url))) verdict = "blocked";
       tally[verdict]++;
       if (verdict === "ok") continue;
       await recordError(ctx, {
@@ -88,7 +91,49 @@ export async function runLinkCheckJob(ctx: RunContext, opts: LinkCheckOptions = 
       });
     }
   };
-  // politeFetch already spaces requests per host; a few workers keep different hosts moving.
-  await Promise.all(Array.from({ length: 4 }, worker));
+  // politeFetch spaces requests per host (honouring Crawl-delay). Interleaving hosts lets the
+  // workers fetch from different schools at once instead of queuing behind one slow site.
+  await Promise.all(Array.from({ length: 8 }, worker));
   return { checked: links.length, ...tally };
+}
+
+/** Round-robin by host so consecutive links come from different sites. */
+export function interleaveByHost<T extends { url: string }>(links: T[]): T[] {
+  const byHost = new Map<string, T[]>();
+  for (const l of links) {
+    let host = "";
+    try {
+      host = new URL(l.url).host;
+    } catch {
+      host = l.url;
+    }
+    byHost.set(host, [...(byHost.get(host) ?? []), l]);
+  }
+  const queues = [...byHost.values()];
+  const out: T[] = [];
+  for (let i = 0; out.length < links.length; i++) for (const q of queues) if (q[i]) out.push(q[i]!);
+  return out;
+}
+
+const homeChecks = new Map<string, Promise<boolean>>();
+
+/** Whether the link's host serves its home page to this crawler (cached per host per run). */
+function siteAnswers(url: string): Promise<boolean> {
+  let origin: string;
+  try {
+    origin = new URL(url).origin;
+  } catch {
+    return Promise.resolve(false);
+  }
+  let p = homeChecks.get(origin);
+  if (!p) {
+    p = politeFetch(`${origin}/`, {
+      respectRobots: true,
+      retries: 1,
+      timeoutMs: 25_000,
+      cache: true,
+    }).then((r) => r.ok);
+    homeChecks.set(origin, p);
+  }
+  return p;
 }

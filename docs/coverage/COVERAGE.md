@@ -1,6 +1,6 @@
 # Data coverage report
 
-Generated 2026-10-23T07:27:01.317Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
+Generated 2026-10-23T17:41:48.909Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
 
 **Value coverage** is the share of schools with a verified value. **Resolved coverage** adds schools where the absence of a value is itself verified and explained (not applicable, not published, rolling admission). A missing value and a value that does not exist are different things, and only the first is a gap.
 
@@ -20,18 +20,18 @@ ABA quantitative data
   Current J.D. enrollment by race, ethnicity and gender     99.0%  100.0%
   Identity + latest facts traceable to verified sources     99.0%  100.0%
 Admissions cycle
-  Current-cycle admissions requirements                     94.4%   94.9%
-  Current-cycle application deadline                        55.1%   88.4%
-  Current-cycle testing policy                              94.4%   94.9%
-  Current-cycle essays and statements                       90.4%   90.9%
-  Current-cycle recommendation letters                      84.8%   85.4%
+  Current-cycle admissions requirements                     95.5%   96.0%
+  Current-cycle application deadline                        57.1%   90.4%
+  Current-cycle testing policy                              94.9%   95.5%
+  Current-cycle essays and statements                       90.9%   91.4%
+  Current-cycle recommendation letters                      85.9%   86.4%
 Programs
   J.D. formats (ABA lists)                                  99.0%   99.0%
   Program offerings (school site)                           81.8%   81.8%
 Taxonomy
   Area-of-law mapping                                       77.8%   81.8%
 Programs: 2839 verified. Areas of law: 85 (40 subareas), 1490 verified school-program links at 154 schools. Majors: CIP 2020, 2648 codes.
-Unresolved school/dimension pairs: 164
+Unresolved school/dimension pairs: 154
 NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 ```
 
@@ -53,11 +53,11 @@ NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 
 | Dimension | Value coverage | Resolved coverage | States |
 |---|--:|--:|---|
-| Current-cycle admissions requirements | 94.4% | 94.9% | verified_present 187, parse_failed 6, retrieval_blocked 4, verified_not_applicable 1 |
-| Current-cycle application deadline | 55.1% | 88.4% | verified_present 109, verified_rolling_no_fixed_deadline 65, parse_failed 15, retrieval_blocked 8, verified_not_applicable 1 |
-| Current-cycle testing policy | 94.4% | 94.9% | verified_present 187, parse_failed 6, retrieval_blocked 4, verified_not_applicable 1 |
-| Current-cycle essays and statements | 90.4% | 90.9% | verified_present 179, parse_failed 12, retrieval_blocked 6, verified_not_applicable 1 |
-| Current-cycle recommendation letters | 84.8% | 85.4% | verified_present 168, parse_failed 22, retrieval_blocked 7, verified_not_applicable 1 |
+| Current-cycle admissions requirements | 95.5% | 96.0% | verified_present 189, retrieval_blocked 4, parse_failed 4, verified_not_applicable 1 |
+| Current-cycle application deadline | 57.1% | 90.4% | verified_present 113, verified_rolling_no_fixed_deadline 65, parse_failed 12, retrieval_blocked 7, verified_not_applicable 1 |
+| Current-cycle testing policy | 94.9% | 95.5% | verified_present 188, parse_failed 5, retrieval_blocked 4, verified_not_applicable 1 |
+| Current-cycle essays and statements | 90.9% | 91.4% | verified_present 180, parse_failed 11, retrieval_blocked 6, verified_not_applicable 1 |
+| Current-cycle recommendation letters | 85.9% | 86.4% | verified_present 170, parse_failed 20, retrieval_blocked 7, verified_not_applicable 1 |
 
 ## Programs
 
@@ -106,14 +106,13 @@ Verified programs read from schools' own sites. A school with none of a type may
 
 ## Unresolved
 
-164 school/dimension pairs have neither a verified value nor a verified explanation.
+154 school/dimension pairs have neither a verified value nor a verified explanation.
 
 | School | Dimension | State | Reason |
 |---|---|---|---|
 | American University Washington College of Law | recommendation letters | Retrieval blocked | The school's site refused automated retrieval. |
 | American University Washington College of Law | Program offerings | Retrieval blocked | The school's site refused automated retrieval (http_error 403). |
 | American University Washington College of Law | Area-of-law mapping | Unresolved | Not yet checked. |
-| Ave Maria School of Law | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Baylor Law School | Program offerings | Retrieval blocked | The school's site refused automated retrieval (http_error 403). |
 | Baylor Law School | Area-of-law mapping | Unresolved | Not yet checked. |
 | Charleston School of Law | admissions requirements | Retrieval blocked | The school's site refused automated retrieval. |
@@ -136,9 +135,7 @@ Verified programs read from schools' own sites. A school with none of a type may
 | Faulkner University, Thomas Goode Jones School of Law | application deadline | Retrieval blocked | The school's site refused automated retrieval. |
 | Faulkner University, Thomas Goode Jones School of Law | Program offerings | Retrieval blocked | The school's site refused automated retrieval (http_error 403). |
 | Faulkner University, Thomas Goode Jones School of Law | Area-of-law mapping | Unresolved | Not yet checked. |
-| Florida State University College of Law | admissions requirements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Florida State University College of Law | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| Florida State University College of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Golden Gate University School of Law | J.D. formats | Unresolved | Not yet matched to the ABA part-time and distance-education lists. |
 | Golden Gate University School of Law | Program offerings | Could not be read | 1 official page(s) were retrieved but no program names could be read from them. |
 | Golden Gate University School of Law | Area-of-law mapping | Unresolved | Not yet checked. |
@@ -172,7 +169,6 @@ Verified programs read from schools' own sites. A school with none of a type may
 | North Carolina Central University School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Northern Illinois University College of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Northern Kentucky University Salmon P. Chase College of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| Northwestern University Pritzker School of Law | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Northwestern University Pritzker School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Ohio Northern University, Pettit College of Law | Program offerings | Could not be read | Official pages were retrieved, but none of the names read from them was a specific program. |
 | Ohio Northern University, Pettit College of Law | Area-of-law mapping | Unresolved | Not yet checked. |
@@ -204,7 +200,6 @@ Verified programs read from schools' own sites. A school with none of a type may
 | St. Thomas University College of Law | testing policy | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | St. Thomas University College of Law | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | St. Thomas University College of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| Stetson University College of Law | application deadline | Retrieval blocked | The school's site refused automated retrieval. |
 | Stetson University College of Law | Program offerings | Retrieval blocked | The school's site refused automated retrieval (http_error 403). |
 | Stetson University College of Law | Area-of-law mapping | Unresolved | Not yet checked. |
 | Texas A&M University School of Law | recommendation letters | Retrieval blocked | The school's site could not be reached. |
@@ -255,11 +250,6 @@ Verified programs read from schools' own sites. A school with none of a type may
 | Vermont Law and Graduate School | Area-of-law mapping | Unresolved | Not yet checked. |
 | Villanova University Charles Widger School of Law | Program offerings | Could not be read | 1 official page(s) were retrieved but no program names could be read from them. |
 | Villanova University Charles Widger School of Law | Area-of-law mapping | Unresolved | Not yet checked. |
-| Washington and Lee University School of Law | admissions requirements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| Washington and Lee University School of Law | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| Washington and Lee University School of Law | testing policy | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| Washington and Lee University School of Law | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| Washington and Lee University School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Washington and Lee University School of Law | Program offerings | Could not be read | 2 official page(s) were retrieved but no program names could be read from them. |
 | Washington and Lee University School of Law | Area-of-law mapping | Unresolved | Not yet checked. |
 | Wayne State University Law School | Program offerings | Could not be read | 2 official page(s) were retrieved but no program names could be read from them. |
@@ -286,7 +276,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | American University Washington College of Law | DC | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | B | ✓ | B | — |
 | Appalachian School of Law | VA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Atlanta's John Marshall Law School | GA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Ave Maria School of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Ave Maria School of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Barry University School of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Baylor Law School | TX | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | — |
 | Belmont University College of Law | TN | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -318,7 +308,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | Faulkner University, Thomas Goode Jones School of Law | AL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | ✓ | ✓ | ✓ | ✓ | B | — |
 | Florida A&M University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Florida International University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | NP |
-| Florida State University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | F | ✓ | ✓ | F | ✓ | ✓ | ✓ |
+| Florida State University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Fordham University School of Law | NY | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | George Mason University, Antonin Scalia Law School | VA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Georgetown Law | DC | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -356,7 +346,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | Northeastern University School of Law | MA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Northern Illinois University College of Law | IL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | ✓ |
 | Northern Kentucky University Salmon P. Chase College of Law | KY | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | NP |
-| Northwestern University Pritzker School of Law | IL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | F | ✓ | ✓ | ✓ |
+| Northwestern University Pritzker School of Law | IL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | ✓ |
 | Notre Dame Law School | IN | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Nova Southeastern University Shepard Broad College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Ohio Northern University, Pettit College of Law | OH | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | F | — |
@@ -386,7 +376,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | St. Mary's University School of Law | TX | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | St. Thomas University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | F | F | F | ✓ | ✓ | ✓ |
 | Stanford Law School | CA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Stetson University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | ✓ | ✓ | ✓ | ✓ | B | — |
+| Stetson University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | — |
 | Suffolk University Law School | MA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Syracuse University College of Law | NY | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Temple University James E. Beasley School of Law | PA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -466,7 +456,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | Wake Forest University School of Law | NC | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Washburn University School of Law | KS | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Washington University School of Law (WashU Law) | MO | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Washington and Lee University School of Law | VA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | F | F | F | F | ✓ | F | — |
+| Washington and Lee University School of Law | VA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | — |
 | Wayne State University Law School | MI | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | F | — |
 | West Virginia University College of Law | WV | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | ✓ | ✓ | ✓ | ✓ | B | — |
 | Western New England University School of Law | MA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

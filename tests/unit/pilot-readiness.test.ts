@@ -365,3 +365,23 @@ describe("509 PDF reconciliation", () => {
     expect(v.offers).toBe("stored_missing");
   });
 });
+
+describe("link check ordering", () => {
+  it("interleaves hosts so one slow site does not hold every worker", async () => {
+    const { interleaveByHost } = await import("@/ingest/jobs/links");
+    const urls = [
+      "https://a.edu/1",
+      "https://a.edu/2",
+      "https://a.edu/3",
+      "https://b.edu/1",
+      "https://c.edu/1",
+    ].map((url) => ({ url }));
+    expect(interleaveByHost(urls).map((u) => u.url)).toEqual([
+      "https://a.edu/1",
+      "https://b.edu/1",
+      "https://c.edu/1",
+      "https://a.edu/2",
+      "https://a.edu/3",
+    ]);
+  });
+});

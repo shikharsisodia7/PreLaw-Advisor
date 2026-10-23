@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-23T07:27:01.317Z",
+  "generatedAt": "2026-10-23T17:41:48.909Z",
   "cycle": "2026-2027",
   "latestYears": {
     "aba509": 2025,
@@ -23,11 +23,11 @@
     "costData": 99,
     "demographics": 99,
     "verifiedSources": 99,
-    "currentAdmissionsRequirements": 94.4,
-    "currentApplicationDeadline": 55.1,
-    "testPolicy": 94.4,
-    "essays": 90.4,
-    "recommendations": 84.8,
+    "currentAdmissionsRequirements": 95.5,
+    "currentApplicationDeadline": 57.1,
+    "testPolicy": 94.9,
+    "essays": 90.9,
+    "recommendations": 85.9,
     "jdFormats": 99,
     "programOfferings": 81.8,
     "practiceAreaMapping": 77.8
@@ -42,11 +42,11 @@
     "costData": 100,
     "demographics": 100,
     "verifiedSources": 100,
-    "currentAdmissionsRequirements": 94.9,
-    "currentApplicationDeadline": 88.4,
-    "testPolicy": 94.9,
-    "essays": 90.9,
-    "recommendations": 85.4,
+    "currentAdmissionsRequirements": 96,
+    "currentApplicationDeadline": 90.4,
+    "testPolicy": 95.5,
+    "essays": 91.4,
+    "recommendations": 86.4,
     "jdFormats": 99,
     "programOfferings": 81.8,
     "practiceAreaMapping": 81.8
@@ -87,35 +87,35 @@
       "verified_not_applicable": 2
     },
     "currentAdmissionsRequirements": {
-      "verified_present": 187,
+      "verified_present": 189,
       "retrieval_blocked": 4,
-      "parse_failed": 6,
-      "verified_not_applicable": 1
+      "verified_not_applicable": 1,
+      "parse_failed": 4
     },
     "currentApplicationDeadline": {
-      "verified_present": 109,
+      "verified_present": 113,
       "verified_rolling_no_fixed_deadline": 65,
-      "parse_failed": 15,
-      "retrieval_blocked": 8,
+      "retrieval_blocked": 7,
+      "parse_failed": 12,
       "verified_not_applicable": 1
     },
     "testPolicy": {
-      "verified_present": 187,
+      "verified_present": 188,
       "retrieval_blocked": 4,
       "verified_not_applicable": 1,
-      "parse_failed": 6
+      "parse_failed": 5
     },
     "essays": {
-      "verified_present": 179,
+      "verified_present": 180,
       "retrieval_blocked": 6,
       "verified_not_applicable": 1,
-      "parse_failed": 12
+      "parse_failed": 11
     },
     "recommendations": {
-      "verified_present": 168,
+      "verified_present": 170,
       "retrieval_blocked": 7,
-      "parse_failed": 22,
-      "verified_not_applicable": 1
+      "verified_not_applicable": 1,
+      "parse_failed": 20
     },
     "jdFormats": {
       "verified_present": 196,
@@ -153,13 +153,6 @@
       "dimension": "practiceAreaMapping",
       "state": "unresolved",
       "reason": "Not yet checked."
-    },
-    {
-      "slug": "ave-maria-school-of-law",
-      "name": "Ave Maria School of Law",
-      "dimension": "currentApplicationDeadline",
-      "state": "parse_failed",
-      "reason": "Official admissions pages were retrieved, but this item could not be read from them."
     },
     {
       "slug": "baylor-law-school",
@@ -318,21 +311,7 @@
     {
       "slug": "florida-state-university-college-of-law",
       "name": "Florida State University College of Law",
-      "dimension": "currentAdmissionsRequirements",
-      "state": "parse_failed",
-      "reason": "Official admissions pages were retrieved, but this item could not be read from them."
-    },
-    {
-      "slug": "florida-state-university-college-of-law",
-      "name": "Florida State University College of Law",
       "dimension": "currentApplicationDeadline",
-      "state": "parse_failed",
-      "reason": "Official admissions pages were retrieved, but this item could not be read from them."
-    },
-    {
-      "slug": "florida-state-university-college-of-law",
-      "name": "Florida State University College of Law",
-      "dimension": "recommendations",
       "state": "parse_failed",
       "reason": "Official admissions pages were retrieved, but this item could not be read from them."
     },
@@ -570,13 +549,6 @@
     {
       "slug": "northwestern-university-pritzker-school-of-law",
       "name": "Northwestern University Pritzker School of Law",
-      "dimension": "currentApplicationDeadline",
-      "state": "parse_failed",
-      "reason": "Official admissions pages were retrieved, but this item could not be read from them."
-    },
-    {
-      "slug": "northwestern-university-pritzker-school-of-law",
-      "name": "Northwestern University Pritzker School of Law",
       "dimension": "recommendations",
       "state": "parse_failed",
       "reason": "Official admissions pages were retrieved, but this item could not be read from them."
@@ -790,13 +762,6 @@
       "dimension": "recommendations",
       "state": "parse_failed",
       "reason": "Official admissions pages were retrieved, but this item could not be read from them."
-    },
-    {
-      "slug": "stetson-university-college-of-law",
-      "name": "Stetson University College of Law",
-      "dimension": "currentApplicationDeadline",
-      "state": "retrieval_blocked",
-      "reason": "The school's site refused automated retrieval."
     },
     {
       "slug": "stetson-university-college-of-law",
@@ -1147,41 +1112,6 @@
       "dimension": "practiceAreaMapping",
       "state": "unresolved",
       "reason": "Not yet checked."
-    },
-    {
-      "slug": "washington-and-lee-university-school-of-law",
-      "name": "Washington and Lee University School of Law",
-      "dimension": "currentAdmissionsRequirements",
-      "state": "parse_failed",
-      "reason": "Official admissions pages were retrieved, but this item could not be read from them."
-    },
-    {
-      "slug": "washington-and-lee-university-school-of-law",
-      "name": "Washington and Lee University School of Law",
-      "dimension": "currentApplicationDeadline",
-      "state": "parse_failed",
-      "reason": "Official admissions pages were retrieved, but this item could not be read from them."
-    },
-    {
-      "slug": "washington-and-lee-university-school-of-law",
-      "name": "Washington and Lee University School of Law",
-      "dimension": "testPolicy",
-      "state": "parse_failed",
-      "reason": "Official admissions pages were retrieved, but this item could not be read from them."
-    },
-    {
-      "slug": "washington-and-lee-university-school-of-law",
-      "name": "Washington and Lee University School of Law",
-      "dimension": "essays",
-      "state": "parse_failed",
-      "reason": "Official admissions pages were retrieved, but this item could not be read from them."
-    },
-    {
-      "slug": "washington-and-lee-university-school-of-law",
-      "name": "Washington and Lee University School of Law",
-      "dimension": "recommendations",
-      "state": "parse_failed",
-      "reason": "Official admissions pages were retrieved, but this item could not be read from them."
     },
     {
       "slug": "washington-and-lee-university-school-of-law",
@@ -1633,7 +1563,7 @@
         "verifiedSources": "verified_present",
         "jdFormats": "verified_present",
         "currentAdmissionsRequirements": "verified_present",
-        "currentApplicationDeadline": "parse_failed",
+        "currentApplicationDeadline": "verified_present",
         "testPolicy": "verified_present",
         "essays": "verified_present",
         "recommendations": "verified_present",
@@ -1659,7 +1589,7 @@
       "demographics": true,
       "verifiedSources": true,
       "currentAdmissionsRequirements": true,
-      "currentApplicationDeadline": false,
+      "currentApplicationDeadline": true,
       "testPolicy": true,
       "essays": true,
       "recommendations": true,
@@ -3264,11 +3194,11 @@
         "demographics": "verified_present",
         "verifiedSources": "verified_present",
         "jdFormats": "verified_present",
-        "currentAdmissionsRequirements": "parse_failed",
+        "currentAdmissionsRequirements": "verified_present",
         "currentApplicationDeadline": "parse_failed",
         "testPolicy": "verified_present",
         "essays": "verified_present",
-        "recommendations": "parse_failed",
+        "recommendations": "verified_present",
         "programOfferings": "verified_present",
         "practiceAreaMapping": "verified_present"
       },
@@ -3290,11 +3220,11 @@
       "costData": true,
       "demographics": true,
       "verifiedSources": true,
-      "currentAdmissionsRequirements": false,
+      "currentAdmissionsRequirements": true,
       "currentApplicationDeadline": false,
       "testPolicy": true,
       "essays": true,
-      "recommendations": false,
+      "recommendations": true,
       "jdFormats": true,
       "programOfferings": true,
       "practiceAreaMapping": true
@@ -5218,7 +5148,7 @@
         "verifiedSources": "verified_present",
         "jdFormats": "verified_present",
         "currentAdmissionsRequirements": "verified_present",
-        "currentApplicationDeadline": "parse_failed",
+        "currentApplicationDeadline": "verified_present",
         "testPolicy": "verified_present",
         "essays": "verified_present",
         "recommendations": "parse_failed",
@@ -5244,7 +5174,7 @@
       "demographics": true,
       "verifiedSources": true,
       "currentAdmissionsRequirements": true,
-      "currentApplicationDeadline": false,
+      "currentApplicationDeadline": true,
       "testPolicy": true,
       "essays": true,
       "recommendations": false,
@@ -6748,7 +6678,7 @@
         "verifiedSources": "verified_present",
         "jdFormats": "verified_present",
         "currentAdmissionsRequirements": "verified_present",
-        "currentApplicationDeadline": "retrieval_blocked",
+        "currentApplicationDeadline": "verified_present",
         "testPolicy": "verified_present",
         "essays": "verified_present",
         "recommendations": "verified_present",
@@ -6774,7 +6704,7 @@
       "demographics": true,
       "verifiedSources": true,
       "currentAdmissionsRequirements": true,
-      "currentApplicationDeadline": false,
+      "currentApplicationDeadline": true,
       "testPolicy": true,
       "essays": true,
       "recommendations": true,
@@ -10827,11 +10757,11 @@
         "demographics": "verified_present",
         "verifiedSources": "verified_present",
         "jdFormats": "verified_present",
-        "currentAdmissionsRequirements": "parse_failed",
-        "currentApplicationDeadline": "parse_failed",
-        "testPolicy": "parse_failed",
-        "essays": "parse_failed",
-        "recommendations": "parse_failed",
+        "currentAdmissionsRequirements": "verified_present",
+        "currentApplicationDeadline": "verified_present",
+        "testPolicy": "verified_present",
+        "essays": "verified_present",
+        "recommendations": "verified_present",
         "programOfferings": "parse_failed",
         "practiceAreaMapping": "unresolved"
       },
@@ -10853,11 +10783,11 @@
       "costData": true,
       "demographics": true,
       "verifiedSources": true,
-      "currentAdmissionsRequirements": false,
-      "currentApplicationDeadline": false,
-      "testPolicy": false,
-      "essays": false,
-      "recommendations": false,
+      "currentAdmissionsRequirements": true,
+      "currentApplicationDeadline": true,
+      "testPolicy": true,
+      "essays": true,
+      "recommendations": true,
       "jdFormats": true,
       "programOfferings": false,
       "practiceAreaMapping": false
@@ -11479,5 +11409,5 @@
     }
   ],
   "complete": false,
-  "summaryText": "PreLaw Advisor data coverage — 2026-10-23 (cycle 2026-2027)\nActive schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)\nLatest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026\n                                                           value  resolved\nABA quantitative data\n  School basics (name, city, state, website)               100.0%  100.0%\n  Current ABA accreditation status                         100.0%  100.0%\n  Current Standard 509 admissions statistics                99.0%  100.0%\n  Historical 509 (≥ 2 report years)                         99.0%  100.0%\n  Latest employment outcomes                                98.5%  100.0%\n  Latest bar-passage outcomes                               98.5%  100.0%\n  Current tuition / cost data                               99.0%  100.0%\n  Current J.D. enrollment by race, ethnicity and gender     99.0%  100.0%\n  Identity + latest facts traceable to verified sources     99.0%  100.0%\nAdmissions cycle\n  Current-cycle admissions requirements                     94.4%   94.9%\n  Current-cycle application deadline                        55.1%   88.4%\n  Current-cycle testing policy                              94.4%   94.9%\n  Current-cycle essays and statements                       90.4%   90.9%\n  Current-cycle recommendation letters                      84.8%   85.4%\nPrograms\n  J.D. formats (ABA lists)                                  99.0%   99.0%\n  Program offerings (school site)                           81.8%   81.8%\nTaxonomy\n  Area-of-law mapping                                       77.8%   81.8%\nPrograms: 2839 verified. Areas of law: 85 (40 subareas), 1490 verified school-program links at 154 schools. Majors: CIP 2020, 2648 codes.\nUnresolved school/dimension pairs: 164\nNOT complete: at least one dimension is resolved for fewer than 99% of schools."
+  "summaryText": "PreLaw Advisor data coverage — 2026-10-23 (cycle 2026-2027)\nActive schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)\nLatest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026\n                                                           value  resolved\nABA quantitative data\n  School basics (name, city, state, website)               100.0%  100.0%\n  Current ABA accreditation status                         100.0%  100.0%\n  Current Standard 509 admissions statistics                99.0%  100.0%\n  Historical 509 (≥ 2 report years)                         99.0%  100.0%\n  Latest employment outcomes                                98.5%  100.0%\n  Latest bar-passage outcomes                               98.5%  100.0%\n  Current tuition / cost data                               99.0%  100.0%\n  Current J.D. enrollment by race, ethnicity and gender     99.0%  100.0%\n  Identity + latest facts traceable to verified sources     99.0%  100.0%\nAdmissions cycle\n  Current-cycle admissions requirements                     95.5%   96.0%\n  Current-cycle application deadline                        57.1%   90.4%\n  Current-cycle testing policy                              94.9%   95.5%\n  Current-cycle essays and statements                       90.9%   91.4%\n  Current-cycle recommendation letters                      85.9%   86.4%\nPrograms\n  J.D. formats (ABA lists)                                  99.0%   99.0%\n  Program offerings (school site)                           81.8%   81.8%\nTaxonomy\n  Area-of-law mapping                                       77.8%   81.8%\nPrograms: 2839 verified. Areas of law: 85 (40 subareas), 1490 verified school-program links at 154 schools. Majors: CIP 2020, 2648 codes.\nUnresolved school/dimension pairs: 154\nNOT complete: at least one dimension is resolved for fewer than 99% of schools."
 }

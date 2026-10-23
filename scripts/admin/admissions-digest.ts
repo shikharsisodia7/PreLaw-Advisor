@@ -79,7 +79,21 @@ const WANTED: [RegExp, number][] = [
 ];
 
 const KEEP =
-  /application fee|fee waiver|waive|no (application )?fee|credential assembly|\bCAS\b|r[ée]sum[ée]|\bCV\b|interview|rolling|recommendation|\bLSAT\b|\bGRE\b|JD[-\s]?Next|\bGMAT\b|deadline|applications? (open|opens|due|must|will be accepted|are accepted)|apply by|must be (submitted|received|completed)|personal statement|addend|optional (essay|statement)|diversity statement|supplemental|why [A-Z]|page(s)? (limit|maximum|in length)|double[-\s]spaced|words|early decision|early action|priority|binding|fall 20\d\d|20\d\d[-–]20?\d\d/i;
+  /application fee|fee waiver|waive|no (application )?fee|credential assembly|\bCAS\b|r[ée]sum[ée]|\bCV\b|interview|rolling|recommendation|\bLSAT\b|\bGRE\b|JD[-\s]?Next|\bGMAT\b|deadline|applications? (open|opens|due|must|will be accepted|are accepted)|final date|accept (an )?applications?|apply by|must be (submitted|received|completed)|personal statement|addend|optional (essay|statement)|diversity statement|supplemental|why [A-Z]|page(s)? (limit|maximum|in length)|double[-\s]spaced|words|early decision|early action|priority|binding|fall 20\d\d|20\d\d[-–]20?\d\d/i;
+
+/**
+ * Pages that print a date as a heading and the deadlines under it as a list ("<h3>February
+ * 15</h3><ul><li>Deadline for ... applications</li>") would lose the date when split into
+ * sentences. Each list item gets the heading's date in front, so the sentence a reviewer cites
+ * prints both the date and what it is for.
+ */
+function dateHeadingLists(html: string): string {
+  return html.replace(
+    /<(h[2-6]|dt|strong|b)\b[^>]*>\s*((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:,\s*\d{4})?)\s*<\/\1>\s*(?:<\/?(?:dd|div|p)\b[^>]*>\s*)*<ul\b[^>]*>([\s\S]*?)<\/ul>/gi,
+    (_m, tag: string, date: string, items: string) =>
+      `<${tag}>${date}</${tag}><ul>${items.replace(/<li\b([^>]*)>/gi, `<li$1>${date} — `)}</ul>`,
+  );
+}
 
 /** A malformed escape in a link must not stop the run. */
 function safeDecode(s: string): string {
@@ -104,7 +118,7 @@ function lawPage(u: URL, site: string): boolean {
 
 /** A page worth reading says something about the application itself. */
 const CORE =
-  /\bLSAT\b|credential assembly|personal statement|application fee|letters? of recommendation|application deadline|deadline to apply|applications? (open|opens|due)/i;
+  /\bLSAT\b|credential assembly|personal statement|application fee|letters? of recommendation|application deadline|deadline to apply|deadline for receipt|applications? (open|opens|due)|final date/i;
 
 type PageOut = {
   n: number;
@@ -367,10 +381,14 @@ async function main() {
         done.add(key);
         const res = await politeFetch(c.url, fetchOpts);
         if (!res.ok) continue;
-        if (NOT_JD_FIRST_YEAR.test(new URL(res.finalUrl).pathname)) continue;
+        // A start page the reviewer named is read even if its address looks program-specific.
+        if (!(given && c.depth === 0) && NOT_JD_FIRST_YEAR.test(new URL(res.finalUrl).pathname))
+          continue;
         const html = res.body.toString("utf8");
         // Keep a table row on one line ("Deadline — Jan 15") so a date stays with its label.
-        const text = htmlToText(html.replace(/<\/t[dh]>\s*(?=<t[dh]\b)/gi, " — "));
+        const text = htmlToText(
+          dateHeadingLists(html).replace(/<\/t[dh]>\s*(?=<t[dh]\b)/gi, " — "),
+        );
         const focus = s.unresolved.map((d) => FOCUS_ON[d]).filter((r): r is RegExp => !!r);
         const kept = [...new Set(sentences(text).filter((t) => KEEP.test(t)))]
           .filter((t) => !FOCUS || focus.some((r) => r.test(t)))
