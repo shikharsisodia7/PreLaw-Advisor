@@ -282,6 +282,16 @@ async function main() {
     for (const d of f.deadlines ?? []) {
       const r = resolve(slug, d[3])!;
       const inferred = !!d[4]?.inferredYear;
+      // The same date of the same kind already published under another label is a duplicate.
+      const same = await db.execute(sql`
+        select 1 from application_deadlines
+        where law_school_id = ${lawSchoolId} and cycle_id = ${cycle.id} and kind = ${d[0]}
+          and deadline_date = ${d[2]} and verification_status = 'verified' and label <> ${d[1]}
+        limit 1`);
+      if (same.rows.length) {
+        console.info(`${slug}: ${d[0]} ${d[2]} is already published; skipped as a duplicate`);
+        continue;
+      }
       await applyRecord(ctx, {
         ...base,
         table: schema.applicationDeadlines,
