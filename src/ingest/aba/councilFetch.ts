@@ -22,9 +22,9 @@ export async function fetchCouncilPage(
 
   if (opts.allowBrowser !== false) {
     try {
-      const { chromium } = await import("@playwright/test");
+      const { launchBrowser } = await import("../browser");
       const headless = process.env.CRAWLER_BROWSER_HEADLESS === "1";
-      const browser = await chromium.launch({
+      const browser = await launchBrowser({
         channel: process.env.CRAWLER_BROWSER_CHANNEL ?? "chrome",
         headless,
         args: ["--disable-blink-features=AutomationControlled"],

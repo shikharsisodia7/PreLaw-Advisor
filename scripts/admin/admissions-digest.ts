@@ -190,8 +190,8 @@ async function main() {
     finalUrl: string;
     title: string;
   } | null> {
-    chrome.p ??= import("@playwright/test").then(({ chromium }) =>
-      chromium.launch({
+    chrome.p ??= import("@/ingest/browser").then(({ launchBrowser }) =>
+      launchBrowser({
         channel: process.env.CRAWLER_BROWSER_CHANNEL ?? "chrome",
         headless: process.env.CRAWLER_BROWSER_HEADLESS === "1",
       }),

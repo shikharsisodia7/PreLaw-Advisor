@@ -5,7 +5,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { chromium } from "@playwright/test";
+import { launchBrowser } from "@/ingest/browser";
 
 const base = process.argv[2] ?? "http://localhost:3100";
 const out = process.argv[3] ?? ".data/shots";
@@ -40,7 +40,7 @@ const WIDTHS = [390, 768, 1024, 1440];
 
 async function main() {
   fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const problems: string[] = [];
   for (const width of WIDTHS) {
     const ctx = await browser.newContext({ viewport: { width, height: 900 } });

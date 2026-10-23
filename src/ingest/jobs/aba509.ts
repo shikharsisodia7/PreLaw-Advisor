@@ -6,6 +6,7 @@ import {
   conditionalScholarshipStatistics,
   costOfAttendanceComponents,
   curricularStatistics,
+  enrollmentDemographics,
   enrollmentStatistics,
   facultyStatistics,
   lawSchools,
@@ -22,7 +23,10 @@ import {
 import {
   parseAttrition,
   parseBasics,
+  DEMOGRAPHICS_MIN_YEAR,
+  missingRequiredHeaders,
   parseCurricular,
+  parseDemographics,
   parseEnrollment,
   parseFaculty,
   parseFirstYearClass,
@@ -187,10 +191,28 @@ export async function runAba509Job(ctx: RunContext, opts: Aba509Options) {
         });
         continue;
       }
+      const missing = missingRequiredHeaders(key, sheets[0]!);
+      if (missing.length) {
+        // Fail safely: a renamed or dropped column must not turn published values into gaps.
+        await recordError(ctx, {
+          stage: "parse",
+          code: "schema_changed",
+          message: `509 ${year} "${sectionName}" is missing expected columns: ${missing.join(", ")}. Section not imported; published data unchanged.`,
+          sourceUrl: compilation509Url(year, sectionName),
+          details: { year, section: key, missing, headers: sheets[0]!.headers.slice(0, 400) },
+        });
+        yearSummary[`${key}SchemaChanged`] = 1;
+        continue;
+      }
       try {
         await preloadSection(ctx, key, year);
         yearSummary[key] = await importSection(ctx, key, sheets[0]!, year, snapshotId, resolver);
         await flush(ctx);
+        if (key === "enrollment") {
+          const n = await importDemographics(ctx, sheets[0]!, year, snapshotId, resolver);
+          if (n !== null) yearSummary.demographics = n;
+          await flush(ctx);
+        }
       } catch (err) {
         await recordError(ctx, {
           stage: "parse",
@@ -576,6 +598,16 @@ async function importSection(
               [record.fullTimeFaculty, record.nonFullTimeFaculty],
               record.totalFaculty,
             ),
+            checkSum(
+              "faculty_ft_gender",
+              [
+                record.fullTimeMen,
+                record.fullTimeWomen,
+                record.fullTimeAnotherGender,
+                record.fullTimeGenderNotReported,
+              ],
+              record.fullTimeFaculty,
+            ),
           ],
         });
         n++;
@@ -607,6 +639,82 @@ async function importSection(
         n++;
       }
       break;
+  }
+  return n;
+}
+
+/**
+ * Enrollment by race/ethnicity and gender, read from the same "JD Enrollment and Ethnicity"
+ * sheet. Layouts before DEMOGRAPHICS_MIN_YEAR use different gender categories and are not
+ * imported (returns null). A changed layout is recorded as `schema_changed` and skipped.
+ */
+async function importDemographics(
+  ctx: RunContext,
+  sheet: Sheet,
+  year: number,
+  snapshotId: string | null,
+  resolver: Resolver,
+): Promise<number | null> {
+  if (year < DEMOGRAPHICS_MIN_YEAR) return null;
+  const missing = missingRequiredHeaders("demographics", sheet);
+  if (missing.length) {
+    await recordError(ctx, {
+      stage: "parse",
+      code: "schema_changed",
+      message: `509 ${year} demographics columns missing: ${missing.join(", ")}. Not imported.`,
+      details: { year, section: "demographics", missing },
+    });
+    return 0;
+  }
+  await preload(
+    ctx,
+    enrollmentDemographics,
+    ["lawSchoolId", "reportYear", "group"],
+    eq(enrollmentDemographics.reportYear, year),
+  );
+  let n = 0;
+  for (const { schoolName, record } of parseDemographics(sheet)) {
+    const s = resolver.resolve(schoolName);
+    if (!s) continue;
+    const byGroup = new Map(record.map((r) => [r.group, r]));
+    const total = byGroup.get("total");
+    for (const g of record) {
+      const { group, ...values } = g;
+      const checks: CheckResult[] = [
+        nonNegative("demographics_total", g.total),
+        checkSum(
+          "demographics_gender_sum",
+          [g.men, g.women, g.anotherGender, g.genderNotReported],
+          g.total,
+          { breakdownOptional: true },
+        ),
+      ];
+      // A shifted column shows up as a group larger than the school, or groups that do not add up.
+      if (group !== "total" && total?.total != null && g.total != null && g.total > total.total) {
+        checks.push({
+          rule: "demographics_group_le_total",
+          passed: false,
+          message: `${g.total} > ${total.total}`,
+        });
+      }
+      if (group === "total") {
+        const parts = record
+          .filter((r) => r.group !== "total" && r.group !== "people_of_color")
+          .map((r) => r.total);
+        checks.push(checkSum("demographics_groups_sum", parts, g.total));
+      }
+      await applyRecord(ctx, {
+        snapshotId,
+        parserVersion: PARSER_VERSION_509,
+        table: enrollmentDemographics,
+        tableName: "enrollment_demographics",
+        key: { lawSchoolId: s.id, reportYear: year, group },
+        values,
+        lawSchoolId: s.id,
+        checks,
+      });
+    }
+    n++;
   }
   return n;
 }
