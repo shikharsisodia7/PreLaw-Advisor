@@ -38,6 +38,7 @@ PUBLIC_TABLES=(
   program_types practice_areas practice_area_aliases practice_area_relationships
   practice_area_sources program_practice_area_links cip_fields cip_field_aliases
   school_coverage_states world_law_schools world_school_facts state_bar_schools
+  enrollment_demographics external_scholarships
 )
 
 echo "Checking the target for review decisions the local database does not hold…"

@@ -30,6 +30,7 @@ export const COVERAGE_GROUPS = {
       "employment",
       "barPassage",
       "costData",
+      "demographics",
       "verifiedSources",
     ],
   },
@@ -61,6 +62,7 @@ export const COVERAGE_DIMENSIONS = [
   "employment",
   "barPassage",
   "costData",
+  "demographics",
   "verifiedSources",
   "currentAdmissionsRequirements",
   "currentApplicationDeadline",
@@ -82,6 +84,7 @@ export const DIMENSION_LABELS: Record<CoverageDimension, string> = {
   employment: "Latest employment outcomes",
   barPassage: "Latest bar-passage outcomes",
   costData: "Current tuition / cost data",
+  demographics: "Current J.D. enrollment by race, ethnicity and gender",
   verifiedSources: "Identity + latest facts traceable to verified sources",
   currentAdmissionsRequirements: "Current-cycle admissions requirements",
   currentApplicationDeadline: "Current-cycle application deadline",
@@ -181,6 +184,7 @@ type Row = {
   has_essay: boolean;
   has_rec: boolean;
   has_cost: boolean;
+  has_demographics: boolean;
   unverified_latest: boolean;
   programs: number;
   area_links: number;
@@ -261,6 +265,7 @@ export async function buildCoverageReport(db: Database): Promise<CoverageReport>
         ${verifiedIn("essay_prompts")} as has_essay,
         ${verifiedIn("recommendation_requirements")} as has_rec,
         exists(select 1 from tuition_costs t where t.law_school_id = s.id and t.academic_year = ${latest.ay} and t.verification_status = 'verified') as has_cost,
+        exists(select 1 from enrollment_demographics g where g.law_school_id = s.id and g.report_year = ${latest.y509} and g."group" = 'total' and g.verification_status = 'verified') as has_demographics,
         exists(select 1 from admissions_statistics a where a.law_school_id = s.id and a.report_year = ${latest.y509} and a.verification_status <> 'verified') as unverified_latest,
         (select count(*)::int from programs p where p.law_school_id = s.id and p.verification_status = 'verified' and p.status = 'active') as programs,
         (select count(*)::int from school_practice_area_evidence e where e.law_school_id = s.id) as area_links
@@ -324,6 +329,10 @@ export async function buildCoverageReport(db: Database): Promise<CoverageReport>
     );
     set("barPassage", resolveAbaState(facts(r.has_bar), latest.ybar, 4, "bar passage outcomes"));
     set("costData", resolveAbaState(facts(r.has_cost), latest.y509, 0, "tuition data"));
+    set(
+      "demographics",
+      resolveAbaState(facts(r.has_demographics), latest.y509, 0, "enrollment demographics"),
+    );
     const traceable = !!r.identity_snapshot_id && r.has_current_509 && !r.unverified_latest;
     set(
       "verifiedSources",

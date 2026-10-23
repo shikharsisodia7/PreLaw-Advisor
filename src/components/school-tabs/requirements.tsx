@@ -7,6 +7,7 @@ import { humanize } from "@/lib/status";
 import { loadRequirements, sourcesFor, withVerification } from "@/server/school";
 import { SourceCitation, safeExternalUrl } from "@/components/data/source";
 import { Missing } from "@/components/data/value";
+import { COVERAGE_STATE_LABELS, isCoverageState } from "@/ingest/coverage-states";
 import { Badge } from "@/components/ui/badge";
 import { KeyValue, Note, SectionHeading, YearPicker, type TabProps } from "./shared";
 
@@ -98,6 +99,9 @@ export async function RequirementsTab({ school, sp }: TabProps) {
           </div>
         ) : (
           <div className="space-y-6">
+            {!r.deadlines.length ? (
+              <DeadlineAbsence state={r.states.applicationDeadline} cycleLabel={cycleLabel} />
+            ) : null}
             {r.deadlines.length ? (
               <div>
                 <h3 className="mb-2 font-semibold">Deadlines</h3>
@@ -301,4 +305,46 @@ function recommendationSummary(r: {
   if (min) return `${min} required.`;
   if (max) return `Up to ${max} accepted; the required number is not stated.`;
   return "Not stated.";
+}
+
+/**
+ * What the page can honestly say when no verified deadline is shown for a cycle. A rolling
+ * policy is a state, not a date, and a blocked or unread page is not evidence of anything.
+ */
+function DeadlineAbsence({
+  state,
+  cycleLabel,
+}: {
+  state: { state: string; reason: string } | undefined;
+  cycleLabel: string;
+}) {
+  const s = state?.state;
+  const text =
+    s === "verified_rolling_no_fixed_deadline"
+      ? `Rolling admission: the school's own pages for ${cycleLabel} describe rolling review and publish no fixed deadline. Applying earlier is generally safer; confirm on the school's site.`
+      : s === "verified_not_published"
+        ? `The school's own pages do not publish a ${cycleLabel} application deadline.`
+        : s === "verified_not_applicable"
+          ? `No ${cycleLabel} application deadline applies (for example, the school is not admitting a new class).`
+          : s === "pending_review"
+            ? `A ${cycleLabel} deadline was read from the school's site and is waiting for a reviewer. It is not shown until verified.`
+            : s === "retrieval_blocked"
+              ? `PreLaw Advisor could not read the school's admissions pages automatically, so no ${cycleLabel} deadline is shown. Check the school's website.`
+              : s === "parse_failed"
+                ? `The school's admissions pages were read, but no ${cycleLabel} deadline could be confirmed. Check the school's website.`
+                : `No verified ${cycleLabel} deadline yet. Check the school's website.`;
+  return (
+    <div>
+      <h3 className="mb-2 font-semibold">Deadlines</h3>
+      <p className="border-border bg-surface-muted rounded-lg border px-4 py-3 text-sm">
+        <Badge
+          className="mr-2"
+          tone={s === "verified_rolling_no_fixed_deadline" ? "info" : "neutral"}
+        >
+          {s && isCoverageState(s) ? COVERAGE_STATE_LABELS[s] : "Not verified"}
+        </Badge>
+        {text}
+      </p>
+    </div>
+  );
 }

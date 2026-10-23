@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { chromium } from "@playwright/test";
+import { launchBrowser } from "@/ingest/browser";
 
 const base = process.argv[2] ?? "http://localhost:3100";
 const out = process.argv[3] ?? ".data/shots-auth";
@@ -42,7 +42,7 @@ const ADMIN = [
 
 async function main() {
   fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const problems: string[] = [];

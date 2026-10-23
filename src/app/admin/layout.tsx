@@ -8,9 +8,11 @@ export const dynamic = "force-dynamic";
 const NAV = [
   ["/admin", "Overview"],
   ["/admin/changes", "Review queue"],
+  ["/admin/issues", "Issue reports"],
   ["/admin/health", "Coverage"],
   ["/admin/crawl", "Crawl health"],
   ["/admin/runs", "Ingestion runs"],
+  ["/admin/jobs", "Data jobs"],
   ["/admin/sources", "Sources"],
   ["/admin/overrides", "Overrides"],
   ["/admin/audit", "Audit log"],

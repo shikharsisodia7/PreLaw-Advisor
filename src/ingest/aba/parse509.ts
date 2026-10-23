@@ -10,7 +10,7 @@ import {
 } from "../normalize";
 import { ColumnResolver, type Sheet } from "./workbook";
 
-export const PARSER_VERSION_509 = "aba509-v1";
+export const PARSER_VERSION_509 = "aba509-v2";
 
 /** Report years whose compilation layout this parser understands. */
 export const SUPPORTED_509_YEARS = { min: 2017, max: 2030 } as const;
@@ -198,6 +198,16 @@ export type FacultyRecord = {
   nonFullTimeFaculty: number | null;
   totalFaculty: number | null;
   totalLibrarians: number | null;
+  fullTimeMen: number | null;
+  fullTimeWomen: number | null;
+  fullTimeAnotherGender: number | null;
+  fullTimeGenderNotReported: number | null;
+  fullTimePeopleOfColor: number | null;
+  nonFullTimeMen: number | null;
+  nonFullTimeWomen: number | null;
+  nonFullTimeAnotherGender: number | null;
+  nonFullTimeGenderNotReported: number | null;
+  nonFullTimePeopleOfColor: number | null;
 };
 
 export type CurricularRecord = {
@@ -671,12 +681,227 @@ export function parseTransfers(sheet: Sheet): SchoolRow<TransferRecord>[] {
 }
 
 export function parseFaculty(sheet: Sheet): SchoolRow<FacultyRecord>[] {
+  // "Other" gender in 2017-2022 files is not the same category as the later "another gender
+  // identity" (AGI) and "prefer not to report" (PNR), so only the explicit AGI/PNR headers map.
+  const n = (c: ColumnResolver, r: Cell[], cands: string[]) => parseInteger(c.get(r, cands));
   return eachSchool(sheet, (c, r) => ({
-    fullTimeFaculty: parseInteger(c.get(r, ["Total FT", "FTTotal"])),
-    nonFullTimeFaculty: parseInteger(c.get(r, ["Total NonFT", "NONFTTotal"])),
-    totalFaculty: parseInteger(c.get(r, ["Total", "TotalFaculties"])),
-    totalLibrarians: parseInteger(c.get(r, ["TotalLibrarians"])),
+    fullTimeFaculty: n(c, r, ["Total FT", "FTTotal"]),
+    nonFullTimeFaculty: n(c, r, ["Total NonFT", "NONFTTotal"]),
+    totalFaculty: n(c, r, ["Total", "TotalFaculties"]),
+    totalLibrarians: n(c, r, ["TotalLibrarians"]),
+    fullTimeMen: n(c, r, ["FTMale", "FT Male"]),
+    fullTimeWomen: n(c, r, ["FTFemale", "FT Female"]),
+    fullTimeAnotherGender: n(c, r, ["FTAGI"]),
+    fullTimeGenderNotReported: n(c, r, ["FTPNR"]),
+    fullTimePeopleOfColor: n(c, r, ["FTPOC", "FT People of Color", "FT Minority"]),
+    nonFullTimeMen: n(c, r, ["NONFTMale", "NONFT Male"]),
+    nonFullTimeWomen: n(c, r, ["NONFTFemale", "NonFT Female"]),
+    nonFullTimeAnotherGender: n(c, r, ["NONFTAGI"]),
+    nonFullTimeGenderNotReported: n(c, r, ["NONFTPNR"]),
+    nonFullTimePeopleOfColor: n(c, r, ["NONFTPOC", "NonFT People of Color", "NonFT Minority"]),
   }));
+}
+
+// ── Enrollment by race/ethnicity and gender ─────────────────────────────────
+
+export type DemographicsGroupKey =
+  | "hispanic"
+  | "american_indian"
+  | "asian"
+  | "black"
+  | "native_hawaiian"
+  | "multiracial"
+  | "people_of_color"
+  | "white"
+  | "nonresident"
+  | "unknown"
+  | "total";
+
+export type DemographicsRecord = {
+  group: DemographicsGroupKey;
+  total: number | null;
+  men: number | null;
+  women: number | null;
+  anotherGender: number | null;
+  genderNotReported: number | null;
+  jd1: number | null;
+  jdDegreesAwarded: number | null;
+};
+
+/** First report year whose "JD Enrollment and Ethnicity" layout this parser reads. */
+export const DEMOGRAPHICS_MIN_YEAR = 2021;
+
+/** Header prefixes the ABA has used for each group (2021+ layouts), and degree-column labels. */
+const DEMOGRAPHIC_PREFIXES: {
+  group: DemographicsGroupKey;
+  prefixes: string[];
+  degrees: string[];
+}[] = [
+  { group: "hispanic", prefixes: ["Hisp", "OtherHisp"], degrees: ["Hispanic JD Degrees Awd"] },
+  {
+    group: "american_indian",
+    prefixes: ["AmericanIndian"],
+    degrees: ["Amer Indian JD Degrees Awd"],
+  },
+  { group: "asian", prefixes: ["Asian"], degrees: ["Asian JD Degrees Awd"] },
+  { group: "black", prefixes: ["Black"], degrees: ["Black or African American JD Degrees Awd"] },
+  {
+    group: "native_hawaiian",
+    prefixes: ["Native"],
+    degrees: ["Native Hawaiian Pacific Islander JD Degrees Awd"],
+  },
+  {
+    group: "multiracial",
+    prefixes: ["Multiracial", "Race"],
+    degrees: ["Multiracial JD Degrees Awd", "Two or More Races JD Degrees Awd"],
+  },
+  {
+    group: "people_of_color",
+    prefixes: ["SubTotal"],
+    degrees: ["Total People of Color JD Degrees Awd", "Minority Degrees Awd"],
+  },
+  { group: "white", prefixes: ["White"], degrees: ["White JD Degrees Awd"] },
+  { group: "nonresident", prefixes: ["NR"], degrees: ["Nonresident Alien JD Degrees Awd"] },
+  {
+    group: "unknown",
+    prefixes: ["Unknown", "UnknownRace"],
+    degrees: ["Race and Ethnicity Unknown JD Degrees Awd", "Race Unk JD Degrees Awd"],
+  },
+  { group: "total", prefixes: ["Total"], degrees: ["Total Degrees Awarded"] },
+];
+
+const JD_LEVELS = ["JD1", "JD2", "JD3", "JD4"] as const;
+
+/**
+ * Sum of the ABA's printed per-level counts. Null when no level is printed, so a missing value
+ * never becomes 0. (The ABA prints gender only per J.D. level, not as a school total.)
+ */
+function sumLevels(
+  c: ColumnResolver,
+  r: Cell[],
+  prefixes: string[],
+  gender: string,
+): number | null {
+  let sum: number | null = null;
+  for (const lvl of JD_LEVELS) {
+    const v = parseInteger(
+      c.get(
+        r,
+        prefixes.map((p) => `${p}${gender}${lvl}`),
+      ),
+    );
+    if (v !== null) sum = (sum ?? 0) + v;
+  }
+  return sum;
+}
+
+export function parseDemographics(sheet: Sheet): SchoolRow<DemographicsRecord[]>[] {
+  return eachSchool(sheet, (c, r) => {
+    const out: DemographicsRecord[] = [];
+    for (const { group, prefixes, degrees } of DEMOGRAPHIC_PREFIXES) {
+      const grand = prefixes.map((p) => `${p}GrandTotal`);
+      if (!c.has(grand)) continue; // group not in this year's layout
+      out.push({
+        group,
+        total: parseInteger(c.get(r, grand)),
+        men: sumLevels(c, r, prefixes, "Men"),
+        women: sumLevels(c, r, prefixes, "Women"),
+        anotherGender: sumLevels(c, r, prefixes, "AGI"),
+        genderNotReported: sumLevels(c, r, prefixes, "PNR"),
+        jd1: parseInteger(
+          c.get(
+            r,
+            prefixes.map((p) => `${p}JD1Total`),
+          ),
+        ),
+        jdDegreesAwarded: parseInteger(c.get(r, degrees)),
+      });
+    }
+    return out;
+  });
+}
+
+// ── Schema guard ────────────────────────────────────────────────────────────
+
+/**
+ * Headers that must be present for a section to be imported. If the ABA renames or drops one,
+ * the section is skipped with a `schema_changed` error and the published data stays as it was,
+ * instead of importing a year in which core fields silently became "Not reported".
+ */
+const REQUIRED_HEADERS: Record<SectionKey | "demographics", { field: string; any: string[] }[]> = {
+  basics: [
+    { field: "application deadline", any: ["Application Deadline", "AppDeadline"] },
+    { field: "application fee", any: ["Application Fee", "AppFee"] },
+  ],
+  firstYear: [
+    {
+      field: "completed applications",
+      any: ["Completed Apps", "CompletedApplications", "Applications"],
+    },
+    { field: "offers", any: ["Offer", "OffersAdmission", "Offers"] },
+    { field: "median LSAT", any: lsatHeaders("all", 50) },
+    { field: "median GPA", any: gpaHeaders("all", 50) },
+    {
+      field: "first-year class",
+      any: ["Total FY class", "Total FY class ALL", "TotalFYClassAll", "TotalEnrollees"],
+    },
+  ],
+  // 2017 prints only the course-title count and 2023-2024 only co-curricular offerings, so either
+  // one satisfies the guard.
+  curricular: [
+    {
+      field: "course titles or co-curricular offerings",
+      any: [
+        "Number of Course Titles Beyond First Year",
+        "NumberOfCourseTitles",
+        "CourseTitlesBeyondFY",
+        "CocurricularCount",
+        "CoCurricularOfferings",
+      ],
+    },
+  ],
+  faculty: [
+    { field: "full-time faculty", any: ["Total FT", "FTTotal"] },
+    { field: "total faculty", any: ["Total", "TotalFaculties"] },
+  ],
+  enrollment: [{ field: "total J.D. enrollment", any: ["Total Grand Total", "TotalGrandTotal"] }],
+  demographics: [
+    { field: "total J.D. enrollment", any: ["TotalGrandTotal"] },
+    { field: "people of color subtotal", any: ["SubTotalGrandTotal"] },
+    { field: "1L men", any: ["TotalMenJD1"] },
+  ],
+  grants: [
+    {
+      field: "total students",
+      any: ["Total # total  students #", "Total Number # of Students Total #"],
+    },
+  ],
+  tuition: [
+    {
+      field: "full-time resident tuition",
+      any: [
+        "Full Time Resident",
+        "Full Time Resident Semester",
+        "FT_Resident_Semester",
+        "FT_Resident_Annual",
+      ],
+    },
+  ],
+  attrition: [
+    {
+      field: "1L academic attrition",
+      any: ["AcadAttrition_TotalJD1Total", "AcademicAttrition_TotalJD1Total"],
+    },
+  ],
+  transfers: [{ field: "transfers in", any: ["Transfers In", "Transfer In", "TransferIn"] }],
+};
+
+/** Names of required fields whose header is missing from the sheet (empty when it is fine). */
+export function missingRequiredHeaders(key: SectionKey | "demographics", sheet: Sheet): string[] {
+  const c = new ColumnResolver(sheet.headers);
+  const missing = REQUIRED_HEADERS[key].filter((h) => !c.has(h.any)).map((h) => h.field);
+  if (c.find(SCHOOL_NAME) < 0) missing.unshift("school name");
+  return missing;
 }
 
 export function parseCurricular(sheet: Sheet): SchoolRow<CurricularRecord>[] {

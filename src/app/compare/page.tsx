@@ -31,6 +31,7 @@ const CATEGORIES = [
   { key: "costs", label: "Costs & aid" },
   { key: "outcomes", label: "Employment" },
   { key: "bar", label: "Bar passage" },
+  { key: "programs", label: "Programs & areas of law" },
   { key: "you", label: "Your positioning" },
 ] as const;
 
@@ -113,6 +114,35 @@ export default async function ComparePage({
           order by law_school_id, academic_year desc`)
       ).rows
     : [];
+  const idList = sql.join(
+    ordered.map((o) => sql`${o.id}::uuid`),
+    sql`, `,
+  );
+  const [programCounts, areaRows, condRows] = ordered.length
+    ? await Promise.all([
+        db.execute<{ law_school_id: string; kind: string; n: number }>(sql`
+          select law_school_id, kind, count(*)::int as n from programs
+          where verification_status = 'verified' and status = 'active' and law_school_id in (${idList})
+          group by 1, 2`),
+        db.execute<{ law_school_id: string; name: string; slug: string }>(sql`
+          select distinct e.law_school_id, coalesce(pa.name, a.name) as name, coalesce(pa.slug, a.slug) as slug
+          from school_practice_area_evidence e
+          join practice_areas a on a.id = e.practice_area_id
+          left join practice_areas pa on pa.id = a.parent_id
+          where e.law_school_id in (${idList})
+          order by 2`),
+        db.execute<{ law_school_id: string; received: number | null; reduced: number | null }>(sql`
+          select distinct on (law_school_id) law_school_id, students_receiving as received,
+            reduced_or_eliminated as reduced
+          from conditional_scholarship_statistics
+          where verification_status = 'verified' and law_school_id in (${idList})
+          order by law_school_id, report_year desc, academic_year desc`),
+      ]).then((r) => r.map((x) => x.rows))
+    : [[], [], []];
+  const kindCount = (id: unknown, kinds: string[]) =>
+    (programCounts as { law_school_id: string; kind: string; n: number }[])
+      .filter((p) => p.law_school_id === id && kinds.includes(p.kind))
+      .reduce((a, b) => a + b.n, 0);
   const user = await getSessionUser();
   const ctxs = user
     ? await Promise.all(ordered.map((o) => userContextForSchool(user.id, o.id)))
@@ -123,6 +153,8 @@ export default async function ComparePage({
 
   const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
   const dash = <span className="text-fg-muted italic">Not published</span>;
+  // Zero verified programs is not evidence that a school has none: the crawl may be incomplete.
+  const noneVerified = <span className="text-fg-muted italic">None verified yet</span>;
   const pct = (v: unknown) => (num(v) === null ? dash : fmt.pct(num(v)!));
   const usd = (v: unknown) => (num(v) === null ? dash : fmt.usd(num(v)!));
 
@@ -227,6 +259,18 @@ export default async function ComparePage({
       },
       { label: "Students receiving grants", render: (c) => pct(c.d.receiving_grants_pct) },
       { label: "Median grant (FT)", render: (c) => usd(c.d.ft_grant_median) },
+      {
+        label: "Conditional scholarships kept in full",
+        note: "Latest ABA-reported entering class; PreLaw Advisor's arithmetic",
+        render: (c) => {
+          const r = (
+            condRows as { law_school_id: string; received: number | null; reduced: number | null }[]
+          ).find((x) => x.law_school_id === c.d.id);
+          if (!r || r.received === null || r.reduced === null) return dash;
+          if (r.received === 0) return "None awarded";
+          return `${fmt.pct(((r.received - r.reduced) / r.received) * 100)} of ${r.received}`;
+        },
+      },
     ],
     outcomes: [
       {
@@ -276,6 +320,44 @@ export default async function ComparePage({
           num(c.d.ultimate_pass_pct) === null
             ? dash
             : `${fmt.pct(num(c.d.ultimate_pass_pct)!)} (class of ${c.d.ultimate_class})`,
+      },
+    ],
+    programs: [
+      { label: "Clinics (verified)", render: (c) => kindCount(c.d.id, ["clinic"]) || noneVerified },
+      {
+        label: "Certificates & concentrations",
+        render: (c) => kindCount(c.d.id, ["certificate", "concentration"]) || noneVerified,
+      },
+      {
+        label: "Externships & field placements",
+        render: (c) => kindCount(c.d.id, ["externship"]) || noneVerified,
+      },
+      {
+        label: "Joint degrees",
+        render: (c) => kindCount(c.d.id, ["joint_degree"]) || noneVerified,
+      },
+      {
+        label: "Areas of law with a verified program",
+        note: "From each school's own site; counts are not a measure of quality",
+        render: (c) => {
+          const areas = (
+            areaRows as { law_school_id: string; name: string; slug: string }[]
+          ).filter((a) => a.law_school_id === c.d.id);
+          const unique = [...new Map(areas.map((a) => [a.slug, a])).values()];
+          return unique.length ? (
+            <ul className="space-y-0.5 text-left font-normal">
+              {unique.map((a) => (
+                <li key={a.slug}>
+                  <Link className="link" href={`/schools/${c.d.slug}?tab=areas`}>
+                    {a.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            noneVerified
+          );
+        },
       },
     ],
     you: [

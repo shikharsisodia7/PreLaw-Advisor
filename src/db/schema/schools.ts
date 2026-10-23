@@ -389,9 +389,68 @@ export const facultyStatistics = pgTable(
     nonFullTimeFaculty: integer("non_full_time_faculty"),
     totalFaculty: integer("total_faculty"),
     totalLibrarians: integer("total_librarians"),
+    // Gender and people-of-color counts as printed in the 509 Faculty Resources section.
+    // "AGI" is the ABA's "another gender identity"; "PNR" is "prefer not to report".
+    fullTimeMen: integer("full_time_men"),
+    fullTimeWomen: integer("full_time_women"),
+    fullTimeAnotherGender: integer("full_time_another_gender"),
+    fullTimeGenderNotReported: integer("full_time_gender_not_reported"),
+    fullTimePeopleOfColor: integer("full_time_people_of_color"),
+    nonFullTimeMen: integer("non_full_time_men"),
+    nonFullTimeWomen: integer("non_full_time_women"),
+    nonFullTimeAnotherGender: integer("non_full_time_another_gender"),
+    nonFullTimeGenderNotReported: integer("non_full_time_gender_not_reported"),
+    nonFullTimePeopleOfColor: integer("non_full_time_people_of_color"),
     ...provenanceColumns(),
   },
   (t) => [uniqueIndex("faculty_statistics_uq").on(t.lawSchoolId, t.reportYear)],
+);
+
+/**
+ * J.D. enrollment by race/ethnicity and gender (509 "JD Enrollment and Ethnicity"), one row per
+ * school, report year and group. Groups follow the ABA's own categories; `people_of_color` is
+ * the ABA's printed subtotal, not a sum computed here.
+ */
+export const DEMOGRAPHIC_GROUPS = [
+  "hispanic",
+  "american_indian",
+  "asian",
+  "black",
+  "native_hawaiian",
+  "multiracial",
+  "people_of_color",
+  "white",
+  "nonresident",
+  "unknown",
+  "total",
+] as const;
+export type DemographicGroup = (typeof DEMOGRAPHIC_GROUPS)[number];
+
+export const enrollmentDemographics = pgTable(
+  "enrollment_demographics",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    lawSchoolId: uuid("law_school_id")
+      .notNull()
+      .references(() => lawSchools.id, { onDelete: "cascade" }),
+    reportYear: integer("report_year").notNull(),
+    group: text("group").$type<DemographicGroup>().notNull(),
+    total: integer("total"),
+    men: integer("men"),
+    women: integer("women"),
+    anotherGender: integer("another_gender"),
+    genderNotReported: integer("gender_not_reported"),
+    jd1: integer("jd1"),
+    jdDegreesAwarded: integer("jd_degrees_awarded"),
+    ...provenanceColumns(),
+  },
+  (t) => [
+    uniqueIndex("enrollment_demographics_uq").on(t.lawSchoolId, t.reportYear, t.group),
+    check(
+      "enrollment_demographics_group",
+      sql`${t.group} in ('hispanic','american_indian','asian','black','native_hawaiian','multiracial','people_of_color','white','nonresident','unknown','total')`,
+    ),
+  ],
 );
 
 export const curricularStatistics = pgTable(

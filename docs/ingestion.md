@@ -15,6 +15,9 @@ npm run data:area-links   [-- --school <slug> --area <slug>]
 npm run data:verify
 npm run data:refresh      # schools + latest 509/employment/bar + verify
 npm run data:coverage     [-- --json <file> --md <file>]
+npm run data:links        [-- --school <slug> --limit 50]
+npm run data:reconcile509 -- --year 2025 [--school <slug>]
+npm run data:queue        [-- --max 10]      # jobs an admin queued in the console
 ```
 
 One school failing never aborts a batch. The failure is recorded in `ingestion_errors` and summarised at the end.
@@ -112,3 +115,64 @@ The automatic admissions job proposes candidates; a reviewer reading closes what
 ## World schools (`src/ingest/jobs/world-schools.ts`)
 
 One SPARQL request to the Wikidata query service per run, with an identifying user agent. The job refuses to write if the response has fewer than 800 schools, links schools on the ABA list to their directory entry by website host, and keeps every earlier row. The query service is the one source read without robots.txt, which governs page crawlers; it is a public API meant for programs.
+
+## Schema-drift guard (`missingRequiredHeaders`, `src/ingest/aba/schema-guard.ts`)
+
+The ABA renames columns between years, and the parsers map only spellings they know. To keep a
+rename from silently turning published values into "Not reported":
+
+- **509:** each section lists the columns it cannot do without (median LSAT/GPA, applications,
+  offers, first-year class, tuition, enrollment total, and so on). If one is missing the section
+  is not imported for that year and a `schema_changed` error names the missing field and the
+  headers the file did have. Published data stays as it was.
+- **Employment and bar:** these parsers skip unknown categories by design, so the guard is
+  dataset-level: a core field (bar-passage-required jobs; first-time takers and pass rate) must
+  be readable for at least 80% of the schools in the file.
+
+Known gap the guard reports on purpose: the 2017 "Attrition" compilation served by the ABA has
+the enrollment-by-ethnicity layout, so 2017 attrition is not imported.
+
+## Enrollment demographics (2021+)
+
+`enrollment_demographics` holds one row per school, report year and ABA group (Hispanic,
+American Indian or Alaska Native, Asian, Black, Native Hawaiian or Pacific Islander, two or more
+races, people of color, White, nonresident (2021-2024), unknown, total) with men, women, another
+gender identity, prefer not to report, 1L count and J.D. degrees awarded. The ABA prints gender
+per J.D. level; the stored gender figures are sums of the printed 1L-4L counts. Files before 2021
+use a different gender category ("Other") and are not imported. Validation: gender parts must
+sum to the group total, a group cannot exceed the school total, and groups must add up to it.
+Faculty Resources adds gender and people-of-color counts; the older "Other" faculty column is not
+read as "another gender identity".
+
+## Compilation name spellings
+
+Rows are joined to the ABA school list of the same year by name. Some compilations print their
+own spellings (the 2023 employment file prints "CARDOZO SCHOOL OF LAW" for "CARDOZO, YESHIVA
+UNIVERSITY"; 2017-2022 509 and bar files print UC Law SF under its new name).
+`COMPILATION_NAME_ALIASES` in `jobs/aba509.ts` is a hand-checked list of exact pairs, and a
+spelling without "THE" is used only when it identifies one school. Unmatched names appear in the
+run summary as `unresolvedNames`; closed schools and the pre-2022 Rutgers campus split are
+expected there.
+
+## 509 PDF reconciliation (`npm run data:reconcile509`)
+
+For each school the job downloads its individual Standard 509 PDF, stores it as a snapshot, reads
+completed applications, offers, acceptance rate, first-year class, UGPA and LSAT 25/50/75 and
+off-campus living cost from their printed labels (`src/ingest/aba/reconcile509.ts`), and compares
+them with the compilation import. A disagreement becomes a `pdf_compilation_mismatch` error;
+nothing is changed automatically. No language model is used; a PDF that cannot be read is
+reported as `pdf_layout_unrecognized`, never filled in. Results are in the coverage report.
+
+## Link check (`npm run data:links`)
+
+Checks every official link the public site shows (school websites, program pages, pages cited for
+requirements and deadlines). Only HTTP 404/410 counts as broken (`broken_source_link`). A
+401/403/429, robots.txt refusal or timeout is "could not check" (`source_link_blocked`,
+`source_link_unreachable`). Nothing is unpublished automatically.
+
+## Admin-requested jobs (`npm run data:queue`)
+
+Admins queue jobs from **Admin > Data jobs** or a school's data-health page
+(`ingestion_job_requests`). The CLI claims requests one at a time (`FOR UPDATE SKIP LOCKED`), runs
+the same job code with the stored arguments (school, year, re-fetch), and records the run id and
+outcome. Web requests never run ingestion.

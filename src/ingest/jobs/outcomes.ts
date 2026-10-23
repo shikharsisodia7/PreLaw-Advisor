@@ -22,6 +22,7 @@ import {
   PARSER_VERSION_EMPLOYMENT,
   STATUS_CATEGORIES_FOR_TOTAL,
 } from "../aba/parseOutcomes";
+import { fieldCoverageProblems } from "../aba/schema-guard";
 import { readWorkbook, type Sheet } from "../aba/workbook";
 import { SOURCES } from "../sources";
 import {
@@ -82,6 +83,24 @@ export async function runEmploymentJob(ctx: RunContext, opts: OutcomeOptions) {
         message: String(err),
         sourceUrl: employmentCompilationUrl(year),
       });
+      continue;
+    }
+    const employmentProblems = fieldCoverageProblems(rows, [
+      // Total graduates is printed only from 2024, so it is not a guard field.
+      {
+        field: "bar-passage-required employment",
+        present: (r) => r.record.outcomes.some((o) => o.category === "bar_passage_required"),
+      },
+    ]);
+    if (employmentProblems.length) {
+      await recordError(ctx, {
+        stage: "parse",
+        code: "schema_changed",
+        message: `Employment ${year}: ${employmentProblems.join("; ")}. Year not imported; published data unchanged.`,
+        sourceUrl: employmentCompilationUrl(year),
+        details: { year, problems: employmentProblems },
+      });
+      summary[String(year)] = { schemaChanged: employmentProblems };
       continue;
     }
     const resolver = await schoolResolver(ctx, "employment", year, opts.school);
@@ -233,8 +252,23 @@ export async function runBarJob(ctx: RunContext, opts: OutcomeOptions) {
         const juris =
           jurisdiction.find((s) => sheetSuffixYear(s) === sheetSuffixYear(main)) ?? jurisdiction[0];
         const jurRows = juris ? parseJurisdictionSheet(juris) : [];
+        const firstTimeRows = parseFirstTimeBarSheet(main);
+        const barProblems = fieldCoverageProblems(firstTimeRows, [
+          { field: "first-time takers", present: (r) => r.record.takers !== null },
+          { field: "first-time pass rate", present: (r) => r.record.passPct !== null },
+        ]);
+        if (barProblems.length) {
+          await recordError(ctx, {
+            stage: "parse",
+            code: "schema_changed",
+            message: `Bar ${year} first-time: ${barProblems.join("; ")}. Not imported; published data unchanged.`,
+            sourceUrl: barCompilationUrl(year, BAR_SECTIONS.firstTime),
+            details: { year, problems: barProblems },
+          });
+          throw new SchemaChanged();
+        }
         let n = 0;
-        for (const { schoolName, record } of parseFirstTimeBarSheet(main)) {
+        for (const { schoolName, record } of firstTimeRows) {
           const s = resolver.resolve(schoolName);
           if (!s) continue;
           const jr = jurRows.filter((j) => j.schoolName === schoolName).map((j) => j.record);
@@ -291,12 +325,14 @@ export async function runBarJob(ctx: RunContext, opts: OutcomeOptions) {
         }
         yearSummary.firstTime = n;
       } catch (err) {
-        await recordError(ctx, {
-          stage: "parse",
-          code: "bar_first_time",
-          message: String(err),
-          sourceUrl: barCompilationUrl(year, BAR_SECTIONS.firstTime),
-        });
+        if (err instanceof SchemaChanged) yearSummary.firstTimeSchemaChanged = 1;
+        else
+          await recordError(ctx, {
+            stage: "parse",
+            code: "bar_first_time",
+            message: String(err),
+            sourceUrl: barCompilationUrl(year, BAR_SECTIONS.firstTime),
+          });
       }
     }
 
@@ -360,3 +396,6 @@ export async function runBarJob(ctx: RunContext, opts: OutcomeOptions) {
   }
   return summary;
 }
+
+/** Thrown after a `schema_changed` error has been recorded, to skip the rest of a section. */
+class SchemaChanged extends Error {}

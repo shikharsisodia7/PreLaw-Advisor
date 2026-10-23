@@ -53,6 +53,11 @@ export function SiteFooter() {
           <p>Figures come from official ABA disclosures and each school&rsquo;s own website.</p>
           <ul className="flex gap-6">
             <li>
+              <Link className="font-semibold hover:underline" href="/report">
+                Report an issue
+              </Link>
+            </li>
+            <li>
               <Link className="hover:underline" href="/privacy">
                 Privacy
               </Link>

@@ -31,6 +31,10 @@ test("new pages fit a phone without sideways scrolling", async ({ page }) => {
     "/undergraduate-majors",
     `/schools/${SCHOOL}?tab=programs`,
     `/schools/${SCHOOL}?tab=areas`,
+    `/schools/${SCHOOL}?tab=admissions`,
+    `/schools/${SCHOOL}?tab=costs`,
+    "/report",
+    "/costs-and-outcomes",
   ]) {
     await page.goto(url);
     const overflow = await page.evaluate(
@@ -49,4 +53,16 @@ test("school page and filters are usable on phones", async ({ page }) => {
   await page.goto("/schools");
   await page.getByText("Filters", { exact: true }).click();
   await expect(page.getByRole("button", { name: "Apply filters" }).first()).toBeVisible();
+});
+
+test("a student can file an issue report on a phone", async ({ page }) => {
+  test.skip(!!process.env.E2E_BASE_URL, "does not file real reports on a deployed site");
+  await page.goto(`/schools/${SCHOOL}?tab=bar`);
+  await page.getByRole("link", { name: "Report an issue with this section" }).click();
+  await expect(page).toHaveURL(/\/report\?/);
+  await page.locator("#category").selectOption("outdated_deadline");
+  await page.locator("#description").fill("Mobile E2E: checking the report form works on a phone.");
+  await page.waitForTimeout(3000);
+  await page.getByRole("button", { name: "Send report" }).click();
+  await expect(page.getByRole("status")).toContainText(/was received/);
 });

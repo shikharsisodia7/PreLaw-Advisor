@@ -12,6 +12,8 @@ PostgreSQL 15+ via Drizzle ORM. Schema lives in `src/db/schema/*`, and SQL migra
 | `0005_directory_tuition_latest.sql` | Directory view uses the latest tuition year per school |
 | `0006_taxonomy.sql` | Areas of law, program types, CIP fields, program evidence columns, coverage states, applicant majors and interests, the `school_practice_area_evidence` view. Migrates legacy profile values |
 | `0007_taxonomy_rls.sql` | Grants and RLS policies for the new tables |
+| `0008`-`0011` | World law schools (Wikidata), search indexes, dissolved world schools, State Bar of California classification |
+| `0012_pilot_readiness.sql` | Additive: `enrollment_demographics`, faculty gender/people-of-color columns, `issue_reports`, `ingestion_job_requests`, `intake_documents`, `external_scholarships`. Issue, job and intake tables have RLS enabled with no policy, so user-scoped sessions cannot read them |
 
 The migrator runs all pending migrations in one transaction, and Postgres cannot use a new enum value in the transaction that adds it. `programs.kind` is therefore `text` with a foreign key to `program_types(key)`, not an enum.
 

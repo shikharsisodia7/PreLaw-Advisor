@@ -14,7 +14,9 @@ PreLaw Advisor publishes only data from official sources. Every stored fact reco
 | NCES CIP 2020 (`nces.ed.gov/ipeds/cipcode`) | Undergraduate fields of study: codes and titles | Public CSV from a U.S. government site |
 | LSAC "Fields of Law", ABA section pages, USPTO | Reference reading for PreLaw Advisor's own descriptions of areas of law. Cited per area in `practice_area_sources`. No text is copied | Public pages, read by a person. Not crawled in bulk |
 
-**Not used:** LSAC data (no scraping, no copying of datasets), commercial rankings or admissions summaries, forums, or self-reported applicant data.
+**Not used:** LSAC data (no scraping, no copying of datasets), commercial rankings or admissions summaries, forums, or self-reported applicant data. 7Sage (https://7sage.com) is a reference for product ideas only: its terms prohibit copying, reproducing or republishing its material without written permission, so none of its data, text or design is used. Its law-school figures come from the same ABA disclosures that PreLaw Advisor imports directly. AccessLex is linked as a resource; its scholarship databank is not copied.
+
+Official ABA pages for readers: Standard 509 reports https://www.abarequireddisclosures.org/requiredDisclosure, employment https://www.abarequireddisclosures.org/employmentOutcomes, bar passage https://www.abarequireddisclosures.org/barPassageOutcomes.
 
 ## Areas of law, programs and majors
 

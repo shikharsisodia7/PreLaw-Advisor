@@ -6,6 +6,7 @@ import {
   conditionalScholarshipStatistics,
   costOfAttendanceComponents,
   curricularStatistics,
+  enrollmentDemographics,
   enrollmentStatistics,
   facultyStatistics,
   lawSchools,
@@ -22,7 +23,10 @@ import {
 import {
   parseAttrition,
   parseBasics,
+  DEMOGRAPHICS_MIN_YEAR,
+  missingRequiredHeaders,
   parseCurricular,
+  parseDemographics,
   parseEnrollment,
   parseFaculty,
   parseFirstYearClass,
@@ -66,6 +70,54 @@ export function disclosureKey(name: string): string {
   return name.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+/**
+ * Hand-checked spellings used by a compilation file that differ from the ABA school list of the
+ * same year (the 2023 employment compilation prints its own short names; 2017-2022 509 and bar
+ * files print UC Law SF under its new name; 2023+ files print Mississippi College as "Mississippi
+ * Christian University", checked against its own 2025 509 PDF: 401 J.D. students, 271 White). Each entry maps the
+ * compilation spelling to the school-list spelling. Only exact, unambiguous pairs are listed;
+ * "ATLANTA'S JOHN MARSHALL LAW SCHOOL - SAVANNAH" has no school-list entry and stays unresolved.
+ */
+export const COMPILATION_NAME_ALIASES: Record<string, string> = {
+  "ARKANSAS, FAYETTEVILLE, UNIVERSITY OF": "ARKANSAS, UNIVERSITY OF",
+  "ARKANSAS, LITTLE ROCK, UNIVERSITY OF": "ARKANSAS AT LITTLE ROCK, UNIVERSITY OF",
+  "CAPITAL UNIVERSITY": "CAPITAL UNIVERSITY LAW SCHOOL",
+  "CARDOZO SCHOOL OF LAW": "CARDOZO, YESHIVA UNIVERSITY",
+  "CHICAGO-KENT COLLEGE OF LAW-IIT": "CHICAGO-KENT, ILLINOIS INSTITUTE OF TECHNOLOGY",
+  "CITY UNIVERSITY OF NEW YORK": "CITY UNIVERSITY OF NEW YORK, UNIVERSITY OF",
+  "DISTRICT OF COLUMBIA": "DISTRICT OF COLUMBIA, UNIVERSITY OF",
+  "LEWIS AND CLARK COLLEGE": "LEWIS & CLARK LAW SCHOOL",
+  "LINCOLN MEMORIAL": "LINCOLN MEMORIAL UNIVERSITY",
+  "MCGEORGE SCHOOL OF LAW": "PACIFIC, UNIVERSITY OF THE",
+  "MISSISSIPPI CHRISTIAN UNIVERSITY": "MISSISSIPPI COLLEGE",
+  "MITCHELL|HAMLINE": "MITCHELL/HAMLINE SCHOOL OF LAW",
+  "PENNSYLVANIA STATE - DICKINSON LAW": "PENN STATE DICKINSON LAW",
+  "PENNSYLVANIA STATE - PENN STATE LAW": "PENN STATE UNIVERSITY",
+  "PONTIFICAL CATHOLIC UNIVERSITY OF P.R.": "PONTIFICAL CATHOLIC UNIVERSITY OF PUERTO RICO",
+  "SOUTHERN ILLINOIS UNIVERSITY-CARBONDALE": "SOUTHERN ILLINOIS UNIVERSITY",
+  "ST. THOMAS UNIVERSITY (FLORIDA)": "ST. THOMAS UNIVERSITY (MIAMI)",
+  "ST. THOMAS, UNIVERSITY OF (MINNESOTA)": "ST. THOMAS, (MINNEAPOLIS) UNIVERSITY OF",
+  "TEXAS AT AUSTIN, UNIVERSITY OF": "TEXAS, UNIVERSITY OF",
+  "THOMAS M. COOLEY LAW SCHOOL": "COOLEY LAW SCHOOL",
+  "UNIVERSITY OF BUFFALO-SUNY": "BUFFALO, UNIVERSITY AT",
+  "UNIVERSITY OF CALIFORNIA COLLEGE OF THE LAW, SAN FRANCISCO":
+    "CALIFORNIA-SAN FRANCISCO, UNIVERSITY OF",
+  "UNIVERSITY OF ILLINOIS CHICAGO SCHOOL OF LAW": "ILLINOIS-CHICAGO, UNIVERSITY OF",
+  "UNIVERSITY OF MASSACHUSETTS DARTMOUTH": "MASSACHUSETTS/DARTMOUTH, UNIVERSITY OF",
+  "UNIVERSITY OF NEVADA - LAS VEGAS": "NEVADA-LAS VEGAS, UNIVERSITY OF",
+  "UNT DALLAS COLLEGE OF LAW": "NORTH TEXAS AT DALLAS, UNIVERSITY OF",
+  "WASHINGTON UNIVERSITY": "WASHINGTON UNIVERSITY (ST. LOUIS)",
+  "WESTERN STATE COLLEGE OF LAW": "WESTERN STATE, WESTCLIFF UNIVERSITY",
+  "WIDENER UNIVERSITY-DELAWARE": "WIDENER UNIVERSITY DELAWARE LAW SCHOOL",
+  "WIDENER-COMMONWEALTH": "WIDENER UNIVERSITY COMMONWEALTH LAW SCHOOL",
+  "WILLIAM AND MARY LAW SCHOOL": "WILLIAM & MARY",
+};
+
+/** `disclosureKey` without the word "THE", for compilations that drop it. */
+export function looseDisclosureKey(name: string): string {
+  return disclosureKey(name.replace(/\bTHE\b/gi, " "));
+}
+
 /** Map compilation school names to law_schools ids via that year's ABA school list. */
 export async function schoolResolver(
   ctx: RunContext,
@@ -75,6 +127,14 @@ export async function schoolResolver(
 ) {
   const { schools } = await fetchSchoolList(kind, year);
   const codeByName = new Map(schools.map((s) => [disclosureKey(s.schoolName), s.schoolCode]));
+  // Some compilations print names without "THE" ("AKRON, UNIVERSITY OF" in the 2023 employment
+  // file against "AKRON, THE UNIVERSITY OF" in the school list). That spelling is used only
+  // when it identifies exactly one school.
+  const codeByLooseName = new Map<string, number | null>();
+  for (const s of schools) {
+    const k = looseDisclosureKey(s.schoolName);
+    codeByLooseName.set(k, codeByLooseName.has(k) ? null : s.schoolCode);
+  }
   const rows = await ctx.db
     .select({
       id: lawSchools.id,
@@ -91,7 +151,12 @@ export async function schoolResolver(
   return {
     listSize: schools.length,
     resolve(schoolName: string): { id: string; code: number } | null {
-      const code = codeByName.get(disclosureKey(schoolName));
+      const alias = COMPILATION_NAME_ALIASES[schoolName.trim().toUpperCase()];
+      const code =
+        codeByName.get(disclosureKey(schoolName)) ??
+        (alias ? codeByName.get(disclosureKey(alias)) : undefined) ??
+        codeByLooseName.get(looseDisclosureKey(schoolName)) ??
+        undefined;
       if (code === undefined) {
         if (!/^z-?sample/i.test(schoolName)) unknown.add(schoolName);
         return null;
@@ -187,10 +252,28 @@ export async function runAba509Job(ctx: RunContext, opts: Aba509Options) {
         });
         continue;
       }
+      const missing = missingRequiredHeaders(key, sheets[0]!);
+      if (missing.length) {
+        // Fail safely: a renamed or dropped column must not turn published values into gaps.
+        await recordError(ctx, {
+          stage: "parse",
+          code: "schema_changed",
+          message: `509 ${year} "${sectionName}" is missing expected columns: ${missing.join(", ")}. Section not imported; published data unchanged.`,
+          sourceUrl: compilation509Url(year, sectionName),
+          details: { year, section: key, missing, headers: sheets[0]!.headers.slice(0, 400) },
+        });
+        yearSummary[`${key}SchemaChanged`] = 1;
+        continue;
+      }
       try {
         await preloadSection(ctx, key, year);
         yearSummary[key] = await importSection(ctx, key, sheets[0]!, year, snapshotId, resolver);
         await flush(ctx);
+        if (key === "enrollment") {
+          const n = await importDemographics(ctx, sheets[0]!, year, snapshotId, resolver);
+          if (n !== null) yearSummary.demographics = n;
+          await flush(ctx);
+        }
       } catch (err) {
         await recordError(ctx, {
           stage: "parse",
@@ -576,6 +659,16 @@ async function importSection(
               [record.fullTimeFaculty, record.nonFullTimeFaculty],
               record.totalFaculty,
             ),
+            checkSum(
+              "faculty_ft_gender",
+              [
+                record.fullTimeMen,
+                record.fullTimeWomen,
+                record.fullTimeAnotherGender,
+                record.fullTimeGenderNotReported,
+              ],
+              record.fullTimeFaculty,
+            ),
           ],
         });
         n++;
@@ -607,6 +700,82 @@ async function importSection(
         n++;
       }
       break;
+  }
+  return n;
+}
+
+/**
+ * Enrollment by race/ethnicity and gender, read from the same "JD Enrollment and Ethnicity"
+ * sheet. Layouts before DEMOGRAPHICS_MIN_YEAR use different gender categories and are not
+ * imported (returns null). A changed layout is recorded as `schema_changed` and skipped.
+ */
+async function importDemographics(
+  ctx: RunContext,
+  sheet: Sheet,
+  year: number,
+  snapshotId: string | null,
+  resolver: Resolver,
+): Promise<number | null> {
+  if (year < DEMOGRAPHICS_MIN_YEAR) return null;
+  const missing = missingRequiredHeaders("demographics", sheet);
+  if (missing.length) {
+    await recordError(ctx, {
+      stage: "parse",
+      code: "schema_changed",
+      message: `509 ${year} demographics columns missing: ${missing.join(", ")}. Not imported.`,
+      details: { year, section: "demographics", missing },
+    });
+    return 0;
+  }
+  await preload(
+    ctx,
+    enrollmentDemographics,
+    ["lawSchoolId", "reportYear", "group"],
+    eq(enrollmentDemographics.reportYear, year),
+  );
+  let n = 0;
+  for (const { schoolName, record } of parseDemographics(sheet)) {
+    const s = resolver.resolve(schoolName);
+    if (!s) continue;
+    const byGroup = new Map(record.map((r) => [r.group, r]));
+    const total = byGroup.get("total");
+    for (const g of record) {
+      const { group, ...values } = g;
+      const checks: CheckResult[] = [
+        nonNegative("demographics_total", g.total),
+        checkSum(
+          "demographics_gender_sum",
+          [g.men, g.women, g.anotherGender, g.genderNotReported],
+          g.total,
+          { breakdownOptional: true },
+        ),
+      ];
+      // A shifted column shows up as a group larger than the school, or groups that do not add up.
+      if (group !== "total" && total?.total != null && g.total != null && g.total > total.total) {
+        checks.push({
+          rule: "demographics_group_le_total",
+          passed: false,
+          message: `${g.total} > ${total.total}`,
+        });
+      }
+      if (group === "total") {
+        const parts = record
+          .filter((r) => r.group !== "total" && r.group !== "people_of_color")
+          .map((r) => r.total);
+        checks.push(checkSum("demographics_groups_sum", parts, g.total));
+      }
+      await applyRecord(ctx, {
+        snapshotId,
+        parserVersion: PARSER_VERSION_509,
+        table: enrollmentDemographics,
+        tableName: "enrollment_demographics",
+        key: { lawSchoolId: s.id, reportYear: year, group },
+        values,
+        lawSchoolId: s.id,
+        checks,
+      });
+    }
+    n++;
   }
   return n;
 }

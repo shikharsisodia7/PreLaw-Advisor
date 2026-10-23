@@ -16,10 +16,14 @@
  *   npm run data:verify
  *   npm run data:refresh   (schools + latest 509/employment/bar + verify)
  *   npm run data:coverage  [-- --json <file> --md <file>]
+ *   npm run data:links     [-- --school <slug> --limit 50]   (checks public official links)
+ *   npm run data:reconcile509 -- --year 2025 [--school <slug>]   (compares 509 PDFs with imports)
+ *   npm run data:queue     [-- --max 10]   (runs data jobs requested from the admin console)
  *
  * One school failing never aborts a batch: failures are recorded as ingestion errors and
  * summarised at the end.
  */
+import { sql } from "drizzle-orm";
 import { loadEnv } from "../lib/load-env";
 
 loadEnv();
@@ -56,8 +60,83 @@ function years(flags: Args["flags"], fallback: number[]): number[] {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const cmd = args._[0];
-  const { getDb, getPool } = await import("@/lib/db/client");
+  const { getPool } = await import("@/lib/db/client");
+  const started = Date.now();
+  const now = new Date().getFullYear();
+  try {
+    if (args._[0] === "queue") await drainQueue(args);
+    else await exec(args._[0], args);
+  } finally {
+    console.info(
+      `Finished in ${((Date.now() - started) / 1000).toFixed(1)}s (report year default: latest ≤ ${now})`,
+    );
+    await getPool().end();
+  }
+}
+
+/**
+ * Runs data jobs an administrator requested from the console (`ingestion_job_requests`), oldest
+ * first. Web requests only queue work; this trusted CLI does it.
+ */
+async function drainQueue(args: Args) {
+  const { getDb } = await import("@/lib/db/client");
+  const { ingestionJobRequests, ingestionRuns, lawSchools } = await import("@/db/schema");
+  const { desc, eq, gte } = await import("drizzle-orm");
+  const db = getDb();
+  const max = Number(args.flags.max ?? 10);
+  for (let i = 0; i < max; i++) {
+    // Claim one request atomically so two workers never run the same job.
+    const claimed = await db.execute<{ id: string }>(sql`
+      update ingestion_job_requests set status = 'running', started_at = now()
+      where id = (select id from ingestion_job_requests where status = 'queued'
+                  order by created_at limit 1 for update skip locked)
+      returning id`);
+    const id = claimed.rows[0]?.id;
+    if (!id) {
+      console.info(i === 0 ? "No queued data jobs." : `Queue empty after ${i} job(s).`);
+      return;
+    }
+    const [req] = await db
+      .select({ r: ingestionJobRequests, slug: lawSchools.slug })
+      .from(ingestionJobRequests)
+      .leftJoin(lawSchools, eq(lawSchools.id, ingestionJobRequests.lawSchoolId))
+      .where(eq(ingestionJobRequests.id, id));
+    const r = req!.r;
+    const flags: Args["flags"] = { ...r.args };
+    if (req!.slug) flags.school = req!.slug;
+    console.info(`▷ queued request ${id}: ${r.job}${req!.slug ? ` for ${req!.slug}` : ""}`);
+    const startedAt = new Date();
+    try {
+      await exec(r.job, { _: [r.job], flags });
+      const [run] = await db
+        .select({ id: ingestionRuns.id, status: ingestionRuns.status })
+        .from(ingestionRuns)
+        .where(gte(ingestionRuns.startedAt, startedAt))
+        .orderBy(desc(ingestionRuns.startedAt))
+        .limit(1);
+      await db
+        .update(ingestionJobRequests)
+        .set({
+          status: run?.status === "failed" ? "failed" : "succeeded",
+          runId: run?.id ?? null,
+          finishedAt: new Date(),
+        })
+        .where(eq(ingestionJobRequests.id, id));
+    } catch (err) {
+      await db
+        .update(ingestionJobRequests)
+        .set({
+          status: "failed",
+          error: (err instanceof Error ? err.message : String(err)).slice(0, 2000),
+          finishedAt: new Date(),
+        })
+        .where(eq(ingestionJobRequests.id, id));
+    }
+  }
+}
+
+async function exec(cmd: string | undefined, args: Args) {
+  const { getDb } = await import("@/lib/db/client");
   const { startRun, finishRun } = await import("@/ingest/store");
   const db = getDb();
   const dryRun = !!args.flags["dry-run"];
@@ -65,7 +144,6 @@ async function main() {
   const flag = (k: string) =>
     typeof args.flags[k] === "string" ? String(args.flags[k]) : undefined;
   const limit = args.flags.limit ? Number(args.flags.limit) : undefined;
-  const started = Date.now();
 
   const run = async <T>(
     job: Parameters<typeof startRun>[1],
@@ -88,8 +166,7 @@ async function main() {
     }
   };
 
-  const now = new Date().getFullYear();
-  try {
+  {
     switch (cmd) {
       case "schools": {
         const { runSchoolsJob } = await import("@/ingest/jobs/schools");
@@ -203,15 +280,22 @@ async function main() {
         await run("verify", (ctx) => runVerifyJob(ctx));
         break;
       }
+      case "reconcile509": {
+        const { runReconcile509Job } = await import("@/ingest/jobs/reconcile509");
+        const y = typeof args.flags.year === "string" ? Number(args.flags.year) : NaN;
+        if (!Number.isInteger(y)) throw new Error("reconcile509 needs --year, e.g. --year 2025");
+        await run("verify", (ctx) => runReconcile509Job(ctx, { year: y, school, limit }));
+        break;
+      }
+      case "links": {
+        const { runLinkCheckJob } = await import("@/ingest/jobs/links");
+        await run("verify", (ctx) => runLinkCheckJob(ctx, { school, limit }));
+        break;
+      }
       default:
         console.error(`Unknown command "${cmd ?? ""}". See scripts/data/cli.ts for usage.`);
         process.exitCode = 2;
     }
-  } finally {
-    console.info(
-      `Finished in ${((Date.now() - started) / 1000).toFixed(1)}s (report year default: latest ≤ ${now})`,
-    );
-    await getPool().end();
   }
 }
 
