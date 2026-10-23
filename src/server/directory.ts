@@ -88,6 +88,8 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
     ["tuitionMin", 0, 200_000],
     ["tuitionMax", 0, 200_000],
     ["grantsPctMin", 0, 100],
+    ["acceptanceMin", 0, 100],
+    ["acceptanceMax", 0, 100],
     ["classMin", 0, 2000],
     ["classMax", 0, 2000],
     ["barPassMin", 0, 100],
@@ -172,6 +174,8 @@ function whereClauses(f: DirectoryFilters): SQL[] {
   if (f.tuitionMin !== undefined) w.push(sql`d.ft_resident_tuition >= ${f.tuitionMin}`);
   if (f.tuitionMax !== undefined) w.push(sql`d.ft_resident_tuition <= ${f.tuitionMax}`);
   if (f.grantsPctMin !== undefined) w.push(sql`d.receiving_grants_pct >= ${f.grantsPctMin}`);
+  if (f.acceptanceMin !== undefined) w.push(sql`d.acceptance_rate >= ${f.acceptanceMin}`);
+  if (f.acceptanceMax !== undefined) w.push(sql`d.acceptance_rate <= ${f.acceptanceMax}`);
   if (f.classMin !== undefined) w.push(sql`d.first_year_enrollment >= ${f.classMin}`);
   if (f.classMax !== undefined) w.push(sql`d.first_year_enrollment <= ${f.classMax}`);
   if (f.barPassMin !== undefined) w.push(sql`d.first_time_pass_pct >= ${f.barPassMin}`);
@@ -181,13 +185,16 @@ function whereClauses(f: DirectoryFilters): SQL[] {
       AND to_tsvector('english', p.name || ' ' || coalesce(p.description, '')) @@ plainto_tsquery('english', ${f.program}))`);
   }
   if (f.area) {
-    // Verified evidence only, in the area itself or one of its subareas.
+    // Verified evidence only, in the area itself or one of its subareas. With a program type,
+    // the evidence must be a program of that type ("an intellectual property clinic"), not an
+    // IP certificate at a school that also has some unrelated clinic.
     w.push(sql`EXISTS (SELECT 1 FROM school_practice_area_evidence e
       JOIN practice_areas a ON a.id = e.practice_area_id
       LEFT JOIN practice_areas pa ON pa.id = a.parent_id
-      WHERE e.law_school_id = d.id AND (a.slug = ${f.area} OR pa.slug = ${f.area}))`);
+      WHERE e.law_school_id = d.id AND (a.slug = ${f.area} OR pa.slug = ${f.area})
+      ${f.programKind ? sql`AND e.relationship_type = ${f.programKind}` : sql``})`);
   }
-  if (f.programKind) {
+  if (f.programKind && !f.area) {
     w.push(sql`EXISTS (SELECT 1 FROM programs p WHERE p.law_school_id = d.id AND p.kind = ${f.programKind}
       AND p.verification_status = 'verified' AND p.status = 'active')`);
   }
@@ -294,6 +301,11 @@ export async function directoryFacets() {
     FROM program_types t JOIN programs p ON p.kind = t.key
     WHERE p.verification_status = 'verified' AND p.status = 'active'
     GROUP BY t.key ORDER BY t.sort_order`);
+  const pairings = await db.execute<{ pairing: string; schools: number }>(sql`
+    SELECT degree_pairing AS pairing, count(DISTINCT law_school_id)::int AS schools
+    FROM programs WHERE kind = 'joint_degree' AND degree_pairing IS NOT NULL
+      AND verification_status = 'verified' AND status = 'active'
+    GROUP BY 1 HAVING count(DISTINCT law_school_id) >= 2 ORDER BY 2 DESC, 1`);
   const states = await db.execute<{ state: string; n: string }>(
     sql`SELECT state, count(*)::text AS n FROM law_schools WHERE directory_status = 'active' AND state IS NOT NULL GROUP BY state ORDER BY state`,
   );
@@ -310,5 +322,6 @@ export async function directoryFacets() {
     cycle,
     areaNames: areas.rows,
     kinds: kinds.rows,
+    pairings: pairings.rows,
   };
 }

@@ -23,6 +23,9 @@ export type DirectoryFilters = {
   tuitionMax?: number;
   tuitionMin?: number;
   grantsPctMin?: number;
+  /** Acceptance rate in percent (0–100), as the directory stores it. */
+  acceptanceMin?: number;
+  acceptanceMax?: number;
   classMin?: number;
   classMax?: number;
   barPassMin?: number;

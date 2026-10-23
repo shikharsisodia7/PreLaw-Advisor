@@ -13,6 +13,7 @@ export const ENTITY_TABLES: Record<
   aba509_basics: { table: s.aba509Basics, provenance: true },
   admissions_statistics: { table: s.admissionsStatistics, provenance: true },
   enrollment_statistics: { table: s.enrollmentStatistics, provenance: true },
+  enrollment_demographics: { table: s.enrollmentDemographics, provenance: true },
   scholarship_statistics: { table: s.scholarshipStatistics, provenance: true },
   conditional_scholarship_statistics: {
     table: s.conditionalScholarshipStatistics,

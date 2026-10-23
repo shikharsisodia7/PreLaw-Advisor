@@ -444,6 +444,7 @@ export async function loadRequirements(schoolId: string, cycleLabel: string) {
       tests: [],
       recs: null,
       pendingCount: 0,
+      states: {} as Record<string, { state: string; reason: string } | undefined>,
       sources: new Map<string, SourceRef>(),
     };
   const v = "verified" as const;
@@ -505,11 +506,19 @@ export async function loadRequirements(schoolId: string, cycleLabel: string) {
         and entity_table in ('admissions_requirements','application_deadlines','essay_prompts','test_policies','recommendation_requirements')
         and entity_key->>'cycleId' = ${cycle.id}`,
   );
+  const states = await db.execute<{ dimension: string; state: string; reason: string }>(
+    sql`select dimension, state, reason from school_coverage_states
+        where law_school_id = ${schoolId} and cycle_id = ${cycle.id}`,
+  );
   const sources = await sourcesFor(
     [...requirements, ...deadlines, ...essays, ...tests, ...recs].map((r) => r.snapshotId),
   );
   return {
     cycle,
+    /** Why a value is absent for this cycle (rolling admission, not published, blocked…). */
+    states: Object.fromEntries(
+      states.rows.map((r) => [r.dimension, { state: r.state, reason: r.reason }]),
+    ) as Record<string, { state: string; reason: string } | undefined>,
     requirements,
     deadlines,
     essays,

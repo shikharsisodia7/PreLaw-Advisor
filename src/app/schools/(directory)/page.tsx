@@ -67,6 +67,8 @@ const FILTER_KEYS: (keyof DirectoryFilters)[] = [
   "tuitionMin",
   "tuitionMax",
   "grantsPctMin",
+  "acceptanceMin",
+  "acceptanceMax",
   "classMin",
   "classMax",
   "barPassMin",
@@ -450,14 +452,22 @@ function FilterPanel({
                 ))}
               </Select>
             </div>
-            {filters.pairing ? (
-              <Checkbox
-                name="pairing"
-                value={filters.pairing}
-                defaultChecked
-                label={`Joint degree: ${filters.pairing}`}
-              />
-            ) : null}
+            <div>
+              <label htmlFor="f-pairing" className="text-fg-muted mb-1 block text-xs">
+                Joint degree
+              </label>
+              <Select id="f-pairing" name="pairing" defaultValue={filters.pairing ?? ""}>
+                <option value="">Any or none</option>
+                {filters.pairing && !facets.pairings.some((p) => p.pairing === filters.pairing) ? (
+                  <option value={filters.pairing}>{filters.pairing}</option>
+                ) : null}
+                {facets.pairings.map((p) => (
+                  <option key={p.pairing} value={p.pairing}>
+                    {p.pairing} ({p.schools})
+                  </option>
+                ))}
+              </Select>
+            </div>
           </FilterGroup>
 
           <FilterGroup legend="By area of law">
@@ -478,7 +488,9 @@ function FilterPanel({
             </div>
             <p className="t-meta">
               Matches a school only when its own site names a clinic, certificate, concentration,
-              center or field placement in the area. Each result shows the program that matched.{" "}
+              center or field placement in the area. Each result shows the program that matched.
+              Choose a program type above as well to find, for example, an intellectual property
+              clinic.{" "}
               <Link href="/areas-of-law" className="link">
                 About areas of law
               </Link>
@@ -512,6 +524,15 @@ function FilterPanel({
               max={filters.tuitionMax}
               step="1000"
               placeholder={["0", "80000"]}
+            />
+            <Range
+              legend="Acceptance rate (%)"
+              minName="acceptanceMin"
+              maxName="acceptanceMax"
+              min={filters.acceptanceMin}
+              max={filters.acceptanceMax}
+              step="1"
+              placeholder={["0", "100"]}
             />
             <Range
               legend="First-year class size"
@@ -590,6 +611,7 @@ function ActiveChips({
   range("LSAT", f.lsatMin, f.lsatMax, ["lsatMin", "lsatMax"]);
   range("GPA", f.gpaMin, f.gpaMax, ["gpaMin", "gpaMax"]);
   range("Tuition $", f.tuitionMin, f.tuitionMax, ["tuitionMin", "tuitionMax"]);
+  range("Acceptance %", f.acceptanceMin, f.acceptanceMax, ["acceptanceMin", "acceptanceMax"]);
   range("Class size", f.classMin, f.classMax, ["classMin", "classMax"]);
   if (f.barPassMin !== undefined)
     chips.push({ label: `Bar pass ≥ ${f.barPassMin}%`, drop: ["barPassMin"] });
