@@ -1,10 +1,12 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { authAccount, authSession, authUser, authVerification } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { actionEmail, emailConfigured, sendEmail } from "@/lib/email";
+import { PILOT_CLOSED_MESSAGE, signupAllowed } from "@/lib/pilot";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { deleteAllUserObjects } from "@/lib/storage";
 
@@ -82,6 +84,17 @@ export const auth = betterAuth({
       // Private files are removed from object storage; database rows cascade from auth_user.
       beforeDelete: async (user) => {
         await deleteAllUserObjects(user.id);
+      },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // Controlled pilot: only invited addresses can create an account (src/lib/pilot.ts).
+        before: async (user) => {
+          if (!signupAllowed(user.email))
+            throw new APIError("FORBIDDEN", { message: PILOT_CLOSED_MESSAGE });
+        },
       },
     },
   },
