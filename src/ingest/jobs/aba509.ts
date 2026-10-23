@@ -70,6 +70,52 @@ export function disclosureKey(name: string): string {
   return name.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+/**
+ * Hand-checked spellings used by a compilation file that differ from the ABA school list of the
+ * same year (the 2023 employment compilation prints its own short names; 2017-2022 509 and bar
+ * files print UC Law SF under its new name). Each entry maps the
+ * compilation spelling to the school-list spelling. Only exact, unambiguous pairs are listed;
+ * "ATLANTA'S JOHN MARSHALL LAW SCHOOL - SAVANNAH" has no school-list entry and stays unresolved.
+ */
+export const COMPILATION_NAME_ALIASES: Record<string, string> = {
+  "ARKANSAS, FAYETTEVILLE, UNIVERSITY OF": "ARKANSAS, UNIVERSITY OF",
+  "ARKANSAS, LITTLE ROCK, UNIVERSITY OF": "ARKANSAS AT LITTLE ROCK, UNIVERSITY OF",
+  "CAPITAL UNIVERSITY": "CAPITAL UNIVERSITY LAW SCHOOL",
+  "CARDOZO SCHOOL OF LAW": "CARDOZO, YESHIVA UNIVERSITY",
+  "CHICAGO-KENT COLLEGE OF LAW-IIT": "CHICAGO-KENT, ILLINOIS INSTITUTE OF TECHNOLOGY",
+  "CITY UNIVERSITY OF NEW YORK": "CITY UNIVERSITY OF NEW YORK, UNIVERSITY OF",
+  "DISTRICT OF COLUMBIA": "DISTRICT OF COLUMBIA, UNIVERSITY OF",
+  "LEWIS AND CLARK COLLEGE": "LEWIS & CLARK LAW SCHOOL",
+  "LINCOLN MEMORIAL": "LINCOLN MEMORIAL UNIVERSITY",
+  "MCGEORGE SCHOOL OF LAW": "PACIFIC, UNIVERSITY OF THE",
+  "MITCHELL|HAMLINE": "MITCHELL/HAMLINE SCHOOL OF LAW",
+  "PENNSYLVANIA STATE - DICKINSON LAW": "PENN STATE DICKINSON LAW",
+  "PENNSYLVANIA STATE - PENN STATE LAW": "PENN STATE UNIVERSITY",
+  "PONTIFICAL CATHOLIC UNIVERSITY OF P.R.": "PONTIFICAL CATHOLIC UNIVERSITY OF PUERTO RICO",
+  "SOUTHERN ILLINOIS UNIVERSITY-CARBONDALE": "SOUTHERN ILLINOIS UNIVERSITY",
+  "ST. THOMAS UNIVERSITY (FLORIDA)": "ST. THOMAS UNIVERSITY (MIAMI)",
+  "ST. THOMAS, UNIVERSITY OF (MINNESOTA)": "ST. THOMAS, (MINNEAPOLIS) UNIVERSITY OF",
+  "TEXAS AT AUSTIN, UNIVERSITY OF": "TEXAS, UNIVERSITY OF",
+  "THOMAS M. COOLEY LAW SCHOOL": "COOLEY LAW SCHOOL",
+  "UNIVERSITY OF BUFFALO-SUNY": "BUFFALO, UNIVERSITY AT",
+  "UNIVERSITY OF CALIFORNIA COLLEGE OF THE LAW, SAN FRANCISCO":
+    "CALIFORNIA-SAN FRANCISCO, UNIVERSITY OF",
+  "UNIVERSITY OF ILLINOIS CHICAGO SCHOOL OF LAW": "ILLINOIS-CHICAGO, UNIVERSITY OF",
+  "UNIVERSITY OF MASSACHUSETTS DARTMOUTH": "MASSACHUSETTS/DARTMOUTH, UNIVERSITY OF",
+  "UNIVERSITY OF NEVADA - LAS VEGAS": "NEVADA-LAS VEGAS, UNIVERSITY OF",
+  "UNT DALLAS COLLEGE OF LAW": "NORTH TEXAS AT DALLAS, UNIVERSITY OF",
+  "WASHINGTON UNIVERSITY": "WASHINGTON UNIVERSITY (ST. LOUIS)",
+  "WESTERN STATE COLLEGE OF LAW": "WESTERN STATE, WESTCLIFF UNIVERSITY",
+  "WIDENER UNIVERSITY-DELAWARE": "WIDENER UNIVERSITY DELAWARE LAW SCHOOL",
+  "WIDENER-COMMONWEALTH": "WIDENER UNIVERSITY COMMONWEALTH LAW SCHOOL",
+  "WILLIAM AND MARY LAW SCHOOL": "WILLIAM & MARY",
+};
+
+/** `disclosureKey` without the word "THE", for compilations that drop it. */
+export function looseDisclosureKey(name: string): string {
+  return disclosureKey(name.replace(/\bTHE\b/gi, " "));
+}
+
 /** Map compilation school names to law_schools ids via that year's ABA school list. */
 export async function schoolResolver(
   ctx: RunContext,
@@ -79,6 +125,14 @@ export async function schoolResolver(
 ) {
   const { schools } = await fetchSchoolList(kind, year);
   const codeByName = new Map(schools.map((s) => [disclosureKey(s.schoolName), s.schoolCode]));
+  // Some compilations print names without "THE" ("AKRON, UNIVERSITY OF" in the 2023 employment
+  // file against "AKRON, THE UNIVERSITY OF" in the school list). That spelling is used only
+  // when it identifies exactly one school.
+  const codeByLooseName = new Map<string, number | null>();
+  for (const s of schools) {
+    const k = looseDisclosureKey(s.schoolName);
+    codeByLooseName.set(k, codeByLooseName.has(k) ? null : s.schoolCode);
+  }
   const rows = await ctx.db
     .select({
       id: lawSchools.id,
@@ -95,7 +149,12 @@ export async function schoolResolver(
   return {
     listSize: schools.length,
     resolve(schoolName: string): { id: string; code: number } | null {
-      const code = codeByName.get(disclosureKey(schoolName));
+      const alias = COMPILATION_NAME_ALIASES[schoolName.trim().toUpperCase()];
+      const code =
+        codeByName.get(disclosureKey(schoolName)) ??
+        (alias ? codeByName.get(disclosureKey(alias)) : undefined) ??
+        codeByLooseName.get(looseDisclosureKey(schoolName)) ??
+        undefined;
       if (code === undefined) {
         if (!/^z-?sample/i.test(schoolName)) unknown.add(schoolName);
         return null;

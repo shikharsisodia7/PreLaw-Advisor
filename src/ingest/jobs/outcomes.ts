@@ -86,7 +86,7 @@ export async function runEmploymentJob(ctx: RunContext, opts: OutcomeOptions) {
       continue;
     }
     const employmentProblems = fieldCoverageProblems(rows, [
-      { field: "total graduates", present: (r) => r.record.totalGraduates !== null },
+      // Total graduates is printed only from 2024, so it is not a guard field.
       {
         field: "bar-passage-required employment",
         present: (r) => r.record.outcomes.some((o) => o.category === "bar_passage_required"),

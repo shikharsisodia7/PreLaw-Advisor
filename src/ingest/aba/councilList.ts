@@ -162,7 +162,7 @@ export function parseDistanceJdList(
     .slice(start + 1, end)
     .filter(
       (l) =>
-        /(law|school|college|university)/i.test(l) && !/^(The|A law school|Additionally)/.test(l),
+        /(law|school|college|university)/i.test(l) && !/^(The|A law school|Additionally)\b/.test(l),
     )
     .map((l) => ({
       name: l

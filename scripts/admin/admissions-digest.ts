@@ -52,10 +52,10 @@ const FOCUS = args.includes("--focus");
 const RENDER = args.includes("--render");
 const FOCUS_ON: Record<string, RegExp> = {
   applicationRequirements:
-    /application fee|fee waiver|waive|no (application )?fee|credential assembly|CAS|r[ée]sum[ée]|CV|interview|rolling/i,
+    /application fee|fee waiver|waive|no (application )?fee|credential assembly|\bCAS\b|r[ée]sum[ée]|\bCV\b|interview|rolling/i,
   applicationDeadline:
-    /deadline|applications? (open|opens|due|must|will be accepted|are accepted)|apply by|must be (submitted|received|completed)|early decision|early action|priority|rolling|(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*.? d{1,2}/i,
-  testPolicy: /LSAT|GRE|JD[-s]?Next|GMAT/i,
+    /deadline|applications? (open|opens|due|must|will be accepted|are accepted)|apply by|must be (submitted|received|completed)|early decision|early action|priority|rolling|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*.? d{1,2}\b/i,
+  testPolicy: /\bLSAT\b|\bGRE\b|JD[-s]?Next|\bGMAT\b/i,
   essays:
     /personal statement|addend|optional (essay|statement)|diversity statement|supplemental|essay|why [A-Z]|page(s)? (limit|maximum|in length)|double[-s]spaced|words/i,
   recommendations: /recommend/i,
@@ -370,7 +370,7 @@ async function main() {
         if (NOT_JD_FIRST_YEAR.test(new URL(res.finalUrl).pathname)) continue;
         const html = res.body.toString("utf8");
         // Keep a table row on one line ("Deadline — Jan 15") so a date stays with its label.
-        const text = htmlToText(html.replace(/<\/t[dh]>\s*(?=<t[dh])/gi, " — "));
+        const text = htmlToText(html.replace(/<\/t[dh]>\s*(?=<t[dh]\b)/gi, " — "));
         const focus = s.unresolved.map((d) => FOCUS_ON[d]).filter((r): r is RegExp => !!r);
         const kept = [...new Set(sentences(text).filter((t) => KEEP.test(t)))]
           .filter((t) => !FOCUS || focus.some((r) => r.test(t)))
