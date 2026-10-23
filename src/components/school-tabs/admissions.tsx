@@ -1,4 +1,5 @@
 import { SCALES, greComparisonAvailable } from "@/lib/positioning";
+import { DEMOGRAPHICS_MIN_YEAR } from "@/ingest/aba/parse509";
 import { loadAdmissions, pickYear, stat509Years, withVerification } from "@/server/school";
 import { PercentileBar } from "@/components/data/percentile-bar";
 import { SourceCitation } from "@/components/data/source";
@@ -290,6 +291,134 @@ export async function AdmissionsTab({ school, sp, ctx }: TabProps) {
           </Note>
         </section>
       </div>
+
+      <section aria-labelledby="demo-h">
+        <SectionHeading
+          id="demo-h"
+          source={
+            <SourceCitation
+              source={withVerification(d.demographics[0] ?? null, d.sources)}
+              align="right"
+            />
+          }
+        >
+          J.D. students by race, ethnicity and gender ({year} ABA report)
+        </SectionHeading>
+        {d.demographics.length ? (
+          <DemographicsTable rows={d.demographics} />
+        ) : (
+          <p className="text-fg-muted text-sm">
+            {year < DEMOGRAPHICS_MIN_YEAR
+              ? `PreLaw Advisor imports this breakdown from the ${DEMOGRAPHICS_MIN_YEAR} report onward; earlier ABA files use different gender categories.`
+              : "Not reported for this year."}
+          </p>
+        )}
+        <Note>
+          Counts are all J.D. students as reported in the school&rsquo;s Standard 509 report, using
+          the ABA&rsquo;s own categories. Gender columns add the ABA&rsquo;s 1L&ndash;4L counts;
+          the share column is PreLaw Advisor&rsquo;s arithmetic (group ÷ all J.D. students).
+        </Note>
+      </section>
+    </div>
+  );
+}
+
+const GROUP_LABELS: Record<string, string> = {
+  hispanic: "Hispanic of any race",
+  american_indian: "American Indian or Alaska Native",
+  asian: "Asian",
+  black: "Black or African American",
+  native_hawaiian: "Native Hawaiian or Other Pacific Islander",
+  multiracial: "Two or more races",
+  people_of_color: "Total people of color",
+  white: "White",
+  nonresident: "Nonresident",
+  unknown: "Race and ethnicity unknown",
+  total: "All J.D. students",
+};
+
+function DemographicsTable({
+  rows,
+}: {
+  rows: {
+    group: string;
+    total: number | null;
+    men: number | null;
+    women: number | null;
+    anotherGender: number | null;
+    genderNotReported: number | null;
+    jdDegreesAwarded: number | null;
+  }[];
+}) {
+  const all = rows.find((r) => r.group === "total")?.total ?? null;
+  const share = (n: number | null) =>
+    n === null || !all ? <Missing /> : fmt.pct((n / all) * 100);
+  return (
+    <div className="border-border overflow-x-auto rounded-lg border">
+      <table className="w-full min-w-[640px] text-sm">
+        <caption className="sr-only">J.D. enrollment by race, ethnicity and gender</caption>
+        <thead className="bg-surface-muted text-left">
+          <tr>
+            <th scope="col" className="px-3 py-2">
+              Group
+            </th>
+            <th scope="col" className="px-3 py-2 text-right">
+              Students
+            </th>
+            <th scope="col" className="px-3 py-2 text-right">
+              Share
+            </th>
+            <th scope="col" className="px-3 py-2 text-right">
+              Men
+            </th>
+            <th scope="col" className="px-3 py-2 text-right">
+              Women
+            </th>
+            <th scope="col" className="px-3 py-2 text-right">
+              Another gender identity
+            </th>
+            <th scope="col" className="px-3 py-2 text-right">
+              Gender not reported
+            </th>
+            <th scope="col" className="px-3 py-2 text-right">
+              J.D. degrees awarded
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-border divide-y">
+          {rows.map((r) => (
+            <tr
+              key={r.group}
+              className={r.group === "total" || r.group === "people_of_color" ? "font-semibold" : ""}
+            >
+              <th scope="row" className="px-3 py-2 text-left font-normal">
+                {GROUP_LABELS[r.group] ?? r.group}
+              </th>
+              <td className="num px-3 py-2 text-right">
+                <Val value={r.total} />
+              </td>
+              <td className="num px-3 py-2 text-right">
+                {r.group === "total" ? "100%" : share(r.total)}
+              </td>
+              <td className="num px-3 py-2 text-right">
+                <Val value={r.men} />
+              </td>
+              <td className="num px-3 py-2 text-right">
+                <Val value={r.women} />
+              </td>
+              <td className="num px-3 py-2 text-right">
+                <Val value={r.anotherGender} />
+              </td>
+              <td className="num px-3 py-2 text-right">
+                <Val value={r.genderNotReported} />
+              </td>
+              <td className="num px-3 py-2 text-right">
+                <Val value={r.jdDegreesAwarded} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

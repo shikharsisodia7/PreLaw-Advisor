@@ -217,9 +217,33 @@ export async function ProgramsTab({ school, sp }: TabProps) {
               }
             />
           </div>
+          {d.faculty &&
+          (d.faculty.fullTimeWomen != null || d.faculty.fullTimePeopleOfColor != null) ? (
+            <p className="text-fg mt-4 text-sm">
+              Full-time faculty reported to the ABA:{" "}
+              {[
+                d.faculty.fullTimeWomen != null ? `${d.faculty.fullTimeWomen} women` : null,
+                d.faculty.fullTimeMen != null ? `${d.faculty.fullTimeMen} men` : null,
+                d.faculty.fullTimeAnotherGender
+                  ? `${d.faculty.fullTimeAnotherGender} another gender identity`
+                  : null,
+                d.faculty.fullTimeGenderNotReported
+                  ? `${d.faculty.fullTimeGenderNotReported} gender not reported`
+                  : null,
+                d.faculty.fullTimePeopleOfColor != null
+                  ? `${d.faculty.fullTimePeopleOfColor} people of color`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              .
+            </p>
+          ) : null}
           <Note>
             Clinic and simulation seat counts are only mapped from report layouts that define them
-            unambiguously (2025 onward).
+            unambiguously (2025 onward). A seat count is capacity reported to the ABA, not a list
+            of the school&rsquo;s clinics; named clinics above come from the school&rsquo;s own
+            site.
           </Note>
         </section>
       ) : null}

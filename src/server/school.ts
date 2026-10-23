@@ -19,6 +19,8 @@ import {
   dataSources,
   employmentOutcomes,
   employmentReports,
+  DEMOGRAPHIC_GROUPS,
+  enrollmentDemographics,
   enrollmentStatistics,
   essayPrompts,
   facultyStatistics,
@@ -127,7 +129,7 @@ export async function pickYear(
 
 export async function loadAdmissions(schoolId: string, year: number) {
   const db = getDb();
-  const [stats, basics, enrollment, attrition, transfers] = await Promise.all([
+  const [stats, basics, enrollment, attrition, transfers, demographics] = await Promise.all([
     db
       .select()
       .from(admissionsStatistics)
@@ -178,6 +180,16 @@ export async function loadAdmissions(schoolId: string, year: number) {
           eq(transferStatistics.verificationStatus, "verified"),
         ),
       ),
+    db
+      .select()
+      .from(enrollmentDemographics)
+      .where(
+        and(
+          eq(enrollmentDemographics.lawSchoolId, schoolId),
+          eq(enrollmentDemographics.reportYear, year),
+          eq(enrollmentDemographics.verificationStatus, "verified"),
+        ),
+      ),
   ]);
   const pending = await db
     .select({ n: sql<number>`count(*)::int` })
@@ -186,7 +198,9 @@ export async function loadAdmissions(schoolId: string, year: number) {
       sql`law_school_id = ${schoolId} and entity_table = 'admissions_statistics' and status = 'pending' and (entity_key->>'reportYear')::int = ${year}`,
     );
   const sources = await sourcesFor(
-    [...stats, ...basics, ...enrollment, ...attrition, ...transfers].map((r) => r.snapshotId),
+    [...stats, ...basics, ...enrollment, ...attrition, ...transfers, ...demographics].map(
+      (r) => r.snapshotId,
+    ),
   );
   return {
     all: stats.find((s) => s.cohort === "all") ?? null,
@@ -196,6 +210,9 @@ export async function loadAdmissions(schoolId: string, year: number) {
     enrollment: enrollment[0] ?? null,
     attrition,
     transfers: transfers[0] ?? null,
+    demographics: [...demographics].sort(
+      (a, b) => DEMOGRAPHIC_GROUPS.indexOf(a.group) - DEMOGRAPHIC_GROUPS.indexOf(b.group),
+    ),
     pendingReview: pending[0]?.n ?? 0,
     sources,
   };
