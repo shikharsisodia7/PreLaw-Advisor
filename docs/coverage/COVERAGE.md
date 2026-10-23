@@ -1,6 +1,6 @@
 # Data coverage report
 
-Generated 2026-10-23T06:20:56.813Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
+Generated 2026-10-23T07:27:01.317Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
 
 **Value coverage** is the share of schools with a verified value. **Resolved coverage** adds schools where the absence of a value is itself verified and explained (not applicable, not published, rolling admission). A missing value and a value that does not exist are different things, and only the first is a gap.
 
@@ -20,18 +20,18 @@ ABA quantitative data
   Current J.D. enrollment by race, ethnicity and gender     99.0%  100.0%
   Identity + latest facts traceable to verified sources     99.0%  100.0%
 Admissions cycle
-  Current-cycle admissions requirements                     93.9%   94.4%
-  Current-cycle application deadline                        53.5%   86.9%
+  Current-cycle admissions requirements                     94.4%   94.9%
+  Current-cycle application deadline                        55.1%   88.4%
   Current-cycle testing policy                              94.4%   94.9%
-  Current-cycle essays and statements                       89.9%   90.4%
-  Current-cycle recommendation letters                      84.3%   84.8%
+  Current-cycle essays and statements                       90.4%   90.9%
+  Current-cycle recommendation letters                      84.8%   85.4%
 Programs
   J.D. formats (ABA lists)                                  99.0%   99.0%
   Program offerings (school site)                           81.8%   81.8%
 Taxonomy
   Area-of-law mapping                                       77.8%   81.8%
 Programs: 2839 verified. Areas of law: 85 (40 subareas), 1490 verified school-program links at 154 schools. Majors: CIP 2020, 2648 codes.
-Unresolved school/dimension pairs: 170
+Unresolved school/dimension pairs: 164
 NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 ```
 
@@ -53,11 +53,11 @@ NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 
 | Dimension | Value coverage | Resolved coverage | States |
 |---|--:|--:|---|
-| Current-cycle admissions requirements | 93.9% | 94.4% | verified_present 186, parse_failed 6, retrieval_blocked 5, verified_not_applicable 1 |
-| Current-cycle application deadline | 53.5% | 86.9% | verified_present 106, verified_rolling_no_fixed_deadline 65, parse_failed 17, retrieval_blocked 9, verified_not_applicable 1 |
+| Current-cycle admissions requirements | 94.4% | 94.9% | verified_present 187, parse_failed 6, retrieval_blocked 4, verified_not_applicable 1 |
+| Current-cycle application deadline | 55.1% | 88.4% | verified_present 109, verified_rolling_no_fixed_deadline 65, parse_failed 15, retrieval_blocked 8, verified_not_applicable 1 |
 | Current-cycle testing policy | 94.4% | 94.9% | verified_present 187, parse_failed 6, retrieval_blocked 4, verified_not_applicable 1 |
-| Current-cycle essays and statements | 89.9% | 90.4% | verified_present 178, parse_failed 12, retrieval_blocked 7, verified_not_applicable 1 |
-| Current-cycle recommendation letters | 84.3% | 84.8% | verified_present 167, parse_failed 22, retrieval_blocked 8, verified_not_applicable 1 |
+| Current-cycle essays and statements | 90.4% | 90.9% | verified_present 179, parse_failed 12, retrieval_blocked 6, verified_not_applicable 1 |
+| Current-cycle recommendation letters | 84.8% | 85.4% | verified_present 168, parse_failed 22, retrieval_blocked 7, verified_not_applicable 1 |
 
 ## Programs
 
@@ -106,7 +106,7 @@ Verified programs read from schools' own sites. A school with none of a type may
 
 ## Unresolved
 
-170 school/dimension pairs have neither a verified value nor a verified explanation.
+164 school/dimension pairs have neither a verified value nor a verified explanation.
 
 | School | Dimension | State | Reason |
 |---|---|---|---|
@@ -116,7 +116,6 @@ Verified programs read from schools' own sites. A school with none of a type may
 | Ave Maria School of Law | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Baylor Law School | Program offerings | Retrieval blocked | The school's site refused automated retrieval (http_error 403). |
 | Baylor Law School | Area-of-law mapping | Unresolved | Not yet checked. |
-| Campbell University School of Law | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Charleston School of Law | admissions requirements | Retrieval blocked | The school's site refused automated retrieval. |
 | Charleston School of Law | application deadline | Retrieval blocked | The school's site refused automated retrieval. |
 | Charleston School of Law | testing policy | Retrieval blocked | The school's site refused automated retrieval. |
@@ -134,10 +133,7 @@ Verified programs read from schools' own sites. A school with none of a type may
 | Drexel University Thomas R. Kline School of Law | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Drexel University Thomas R. Kline School of Law | Program offerings | Could not be read | 14 official page(s) were retrieved but no program names could be read from them. |
 | Drexel University Thomas R. Kline School of Law | Area-of-law mapping | Unresolved | Not yet checked. |
-| Faulkner University, Thomas Goode Jones School of Law | admissions requirements | Retrieval blocked | The school's site refused automated retrieval. |
 | Faulkner University, Thomas Goode Jones School of Law | application deadline | Retrieval blocked | The school's site refused automated retrieval. |
-| Faulkner University, Thomas Goode Jones School of Law | essays and statements | Retrieval blocked | The school's site refused automated retrieval. |
-| Faulkner University, Thomas Goode Jones School of Law | recommendation letters | Retrieval blocked | The school's site refused automated retrieval. |
 | Faulkner University, Thomas Goode Jones School of Law | Program offerings | Retrieval blocked | The school's site refused automated retrieval (http_error 403). |
 | Faulkner University, Thomas Goode Jones School of Law | Area-of-law mapping | Unresolved | Not yet checked. |
 | Florida State University College of Law | admissions requirements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
@@ -227,7 +223,6 @@ Verified programs read from schools' own sites. A school with none of a type may
 | University of California, Davis School of Law | Area-of-law mapping | Unresolved | Not yet checked. |
 | University of Detroit Mercy School of Law | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | University of Georgia School of Law | admissions requirements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| University of Georgia School of Law | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | University of Georgia School of Law | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | University of Georgia School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | University of Illinois College of Law at Urbana-Champaign | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
@@ -248,7 +243,6 @@ Verified programs read from schools' own sites. A school with none of a type may
 | University of Puerto Rico | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | University of Puerto Rico | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | University of San Diego, School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| University of South Dakota | application deadline | Retrieval blocked | The school's site refused automated retrieval. |
 | University of South Dakota | Program offerings | Retrieval blocked | The school's site refused automated retrieval (robots_disallowed). |
 | University of South Dakota | Area-of-law mapping | Unresolved | Not yet checked. |
 | University of Tennessee Winston College of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
@@ -301,7 +295,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | Boston University School of Law | MA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Brooklyn Law School | NY | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | California Western School of Law | CA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Campbell University School of Law | NC | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Campbell University School of Law | NC | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Capital University Law School | OH | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Case Western Reserve University School of Law | OH | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Cecil C. Humphreys School of Law | TN | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -321,7 +315,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | Duke Law School | NC | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Elon University School of Law | NC | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Emory University School of Law | GA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Faulkner University, Thomas Goode Jones School of Law | AL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | B | ✓ | B | B | ✓ | B | — |
+| Faulkner University, Thomas Goode Jones School of Law | AL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | ✓ | ✓ | ✓ | ✓ | B | — |
 | Florida A&M University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Florida International University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | NP |
 | Florida State University College of Law | FL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | F | ✓ | ✓ | F | ✓ | ✓ | ✓ |
@@ -425,7 +419,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | University of Dayton School of Law | OH | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | University of Denver Sturm College of Law | CO | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | University of Detroit Mercy School of Law | MI | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | ✓ | NP |
-| University of Georgia School of Law | GA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | F | ✓ | F | F | ✓ | ✓ | ✓ |
+| University of Georgia School of Law | GA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | F | F | ✓ | ✓ | ✓ |
 | University of Houston Law Center | TX | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | University of Idaho College of Law | ID | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | University of Illinois Chicago School of Law | IL | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -456,7 +450,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | University of San Diego, School of Law | CA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | F | ✓ | ✓ | ✓ |
 | University of San Francisco School of Law | CA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | University of South Carolina Joseph F. Rice School of Law | SC | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| University of South Dakota | SD | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | ✓ | ✓ | ✓ | ✓ | B | — |
+| University of South Dakota | SD | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | — |
 | University of Southern California Gould School of Law | CA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | University of Tennessee Winston College of Law | TN | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | ✓ |
 | University of Texas School of Law | TX | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

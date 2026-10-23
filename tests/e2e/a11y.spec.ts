@@ -27,6 +27,8 @@ const PUBLIC = [
   "/",
   "/schools",
   "/schools?area=immigration-law",
+  "/report",
+  "/schools?area=intellectual-property&programKind=clinic",
   `/schools/${SCHOOL}`,
   `/schools/${SCHOOL}?tab=admissions`,
   `/schools/${SCHOOL}?tab=requirements`,
