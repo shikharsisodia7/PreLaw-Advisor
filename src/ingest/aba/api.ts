@@ -8,7 +8,7 @@ import { politeFetch, type FetchResult } from "../http";
  */
 export const ABA_DISCLOSURES_SITE = "https://www.abarequireddisclosures.org";
 export const ABA_API_BASE =
-  process.env.ABA_API_BASE ?? "https://backend.abarequireddisclosures.org/api";
+  process.env.ABA_API_BASE || "https://backend.abarequireddisclosures.org/api";
 
 const XLSX = /spreadsheetml|octet-stream|excel/i;
 const PDF = /pdf|octet-stream/i;

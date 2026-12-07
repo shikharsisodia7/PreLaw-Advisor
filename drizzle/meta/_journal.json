@@ -92,6 +92,111 @@
       "when": 1790620006000,
       "tag": "0012_pilot_readiness",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1790620007000,
+      "tag": "0013_lsat_center",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1790620008000,
+      "tag": "0014_legal_careers",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1790620009000,
+      "tag": "0015_opportunities",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1790620010000,
+      "tag": "0016_advising",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1790620011000,
+      "tag": "0017_planning",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1790620012000,
+      "tag": "0018_advising_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1790620013000,
+      "tag": "0019_data_source_registry",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1790620014000,
+      "tag": "0020_application_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1790620015000,
+      "tag": "0021_lsat_session_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1790620016000,
+      "tag": "0022_bar_targets",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1790620017000,
+      "tag": "0023_event_attendance",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1790620018000,
+      "tag": "0024_advising_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1790620019000,
+      "tag": "0025_appointment_time_zone",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1790620020000,
+      "tag": "0026_opportunity_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1790620021000,
+      "tag": "0027_invitation_token",
+      "breakpoints": true
     }
   ]
 }

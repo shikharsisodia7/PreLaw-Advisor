@@ -5,19 +5,23 @@
 /*
  * PreLaw Advisor design system.
  *
- * Character: a serious, warm application guide. A single white navigation bar under a red rule,
- * a solid cardinal-red masthead on every inner page, a warm adobe reading band, charcoal for the
- * data and footer panes, and a serif headline face against a humanist sans for text. The site
- * seal is the one illustration. Corners are slightly rounded, buttons are rectangular, and there
- * are no gradients and no soft shadows.
+ * Character: a serious university advising system. A white navigation bar under a thin red rule,
+ * warm-white pages, charcoal type, and Santa Clara-inspired red used sparingly: for the one
+ * primary action on a view, current-location markers, links and the home hero. Inner pages open
+ * with a warm masthead closed by a red rule, not a field of color. Serif headlines over a
+ * humanist sans; tables and structured lists over cards; no gradients and no soft shadows.
  *
- * Palette (Santa Clara red, adobe, fog and charcoal). All text pairs meet WCAG AA contrast in
- * both themes.
+ * Palette (verified 2026-12-05 against https://www.scu.edu/umc/brand/colors/):
+ *   Santa Clara Red #A32035 · Bronco Red #862633 · Stone #758592 · Fog Light #EFECE9 ·
+ *   Sunrise #FFB600 (accent rules only, never text on white) · charcoal #252525 ·
+ *   warm white #FAF9F7. Stone and Sunrise fail AA as text on white, so they are used only for
+ *   rules, chart marks and focus/selection accents. Every text pair meets WCAG AA in both themes.
+ *   No SCU seal, wordmark or typography is used.
  */
 :root {
   /* Brand */
   --primary: #a32035;
-  --primary-strong: #7e1627;
+  --primary-strong: #862633;
   --primary-deep: #56101b;
   --primary-soft: #f6e6e8;
   --on-primary: #ffffff;
@@ -28,24 +32,27 @@
   --pill: #a32035;
   --on-pill: #ffffff;
   /* Neutrals */
-  --ink: #1f1f1f;
+  --ink: #252525;
   --fog: #e0dad3;
   --fog-light: #efece9;
   --adobe: #f1e7cc;
   --adobe-light: #f8f3e5;
   --slate: #425766;
   --slate-soft: #e6ebef;
+  --stone: #758592;
+  --gold: #ffb600;
+  --charcoal: #252525;
   /* Roles */
-  --bg: #ffffff;
+  --bg: #faf9f7;
   --surface: #ffffff;
   --surface-muted: #f5f3f0;
   --band: var(--fog-light);
-  --band-warm: var(--adobe-light);
-  --fg: #1f1f1f;
-  --fg-muted: #565656;
+  --band-warm: #f6f3ee;
+  --fg: #252525;
+  --fg-muted: #555a5f;
   --border: #e0dad3;
   --border-strong: #857c71;
-  --rule: #1f1f1f;
+  --rule: #252525;
   --success: #1b6a40;
   --success-soft: #e5f1ea;
   --warning: #7d5200;
@@ -54,7 +61,7 @@
   --danger-soft: #fbe9e7;
   --info: #35505f;
   --info-soft: #e6ebef;
-  --focus: #425766;
+  --focus: #862633;
   --shadow: 0 1px 2px rgb(31 31 31 / 0.08), 0 6px 20px rgb(31 31 31 / 0.08);
   /* Tile-map and chart shades, from few to many. Each has its own text color. */
   --tile-0: #f5f3f0;
@@ -88,8 +95,12 @@
   --fog-light: #211d1c;
   --adobe: #3a3222;
   --adobe-light: #241f17;
+  --band-warm: #211d1b;
   --slate: #a9bccb;
   --slate-soft: #1c252c;
+  --stone: #8d9aa8;
+  --gold: #ffc533;
+  --charcoal: #f3efea;
   --bg: #151313;
   --surface: #1b1818;
   --surface-muted: #231f1f;
@@ -134,6 +145,8 @@
   --color-adobe: var(--adobe);
   --color-slate: var(--slate);
   --color-slate-soft: var(--slate-soft);
+  --color-stone: var(--stone);
+  --color-gold: var(--gold);
   --color-rule: var(--rule);
   --color-fg: var(--fg);
   --color-fg-muted: var(--fg-muted);
@@ -485,4 +498,55 @@
 }
 .info-article table {
   font-size: 0.9375rem;
+}
+
+/*
+ * Inner-page masthead: a warm band closed by a red rule, charcoal type and a red eyebrow. It
+ * keeps the `field-hero` class for older markup, so these rules restore the normal (non-field)
+ * colors inside it.
+ */
+.field-hero.masthead {
+  background: var(--band-warm);
+  color: var(--fg);
+  border-bottom: 3px solid var(--primary);
+}
+.field-hero.masthead .text-field-accent {
+  color: var(--primary);
+}
+.field-hero.masthead [class*="text-white"] {
+  color: var(--fg-muted);
+}
+.field-hero.masthead .t-meta,
+.field-hero.masthead .text-fg-muted {
+  color: var(--fg-muted);
+}
+.field-hero.masthead .link {
+  color: var(--primary);
+}
+.field-hero.masthead .pill-dark,
+.field-hero.masthead .pill-fill {
+  background: var(--pill);
+  color: var(--on-pill);
+  border-color: var(--pill);
+}
+.field-hero.masthead .pill-outline {
+  color: var(--fg);
+  border-color: var(--fg);
+}
+.field-hero.masthead .pill-outline:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+.field-hero.masthead .pill-light {
+  background: var(--surface);
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+
+/* Workspace sidebar link: current page carries a red edge, never color alone (bold + edge). */
+.ws-link[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--primary);
+  background: var(--surface);
+  font-weight: 700;
+  color: var(--fg);
 }

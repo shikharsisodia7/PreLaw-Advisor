@@ -102,6 +102,13 @@ export default async function CostsPage({
           year). Totals are PreLaw Advisor calculations. No scholarship is assumed until you record
           an actual offer.
         </p>
+        <p className="mt-2 text-sm">
+          To model borrowing, repayment and year-by-year costs, build a{" "}
+          <Link href="/finances" className="link">
+            financial scenario
+          </Link>
+          .
+        </p>
       </header>
 
       <Card>

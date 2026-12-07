@@ -19,6 +19,11 @@
  *   npm run data:links     [-- --school <slug> --limit 50]   (checks public official links)
  *   npm run data:reconcile509 -- --year 2025 [--school <slug>]   (compares 509 PDFs with imports)
  *   npm run data:queue     [-- --max 10]   (runs data jobs requested from the admin console)
+ *   npm run data:careers                    (publishes the legal careers catalog)
+ *   npm run data:opportunities -- discover|reverify [--source <id> --limit N]
+ *                                           (creates review candidates; never publishes)
+ *   npm run data:bar-jurisdictions          (publishes verified bar admission authorities)
+ *   npm run data:interview-questions        (publishes the interview practice bank)
  *
  * One school failing never aborts a batch: failures are recorded as ingestion errors and
  * summarised at the end.
@@ -28,7 +33,7 @@ import { loadEnv } from "../lib/load-env";
 
 loadEnv();
 // Crawled pages are cached on disk so a re-parse does not re-request them from the school.
-process.env.CRAWL_CACHE_DIR ??= ".data/crawl-cache";
+process.env.CRAWL_CACHE_DIR ||= ".data/crawl-cache";
 
 type Args = { _: string[]; flags: Record<string, string | boolean> };
 
@@ -168,6 +173,36 @@ async function exec(cmd: string | undefined, args: Args) {
 
   {
     switch (cmd) {
+      case "careers": {
+        const { runCareersJob } = await import("@/ingest/jobs/careers");
+        await run("careers", (ctx) => runCareersJob(ctx));
+        break;
+      }
+      case "opportunities": {
+        // npm run data:opportunities -- discover --seed-registry | discover [--source <id>]
+        //   [--limit N] | reverify [--limit N]
+        const { runOpportunitiesJob } = await import("@/ingest/jobs/opportunities");
+        const mode = args._[1] === "reverify" ? "reverify" : "discover";
+        await run("opportunities", (ctx) =>
+          runOpportunitiesJob(ctx, {
+            mode,
+            source: flag("source"),
+            limit,
+            seedRegistry: mode === "discover" && args.flags["seed-registry"] === true,
+          }),
+        );
+        break;
+      }
+      case "bar-jurisdictions": {
+        const { runBarJurisdictionsJob } = await import("@/ingest/jobs/bar-jurisdictions");
+        await run("bar_jurisdictions", (ctx) => runBarJurisdictionsJob(ctx));
+        break;
+      }
+      case "interview-questions": {
+        const { runInterviewQuestionsJob } = await import("@/ingest/jobs/interview-questions");
+        await run("interview_questions", (ctx) => runInterviewQuestionsJob(ctx));
+        break;
+      }
       case "schools": {
         const { runSchoolsJob } = await import("@/ingest/jobs/schools");
         await run("schools", (ctx) =>

@@ -27,7 +27,7 @@ import { withinSchoolSite as withinSite } from "@/ingest/programs/extract";
 import { loadEnv } from "../lib/load-env";
 
 loadEnv();
-process.env.CRAWL_CACHE_DIR ??= ".data/crawl-cache";
+process.env.CRAWL_CACHE_DIR ||= ".data/crawl-cache";
 
 const args = process.argv.slice(2);
 const outDir = args[0] ?? "";
@@ -206,7 +206,7 @@ async function main() {
   } | null> {
     chrome.p ??= import("@/ingest/browser").then(({ launchBrowser }) =>
       launchBrowser({
-        channel: process.env.CRAWLER_BROWSER_CHANNEL ?? "chrome",
+        channel: process.env.CRAWLER_BROWSER_CHANNEL || "chrome",
         headless: process.env.CRAWLER_BROWSER_HEADLESS === "1",
       }),
     );

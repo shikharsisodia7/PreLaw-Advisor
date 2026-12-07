@@ -22,7 +22,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 export const USER_AGENT =
-  process.env.CRAWLER_USER_AGENT ??
+  process.env.CRAWLER_USER_AGENT ||
   "PreLawAdvisorBot/1.0 (educational research; polite crawler; honors robots.txt)";
 
 export type FetchSuccess = {
@@ -90,7 +90,7 @@ async function readCache(url: string): Promise<FetchSuccess | null> {
   if (!p) return null;
   try {
     const meta = JSON.parse(await fs.readFile(p.meta, "utf8")) as CacheMeta;
-    const ttlMs = Number(process.env.CRAWL_CACHE_TTL_HOURS ?? 72) * 3_600_000;
+    const ttlMs = Number(process.env.CRAWL_CACHE_TTL_HOURS || 72) * 3_600_000;
     const retrievedAt = new Date(meta.retrievedAt);
     if (Date.now() - retrievedAt.getTime() > ttlMs) return null;
     return {
@@ -131,7 +131,7 @@ const hostLastRequest = new Map<string, number>();
 const robotsCache = new Map<string, Promise<RobotsRules>>();
 let active = 0;
 const waiters: (() => void)[] = [];
-const MAX_CONCURRENCY = Number(process.env.CRAWLER_CONCURRENCY ?? 4);
+const MAX_CONCURRENCY = Number(process.env.CRAWLER_CONCURRENCY || 4);
 
 async function acquire(): Promise<void> {
   if (active < MAX_CONCURRENCY) {

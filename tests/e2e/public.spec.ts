@@ -94,10 +94,10 @@ test("home page leads to the four starting points", async ({ page }) => {
   await expect(page.locator("body")).not.toContainText(/law majors?\b/i);
 });
 
-test("primary navigation groups pages under Explore, Plan and Resources", async ({ page }) => {
+test("primary navigation groups pages under Explore, Prepare, Plan and About", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Primary" });
-  for (const group of ["Explore", "Plan", "Resources"])
+  for (const group of ["Explore", "Prepare", "Plan", "About"])
     await expect(nav.getByRole("button", { name: group })).toBeVisible();
   await nav.getByRole("button", { name: "Explore" }).click();
   await nav.getByRole("link", { name: /Areas of Law/ }).click();

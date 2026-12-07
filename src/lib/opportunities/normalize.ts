@@ -1,0 +1,151 @@
+/*
+ * Pure normalization and duplicate detection for opportunity candidates and listings.
+ * The dedupe key is: normalized organization | normalized title | application-URL host+path.
+ */
+
+/** Lowercase, strip accents and punctuation, collapse whitespace. */
+export function normalizeText(v: string | null | undefined): string {
+  if (!v) return "";
+  return v
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+const ORG_NOISE = new Set(["the", "inc", "llc", "llp", "pc", "co", "corp", "ltd"]);
+
+/** Organization names compare without "The", "Inc." and similar noise words. */
+export function normalizeOrganization(v: string | null | undefined): string {
+  return normalizeText(v)
+    .split(" ")
+    .filter((w) => w && !ORG_NOISE.has(w))
+    .join(" ");
+}
+
+/**
+ * A parsed http(s) URL, or null. Rejects other schemes, missing hosts, embedded credentials and
+ * hosts without a dot (except localhost is also rejected: listings point at public pages).
+ */
+export function parseHttpUrl(raw: string | null | undefined): URL | null {
+  if (!raw) return null;
+  const v = raw.trim();
+  if (!v || v.length > 2000 || /\s/.test(v)) return null;
+  let u: URL;
+  try {
+    u = new URL(v);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  if (!u.hostname || !u.hostname.includes(".")) return null;
+  if (u.username || u.password) return null;
+  return u;
+}
+
+export function isValidHttpUrl(raw: string | null | undefined): boolean {
+  return parseHttpUrl(raw) !== null;
+}
+
+/** Host (without www.) and path (without trailing slash or index file), lowercased. */
+export function urlKey(raw: string | null | undefined): string {
+  const u = parseHttpUrl(raw);
+  if (!u) return "";
+  const host = u.hostname.toLowerCase().replace(/^www\./, "");
+  let path = decodeURIComponent(u.pathname).toLowerCase();
+  path = path.replace(/\/(index|default)\.(html?|aspx?|php)$/, "/").replace(/\/+$/, "");
+  return `${host}${path}`;
+}
+
+export function dedupeKey(input: {
+  organization: string | null | undefined;
+  title: string | null | undefined;
+  url: string | null | undefined;
+}): string {
+  return [normalizeOrganization(input.organization), normalizeText(input.title), urlKey(input.url)]
+    .join("|")
+    .slice(0, 600);
+}
+
+function tokens(v: string): Set<string> {
+  return new Set(
+    normalizeText(v)
+      .split(" ")
+      .filter((w) => w.length > 2 && !["and", "the", "for", "program", "internship"].includes(w)),
+  );
+}
+
+/** Jaccard similarity of title words (0..1). */
+export function titleSimilarity(a: string, b: string): number {
+  const x = tokens(a);
+  const y = tokens(b);
+  if (!x.size || !y.size) return normalizeText(a) === normalizeText(b) && x.size === 0 ? 1 : 0;
+  let both = 0;
+  for (const t of x) if (y.has(t)) both++;
+  return both / (x.size + y.size - both);
+}
+
+export type DuplicateReason = "same_key" | "same_url" | "similar_title";
+export type DuplicateMatch<T> = { item: T; reason: DuplicateReason };
+
+/**
+ * Possible duplicates of a proposed record among existing ones, strongest reason first.
+ * "same_url" compares the proposal's URL with the existing application and source URLs.
+ */
+export function findDuplicates<
+  T extends {
+    dedupeKey: string | null;
+    organization: string | null;
+    title: string | null;
+    urls: (string | null | undefined)[];
+  },
+>(
+  proposal: { organization: string | null; title: string | null; url: string | null },
+  existing: T[],
+): DuplicateMatch<T>[] {
+  const key = dedupeKey(proposal);
+  const pUrl = urlKey(proposal.url);
+  const pOrg = normalizeOrganization(proposal.organization);
+  const out: DuplicateMatch<T>[] = [];
+  for (const item of existing) {
+    if (item.dedupeKey && item.dedupeKey === key) {
+      out.push({ item, reason: "same_key" });
+      continue;
+    }
+    if (pUrl && item.urls.some((u) => urlKey(u) === pUrl)) {
+      out.push({ item, reason: "same_url" });
+      continue;
+    }
+    if (
+      pOrg &&
+      proposal.title &&
+      item.title &&
+      normalizeOrganization(item.organization) === pOrg &&
+      titleSimilarity(proposal.title, item.title) >= 0.6
+    )
+      out.push({ item, reason: "similar_title" });
+  }
+  const rank: Record<DuplicateReason, number> = { same_key: 0, same_url: 1, similar_title: 2 };
+  return out.sort((a, b) => rank[a.reason] - rank[b.reason]);
+}
+
+/** URL-safe slug from organization and title (a suffix is added by the caller if taken). */
+export function slugify(organization: string, title: string): string {
+  const s = normalizeText(`${organization} ${title}`).replace(/ /g, "-").slice(0, 90);
+  return s.replace(/-+$/, "") || "opportunity";
+}
+
+/** Host of a URL without www., for display and access policy checks. */
+export function hostOf(raw: string | null | undefined): string {
+  const u = parseHttpUrl(raw);
+  return u ? u.hostname.toLowerCase().replace(/^www\./, "") : "";
+}
+
+/** LSAC pages are never fetched automatically (project rule). */
+export function isNeverAutoFetchHost(raw: string | null | undefined): boolean {
+  const h = hostOf(raw);
+  return h === "lsac.org" || h.endsWith(".lsac.org");
+}

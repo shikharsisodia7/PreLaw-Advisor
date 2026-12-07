@@ -24,7 +24,7 @@ export async function launchBrowser(opts: LaunchOptions = {}): Promise<Browser> 
   const endpoint = browserEndpoint();
   if (endpoint) {
     return chromium.connect(endpoint, {
-      exposeNetwork: process.env.PW_TEST_CONNECT_EXPOSE_NETWORK ?? "<loopback>",
+      exposeNetwork: process.env.PW_TEST_CONNECT_EXPOSE_NETWORK || "<loopback>",
       timeout: 120_000,
     });
   }

@@ -19,11 +19,14 @@ export type SavedStatus = (typeof SAVED_STATUSES)[number];
 export const APPLICATION_STATUSES = [
   "planning",
   "in_progress",
+  "ready_to_submit",
   "submitted",
   "complete",
   "under_review",
   "interview",
+  "interview_completed",
   "waitlisted",
+  "deferred",
   "admitted",
   "rejected",
   "withdrawn",
@@ -51,6 +54,9 @@ export const RECOMMENDATION_STATUSES = [
 ] as const;
 export type RecommendationStatus = (typeof RECOMMENDATION_STATUSES)[number];
 
+/** Applications the student is still preparing (not yet submitted). */
+export const PREPARING_STATUSES = ["planning", "in_progress", "ready_to_submit"] as const;
+
 export const ESSAY_STATUSES = ["not_started", "drafting", "revising", "final"] as const;
 
 export function humanize(s: string): string {
@@ -59,6 +65,9 @@ export function humanize(s: string): string {
     not_started: "Not started",
     not_applicable: "Not applicable",
     under_review: "Under review",
+    ready_to_submit: "Ready to submit",
+    interview: "Interview requested",
+    interview_completed: "Interview completed",
     submitted: "Submitted",
     between_25_50: "25th–median",
   };
@@ -98,10 +107,14 @@ export function savedStatusForApplication(s: ApplicationStatus): SavedStatus {
   switch (s) {
     case "planning":
     case "in_progress":
+    case "ready_to_submit":
       return "applying";
     case "submitted":
     case "under_review":
+    case "deferred":
       return "submitted";
+    case "interview_completed":
+      return "interview";
     case "complete":
       return "complete";
     default:
@@ -118,8 +131,11 @@ export function toneForStatus(
   if (
     [
       "waitlisted",
+      "deferred",
       "interview",
+      "interview_completed",
       "under_review",
+      "ready_to_submit",
       "requested",
       "confirmed",
       "ready",

@@ -1,6 +1,6 @@
 # PreLaw Advisor
 
-**A free website that helps pre-law students research U.S. law schools and organize their applications, using only official data.**
+**A free website that helps pre-law students research law schools and legal careers, prepare for the LSAT, find verified legal experience, plan costs and organize their applications, using only official data.**
 
 Live site: **https://prelaw-advisor.vercel.app**
 
@@ -10,13 +10,19 @@ PreLaw Advisor is an independent educational planning tool and is not affiliated
 
 ## What you can do with it
 
-| If you are a…       | You can…                                                                                                                                                                                                                                        |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Student**         | Search all ~200 ABA-approved law schools on a map or a list. Filter by state, LSAT/GPA, tuition, bar passage, jobs, area of law (for example tax or intellectual property), clinics and joint degrees. Compare up to four schools side by side. |
-|                     | Open any school to see admissions numbers, costs and scholarships, job outcomes, bar passage, clinics and programs, deadlines and requirements. Every number links to where it came from.                                                       |
-|                     | Make a free account to track your own applications, essays, recommenders, documents and deadlines. That data is private to you.                                                                                                                 |
-|                     | Click **Report an issue** (bottom of every page, and on every school section) if something looks wrong.                                                                                                                                         |
-| **Advisor / admin** | Review reported issues, approve or reject data changes, see what data is complete or missing, and queue data refreshes, all from `/admin`.                                                                                                      |
+| If you are a…        | You can…                                                                                                                                                                                                                                                                                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Student**          | Search all ~200 ABA-approved law schools on a map or a list. Filter by state, LSAT/GPA, tuition, bar passage, jobs, area of law (for example tax or intellectual property), clinics and joint degrees. Compare up to four schools side by side.                                                            |
+|                      | Open any school to see admissions numbers, costs and scholarships, job outcomes, bar passage, clinics and programs, deadlines and requirements. Every number links to where it came from.                                                                                                                  |
+|                      | Make a free account to track your own applications, essays, recommenders, documents and deadlines. That data is private to you.                                                                                                                                                                            |
+|                      | **LSAT Center:** log official, practice and diagnostic tests separately; section results, score trend, a wrong-answer journal (your own notes, never LSAT question text), a study planner, a target score and a comparison against your saved schools' published percentiles. Export your own data as CSV. |
+|                      | **Legal Career Explorer:** 84 roles in and around law, which need a J.D. or a law license, and official BLS pay and outlook figures where an official source publishes them.                                                                                                                               |
+|                      | **Experience Finder:** internships, research and volunteer roles. Only listings a reviewer has verified against the official page are published.                                                                                                                                                           |
+|                      | **Financial planning, bar admission and interviews:** cost scenarios with federal loan rates as labeled, editable defaults; every U.S. bar jurisdiction's admitting authority and MPRE rule (from NCBE); an interview question bank with private practice answers.                                         |
+|                      | **Human advisors:** connect with a prelaw advisor and choose exactly what they can see, item by item. Nothing is shared by default, and you can revoke access at any time.                                                                                                                                 |
+|                      | Click **Report an issue** (bottom of every page, and on every school section) if something looks wrong.                                                                                                                                                                                                    |
+| **Prelaw advisor**   | In the advisor portal (`/advisor-portal`): see only what each student has shared with you, keep notes, schedule appointments, run events, publish resources and view aggregate reports where any group smaller than 5 students is hidden.                                                                  |
+| **Admin / reviewer** | Review reported issues, approve or reject data changes, see what data is complete or missing, manage the data-source registry and advisors, and queue data refreshes, all from `/admin`. Data reviewers can verify opportunity listings; only admins publish them.                                         |
 
 What it will **never** do: rank schools, predict your chances of admission, or make up a number. If a figure isn't published, the site says "Not reported".
 
@@ -31,6 +37,11 @@ What it will **never** do: rank schools, predict your chances of admission, or m
 | Bar passage                                                               | ABA Bar Passage Outcomes — https://www.abarequireddisclosures.org/barPassageOutcomes                                      |
 | Which schools are approved, provisional or in teach-out                   | ABA list of approved law schools — https://www.americanbar.org/groups/legal_education/accreditation/approved-law-schools/ |
 | Deadlines, requirements, clinics, certificates, joint degrees             | Each law school's own website, checked by a person before it is shown                                                     |
+| LSAT format and policies                                                  | LSAC's public pages, entered by hand and linked (no LSAC account data is ever read)                                       |
+| Bar admission authorities, MPRE minimums, NextGen dates                   | National Conference of Bar Examiners (NCBE) and each jurisdiction's admitting authority                                   |
+| Legal career pay and outlook                                              | U.S. Bureau of Labor Statistics (Occupational Outlook Handbook, O*NET for the same SOC code)                              |
+| Federal loan rates, fees and limits                                       | Federal Student Aid (studentaid.gov)                                                                                      |
+| Experience listings                                                       | Each employer's official page, verified by a reviewer before publication                                                  |
 
 The site does not copy data from LSAC, 7Sage, US News or any other commercial site.
 
@@ -127,16 +138,18 @@ Now `http://localhost:3000/admin` works for you.
 
 ## Everyday commands
 
-| I want to…                                     | Run                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------ |
-| Start the site                                 | `npm run dev`                                                |
-| Get the newest ABA data                        | `npm run data:refresh`                                       |
-| See how complete the data is                   | `npm run data:coverage` (writes `docs/coverage/COVERAGE.md`) |
-| Check that every official link still works     | `npm run data:links`                                         |
-| Run data jobs that an admin queued on the site | `npm run data:queue`                                         |
-| Run the quick checks before committing         | `npm run lint && npm run typecheck && npm test`              |
-| Run the database tests                         | `npm run test:integration`                                   |
-| Run the browser tests                          | `npm run build && npm run test:e2e`                          |
+| I want to…                                                 | Run                                                                                          |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Start the site                                             | `npm run dev`                                                                                |
+| Get the newest ABA data                                    | `npm run data:refresh`                                                                       |
+| Load legal careers, bar jurisdictions, interview questions | `npm run data:careers`, `npm run data:bar-jurisdictions`, `npm run data:interview-questions` |
+| Find new opportunity leads (review queue only)             | `npm run data:opportunities -- discover` (and `reverify`)                                    |
+| See how complete the data is                               | `npm run data:coverage` (writes `docs/coverage/COVERAGE.md`)                                 |
+| Check that every official link still works                 | `npm run data:links`                                                                         |
+| Run data jobs that an admin queued on the site             | `npm run data:queue`                                                                         |
+| Run the quick checks before committing                     | `npm run lint && npm run typecheck && npm test`                                              |
+| Run the database tests                                     | `npm run test:integration`                                                                   |
+| Run the browser tests                                      | `npm run build && npm run test:e2e`                                                          |
 
 Most data commands accept `--school <name>` to work on one school and `--dry-run` to preview without saving. Example: `npm run data:aba509 -- --year 2025 --school santa-clara --dry-run`.
 
@@ -191,6 +204,11 @@ Built with Next.js 16, React 19, TypeScript, Tailwind CSS, PostgreSQL (Drizzle O
 - [Security](docs/security.md)
 - [Deploying to Vercel](docs/deployment.md)
 - [Current data coverage](docs/coverage/COVERAGE.md)
+- [LSAT Center](docs/lsat-center.md)
+- [Legal Career Explorer](docs/careers.md)
+- [Experience Finder](docs/experience-finder.md)
+- [Advisor Center and sharing model](docs/advisor-center.md)
+- [Financial, bar and interview planning](docs/planning.md)
 
 ## License
 

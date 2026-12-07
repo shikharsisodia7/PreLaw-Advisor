@@ -16,7 +16,7 @@ function createPool(): pg.Pool {
   const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
   return new pg.Pool({
     connectionString,
-    max: Number(process.env.DATABASE_POOL_MAX ?? (process.env.VERCEL ? 3 : 10)),
+    max: Number(process.env.DATABASE_POOL_MAX || (process.env.VERCEL ? 3 : 10)),
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 15_000,
     ssl:

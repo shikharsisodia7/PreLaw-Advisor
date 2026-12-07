@@ -15,6 +15,24 @@ PostgreSQL 15+ via Drizzle ORM. Schema lives in `src/db/schema/*`, and SQL migra
 | `0008`-`0011` | World law schools (Wikidata), search indexes, dissolved world schools, State Bar of California classification |
 | `0012_pilot_readiness.sql` | Additive: `enrollment_demographics`, faculty gender/people-of-color columns, `issue_reports`, `ingestion_job_requests`, `intake_documents`, `external_scholarships`. Issue, job and intake tables have RLS enabled with no policy, so user-scoped sessions cannot read them |
 
+| `0013_lsat_center.sql` | `applicant_test_scores` gains attempt kind (official/practice/diagnostic/simulated), format, status and MPRE score; `lsat_section_results`, `lsat_targets`, `lsat_study_plans`, `lsat_study_sessions`, `lsat_journal_entries` (all private, RLS) |
+| `0014_legal_careers.sql` | Public `legal_careers`, `legal_career_practice_areas`, `legal_career_relationships`, `legal_career_sources`, `legal_career_labor_statistics`; new ingestion job names |
+| `0015_opportunities.sql` | `opportunity_sources` (registry), `legal_opportunities` (public SELECT of published rows only; publishing requires verification), candidates, verifications, an append-only `opportunity_review_actions` log, private `saved_opportunities`; `issue_reports.opportunity_id` |
+| `0016_advising.sql` | Advisor profiles, relationships, per-scope `advisor_sharing_grants` with a trigger-written `advisor_sharing_events` log, appointments, notes, events, resources; SELECT-only `*_advisor_share` policies on student tables that require an active relationship AND a matching grant |
+| `0017_planning.sql` | Private `financial_scenarios`, `user_interview_answers`; public `bar_jurisdictions`, `interview_questions` |
+| `0018_advising_reports.sql` | `app_institution_report()` (counts below 5 return NULL), event capacity trigger, relationship transition trigger; only admins set an advisor's institution |
+| `0019_data_source_registry.sql` | `data_sources` gains source type, authority level 1–8, data categories, retrieval method, automated-access status, terms note and verification frequency |
+| `0020_application_lifecycle.sql` | `application_status` gains `ready_to_submit`, `interview_completed`, `deferred` |
+| `0021_lsat_session_policy.sql` | Replaces the 0013 `lsat_study_sessions` policy, whose self-referencing check failed with infinite recursion |
+| `0022_bar_targets.sql` | `applicant_profiles.bar_target_jurisdictions` (NCBE codes, at most 12) for saved bar planning targets |
+| `0023_event_attendance.sql` | Hosts mark attendance for connected registrants after a published event starts; a guard trigger stops students marking themselves attended (closes a gap in the 0016 self policy) |
+| `0024_advising_invitations.sql` | `advising_invitations` (advisor-initiated invitations by email). Advisors have no table access and use SECURITY DEFINER functions that never reveal whether an account uses an address (a decline reads as waiting); the student reads only invitations to their own account email via `app_current_user_email()`; a guard trigger enforces transitions; at most 50 open per advisor, 30-day expiry |
+| `0025_appointment_time_zone.sql` | `advising_appointments.time_zone` (nullable, CHECK against the listed IANA zones): the student's zone on request, the advisor's on confirm; older rows fall back to the site default |
+| `0026_opportunity_policies.sql` | Experience Finder policies: `opportunity_listing_revisions` (a reviewer's edit to a published listing waits for an admin; one pending per listing; owner-only, RLS on, no app-role grant), review actions `edit_proposed`/`edit_approved`/`edit_rejected`, and `legal_opportunities.last_auto_check_at`/`last_auto_check_result` (latest automated fetch, backfilled; never a verification) |
+| `0027_invitation_token.sql` | Advisor invitations need a one-time link token: `advising_invitations.token_hash` (SHA-256 hex only; the token is never stored). The student sees, accepts or declines only through functions that hash the presented token and also require a pending, unexpired invitation addressed to their account email; the app role loses all access to the table, and the 0024 email-match policies and token-less functions are dropped |
+
+None of 0013–0027 edits an earlier migration or deletes data. All are additive except 0027, which drops the 0024 invitation policies and functions that accepted invitations without a token (they held no data) and revokes the app role's direct access to `advising_invitations`.
+
 The migrator runs all pending migrations in one transaction, and Postgres cannot use a new enum value in the transaction that adds it. `programs.kind` is therefore `text` with a foreign key to `program_types(key)`, not an enum.
 
 ## Taxonomy tables
@@ -32,6 +50,11 @@ The migrator runs all pending migrations in one transaction, and Postgres cannot
 - **Provenance:** `data_sources`, `source_snapshots` (raw bytes + SHA-256), `ingestion_runs`, `ingestion_errors`, `candidate_changes`, `record_revisions`, `verification_records`, `manual_overrides`, `crawl_targets`, `admin_audit_log`, `rate_limits`.
 - **Schools (public facts):** `law_schools`, `law_school_aliases`, `accreditation_records`, `aba509_basics`, `admissions_statistics`, `enrollment_statistics`, `scholarship_statistics`, `conditional_scholarship_statistics`, `tuition_costs`, `cost_of_attendance_components`, `attrition_statistics`, `transfer_statistics`, `faculty_statistics`, `curricular_statistics`, `employment_reports`, `employment_outcomes`, `bar_passage_reports`, `bar_passage_outcomes`, `programs`.
 - **Admissions:** `admissions_cycles`, `admissions_requirements`, `application_deadlines`, `essay_prompts`, `test_policies`, `recommendation_requirements`.
+- **LSAT (private, RLS):** `lsat_section_results`, `lsat_targets`, `lsat_study_plans`, `lsat_study_sessions`, `lsat_journal_entries`. Only `attempt_kind = 'official'` with `attempt_status = 'completed'` counts as an official score anywhere in the app.
+- **Careers (public):** `legal_careers` and its child tables. Wage rows are shown only when `verification_status = 'verified'`.
+- **Opportunities:** `legal_opportunities` is public for published rows only; candidates, verifications, review actions, pending listing revisions and the source registry are reviewer-only (no app-role policy). `saved_opportunities` is private.
+- **Advising:** see [advisor-center.md](advisor-center.md). Students write grants; advisors read student rows only through the `*_advisor_share` policies.
+- **Planning:** `financial_scenarios`, `user_interview_answers` (private); `bar_jurisdictions`, `interview_questions` (public).
 - **Workspace (private, RLS):** `applicant_profiles`, `applicant_test_scores`, `saved_schools` + `saved_school_status_history`, `applications` + `application_status_history`, `application_checklist_items`, `user_essays`, `essay_versions`, `essay_school_links`, `recommenders`, `recommendation_tracking`, `user_documents`, `user_document_blobs`, `user_deadlines`, `admissions_decisions`, `user_scholarship_offers`, `user_notes`.
 
 Every fact table carries the provenance columns from `provenanceColumns()` and is unique per (school, report year[, category]), so each year is its own row.

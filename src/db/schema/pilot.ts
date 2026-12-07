@@ -14,6 +14,7 @@ import {
 import { authUser } from "./auth";
 import { verificationStatus } from "./enums";
 import { candidateChanges, ingestionRuns } from "./provenance";
+import { legalOpportunities } from "./opportunities";
 import { lawSchools } from "./schools";
 
 // ── Issue reports and advisor feedback ──────────────────────────────────────
@@ -25,6 +26,8 @@ export const ISSUE_CATEGORIES = [
   "incorrect_program",
   "broken_source_link",
   "website_bug",
+  "opportunity_closed",
+  "opportunity_incorrect",
   "other",
 ] as const;
 export type IssueCategory = (typeof ISSUE_CATEGORIES)[number];
@@ -55,6 +58,10 @@ export const issueReports = pgTable(
     /** Same-site path the report was filed from, e.g. "/schools/santa-clara?tab=admissions". */
     pagePath: text("page_path"),
     lawSchoolId: uuid("law_school_id").references(() => lawSchools.id, { onDelete: "set null" }),
+    /** Set when the report is about an Experience Finder listing. */
+    opportunityId: uuid("opportunity_id").references(() => legalOpportunities.id, {
+      onDelete: "set null",
+    }),
     /** The data section or field the report is about, e.g. "admissions.lsat50". */
     field: text("field"),
     title: text("title"),
@@ -87,9 +94,10 @@ export const issueReports = pgTable(
     uniqueIndex("issue_reports_number_uq").on(t.number),
     index("issue_reports_status_idx").on(t.status, t.createdAt),
     index("issue_reports_school_idx").on(t.lawSchoolId),
+    index("issue_reports_opportunity_idx").on(t.opportunityId),
     check(
       "issue_reports_category",
-      sql`${t.category} in ('incorrect_statistic','outdated_deadline','missing_specialization','incorrect_program','broken_source_link','website_bug','other')`,
+      sql`${t.category} in ('incorrect_statistic','outdated_deadline','missing_specialization','incorrect_program','broken_source_link','website_bug','opportunity_closed','opportunity_incorrect','other')`,
     ),
     check(
       "issue_reports_status",

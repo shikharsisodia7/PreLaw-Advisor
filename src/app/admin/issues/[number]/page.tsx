@@ -9,6 +9,7 @@ import {
   intakeDocuments,
   issueReports,
   lawSchools,
+  legalOpportunities,
 } from "@/db/schema";
 import { ISSUE_STATUSES } from "@/db/schema/pilot";
 import { getDb } from "@/lib/db/client";
@@ -50,7 +51,7 @@ export default async function IssueDetailPage({
     .limit(1);
   if (!row) notFound();
   const { r } = row;
-  const [history, dup, linked, docs, related] = await Promise.all([
+  const [history, dup, linked, docs, related, opportunity] = await Promise.all([
     db
       .select({ a: adminAuditLog, who: authUser.email })
       .from(adminAuditLog)
@@ -90,7 +91,21 @@ export default async function IssueDetailPage({
           .orderBy(desc(issueReports.createdAt))
           .limit(10)
       : [],
+    r.opportunityId
+      ? db
+          .select({
+            id: legalOpportunities.id,
+            slug: legalOpportunities.slug,
+            title: legalOpportunities.title,
+            organization: legalOpportunities.organization,
+            publicationStatus: legalOpportunities.publicationStatus,
+          })
+          .from(legalOpportunities)
+          .where(eq(legalOpportunities.id, r.opportunityId))
+          .limit(1)
+      : [],
   ]);
+  const opp = opportunity[0] ?? null;
   const source = r.sourceUrl ? safeExternalUrl(r.sourceUrl) : null;
   const page = r.pagePath && r.pagePath.startsWith("/") ? r.pagePath : null;
 
@@ -134,6 +149,25 @@ export default async function IssueDetailPage({
                   "Not about one school"
                 ),
               ],
+              ...(opp
+                ? [
+                    [
+                      "Experience Finder listing",
+                      <span key="opp" className="flex flex-wrap gap-x-4">
+                        <Link className="link" href={`/admin/opportunities/${opp.id}`}>
+                          {opp.organization}: {opp.title}
+                        </Link>
+                        {opp.publicationStatus === "published" ? (
+                          <Link className="link" href={`/experience/${opp.slug}`}>
+                            Public page
+                          </Link>
+                        ) : (
+                          <span className="text-fg-muted">Not published</span>
+                        )}
+                      </span>,
+                    ],
+                  ]
+                : []),
               ["Section / field", r.field ?? "Not given"],
               [
                 "Page",

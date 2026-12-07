@@ -29,6 +29,7 @@ import { ESSAY_STATUSES, RECOMMENDATION_STATUSES } from "@/lib/status";
 import { CAREER_SETTING_KEYS, FORMAT_PREFERENCE_KEYS } from "@/lib/taxonomy/career-settings";
 import { majorLabel } from "@/lib/taxonomy/cip";
 import { buildMajorRows, legacyFormatPreference } from "@/lib/taxonomy/profile";
+import { CURRENT_FORMAT_START } from "@/lib/lsat/validation";
 import { ensureCycle } from "@/server/cycles";
 import { type ActionResult, fail, ok } from "./result";
 
@@ -248,10 +249,27 @@ export async function addTestScore(input: z.input<typeof scoreSchema>): Promise<
   if (!u) return signedOut();
   const p = scoreSchema.safeParse(input);
   if (!p.success) return fail(p.error.issues[0]?.message ?? "Invalid score.", "invalid");
+  const d = p.data;
+  // Scores added on the profile are official attempts. A planned test is "scheduled"; an
+  // official LSAT's format follows from its date (Analytical Reasoning ended with June 2024).
+  const testFormat =
+    d.test === "lsat" && d.testDate
+      ? d.testDate >= CURRENT_FORMAT_START
+        ? ("current" as const)
+        : ("pre_2024_with_ar" as const)
+      : ("unknown" as const);
   await withUserScope(u.id, (tx) =>
-    tx.insert(applicantTestScores).values({ ...p.data, userId: u.id }),
+    tx.insert(applicantTestScores).values({
+      ...d,
+      lsatScore: d.isPlanned ? null : d.lsatScore,
+      userId: u.id,
+      attemptKind: "official",
+      attemptStatus: d.isPlanned ? "scheduled" : "completed",
+      testFormat,
+    }),
   );
   revalidatePath("/profile");
+  revalidatePath("/lsat", "layout");
   return ok();
 }
 
@@ -263,6 +281,7 @@ export async function deleteTestScore(id: string): Promise<ActionResult> {
     tx.delete(applicantTestScores).where(eq(applicantTestScores.id, id)),
   );
   revalidatePath("/profile");
+  revalidatePath("/lsat", "layout");
   return ok();
 }
 

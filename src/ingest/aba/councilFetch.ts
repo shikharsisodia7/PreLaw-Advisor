@@ -25,7 +25,7 @@ export async function fetchCouncilPage(
       const { launchBrowser } = await import("../browser");
       const headless = process.env.CRAWLER_BROWSER_HEADLESS === "1";
       const browser = await launchBrowser({
-        channel: process.env.CRAWLER_BROWSER_CHANNEL ?? "chrome",
+        channel: process.env.CRAWLER_BROWSER_CHANNEL || "chrome",
         headless,
         args: ["--disable-blink-features=AutomationControlled"],
       });

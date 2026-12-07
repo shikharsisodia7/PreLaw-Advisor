@@ -11,6 +11,13 @@ const PROTECTED = [
   "/documents",
   "/costs",
   "/advisor",
+  "/advisor-portal",
+  "/advising",
+  "/lsat",
+  "/saved-opportunities",
+  "/finances",
+  "/bar-planning",
+  "/interviews",
   "/settings",
   "/admin",
 ];

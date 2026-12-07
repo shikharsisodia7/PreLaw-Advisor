@@ -35,6 +35,13 @@ test("new pages fit a phone without sideways scrolling", async ({ page }) => {
     `/schools/${SCHOOL}?tab=costs`,
     "/report",
     "/costs-and-outcomes",
+    "/lsat-guide",
+    "/careers",
+    "/careers/administrative-law-judge",
+    "/careers/compare?c=administrative-law-judge,accredited-immigration-representative",
+    "/experience",
+    "/bar-admission",
+    "/bar-admission/CA",
   ]) {
     await page.goto(url);
     const overflow = await page.evaluate(

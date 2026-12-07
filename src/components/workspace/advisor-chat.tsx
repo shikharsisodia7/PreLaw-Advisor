@@ -7,11 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox, FormMessage, Textarea } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
+import { RECORD_KIND_LABELS } from "@/lib/advisor/records";
+
+const KIND_TONE = { your_data: "primary", published: "success", calculated: "info" } as const;
 
 export function AdvisorChat({ schools }: { schools: { slug: string; name: string }[] }) {
   const [selected, setSelected] = useState<string[]>(schools.slice(0, 2).map((s) => s.slug));
   const [question, setQuestion] = useState("");
   const [includeScores, setIncludeScores] = useState(false);
+  const [includeLsat, setIncludeLsat] = useState(false);
+  const [includeOpportunities, setIncludeOpportunities] = useState(false);
+  const [includeDeadlines, setIncludeDeadlines] = useState(false);
   const [answer, setAnswer] = useState<AdvisorAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -42,13 +48,34 @@ export function AdvisorChat({ schools }: { schools: { slug: string; name: string
             Save schools first — the advisor answers about schools on your list.
           </p>
         )}
-        <div className="border-border mt-4 border-t pt-3">
+        <fieldset className="border-border mt-4 space-y-1.5 border-t pt-3">
+          <legend className="text-sm font-semibold">
+            Share with the advisor for this question
+          </legend>
+          <p className="text-fg-muted text-xs">
+            Nothing of yours is included unless you tick it here.
+          </p>
           <Checkbox
-            label="Include my test scores and GPA"
+            label="My highest official LSAT and GPA"
             checked={includeScores}
             onChange={(e) => setIncludeScores(e.target.checked)}
           />
-        </div>
+          <Checkbox
+            label="My LSAT history (official and practice, kept apart)"
+            checked={includeLsat}
+            onChange={(e) => setIncludeLsat(e.target.checked)}
+          />
+          <Checkbox
+            label="My saved opportunities"
+            checked={includeOpportunities}
+            onChange={(e) => setIncludeOpportunities(e.target.checked)}
+          />
+          <Checkbox
+            label="My deadlines in the next 30 days"
+            checked={includeDeadlines}
+            onChange={(e) => setIncludeDeadlines(e.target.checked)}
+          />
+        </fieldset>
       </Card>
       <div className="space-y-4">
         <form
@@ -56,7 +83,14 @@ export function AdvisorChat({ schools }: { schools: { slug: string; name: string
             e.preventDefault();
             setError(null);
             start(async () => {
-              const res = await askAdvisor({ question, schools: selected, includeScores });
+              const res = await askAdvisor({
+                question,
+                schools: selected,
+                includeScores,
+                includeLsat,
+                includeOpportunities,
+                includeDeadlines,
+              });
               if (res.ok) setAnswer(res.data);
               else setError(res.error);
             });
@@ -86,7 +120,7 @@ export function AdvisorChat({ schools }: { schools: { slug: string; name: string
                   {answer.generated ? "Generated explanation" : "Answer"}
                 </h2>
                 {answer.generated ? (
-                  <Badge tone="info">AI-generated from the records below</Badge>
+                  <Badge tone="info">Model-generated from the records below</Badge>
                 ) : (
                   <Badge>No AI used</Badge>
                 )}
@@ -101,9 +135,7 @@ export function AdvisorChat({ schools }: { schools: { slug: string; name: string
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs">[{r.id}]</span>
                       <span className="font-medium">{r.label}</span>
-                      <Badge tone={r.kind === "your_data" ? "primary" : "success"}>
-                        {r.kind === "your_data" ? "Your data" : "Published data"}
-                      </Badge>
+                      <Badge tone={KIND_TONE[r.kind]}>{RECORD_KIND_LABELS[r.kind]}</Badge>
                     </div>
                     <p className="text-fg-muted mt-1">{r.text}</p>
                     {r.source && /^https?:\/\//.test(r.source.url) ? (

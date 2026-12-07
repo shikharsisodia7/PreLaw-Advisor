@@ -6,14 +6,25 @@ import { getDb } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
 import { formatDateOnly, relativeLabel, todayIn, urgency } from "@/lib/deadlines";
 import { requireUser } from "@/lib/session";
-import { humanize } from "@/lib/status";
-import { dashboardData, listApplications } from "@/server/workspace-queries";
+import { humanize, PREPARING_STATUSES } from "@/lib/status";
+import { dashboardData, dashboardExtras, listApplications } from "@/server/workspace-queries";
+import { highestOfficial, nextSteps } from "@/lib/dashboard/next-steps";
+import { listingClosure } from "@/lib/opportunities/availability";
 import type { AreaEvidence } from "@/server/taxonomy";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowLink } from "@/components/editorial/layout";
 import { EvidenceList } from "@/components/editorial/programs";
 
 export const metadata: Metadata = { title: "Dashboard" };
+
+/** "Closed" or "Deadline passed" for a saved listing that is no longer open, else null. */
+function closureLabel(
+  o: Parameters<typeof listingClosure>[0],
+  today: string,
+): "Closed" | "Deadline passed" | null {
+  const c = listingClosure(o, today);
+  return c ? (c.kind === "expired" ? "Deadline passed" : "Closed") : null;
+}
 export const dynamic = "force-dynamic";
 
 function Section({
@@ -102,12 +113,30 @@ const CHANGE_LABELS: Record<string, string> = {
 export default async function DashboardPage() {
   const user = await requireUser("/dashboard");
   const today = todayIn();
-  const [d, apps, interest] = await Promise.all([
+  const [d, apps, interest, x] = await Promise.all([
     dashboardData(user.id, today),
     listApplications(user.id),
     interestEvidence(user.id),
+    dashboardExtras(user.id, today),
   ]);
-  const incomplete = apps.filter((a) => ["planning", "in_progress"].includes(a.status));
+  const best = highestOfficial(x.lsat.officialScores);
+  const steps = nextSteps({
+    hasProfile: x.counts.profile,
+    practiceAreaInterests: x.counts.interests,
+    officialLsatCount: x.lsat.officialCount,
+    practiceLsatCount: x.lsat.practiceCount,
+    plannedLsatDate: x.lsat.plannedDate,
+    hasLsatTarget: x.lsat.targetScore !== null,
+    savedSchools: x.counts.saved_schools,
+    applications: x.counts.applications,
+    essays: x.counts.essays,
+    recommenders: x.counts.recommenders,
+    savedOpportunities: x.counts.saved_opps,
+    upcomingDeadlines: d.deadlines.length,
+  });
+  const incomplete = apps.filter((a) =>
+    (PREPARING_STATUSES as readonly string[]).includes(a.status),
+  );
   const next = d.deadlines[0] ?? null;
   const nextItem = d.openItems[0] ?? null;
   const firstName = (user.name || "").split(" ")[0];
@@ -199,7 +228,157 @@ export default async function DashboardPage() {
         </dl>
       </section>
 
+      {steps.length ? (
+        <section aria-labelledby="steps-h">
+          <h2 id="steps-h" className="t-h3">
+            Suggested next steps
+          </h2>
+          <p className="t-meta mt-1">
+            Based only on what you have entered so far. Nothing here predicts admission.
+          </p>
+          <ol className="border-border mt-4 grid gap-px overflow-hidden rounded-md border sm:grid-cols-2">
+            {steps.map((s, i) => (
+              <li key={s.key} className="bg-surface outline-border px-5 py-4 outline">
+                <span className="t-eyebrow text-fg-muted">Step {i + 1}</span>
+                <Link href={s.href} className="link mt-1 block font-semibold">
+                  {s.title}
+                </Link>
+                <p className="text-fg-muted mt-1 text-sm">{s.detail}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+
       <div className="grid gap-x-12 gap-y-12 lg:grid-cols-2">
+        <Section id="lsat" title="LSAT progress" href="/lsat" linkText="LSAT Center">
+          {x.lsat.officialCount ||
+          x.lsat.practiceCount ||
+          x.lsat.plannedDate ||
+          x.lsat.targetScore ? (
+            <dl className="divide-border divide-y text-[0.9375rem]">
+              <div className="flex items-baseline justify-between gap-4 py-3">
+                <dt>Highest official score</dt>
+                <dd className="num font-serif text-[1.25rem]">
+                  {best ?? (
+                    <span className="text-fg-muted font-sans text-[0.9375rem]">None entered</span>
+                  )}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 py-3">
+                <dt>
+                  Latest practice test
+                  <span className="t-meta block">
+                    {x.lsat.practiceCount} practice {x.lsat.practiceCount === 1 ? "test" : "tests"}{" "}
+                    logged
+                  </span>
+                </dt>
+                <dd className="text-right">
+                  {x.lsat.latestPractice !== null ? (
+                    <>
+                      <span className="num block font-serif text-[1.25rem]">
+                        {x.lsat.latestPractice}
+                      </span>
+                      {x.lsat.latestPracticeDate ? (
+                        <span className="t-meta">
+                          {formatDateOnly(x.lsat.latestPracticeDate, { short: true })}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : (
+                    <span className="text-fg-muted">None logged</span>
+                  )}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 py-3">
+                <dt>Target</dt>
+                <dd className="text-right">
+                  {x.lsat.targetScore !== null ? (
+                    <span className="num font-serif text-[1.25rem]">{x.lsat.targetScore}</span>
+                  ) : (
+                    <Link href="/lsat/target" className="link">
+                      Set a target
+                    </Link>
+                  )}
+                  {x.lsat.targetDate ? (
+                    <span className="t-meta block">
+                      by {formatDateOnly(x.lsat.targetDate, { short: true })}
+                    </span>
+                  ) : null}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 py-3">
+                <dt>Next planned test</dt>
+                <dd>
+                  {x.lsat.plannedDate ? (
+                    <>
+                      {formatDateOnly(x.lsat.plannedDate, { short: true })}{" "}
+                      <span className="t-meta">({relativeLabel(x.lsat.plannedDate, today)})</span>
+                    </>
+                  ) : (
+                    <span className="text-fg-muted">None planned</span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <Empty>
+              Log a diagnostic, practice or official score to start tracking. Practice scores are
+              never mixed with official ones.
+            </Empty>
+          )}
+        </Section>
+        <Section
+          id="opps"
+          title="Saved opportunities"
+          href="/saved-opportunities"
+          linkText="All saved"
+        >
+          {x.opportunities.length ? (
+            <ul className="divide-border divide-y text-[0.9375rem]">
+              {x.opportunities.map((o) => (
+                <li key={o.id} className="flex items-baseline justify-between gap-4 py-3">
+                  <span className="min-w-0">
+                    <Link
+                      href={`/experience/${o.slug}`}
+                      className="hover:text-primary block truncate"
+                    >
+                      {o.title}
+                    </Link>
+                    <span className="t-meta block truncate">
+                      {o.organization} · {humanize(o.status)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right text-sm">
+                    {closureLabel(o, today) ? (
+                      <span className="block font-semibold">{closureLabel(o, today)}</span>
+                    ) : null}
+                    {o.deadline ? (
+                      <>
+                        <span className="num block">
+                          {formatDateOnly(o.deadline, { short: true })}
+                        </span>
+                        <span className="t-meta">{relativeLabel(o.deadline, today)}</span>
+                      </>
+                    ) : (
+                      <span className="text-fg-muted">
+                        {o.deadlineKind === "rolling" ? "Rolling" : "No published deadline"}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty>
+              Save verified internships, research and volunteer roles from the{" "}
+              <Link href="/experience" className="link">
+                Experience Finder
+              </Link>
+              .
+            </Empty>
+          )}
+        </Section>
         <Section id="deadlines" title="Upcoming deadlines" href="/deadlines" linkText="Calendar">
           {d.deadlines.length ? (
             <ul className="divide-border divide-y text-[0.9375rem]">

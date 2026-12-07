@@ -28,6 +28,18 @@ export async function signIn(page: Page, email: string) {
   await expect(page).not.toHaveURL(/sign-in/);
 }
 
+/**
+ * Sign in as the suite's shared student (created in global-setup). Use it in tests that only
+ * need some signed-in user and do not depend on an empty account. Falls back to a new sign-up
+ * when there is no shared account (for example against a deployed E2E_BASE_URL).
+ */
+export async function signInShared(page: Page, tag: string) {
+  const email = process.env.E2E_SHARED_EMAIL;
+  if (!email) return signUp(page, tag);
+  await signIn(page, email);
+  return email;
+}
+
 export async function signOut(page: Page) {
   await page.context().clearCookies();
 }

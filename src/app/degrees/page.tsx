@@ -6,6 +6,116 @@ import { PROGRAM_CATEGORIES, type ProgramCategory } from "@/lib/taxonomy/program
 import { listDegreePairings, listProgramTypes } from "@/server/taxonomy";
 import { Band, PageMasthead, SectionIntro, SplitFeature } from "@/components/editorial/layout";
 import { DataFreshness, SourceBlock } from "@/components/editorial/data";
+import { DataTable, Td, Th } from "@/components/ui/table";
+
+/*
+ * Degree types at a glance. Wording follows src/lib/taxonomy/program-types.ts: the ABA Council
+ * approves J.D. programs only, and for every other degree a school needs the Council's
+ * acquiescence (never "approved" or "accredited").
+ */
+type GlanceRow = { name: string; who: string; bar: string; aba: string };
+
+const JD_ROWS: GlanceRow[] = [
+  {
+    name: "Full-time J.D.",
+    who: "Students who can study full time, usually over three academic years.",
+    bar: "Yes. The J.D. is the degree that leads to bar eligibility.",
+    aba: "Part of the school's approved J.D. program.",
+  },
+  {
+    name: "Part-time and evening J.D.",
+    who: "Students who work or have other commitments; usually about four years, sometimes in the evening or on weekends.",
+    bar: "Yes, the same J.D.",
+    aba: "Part of the school's approved J.D. program.",
+  },
+  {
+    name: "Hybrid and online J.D.",
+    who: "Students who need distance education, combined with some time on campus or almost fully online.",
+    bar: "Yes, the same J.D.",
+    aba: "Substantial distance education needs the ABA Council's approval of that change; the Council publishes which schools have it.",
+  },
+  {
+    name: "Accelerated J.D.",
+    who: "Students who want to finish the J.D. in less than three years.",
+    bar: "Yes, the same J.D.",
+    aba: "Part of the school's approved J.D. program.",
+  },
+  {
+    name: "3+3 (combined bachelor's and J.D.)",
+    who: "Undergraduates at a partner college who begin law school in what would have been their final undergraduate year.",
+    bar: "Yes, once the J.D. is completed.",
+    aba: "The J.D. is part of the law school's approved program. The arrangement is set by the partner schools.",
+  },
+];
+
+const OTHER_ROWS: GlanceRow[] = [
+  {
+    name: "LL.M. (Master of Laws)",
+    who: "People who already hold a first law degree, in the U.S. or abroad, seeking advanced or specialized study.",
+    bar: "Not by itself. Each jurisdiction's bar admission agency decides who may sit for its exam.",
+    aba: "Not approved or accredited by the ABA. The school must obtain the Council's acquiescence.",
+  },
+  {
+    name: "S.J.D. / J.S.D. (Doctor of Juridical Science)",
+    who: "Law graduates preparing for research and academic careers.",
+    bar: "No. It is a research degree.",
+    aba: "Not approved or accredited by the ABA. The school must obtain the Council's acquiescence.",
+  },
+  {
+    name: "M.L.S., M.S.L., J.M. and similar",
+    who: "Professionals who work with the law (compliance, health care, human resources, business) and do not intend to practise.",
+    bar: "No. These degrees do not qualify graduates to sit for the bar.",
+    aba: "Not approved or accredited by the ABA. The school must obtain the Council's acquiescence.",
+  },
+  {
+    name: "Joint degrees (J.D. plus another degree)",
+    who: "Students who want a second field alongside law, usually in less time than both separately.",
+    bar: "The J.D. half, yes. The second degree does not affect bar eligibility.",
+    aba: "The J.D. portion is part of the approved J.D. program; the partner degree is governed by its own institution and accreditor.",
+  },
+];
+
+/** Pairings schools commonly describe. A school is shown with a pairing only from its own site. */
+const PAIRING_EXAMPLES = [
+  { pair: "J.D./M.B.A.", field: "business administration" },
+  { pair: "J.D./M.P.P.", field: "public policy" },
+  { pair: "J.D./M.P.A.", field: "public administration" },
+  { pair: "J.D./M.S.W.", field: "social work" },
+  { pair: "J.D./M.P.H.", field: "public health" },
+  { pair: "J.D./Ph.D.", field: "a research discipline such as economics, history or philosophy" },
+  { pair: "J.D./M.A.", field: "a humanities or social science field" },
+  { pair: "J.D./M.S.", field: "a science, technology or environmental field" },
+];
+
+function GlanceTable({ caption, rows }: { caption: string; rows: GlanceRow[] }) {
+  return (
+    <DataTable caption={caption}>
+      <thead>
+        <tr>
+          <Th>Degree or format</Th>
+          <Th>Who it is for</Th>
+          <Th>Leads to bar eligibility?</Th>
+          <Th>Relationship to the ABA</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.name}>
+            <th
+              scope="row"
+              className="border-border border-b px-3 py-2.5 text-left align-top font-semibold"
+            >
+              {r.name}
+            </th>
+            <Td>{r.who}</Td>
+            <Td>{r.bar}</Td>
+            <Td>{r.aba}</Td>
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
+  );
+}
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -78,13 +188,44 @@ export default async function DegreesPage() {
         </SplitFeature>
       </Band>
 
+      <Band tone="fog" labelledBy="glance-h" flush innerClassName="py-12 sm:py-16">
+        <SectionIntro id="glance-h" title="Degrees at a glance">
+          <p>
+            Only the J.D. leads to bar eligibility. Formats change how and when you study, not the
+            degree. Other law degrees serve different purposes.{" "}
+            <Link href="/careers/pathways" className="link">
+              Which careers need a J.D. or a law license
+            </Link>
+          </p>
+        </SectionIntro>
+        <div className="mt-8 space-y-10">
+          <GlanceTable caption="J.D. formats and combined programs" rows={JD_ROWS} />
+          <GlanceTable caption="Other law degrees and joint degrees" rows={OTHER_ROWS} />
+        </div>
+        <div className="mt-10 max-w-3xl">
+          <h3 className="t-h3">Joint degree pairings schools describe</h3>
+          <ul className="mt-3 grid gap-x-8 sm:grid-cols-2">
+            {PAIRING_EXAMPLES.map((p) => (
+              <li key={p.pair} className="border-border border-b py-2 text-[0.9375rem]">
+                <span className="font-semibold">{p.pair}</span>{" "}
+                <span className="text-fg-muted">with {p.field}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="t-meta mt-3">
+            Examples of the kinds of pairings law schools offer, not a list of what any one school
+            offers. Verified pairings by school are listed below and on each school&rsquo;s profile.
+          </p>
+        </div>
+      </Band>
+
       {ORDER.map((cat, i) => {
         const list = types.filter((t) => t.category === cat);
         if (!list.length) return null;
         return (
           <Band
             key={cat}
-            tone={i % 2 === 0 ? "fog" : "plain"}
+            tone={i % 2 === 0 ? "plain" : "fog"}
             labelledBy={`cat-${cat}`}
             flush
             innerClassName="py-12 sm:py-16"

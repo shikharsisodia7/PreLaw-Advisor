@@ -14,7 +14,7 @@ const display = Source_Serif_4({
 const body = Source_Sans_3({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(process.env.BETTER_AUTH_URL || "http://localhost:3000"),
   title: {
     default: "PreLaw Advisor — law school research & application planning",
     template: "%s · PreLaw Advisor",

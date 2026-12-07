@@ -155,7 +155,7 @@ export function CommandPalette() {
       <button
         type="button"
         onClick={open}
-        className="border-border-strong bg-surface text-fg-muted hover:border-fg hidden h-10 w-56 items-center gap-2 rounded-md border px-3 text-left text-sm xl:flex"
+        className="border-border-strong bg-surface text-fg-muted hover:border-fg hidden h-10 w-44 items-center gap-2 rounded-md border px-3 text-left text-sm xl:flex 2xl:w-56"
       >
         <Search className="h-4 w-4 shrink-0" aria-hidden />
         <span className="flex-1 truncate">Search schools, areas…</span>

@@ -169,6 +169,8 @@ export default async function ProfilePage({
     backWith("/profile", await deleteTestScore(str(fd, "id")), "Score removed.");
   }
 
+  const officialScores = scores.filter((s) => s.attemptKind === "official");
+  const otherLsat = scores.length - officialScores.length;
   const has = (arr: string[] | undefined, v: string) => (arr ?? []).includes(v);
   const major = (kind: MajorKind, position: number) =>
     majors.find((m) => m.kind === kind && m.position === position);
@@ -193,19 +195,46 @@ export default async function ProfilePage({
       <Section
         id="testing"
         title="Testing"
-        description="Your highest official LSAT is used for comparisons. GRE scores are never converted to LSAT equivalents."
+        description={
+          <>
+            <p>
+              Your highest official, completed LSAT is used for school comparisons. Practice scores
+              never are. GRE scores are never converted to LSAT equivalents.
+            </p>
+            <p className="mt-2">
+              <Link href="/lsat" className="link">
+                Open the LSAT Center
+              </Link>{" "}
+              for practice tests, section results, analytics and a study plan.
+            </p>
+          </>
+        }
       >
-        {scores.length ? (
+        {otherLsat ? (
+          <p className="text-fg-muted mb-3 text-sm">
+            {otherLsat} practice, diagnostic or simulated LSAT attempt
+            {otherLsat === 1 ? " is" : "s are"} kept in the{" "}
+            <Link href="/lsat/scores" className="link">
+              LSAT Center
+            </Link>{" "}
+            and not listed here.
+          </p>
+        ) : null}
+        {officialScores.length ? (
           <ul className="divide-border border-border mb-5 divide-y border-y">
-            {scores.map((s) => (
+            {officialScores.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                 <span>
                   <strong className="font-semibold">{s.test.toUpperCase()}</strong>{" "}
-                  {s.isPlanned
+                  {s.isPlanned || s.attemptStatus === "scheduled"
                     ? "planned"
-                    : s.test === "lsat"
-                      ? (s.lsatScore ?? "—")
-                      : `V ${s.greVerbal ?? "—"} · Q ${s.greQuant ?? "—"} · AW ${s.greWriting ?? "—"}`}
+                    : s.test === "lsat" && s.attemptStatus !== "completed"
+                      ? s.attemptStatus === "cancelled"
+                        ? "score cancelled"
+                        : s.attemptStatus
+                      : s.test === "lsat"
+                        ? (s.lsatScore ?? "—")
+                        : `V ${s.greVerbal ?? "—"} · Q ${s.greQuant ?? "—"} · AW ${s.greWriting ?? "—"}`}
                   {s.testDate ? (
                     <span className="text-fg-muted">
                       {" "}

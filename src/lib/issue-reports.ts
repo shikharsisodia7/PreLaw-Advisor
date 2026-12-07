@@ -16,6 +16,8 @@ export const ISSUE_CATEGORY_LABELS: Record<IssueCategory, string> = {
   incorrect_program: "A program listing is wrong",
   broken_source_link: "A source link is broken",
   website_bug: "Something on the site does not work",
+  opportunity_closed: "An opportunity is closed or no longer offered",
+  opportunity_incorrect: "An opportunity's details are wrong",
   other: "Other feedback",
 };
 
@@ -50,6 +52,9 @@ export const ISSUE_SECTIONS: Record<string, string> = {
   compare: "Comparison",
   map: "Map",
   workspace: "My workspace",
+  experience: "Experience Finder",
+  careers: "Legal careers",
+  lsat: "LSAT Center",
   other: "Somewhere else",
 };
 

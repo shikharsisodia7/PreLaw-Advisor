@@ -33,7 +33,7 @@ export async function SiteHeader() {
           {user ? (
             <Link
               href="/dashboard"
-              className="text-fg hover:text-primary hidden px-3 py-2 text-[0.9375rem] font-semibold lg:inline-block"
+              className="text-fg hover:text-primary hidden px-3 py-2 text-[0.9375rem] font-semibold whitespace-nowrap xl:inline-block"
             >
               My Workspace
             </Link>

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   applicantProfiles,
@@ -8,18 +8,35 @@ import {
   applicationChecklistItems,
   applications,
   lawSchools,
+  legalOpportunities,
+  lsatTargets,
+  savedOpportunities,
+  userDeadlines,
 } from "@/db/schema";
+import {
+  addDaysIso,
+  lsatHistoryText,
+  opportunitiesText,
+  positioningText,
+  RECORD_KIND_PROMPT,
+  type RecordKind,
+  upcomingDeadlinesText,
+} from "@/lib/advisor/records";
+import { todayIn } from "@/lib/deadlines";
+import type { Percentiles } from "@/lib/positioning";
 import { currentCycle } from "@/lib/cycles";
 import { getDb } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { highestOfficialLsat } from "@/lib/lsat/official";
+import { listingClosure } from "@/lib/opportunities/availability";
 import { getSessionUser } from "@/lib/session";
 import { advisorConfigured } from "@/server/advisor-config";
 import { type ActionResult, fail, ok } from "./result";
 
 export type AdvisorRecord = {
   id: string;
-  kind: "your_data" | "published";
+  kind: RecordKind;
   label: string;
   text: string;
   source?: { title: string; url: string };
@@ -38,15 +55,26 @@ const schema = z.object({
     .max(4)
     .default([]),
   includeScores: z.boolean().default(false),
+  includeLsat: z.boolean().default(false),
+  includeOpportunities: z.boolean().default(false),
+  includeDeadlines: z.boolean().default(false),
 });
+
+type Include = Pick<
+  z.output<typeof schema>,
+  "includeScores" | "includeLsat" | "includeOpportunities" | "includeDeadlines"
+>;
 
 type Dir = Record<string, string | number | null>;
 
 async function buildRecords(
   userId: string,
   slugs: string[],
-  includeScores: boolean,
+  include: Include,
+  today: string,
 ): Promise<AdvisorRecord[]> {
+  const { includeScores } = include;
+  const percentiles: { name: string; p: Percentiles; year: number | null }[] = [];
   const records: AdvisorRecord[] = [];
   const db = getDb();
   const schools = slugs.length
@@ -65,6 +93,15 @@ async function buildRecords(
         where a.law_school_id = ${s.id} and a.verification_status = 'verified' order by a.report_year desc limit 1`)
     ).rows[0];
     if (d) {
+      percentiles.push({
+        name: s.name,
+        p: {
+          p25: d.lsat_25 === null ? null : Number(d.lsat_25),
+          p50: d.lsat_50 === null ? null : Number(d.lsat_50),
+          p75: d.lsat_75 === null ? null : Number(d.lsat_75),
+        },
+        year: d.stats_year === null ? null : Number(d.stats_year),
+      });
       const parts = [
         d.lsat_50 !== null
           ? `LSAT 25th/50th/75th: ${d.lsat_25}/${d.lsat_50}/${d.lsat_75} (entering class fall ${d.stats_year})`
@@ -123,21 +160,105 @@ async function buildRecords(
         .select()
         .from(applicantTestScores)
         .orderBy(desc(applicantTestScores.createdAt));
-      const lsat = scores
-        .filter((x) => x.test === "lsat" && x.lsatScore && !x.isPlanned)
-        .map((x) => x.lsatScore!);
+      // Only official, completed LSAT attempts; practice scores never reach the advisor.
+      const lsat = highestOfficialLsat(scores);
       records.push({
         id: `R${n++}`,
         kind: "your_data",
         label: "Your profile",
         text: [
-          lsat.length ? `highest LSAT ${Math.max(...lsat)}` : "no LSAT recorded",
+          lsat !== null ? `highest official LSAT ${lsat}` : "no official LSAT recorded",
           p?.casGpa
             ? `CAS GPA ${p.casGpa}`
             : p?.selfReportedGpa
               ? `self-reported GPA ${p.selfReportedGpa}`
               : "no GPA recorded",
         ].join("; "),
+      });
+      // Descriptive placement against each selected school's published percentiles.
+      const lines = percentiles
+        .map((x) => positioningText(x.name, lsat, x.p, x.year))
+        .filter((t): t is string => !!t);
+      if (lines.length)
+        records.push({
+          id: `R${n++}`,
+          kind: "calculated",
+          label: "Your highest official LSAT against published percentiles",
+          text: lines.join(" "),
+        });
+    }
+    if (include.includeLsat) {
+      const rows = await tx
+        .select({
+          score: applicantTestScores.lsatScore,
+          testDate: applicantTestScores.testDate,
+          isPlanned: applicantTestScores.isPlanned,
+          attemptKind: applicantTestScores.attemptKind,
+          attemptStatus: applicantTestScores.attemptStatus,
+        })
+        .from(applicantTestScores)
+        .where(eq(applicantTestScores.test, "lsat"));
+      const [target] = await tx
+        .select({ score: lsatTargets.targetScore, date: lsatTargets.targetTestDate })
+        .from(lsatTargets)
+        .limit(1);
+      records.push({
+        id: `R${n++}`,
+        kind: "your_data",
+        label: "Your LSAT history",
+        text: [
+          lsatHistoryText(rows, today),
+          target?.score
+            ? `target score ${target.score}${target.date ? ` by ${target.date}` : ""}`
+            : "no target set",
+        ].join("; "),
+      });
+    }
+    if (include.includeOpportunities) {
+      // RLS on legal_opportunities returns published listings only.
+      const opps = await tx
+        .select({
+          title: legalOpportunities.title,
+          organization: legalOpportunities.organization,
+          status: savedOpportunities.status,
+          deadline: legalOpportunities.deadline,
+          deadlineKind: legalOpportunities.deadlineKind,
+          lastVerifiedAt: legalOpportunities.lastVerifiedAt,
+          availability: legalOpportunities.availability,
+        })
+        .from(savedOpportunities)
+        .innerJoin(legalOpportunities, eq(legalOpportunities.id, savedOpportunities.opportunityId))
+        .limit(15);
+      records.push({
+        id: `R${n++}`,
+        kind: "your_data",
+        label: "Your saved opportunities (verified listings)",
+        text: opportunitiesText(
+          opps.map(({ availability, ...o }) => ({
+            ...o,
+            lastVerifiedAt: o.lastVerifiedAt ? new Date(o.lastVerifiedAt).toISOString() : null,
+            closure: listingClosure({ ...o, availability }, today),
+          })),
+        ),
+      });
+    }
+    if (include.includeDeadlines) {
+      const until = addDaysIso(today, 30);
+      const rows = await tx
+        .select({
+          title: userDeadlines.title,
+          dueDate: userDeadlines.dueDate,
+          schoolName: lawSchools.name,
+        })
+        .from(userDeadlines)
+        .leftJoin(lawSchools, eq(lawSchools.id, userDeadlines.lawSchoolId))
+        .where(and(gte(userDeadlines.dueDate, today), lte(userDeadlines.dueDate, until)))
+        .limit(30);
+      records.push({
+        id: `R${n++}`,
+        kind: "your_data",
+        label: "Your deadlines in the next 30 days",
+        text: upcomingDeadlinesText(rows, today, until),
       });
     }
     const schoolIds = schools.map((s) => s.id);
@@ -178,7 +299,8 @@ Rules you must follow:
 - If the records do not contain the answer, say so plainly and suggest where the student could check (the school's official admissions site, LSAC). Never fill gaps from memory.
 - Never state or estimate an admission probability or chance. Published percentiles describe past entering classes only.
 - Never invent school policies, deadlines, essay prompts, scholarship amounts or requirements.
-- Distinguish the student's own data ("your data") from published school data.
+- Each record is labeled as published official data, student-entered data, or calculated by PreLaw Advisor. Say which kind a fact is when it matters. Calculated records are arithmetic on the other records, not predictions.
+- Practice LSAT scores are not official scores. Never treat them as official.
 - Do not give legal advice. Be concise (under 250 words), neutral, and do not declare a "best" school.`;
 
 export async function askAdvisor(
@@ -194,27 +316,24 @@ export async function askAdvisor(
       `You've reached the hourly limit. Try again in ${Math.ceil((limit.retryAfter ?? 60) / 60)} minutes.`,
       "rate_limited",
     );
-  const records = await buildRecords(user.id, p.data.schools, p.data.includeScores);
+  const records = await buildRecords(user.id, p.data.schools, p.data, todayIn());
 
   if (!advisorConfigured()) {
     return ok({
       answer: records.length
         ? "The AI explanation is not enabled on this deployment, so here are the verified records that answer questions about the schools you selected. Each is shown exactly as published or as you entered it."
-        : "Select one or more schools so the advisor can show their verified records.",
+        : "Select one or more schools, or include some of your own records, so the advisor has something to show.",
       generated: false,
       model: null,
       records,
     });
   }
   // Default is a model available on the AI Gateway free tier (no paid credits required).
-  const model = process.env.AI_MODEL ?? "google/gemini-2.5-flash";
+  const model = process.env.AI_MODEL || "google/gemini-2.5-flash";
   try {
     const { generateText } = await import("ai");
     const context = records
-      .map(
-        (r) =>
-          `[${r.id}] (${r.kind === "your_data" ? "student's own data" : "published school data"}) ${r.label}: ${r.text}`,
-      )
+      .map((r) => `[${r.id}] (${RECORD_KIND_PROMPT[r.kind]}) ${r.label}: ${r.text}`)
       .join("\n");
     const { text } = await generateText({
       model,

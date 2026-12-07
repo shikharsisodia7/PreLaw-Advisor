@@ -5,7 +5,7 @@
  * Feb 1 locally.
  */
 
-export const DEFAULT_TIME_ZONE = process.env.NEXT_PUBLIC_DEFAULT_TIME_ZONE ?? "America/Los_Angeles";
+export const DEFAULT_TIME_ZONE = process.env.NEXT_PUBLIC_DEFAULT_TIME_ZONE || "America/Los_Angeles";
 
 /** Today's calendar date (YYYY-MM-DD) in `timeZone`. */
 export function todayIn(timeZone: string = DEFAULT_TIME_ZONE, now: Date = new Date()): string {

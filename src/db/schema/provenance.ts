@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigint,
@@ -8,6 +9,7 @@ import {
   jsonb,
   pgTable,
   real,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -21,6 +23,18 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType: () => "bytea",
 });
 
+export type DataSourceType =
+  | "law_school"
+  | "lsac"
+  | "aba"
+  | "ncbe"
+  | "government"
+  | "state_bar"
+  | "institution"
+  | "secondary"
+  | "other";
+export type RetrievalMethod = "api" | "download" | "crawl" | "browser" | "manual";
+
 /** A publisher/dataset we ingest from (e.g. the ABA Standard 509 compilation). */
 export const dataSources = pgTable("data_sources", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -30,6 +44,20 @@ export const dataSources = pgTable("data_sources", {
   homepageUrl: text("homepage_url").notNull(),
   description: text("description"),
   usageNotes: text("usage_notes"),
+  sourceType: text("source_type").$type<DataSourceType>().notNull().default("other"),
+  /** Evidence hierarchy, 1 (official law school page) … 8 (labeled secondary source). */
+  authorityLevel: smallint("authority_level").notNull().default(8),
+  dataCategories: text("data_categories")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  retrievalMethod: text("retrieval_method").$type<RetrievalMethod>().notNull().default("manual"),
+  automatedAccess: text("automated_access")
+    .$type<"allowed" | "disallowed" | "unknown">()
+    .notNull()
+    .default("unknown"),
+  termsNote: text("terms_note"),
+  verificationFrequencyDays: integer("verification_frequency_days"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

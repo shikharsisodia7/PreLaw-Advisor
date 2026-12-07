@@ -20,7 +20,7 @@ loadEnv();
 // HTTP client after the request has already been handled. It must not end the whole run.
 process.on("uncaughtException", (err) => console.error(`ignored: ${err.message}`));
 process.on("unhandledRejection", (err) => console.error(`ignored: ${String(err)}`));
-process.env.CRAWL_CACHE_DIR ??= ".data/crawl-cache";
+process.env.CRAWL_CACHE_DIR ||= ".data/crawl-cache";
 
 const args = process.argv.slice(2);
 const outDir = args[0] ?? "";

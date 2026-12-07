@@ -10,9 +10,12 @@ import {
   recordRevisions,
   sourceSnapshots,
   verificationRecords,
+  type DataSourceType,
+  type RetrievalMethod,
 } from "@/db/schema";
 import type { FetchFailure, FetchSuccess } from "./http";
 import { sha256Hex } from "./normalize";
+import { mayReplaceWithoutReview } from "@/lib/data-registry";
 import { allPassed, failures, type CheckResult } from "./validate";
 
 // ── Run context ─────────────────────────────────────────────────────────────
@@ -39,6 +42,8 @@ export type RunContext = {
   buffer: Map<PgTable, Values[]>;
   /** Natural keys (JSON) of pending whole-record candidates, loaded once per table per run. */
   pendingRecordKeys?: Map<string, Set<string>>;
+  /** Authority level (data_sources.authority_level) per snapshot id, cached for the run. */
+  snapshotAuthority?: Map<string, number | null>;
 };
 
 type Values = Record<string, unknown>;
@@ -55,7 +60,11 @@ export type JobName =
   | "practice_areas"
   | "programs"
   | "world_schools"
-  | "state_bar_schools";
+  | "state_bar_schools"
+  | "careers"
+  | "opportunities"
+  | "bar_jurisdictions"
+  | "interview_questions";
 
 export async function startRun(
   db: Database,
@@ -289,7 +298,32 @@ export type SourceDef = {
   homepageUrl: string;
   description?: string;
   usageNotes?: string;
+  /** Registry metadata (migration 0019). Authority 1 = official law school page … 8 = secondary. */
+  sourceType?: DataSourceType;
+  authorityLevel?: number;
+  dataCategories?: string[];
+  retrievalMethod?: RetrievalMethod;
+  automatedAccess?: "allowed" | "disallowed" | "unknown";
+  termsNote?: string;
+  verificationFrequencyDays?: number;
 };
+
+function registryValues(def: SourceDef) {
+  return {
+    organization: def.organization,
+    title: def.title,
+    homepageUrl: def.homepageUrl,
+    description: def.description ?? null,
+    usageNotes: def.usageNotes ?? null,
+    sourceType: def.sourceType ?? "other",
+    authorityLevel: def.authorityLevel ?? 8,
+    dataCategories: def.dataCategories ?? [],
+    retrievalMethod: def.retrievalMethod ?? "manual",
+    automatedAccess: def.automatedAccess ?? "unknown",
+    termsNote: def.termsNote ?? null,
+    verificationFrequencyDays: def.verificationFrequencyDays ?? null,
+  };
+}
 
 export async function ensureDataSource(db: Database, def: SourceDef): Promise<string> {
   const existing = await db
@@ -297,21 +331,12 @@ export async function ensureDataSource(db: Database, def: SourceDef): Promise<st
     .from(dataSources)
     .where(eq(dataSources.key, def.key));
   if (existing[0]) {
-    await db
-      .update(dataSources)
-      .set({
-        organization: def.organization,
-        title: def.title,
-        homepageUrl: def.homepageUrl,
-        description: def.description ?? null,
-        usageNotes: def.usageNotes ?? null,
-      })
-      .where(eq(dataSources.id, existing[0].id));
+    await db.update(dataSources).set(registryValues(def)).where(eq(dataSources.id, existing[0].id));
     return existing[0].id;
   }
   const [row] = await db
     .insert(dataSources)
-    .values({ ...def, description: def.description ?? null, usageNotes: def.usageNotes ?? null })
+    .values({ key: def.key, ...registryValues(def) })
     .returning({ id: dataSources.id });
   return row!.id;
 }
@@ -446,6 +471,21 @@ async function activeOverrideFields(
  * Insert or update one canonical record with change detection, validation gating,
  * override protection, candidate changes and revision history.
  */
+/** Authority level of the source behind a snapshot (null when unknown). Cached per run. */
+async function snapshotAuthority(ctx: RunContext, snapshotId: string): Promise<number | null> {
+  ctx.snapshotAuthority ??= new Map();
+  if (ctx.snapshotAuthority.has(snapshotId)) return ctx.snapshotAuthority.get(snapshotId)!;
+  const rows = await ctx.db
+    .select({ level: dataSources.authorityLevel })
+    .from(sourceSnapshots)
+    .innerJoin(dataSources, eq(dataSources.id, sourceSnapshots.dataSourceId))
+    .where(eq(sourceSnapshots.id, snapshotId))
+    .limit(1);
+  const level = rows[0]?.level ?? null;
+  ctx.snapshotAuthority.set(snapshotId, level);
+  return level;
+}
+
 export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyResult> {
   const { db } = ctx;
   const provenance = a.provenance ?? true;
@@ -562,10 +602,20 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
   // The row being changed may still be buffered (duplicate key within one source file).
   if (ctx.buffer.size) await flush(ctx);
   const protectedFields = await activeOverrideFields(db, a.tableName, id);
+  // Evidence hierarchy: a value from a lower-authority source (higher authority_level) never
+  // silently replaces one that came from a higher-authority source. It goes to review instead.
+  let lowerAuthority = false;
+  if (provenance && a.snapshotId && existing.snapshotId && existing.snapshotId !== a.snapshotId) {
+    const [was, incoming] = await Promise.all([
+      snapshotAuthority(ctx, String(existing.snapshotId)),
+      snapshotAuthority(ctx, a.snapshotId),
+    ]);
+    lowerAuthority = was !== null && incoming !== null && !mayReplaceWithoutReview(was, incoming);
+  }
   const apply: Values = {};
   let pending = 0;
   for (const field of changed) {
-    const canApply = passed && !protectedFields.has(field);
+    const canApply = passed && !protectedFields.has(field) && !lowerAuthority;
     if (
       !canApply &&
       !(await prepareCandidateSlot(db, a.tableName, { ...entityKey, id }, field, a.values[field]))
@@ -587,9 +637,11 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
         evidenceExcerpt: a.evidence ?? null,
         confidence: a.confidence ?? 1,
         validationPassed: passed,
-        validationErrors: protectedFields.has(field)
-          ? [...errs, "field protected by manual override"]
-          : errs,
+        validationErrors: [
+          ...errs,
+          ...(protectedFields.has(field) ? ["field protected by manual override"] : []),
+          ...(lowerAuthority ? ["source has lower authority than the current value's source"] : []),
+        ],
         status: canApply ? "auto_approved" : "pending",
       })
       .returning({ id: candidateChanges.id });

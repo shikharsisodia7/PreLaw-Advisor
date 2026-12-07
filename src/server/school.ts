@@ -39,6 +39,7 @@ import type { SourceRef } from "@/components/data/source";
 import { currentCycle } from "@/lib/cycles";
 import { getDb } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
+import { highestOfficialLsat } from "@/lib/lsat/official";
 
 export const SCHOOL_TABS = [
   { key: "overview", label: "Overview" },
@@ -598,14 +599,13 @@ export async function userContextForSchool(userId: string, schoolId: string) {
         .innerJoin(admissionsCycles, eq(admissionsCycles.id, applications.cycleId))
         .where(eq(applications.lawSchoolId, schoolId)),
     ]);
-    const lsats = scores
-      .filter((s) => s.test === "lsat" && !s.isPlanned && s.lsatScore !== null)
-      .map((s) => s.lsatScore!);
+    // Only official, completed LSAT attempts count. Practice scores never do.
+    const lsat = highestOfficialLsat(scores);
     const gre = scores.find((s) => s.test === "gre" && !s.isPlanned) ?? null;
     const p = profile[0];
     return {
       saved: saved[0] ?? null,
-      lsat: lsats.length ? Math.max(...lsats) : null,
+      lsat,
       gpa: p?.casGpa ?? p?.selfReportedGpa ?? null,
       gpaIsCas: p?.casGpa !== null && p?.casGpa !== undefined,
       gre,

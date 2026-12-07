@@ -57,7 +57,7 @@ test("compare two schools including programs and areas of law", async ({ page })
 
 test("view ABA statistics with their source and the new demographics table", async ({ page }) => {
   await page.goto(`/schools/${SCHOOL}?tab=admissions`);
-  await expect(page.getByText(/LSAT/).first()).toBeVisible();
+  await expect(page.getByRole("main").getByText(/LSAT/).first()).toBeVisible();
   await expect(
     page.getByRole("heading", { name: /J\.D\. students by race, ethnicity and gender/ }),
   ).toBeVisible();

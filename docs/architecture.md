@@ -41,6 +41,20 @@
 - **Design system.** A Common App-style application platform look: `src/components/editorial/*` composes pages from full-width fields (gradient hero, lime steps, lavender panes) with bold geometric-sans type and pill buttons. Tokens and the `field-hero`, `pill-*` and `card-gradient` utilities live in `src/app/globals.css`. The palette and artwork are original and no institution's marks are used.
 - **No rankings, no predictions.** Comparison is side-by-side with no winner. Positioning is descriptive, against published percentiles only.
 
+## Feature modules (2026-12)
+
+Each feature keeps pure logic in `src/lib/<feature>/` (unit tested), database reads in `src/server/<feature>.ts`, mutations in `src/server/actions/<feature>.ts` and pages under `src/app/`. Public reference data (careers, bar jurisdictions, interview questions, opportunity registry seed) is published by ingestion jobs (`npm run data:<job>`) through `applyRecord`, so it carries provenance and review like school data.
+
+| Feature               | Pages                                                                                                | Doc                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| LSAT Center           | `/lsat/**` (signed in), `/lsat-guide`                                                                | [lsat-center.md](lsat-center.md)             |
+| Legal Career Explorer | `/careers`, `/careers/[slug]`, `/careers/compare`, `/careers/pathways`, `/degrees`                   | [careers.md](careers.md)                     |
+| Experience Finder     | `/experience/**`, `/saved-opportunities`, `/admin/opportunities/**`, `/admin/opportunity-sources/**` | [experience-finder.md](experience-finder.md) |
+| Advisor Center        | `/advising/**`, `/advisor-portal/**`, `/admin/advisors`                                              | [advisor-center.md](advisor-center.md)       |
+| Planning              | `/finances/**`, `/bar-admission/**`, `/bar-planning`, `/interviews/**`                               | [planning.md](planning.md)                   |
+
+Navigation lives in `src/components/layout/nav-data.ts`: four public groups and the grouped workspace sidebar (`WORKSPACE_GROUPS`). Signed-in routes are also listed in `PROTECTED` in `src/proxy.ts` for the early redirect; every page still checks the session itself.
+
 ## Security notes (2026-09)
 
 - Every `src/app/admin/**/page.tsx` calls `requireAdminPage()` itself; `proxy.ts` is only an optimistic redirect.

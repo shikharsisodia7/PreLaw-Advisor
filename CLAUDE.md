@@ -26,7 +26,7 @@ Read `README.md` and `docs/` first. The rules below are product invariants, not 
 - `src/proxy.ts` replaces middleware. It is an optimistic redirect only, and every page, action and route re-checks auth.
 - `params` / `searchParams` are Promises.
 - Inline `"use server"` actions may only close over serializable values. Keep helper functions at module scope.
-- Unknown slugs call `notFound()` in `generateMetadata` so the response is a real 404 before streaming. Keep `loading.tsx` boundaries scoped (`schools/(directory)/loading.tsx`) so they do not wrap dynamic detail routes.
+- Unknown slugs call `notFound()` in `generateMetadata` so the response is a real 404 before streaming. Keep `loading.tsx` boundaries scoped (`schools/(directory)/loading.tsx`) so they do not wrap dynamic detail routes. In the workspace there is no group-level `loading.tsx`; each static segment without `[param]` children re-exports `WorkspaceLoading`, and `tests/e2e/navigation.spec.ts` checks that unknown records return 404.
 - `getSessionUser` uses `unstable_rethrow` so dynamic-rendering signals are not swallowed.
 
 ## Commands
@@ -43,7 +43,7 @@ CLI scripts load `.env.local` and override the shell environment on purpose. On 
 
 ## Design
 
-The look follows the Common App's public site: a pale sky utility bar over a white navigation bar, a slate-blue gradient hero field (`field-hero`) with very large bold geometric-sans headlines (Figtree), near-black pill buttons (`pill-dark`, `pill-outline`, `pill-light`), a lime steps panel, gradient-bordered feature cards (`card-gradient`), and lavender panes for forms and the signed-in workspace (a horizontal tab bar, white cards). Only original artwork, wording and marks are used; nothing is copied from the Common App. Use the `t-*`, `page-x` and `section-y` utilities from `globals.css` and the color tokens; never hard-code a color, so dark mode keeps AA contrast.
+A serious university advising system inspired by Santa Clara University's published palette (verified at https://www.scu.edu/umc/brand/colors/): Santa Clara Red `#A32035` (primary), Bronco Red `#862633` (hover/strong), charcoal `#252525` text, warm white `#FAF9F7` page, white surfaces, Fog Light `#EFECE9` bands, Stone `#758592` and Sunrise `#FFB600` for rules and chart marks only (both fail AA as text on white). Serif headlines (Source Serif 4) over Source Sans 3. Inner pages open with a warm masthead closed by a red rule (`field-hero masthead`); only the home hero and closing CTA use the full red field. The signed-in workspace is a grouped sticky sidebar (`WORKSPACE_GROUPS` in `src/components/layout/nav-data.ts`) beside a white content panel; signed-in pages use `WorkspaceHeader`/`WorkspaceSection` and `DataTable`. Tables and structured lists over cards; no gradients, no decorative icons, no fake numbers. Never hard-code a color: use the tokens in `globals.css` so dark mode keeps AA contrast. No SCU seal, wordmark or typography.
 
 ## Gotchas
 

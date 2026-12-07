@@ -54,6 +54,10 @@ export const ingestionJob = pgEnum("ingestion_job", [
   "programs",
   "world_schools",
   "state_bar_schools",
+  "careers",
+  "opportunities",
+  "bar_jurisdictions",
+  "interview_questions",
 ]);
 
 export const runStatus = pgEnum("run_status", ["running", "succeeded", "partial", "failed"]);
@@ -140,11 +144,14 @@ export const savedSchoolStatus = pgEnum("saved_school_status", [
 export const applicationStatus = pgEnum("application_status", [
   "planning",
   "in_progress",
+  "ready_to_submit",
   "submitted",
   "complete",
   "under_review",
   "interview",
+  "interview_completed",
   "waitlisted",
+  "deferred",
   "admitted",
   "rejected",
   "withdrawn",

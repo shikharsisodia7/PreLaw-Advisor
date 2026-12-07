@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { SCHOOL, SCHOOL_2, signUp } from "./helpers";
+import { SCHOOL, SCHOOL_2, signInShared } from "./helpers";
 
 /**
  * Automated accessibility checks (WCAG 2.1 A and AA rules) on every kind of page. Automated
@@ -57,6 +57,15 @@ const PUBLIC = [
   "/sign-up",
   "/forgot-password",
   "/definitely-not-a-page",
+  "/lsat-guide",
+  "/careers",
+  "/careers?requiresJd=no",
+  "/careers/administrative-law-judge",
+  "/careers/compare?c=administrative-law-judge,accredited-immigration-representative",
+  "/careers/pathways",
+  "/experience",
+  "/bar-admission",
+  "/bar-admission/CA",
 ];
 
 for (const url of PUBLIC) {
@@ -74,7 +83,7 @@ test("accessible in dark mode", async ({ page }) => {
 
 test("accessible: signed-in workspace", async ({ page }) => {
   test.setTimeout(180_000);
-  await signUp(page, "a11y");
+  await signInShared(page, "a11y");
   for (const url of [
     "/profile",
     "/dashboard",
@@ -88,6 +97,25 @@ test("accessible: signed-in workspace", async ({ page }) => {
     "/advisor",
     "/settings",
     `/schools/${SCHOOL}?tab=application`,
+    "/lsat",
+    "/lsat/scores",
+    "/lsat/analytics",
+    "/lsat/journal",
+    "/lsat/study",
+    "/lsat/target",
+    "/lsat/schools",
+    "/lsat/report",
+    "/saved-opportunities",
+    "/experience/suggest",
+    "/finances",
+    "/finances/new",
+    "/bar-planning",
+    "/interviews",
+    "/advising",
+    "/advising/sharing",
+    "/advising/appointments",
+    "/advising/events",
+    "/advising/resources",
   ])
     await audit(page, url);
 });

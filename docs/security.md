@@ -70,9 +70,24 @@ Atomic Postgres upsert counters (`rate_limits`) work across serverless instances
 - Secrets are read from environment variables on the server only. Only `NEXT_PUBLIC_DEFAULT_TIME_ZONE` reaches the browser.
 - `.env*` is git-ignored (except `.env.example`). The AI advisor uses Vercel OIDC or `AI_GATEWAY_API_KEY` on the server, and model output is rendered as text, never HTML.
 
+## Advisor sharing
+
+- Nothing a student enters is visible to a human advisor by default. Access needs an accepted relationship and a grant for a specific scope (profile, LSAT, saved schools, applications, deadlines, progress) or a specific essay or document. Policies are SELECT-only, so advisors can never change student data.
+- Ending or declining a relationship revokes its grants (trigger). Every grant and revocation is logged by a trigger into `advisor_sharing_events`, which cannot be updated.
+- Document downloads re-check the grant when the signed link is used. Aggregate reports return NULL for any count below 5 from the database function itself.
+- Administrators manage advisor accounts; they do not get a path to student essays or documents through the app.
+- Advisor invitations by email never reveal whether an account uses an address: advisors have no direct access to `advising_invitations`, and the database functions they use return the same result either way and show a decline as waiting until it expires. A student can see, accept or decline an invitation only with its one-time link: 32 random bytes, shown once to the advisor, stored only as a SHA-256 hash, and accepted only by database functions that hash the presented token and require a pending, unexpired invitation addressed to the signed-in account's email. Every failure gives the same generic message and a 404. So an account registered with someone else's address (email is not verified while no provider is configured) cannot see or accept an invitation without the link. Tokens and invitation emails are never logged.
+
+## Evidence hierarchy
+
+- Each data source has an authority level (1 official law school page … 8 labeled secondary source). `applyRecord` sends a change from a lower-authority source to the review queue instead of applying it (`tests/integration/source-authority.test.ts`).
+- Machine-discovered opportunities are candidates only. Publishing requires a reviewer's verification with a date, enforced by a CHECK constraint, and an admin's publish action. A reviewer's edit to a published listing is held as a pending revision until an admin approves it, and only admins add or edit the opportunity source registry (see [experience-finder.md](experience-finder.md#policy-decisions-2026-12)).
+
 ## AI advisor
 
 - The advisor answers only from records retrieved from PreLaw Advisor's own database, and cites them. It is instructed not to predict admission odds or give legal advice.
+- Student data is included only when the student ticks it for that question (highest official LSAT and GPA, LSAT history, saved opportunities, deadlines in the next 30 days), and always through `withUserScope`. Every record is labeled published, student-entered or calculated; the answer itself is labeled model-generated. Practice LSAT scores are never presented as official, and saved listings that are closed or past their deadline are marked CLOSED in the record text.
+- Without `AI_GATEWAY_API_KEY`/OIDC, or when the model call fails, the records are shown without generated text.
 - It is rate limited per user and is optional: the UI explains when it is not configured.
 
 ## Reporting

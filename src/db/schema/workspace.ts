@@ -40,6 +40,10 @@ import { lawSchools } from "./schools";
  * check, independent of application code. See drizzle/0001_rls.sql.
  */
 
+export type AttemptKind = "official" | "practice" | "diagnostic" | "simulated";
+export type TestFormat = "current" | "pre_2024_with_ar" | "unknown";
+export type AttemptStatus = "completed" | "incomplete" | "cancelled" | "absent" | "scheduled";
+
 const owner = () =>
   text("user_id")
     .notNull()
@@ -87,6 +91,11 @@ export const applicantProfiles = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    /** NCBE jurisdiction codes chosen on /bar-planning (at most 12, drizzle/0022_bar_targets.sql). */
+    barTargetJurisdictions: text("bar_target_jurisdictions")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     ftPtPreference: ftPtPreference("ft_pt_preference"),
     desiredStartYear: integer("desired_start_year"),
     annualBudget: numeric("annual_budget", { precision: 10, scale: 0, mode: "number" }),
@@ -107,18 +116,45 @@ export const applicantTestScores = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: owner(),
-    test: text("test").notNull(), // lsat | gre
+    test: text("test").notNull(), // lsat | gre | mpre
     lsatScore: integer("lsat_score"),
     greVerbal: integer("gre_verbal"),
     greQuant: integer("gre_quant"),
     greWriting: numeric("gre_writing", { precision: 2, scale: 1, mode: "number" }),
     testDate: date("test_date"),
     isPlanned: boolean("is_planned").notNull().default(false),
+    /** official | practice | diagnostic | simulated. Only the LSAT has non-official kinds. */
+    attemptKind: text("attempt_kind").$type<AttemptKind>().notNull().default("official"),
+    /** current | pre_2024_with_ar (had Analytical Reasoning) | unknown. */
+    testFormat: text("test_format").$type<TestFormat>().notNull().default("unknown"),
+    provider: text("provider"),
+    testName: text("test_name"),
+    timed: boolean("timed"),
+    attemptStatus: text("attempt_status").$type<AttemptStatus>().notNull().default("completed"),
+    writingCompleted: boolean("writing_completed"),
+    notes: text("notes"),
+    /** Student-entered: what they checked the score against (e.g. their LSAC score report). */
+    verificationSource: text("verification_source"),
+    verifiedOn: date("verified_on"),
+    mpreScore: integer("mpre_score"),
     ...timestamps(),
   },
   (t) => [
     index("applicant_test_scores_user_idx").on(t.userId),
-    check("test_kind", sql`${t.test} in ('lsat','gre')`),
+    index("applicant_test_scores_kind_idx").on(t.userId, t.test, t.attemptKind, t.testDate),
+    check("test_kind", sql`${t.test} in ('lsat','gre','mpre')`),
+    check(
+      "test_attempt_kind",
+      sql`${t.attemptKind} in ('official','practice','diagnostic','simulated')`,
+    ),
+    check("test_format_kind", sql`${t.testFormat} in ('current','pre_2024_with_ar','unknown')`),
+    check(
+      "test_attempt_status",
+      sql`${t.attemptStatus} in ('completed','incomplete','cancelled','absent','scheduled')`,
+    ),
+    check("mpre_range", sql`(${t.mpreScore} is null or ${t.mpreScore} between 50 and 150)`),
+    check("test_notes_len", sql`(${t.notes} is null or char_length(${t.notes}) <= 4000)`),
+    check("test_non_lsat_official", sql`(${t.test} = 'lsat' or ${t.attemptKind} = 'official')`),
     check("lsat_range", sql`(${t.lsatScore} is null or ${t.lsatScore} between 120 and 180)`),
     check("gre_verbal_range", sql`(${t.greVerbal} is null or ${t.greVerbal} between 130 and 170)`),
     check("gre_quant_range", sql`(${t.greQuant} is null or ${t.greQuant} between 130 and 170)`),

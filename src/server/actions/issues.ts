@@ -1,10 +1,16 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { adminAuditLog, issueReports, lawSchools } from "@/db/schema";
+import {
+  adminAuditLog,
+  issueReports,
+  lawSchools,
+  legalOpportunities,
+  opportunityReviewActions,
+} from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { clientIp } from "@/lib/client-ip";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -27,8 +33,21 @@ const str = (fd: FormData, k: string) => {
   return typeof v === "string" ? v : undefined;
 };
 
-function back(params: Record<string, string>): never {
-  redirect(`/report?${new URLSearchParams(params).toString()}`);
+function back(params: Record<string, string>, base = "/report"): never {
+  redirect(`${base}?${new URLSearchParams(params).toString()}`);
+}
+
+/** A published Experience Finder listing by slug (reports may only point at public listings). */
+async function opportunityFor(slug: string | undefined) {
+  if (!slug || !/^[a-z0-9-]{1,120}$/.test(slug)) return null;
+  const [row] = await getDb()
+    .select({ id: legalOpportunities.id, slug: legalOpportunities.slug })
+    .from(legalOpportunities)
+    .where(
+      and(eq(legalOpportunities.slug, slug), eq(legalOpportunities.publicationStatus, "published")),
+    )
+    .limit(1);
+  return row ?? null;
 }
 
 async function schoolIdFor(slug: string | undefined): Promise<string | null> {
@@ -46,6 +65,11 @@ async function schoolIdFor(slug: string | undefined): Promise<string | null> {
  * signed-in reporter is linked by account id only. A report never changes published data.
  */
 export async function submitIssueReport(fd: FormData): Promise<void> {
+  // A report filed from an Experience Finder listing carries its slug and returns to that page.
+  const opportunitySlug = str(fd, "opportunity") || undefined;
+  const opportunity = opportunitySlug ? await opportunityFor(opportunitySlug) : null;
+  if (opportunitySlug && !opportunity) back({ error: "That listing is not available." });
+  const base = opportunity ? `/experience/${opportunity.slug}/report` : "/report";
   const keep = {
     school: str(fd, "school") ?? "",
     section: str(fd, "section") ?? "",
@@ -61,7 +85,7 @@ export async function submitIssueReport(fd: FormData): Promise<void> {
     pagePath: str(fd, "pagePath") ?? "",
     sourceUrl: str(fd, "sourceUrl") ?? "",
   });
-  if (!p.success) back({ ...keep, error: p.error.issues[0]?.message ?? "Check the form." });
+  if (!p.success) back({ ...keep, error: p.error.issues[0]?.message ?? "Check the form." }, base);
   const d = p.data;
 
   const spam = spamReason({
@@ -70,7 +94,7 @@ export async function submitIssueReport(fd: FormData): Promise<void> {
     description: d.description,
   });
   // Looks automated: say thank you and store nothing.
-  if (spam) back({ ok: "1" });
+  if (spam) back({ ok: "1" }, base);
 
   const ip = clientIp(await headers());
   const [perIp, global] = await Promise.all([
@@ -78,7 +102,7 @@ export async function submitIssueReport(fd: FormData): Promise<void> {
     consumeRateLimit("issue-report:all", GLOBAL),
   ]);
   if (!perIp.allowed || !global.allowed)
-    back({ ...keep, error: "Too many reports from here right now. Please try again later." });
+    back({ ...keep, error: "Too many reports from here right now. Please try again later." }, base);
 
   const [user, lawSchoolId] = await Promise.all([getSessionUser(), schoolIdFor(d.school)]);
   const field = [d.section, d.field].filter(Boolean).join(": ") || null;
@@ -90,12 +114,23 @@ export async function submitIssueReport(fd: FormData): Promise<void> {
       description: d.description,
       pagePath: cleanPagePath(d.pagePath),
       lawSchoolId,
+      opportunityId: opportunity?.id ?? null,
       field,
       sourceUrl: d.sourceUrl ?? null,
       reporterUserId: user?.id ?? null,
     })
     .returning({ number: issueReports.number });
-  back({ ok: "1", n: String(row!.number) });
+  if (opportunity)
+    // The listing's review history shows that a student reported a problem.
+    await getDb()
+      .insert(opportunityReviewActions)
+      .values({
+        opportunityId: opportunity.id,
+        actorId: user?.id ?? null,
+        action: "report_received",
+        note: `Issue report #${row!.number} (${d.category})`,
+      });
+  back({ ok: "1", n: String(row!.number) }, base);
 }
 
 async function requireAdminOrBack(path: string) {

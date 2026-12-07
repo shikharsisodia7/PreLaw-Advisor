@@ -29,18 +29,21 @@ export function SiteFooter() {
                 does not predict or guarantee admission.
               </p>
             </div>
-            <div className="grid gap-8 sm:grid-cols-3">
+            <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
               {NAV_GROUPS.map((g) => (
                 <nav key={g.key} aria-label={g.label}>
                   <p className="t-eyebrow text-field-accent">{g.label}</p>
                   <ul className="mt-4 space-y-3 text-[0.9375rem]">
-                    {g.links.map((l) => (
-                      <li key={l.href}>
-                        <Link className="text-white/90 hover:underline" href={l.href}>
-                          {l.label}
-                        </Link>
-                      </li>
-                    ))}
+                    {/* "Report an issue" is in the bar below, so it is not repeated here. */}
+                    {g.links
+                      .filter((l) => l.href !== "/report")
+                      .map((l) => (
+                        <li key={l.href}>
+                          <Link className="text-white/90 hover:underline" href={l.href}>
+                            {l.label}
+                          </Link>
+                        </li>
+                      ))}
                   </ul>
                 </nav>
               ))}

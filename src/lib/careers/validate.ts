@@ -1,0 +1,100 @@
+import { CAREER_FAMILIES } from "@/db/schema/careers";
+import { CAREER_SETTING_KEYS } from "@/lib/taxonomy/career-settings";
+import { PRACTICE_AREAS } from "@/lib/taxonomy/practice-areas";
+import { LEGAL_CAREERS } from "./catalog";
+import { EDUCATION_LEVELS, PATHWAYS, REQUIRES_JD_VALUES, REQUIRES_LICENSE_VALUES } from "./labels";
+import { LABOR_FIGURES } from "./labor";
+import { normalizeSearch } from "./search";
+import { CAREER_SOURCES } from "./sources";
+import type { CareerSeed } from "./types";
+
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** Wording the product never uses about careers or schools. */
+const BANNED =
+  /\b(best|top[- ]ranked|ranked|ranking|guarantee[ds]?|required major|safe school|reach school)\b/i;
+
+/**
+ * Structural and honesty checks on the career catalog. Returns human-readable problems; an
+ * empty list means the catalog may be published.
+ */
+export function validateCareerCatalog(
+  careers: CareerSeed[] = LEGAL_CAREERS,
+  areaSlugs: ReadonlySet<string> = new Set(PRACTICE_AREAS.map((a) => a.slug)),
+): string[] {
+  const problems: string[] = [];
+  const slugs = new Set<string>();
+  for (const c of careers) {
+    if (slugs.has(c.slug)) problems.push(`Duplicate slug ${c.slug}`);
+    slugs.add(c.slug);
+  }
+  const names = new Map<string, string>();
+  for (const c of careers) {
+    const p = (m: string) => problems.push(`${c.slug}: ${m}`);
+    if (!SLUG.test(c.slug)) p("bad slug");
+    if (!c.title.trim()) p("missing title");
+    if (!c.short.trim() || c.short.length > 140) p("short description must be 1–140 characters");
+    if (!c.overview.trim()) p("missing overview");
+    if (!c.responsibilities.length) p("no responsibilities");
+    if (!c.exampleDay.trim()) p("no example day");
+    if (!c.employers.length) p("no employers");
+    if (!c.skills.length) p("no skills");
+    if (!c.progression.length) p("no progression");
+    if (!c.educationNotes.trim()) p("no education notes");
+    if (!c.licensingNotes.trim()) p("no licensing notes");
+    if (!c.majorsNote.trim()) p("no majors note");
+    if (!(CAREER_FAMILIES as readonly string[]).includes(c.family)) p(`unknown family ${c.family}`);
+    if (!PATHWAYS.includes(c.pathway)) p(`unknown pathway ${c.pathway}`);
+    if (!EDUCATION_LEVELS.includes(c.educationMinimum))
+      p(`unknown education ${c.educationMinimum}`);
+    if (!REQUIRES_JD_VALUES.includes(c.requiresJd)) p(`unknown requiresJd ${c.requiresJd}`);
+    if (!REQUIRES_LICENSE_VALUES.includes(c.requiresLicense))
+      p(`unknown requiresLicense ${c.requiresLicense}`);
+
+    // J.D. / non-J.D. classification must be internally consistent.
+    if (c.pathway === "non_jd" && c.requiresJd !== "not_required")
+      p("a non-J.D. pathway cannot require a J.D.");
+    if (c.pathway === "non_jd" && c.educationMinimum === "jd")
+      p("a non-J.D. pathway cannot list the J.D. as minimum education");
+    if (c.pathway === "jd" && c.requiresJd !== "required") p("a J.D. pathway must require a J.D.");
+    if (c.pathway === "jd_or_other" && c.requiresJd === "required")
+      p("a J.D.-or-other pathway cannot require a J.D. in every case");
+    if (c.requiresJd === "required" && c.educationMinimum !== "jd")
+      p("a role that requires a J.D. must list the J.D. as minimum education");
+    if (c.requiresJd === "not_required" && c.educationMinimum === "jd")
+      p("minimum education is the J.D. but the J.D. is marked not required");
+    if (c.requiresLicense === "required" && c.requiresJd !== "required")
+      p("a law license is required but the J.D. is not");
+
+    if (!c.sources.length) p("no source");
+    for (const s of c.sources) if (!(s in CAREER_SOURCES)) p(`unknown source ${s}`);
+    if (new Set(c.sources).size !== c.sources.length) p("duplicate source");
+    if (c.soc && !(c.soc in LABOR_FIGURES)) p(`unknown labor figure ${c.soc}`);
+    for (const s of c.settings) if (!CAREER_SETTING_KEYS.has(s)) p(`unknown setting ${s}`);
+    if (!c.areas.length) p("no area of law");
+    for (const a of c.areas) if (!areaSlugs.has(a)) p(`unknown area of law ${a}`);
+    for (const r of c.related) {
+      if (r === c.slug) p("relates to itself");
+      else if (!slugs.has(r)) p(`relates to unknown career ${r}`);
+    }
+
+    const text = [
+      c.title,
+      c.short,
+      c.overview,
+      c.exampleDay,
+      c.majorsNote,
+      c.educationNotes,
+      c.licensingNotes,
+      ...c.responsibilities,
+    ].join(" ");
+    if (BANNED.test(text)) p(`uses banned wording (${text.match(BANNED)![0]})`);
+
+    for (const label of [c.title, ...(c.aliases ?? [])]) {
+      const key = normalizeSearch(label);
+      const prev = names.get(key);
+      if (prev && prev !== c.slug) p(`name "${label}" is also used by ${prev}`);
+      names.set(key, c.slug);
+    }
+  }
+  return problems;
+}

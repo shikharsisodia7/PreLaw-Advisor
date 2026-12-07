@@ -59,7 +59,7 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
         aria-current={
           pathname === "/schools" || pathname.startsWith("/schools/") ? "page" : undefined
         }
-        className="hover:text-primary aria-[current=page]:text-primary relative inline-flex items-center px-3.5 text-[0.9375rem] font-semibold"
+        className="hover:text-primary aria-[current=page]:text-primary relative inline-flex items-center px-3 text-[0.9375rem] font-semibold whitespace-nowrap"
       >
         Law Schools
       </Link>
@@ -74,7 +74,7 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
               aria-controls={`nav-panel-${g.key}`}
               onClick={() => setOpen(expanded ? null : g.key)}
               data-current={isCurrent(g) || undefined}
-              className="hover:bg-band aria-expanded:bg-band relative my-auto inline-flex h-10 items-center gap-1 rounded-full px-3.5 text-[0.9375rem] font-medium data-[current]:font-bold"
+              className="hover:bg-band aria-expanded:bg-band relative my-auto inline-flex h-10 items-center gap-1 rounded-full px-3 text-[0.9375rem] font-medium whitespace-nowrap data-[current]:font-bold"
             >
               {g.label}
               <ChevronDown

@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { userDocuments } from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
 import { getSessionUser } from "@/lib/session";
 import {
   createDownloadUrl,
+  documentReadableBy,
   readObject,
   safeFileName,
   storageDriver,
@@ -16,9 +17,10 @@ export const runtime = "nodejs";
 
 /**
  * GET /api/documents/:id/download
- *  - without a signature: checks ownership and redirects to a fresh short-lived signed URL
+ *  - without a signature: checks access and redirects to a fresh short-lived signed URL
  *  - with ?exp&sig (database/local drivers): verifies the HMAC, that it was issued to THIS
- *    signed-in user, and ownership (RLS), then streams the file as an attachment
+ *    signed-in user, and ownership or an active advisor grant for this document (RLS), then
+ *    streams the file as an attachment. A revoked grant fails both steps.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -40,7 +42,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const doc = await withUserScope(
     user.id,
     async (tx) =>
-      (await tx.select().from(userDocuments).where(eq(userDocuments.id, id)).limit(1))[0],
+      (
+        await tx
+          .select()
+          .from(userDocuments)
+          .where(and(eq(userDocuments.id, id), documentReadableBy(user.id)))
+          .limit(1)
+      )[0],
   );
   if (!doc) return NextResponse.json({ error: "Not found." }, { status: 404 });
   const bytes = await readObject(user.id, doc.id, doc.storageKey);

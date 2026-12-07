@@ -1,14 +1,18 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import {
   admissionsCycles,
   admissionsDecisions,
+  applicantTestScores,
   applicationChecklistItems,
   applications,
   candidateChanges,
   lawSchools,
+  legalOpportunities,
+  lsatTargets,
   recommenders,
   recommendationTracking,
+  savedOpportunities,
   savedSchools,
   userDeadlines,
   userEssays,
@@ -16,7 +20,7 @@ import {
 } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
-import { checklistProgress, type ChecklistStatus } from "@/lib/status";
+import { checklistProgress, PREPARING_STATUSES, type ChecklistStatus } from "@/lib/status";
 
 export async function listApplications(userId: string) {
   const rows = await withUserScope(userId, async (tx) => {
@@ -99,7 +103,7 @@ export async function dashboardData(userId: string, today: string) {
         .where(
           and(
             inArray(applicationChecklistItems.status, ["not_started", "in_progress", "ready"]),
-            inArray(applications.status, ["planning", "in_progress"]),
+            inArray(applications.status, [...PREPARING_STATUSES]),
           ),
         )
         .orderBy(
@@ -184,4 +188,93 @@ export async function dashboardData(userId: string, today: string) {
         .limit(8)
     : [];
   return { ...data, changes };
+}
+
+/**
+ * Dashboard additions (2026-12): LSAT progress, saved opportunities and the counts that drive
+ * personalized next steps. Everything is read under the student's own RLS scope. Official LSAT
+ * figures use completed official attempts only; practice tests are counted separately.
+ */
+export async function dashboardExtras(userId: string, today: string) {
+  return withUserScope(userId, async (tx) => {
+    const lsat = await tx
+      .select({
+        score: applicantTestScores.lsatScore,
+        testDate: applicantTestScores.testDate,
+        isPlanned: applicantTestScores.isPlanned,
+        attemptKind: applicantTestScores.attemptKind,
+        attemptStatus: applicantTestScores.attemptStatus,
+      })
+      .from(applicantTestScores)
+      .where(eq(applicantTestScores.test, "lsat"))
+      .orderBy(desc(applicantTestScores.testDate));
+    const official = lsat.filter(
+      (r) => r.attemptKind === "official" && r.attemptStatus === "completed" && !r.isPlanned,
+    );
+    const practice = lsat.filter((r) => r.attemptKind !== "official" && r.score !== null);
+    const planned =
+      lsat
+        .filter((r) => r.isPlanned && r.testDate && r.testDate >= today)
+        .map((r) => r.testDate!)
+        .sort()[0] ?? null;
+    const [target] = await tx
+      .select({ score: lsatTargets.targetScore, date: lsatTargets.targetTestDate })
+      .from(lsatTargets)
+      .limit(1);
+    const [counts] = await tx
+      .execute<{
+        profile: boolean;
+        interests: number;
+        saved_schools: number;
+        applications: number;
+        essays: number;
+        recommenders: number;
+        saved_opps: number;
+      }>(
+        sql`select
+        exists(select 1 from applicant_profiles) as profile,
+        (select count(*)::int from applicant_practice_interests) as interests,
+        (select count(*)::int from saved_schools) as saved_schools,
+        (select count(*)::int from applications) as applications,
+        (select count(*)::int from user_essays) as essays,
+        (select count(*)::int from recommenders) as recommenders,
+        (select count(*)::int from saved_opportunities) as saved_opps`,
+      )
+      .then((r) => r.rows);
+    // Published opportunities only (RLS on legal_opportunities hides anything unpublished).
+    const opps = await tx
+      .select({
+        id: legalOpportunities.id,
+        slug: legalOpportunities.slug,
+        title: legalOpportunities.title,
+        organization: legalOpportunities.organization,
+        deadline: legalOpportunities.deadline,
+        deadlineKind: legalOpportunities.deadlineKind,
+        availability: legalOpportunities.availability,
+        status: savedOpportunities.status,
+      })
+      .from(savedOpportunities)
+      .innerJoin(legalOpportunities, eq(legalOpportunities.id, savedOpportunities.opportunityId))
+      .where(ne(savedOpportunities.status, "not_pursuing"))
+      // Open listings first; closed or past-deadline ones (labelled on the page) after them.
+      .orderBy(
+        sql`case when ${legalOpportunities.availability} = 'closed' or (${legalOpportunities.deadlineKind} = 'fixed' and ${legalOpportunities.deadline} < ${today}::date) then 1 else 0 end`,
+        sql`${legalOpportunities.deadline} asc nulls last`,
+      )
+      .limit(5);
+    return {
+      lsat: {
+        officialScores: official.map((r) => r.score),
+        officialCount: official.length,
+        latestPractice: practice[0]?.score ?? null,
+        latestPracticeDate: practice[0]?.testDate ?? null,
+        practiceCount: practice.length,
+        plannedDate: planned,
+        targetScore: target?.score ?? null,
+        targetDate: target?.date ?? null,
+      },
+      counts: counts!,
+      opportunities: opps,
+    };
+  });
 }

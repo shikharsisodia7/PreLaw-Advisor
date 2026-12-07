@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { and, eq } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import { unzipSync } from "fflate";
 import { userDocumentBlobs, userDocuments } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
@@ -24,7 +24,7 @@ import { withUserScope } from "@/lib/db/user-scope";
 
 export type StorageDriver = "s3" | "database" | "local";
 
-export const MAX_DOCUMENT_BYTES = Number(process.env.DOCUMENT_MAX_BYTES ?? 4 * 1024 * 1024);
+export const MAX_DOCUMENT_BYTES = Number(process.env.DOCUMENT_MAX_BYTES || 4 * 1024 * 1024);
 
 export const ALLOWED_TYPES: Record<string, { mime: string[]; label: string }> = {
   pdf: { mime: ["application/pdf"], label: "PDF" },
@@ -154,7 +154,7 @@ const bucket = () => {
 
 const LOCAL_ROOT = path.resolve(
   /* turbopackIgnore: true */ process.cwd(),
-  process.env.STORAGE_LOCAL_DIR ?? ".data/storage",
+  process.env.STORAGE_LOCAL_DIR || ".data/storage",
 );
 
 function localPath(key: string): string {
@@ -235,7 +235,7 @@ export async function deleteAllUserObjects(userId: string) {
 const DOWNLOAD_TTL_SECONDS = 60;
 
 function signingSecret(): string {
-  const s = process.env.DOCUMENT_URL_SECRET ?? process.env.BETTER_AUTH_SECRET;
+  const s = process.env.DOCUMENT_URL_SECRET || process.env.BETTER_AUTH_SECRET;
   if (!s) throw new Error("DOCUMENT_URL_SECRET (or BETTER_AUTH_SECRET) must be set");
   return s;
 }
@@ -260,8 +260,21 @@ export function verifyDownloadToken(
 }
 
 /**
- * Create a short-lived download URL for a document the user owns. Ownership is checked here
- * (through RLS) and again when the URL is used.
+ * True for the document's owner, or for an advisor the owner has granted this one document to
+ * (an active relationship and an unrevoked grant; see app_has_share in
+ * drizzle/0016_advising.sql). Used together with RLS, never instead of it.
+ */
+export function documentReadableBy(userId: string) {
+  return or(
+    eq(userDocuments.userId, userId),
+    sql`app_has_share(${userDocuments.userId}, 'document', ${userDocuments.id})`,
+  );
+}
+
+/**
+ * Create a short-lived download URL for a document the user owns, or one the owner shared with
+ * them as their advisor. Access is checked here (through RLS) and again when the URL is used, so
+ * a URL stops working as soon as the grant is revoked.
  */
 export async function createDownloadUrl(
   userId: string,
@@ -274,7 +287,7 @@ export async function createDownloadUrl(
         await tx
           .select()
           .from(userDocuments)
-          .where(and(eq(userDocuments.id, documentId), eq(userDocuments.userId, userId)))
+          .where(and(eq(userDocuments.id, documentId), documentReadableBy(userId)))
           .limit(1)
       )[0],
   );
