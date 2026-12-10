@@ -86,12 +86,73 @@ function evidenceFor(area: string | undefined, listed: Listed) {
   );
 }
 
+function firstParam(v: string | string[] | undefined): string | undefined {
+  return Array.isArray(v) ? v[0] : v;
+}
+
+function viewFrom(raw: string | string[] | undefined): View {
+  return firstParam(raw) === "map" ? "map" : "list";
+}
+
+type Facets = Awaited<ReturnType<typeof directoryFacets>>;
+
+function areaNameFor(area: string | undefined, facets: Facets): string | null {
+  return area ? (facets.areaNames.find((a) => a.slug === area)?.name ?? null) : null;
+}
+
+function rangeFor(total: number, page: number): { from: number; to: number } {
+  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const to = Math.min(total, page * PAGE_SIZE);
+  return { from, to };
+}
+
+/** Results count, range line, sort control and list/map toggle. */
+function ResultsHeading({
+  total,
+  view,
+  page,
+  areaName,
+  filters,
+  sort,
+  listHref,
+  mapHref,
+}: Readonly<{
+  total: number;
+  view: View;
+  page: number;
+  areaName: string | null;
+  filters: ExploreFilters;
+  sort: SortKey;
+  listHref: string;
+  mapHref: string;
+}>) {
+  const { from, to } = rangeFor(total, page);
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h2 id="results-heading" className="t-h2">
+          {total.toLocaleString("en-US")} {total === 1 ? "school" : "schools"}
+        </h2>
+        {total > 0 ? (
+          <p className="t-meta num mt-1">
+            {view === "map" ? "Shown on the map by state" : `Showing ${from}–${to}`}
+            {areaName ? ` with verified programs in ${areaName}` : ""}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto">
+        {view === "list" ? <SortForm filters={filters} sort={sort} /> : null}
+        <ViewToggle view={view} listHref={listHref} mapHref={mapHref} />
+      </div>
+    </div>
+  );
+}
+
 export default async function SchoolsPage({ searchParams }: Readonly<{ searchParams: SP }>) {
   const sp = await searchParams;
   const parsed = filtersFromParams(sp);
   const { sort, page } = parsed;
-  const rawView = Array.isArray(sp.view) ? sp.view[0] : sp.view;
-  const view: View = rawView === "map" ? "map" : "list";
+  const view = viewFrom(sp.view);
   const { filters, chips } = readQuery(parsed.filters);
 
   if (filters.q && !(await searchAllowed("schools"))) return <TooManySearches />;
@@ -112,12 +173,8 @@ export default async function SchoolsPage({ searchParams }: Readonly<{ searchPar
   const sortParam = sort === "name" ? undefined : sort;
   const qs = (extra: Record<string, string | undefined>) =>
     filtersToParams(filters, { sort: sortParam, ...extra });
-  const originalQ = (Array.isArray(sp.q) ? sp.q[0] : sp.q) ?? "";
-  const areaName = filters.area
-    ? (facets.areaNames.find((a) => a.slug === filters.area)?.name ?? null)
-    : null;
-  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(total, page * PAGE_SIZE);
+  const originalQ = firstParam(sp.q) ?? "";
+  const areaName = areaNameFor(filters.area, facets);
 
   return (
     <div className="bg-band pb-24">
@@ -145,27 +202,16 @@ export default async function SchoolsPage({ searchParams }: Readonly<{ searchPar
           {chips.length ? <ReadAsFilters chips={chips} q={filters.q} /> : null}
 
           <section aria-labelledby="results-heading" className="min-w-0">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="min-w-0">
-                <h2 id="results-heading" className="t-h2">
-                  {total.toLocaleString("en-US")} {total === 1 ? "school" : "schools"}
-                </h2>
-                {total > 0 ? (
-                  <p className="t-meta num mt-1">
-                    {view === "map" ? "Shown on the map by state" : `Showing ${from}–${to}`}
-                    {areaName ? ` with verified programs in ${areaName}` : ""}
-                  </p>
-                ) : null}
-              </div>
-              <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto">
-                {view === "list" ? <SortForm filters={filters} sort={sort} /> : null}
-                <ViewToggle
-                  view={view}
-                  listHref={`/schools?${qs({})}`}
-                  mapHref={`/schools?${qs({ view: "map" })}`}
-                />
-              </div>
-            </div>
+            <ResultsHeading
+              total={total}
+              view={view}
+              page={page}
+              areaName={areaName}
+              filters={filters}
+              sort={sort}
+              listHref={`/schools?${qs({})}`}
+              mapHref={`/schools?${qs({ view: "map" })}`}
+            />
 
             <ActiveChips filters={filters} sort={sort} view={view} facets={facets} />
 

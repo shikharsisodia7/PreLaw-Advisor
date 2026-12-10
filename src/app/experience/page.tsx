@@ -132,11 +132,38 @@ function openCountLabel(n: number): string {
   return `${n} open listing${n === 1 ? "" : "s"}`;
 }
 
+function viewFrom(raw: string | string[] | undefined): "table" | "list" {
+  const rawView = Array.isArray(raw) ? raw[0] : raw;
+  return rawView === "table" ? "table" : "list";
+}
+
+/** The "Showing a–b" line under the results title, when there are results. */
+function resultsMeta(total: number, page: number, pageSize: number): string | undefined {
+  if (total <= 0) return undefined;
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(total, page * pageSize);
+  return `Showing ${from}–${to}. Open listings come first. The order is not a ranking.`;
+}
+
+/** How the save control on one listing should render for this visitor. */
+function saveStateFor(
+  l: ListingSummary,
+  signedIn: boolean,
+  saved: Set<string>,
+  here: string,
+): ListingSaveState {
+  if (!signedIn) {
+    const next = `/experience/${l.slug}`;
+    return { kind: "anonymous", signInHref: `/sign-in?next=${encodeURIComponent(next)}` };
+  }
+  if (l.id && saved.has(l.id)) return { kind: "saved" };
+  return { kind: "unsaved", action: saveFromList.bind(null, l.id!, here) };
+}
+
 export default async function ExperiencePage({ searchParams }: Readonly<{ searchParams: SP }>) {
   const sp = await searchParams;
   const f = parseOpportunityFilters(sp);
-  const rawView = Array.isArray(sp.view) ? sp.view[0] : sp.view;
-  const view = rawView === "table" ? "table" : "list";
+  const view = viewFrom(sp.view);
   const today = todayIn(DEFAULT_TIME_ZONE);
   const [result, facets, areas, user] = await Promise.all([
     listPublishedOpportunities(f, today),
@@ -161,17 +188,8 @@ export default async function ExperiencePage({ searchParams }: Readonly<{ search
   const withView = (q: string) => experienceHref(q, viewParam);
   const here = withView(filtersToQuery(f));
   const chips = chipsFor(f, areas, viewParam);
-  const from = result.total === 0 ? 0 : (f.page - 1) * result.pageSize + 1;
-  const to = Math.min(result.total, f.page * result.pageSize);
 
-  const saveFor = (l: ListingSummary): ListingSaveState => {
-    if (!user) {
-      const next = `/experience/${l.slug}`;
-      return { kind: "anonymous", signInHref: `/sign-in?next=${encodeURIComponent(next)}` };
-    }
-    if (l.id && saved.has(l.id)) return { kind: "saved" };
-    return { kind: "unsaved", action: saveFromList.bind(null, l.id!, here) };
-  };
+  const saveFor = (l: ListingSummary): ListingSaveState => saveStateFor(l, !!user, saved, here);
 
   // Every filter except the keywords, carried by the band search.
   const carried: Record<string, string | undefined> = Object.fromEntries(
@@ -215,11 +233,7 @@ export default async function ExperiencePage({ searchParams }: Readonly<{ search
           <FlashMessage sp={sp} />
           <ResultsHeader
             title={resultsTitle(facets.total, result.total, filtered)}
-            meta={
-              result.total > 0
-                ? `Showing ${from}–${to}. Open listings come first. The order is not a ranking.`
-                : undefined
-            }
+            meta={resultsMeta(result.total, f.page, result.pageSize)}
             controls={
               result.rows.length ? (
                 <>

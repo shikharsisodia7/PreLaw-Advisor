@@ -6,11 +6,14 @@ import { checkAdmin } from "@/lib/session";
 
 export const runtime = "nodejs";
 
-function csvCell(v: string | null | undefined): string {
-  const s = v ?? "";
+function quoteCsv(s: string): string {
   // Neutralise spreadsheet formulas and quote every cell.
   const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
   return `"${safe.replaceAll('"', '""')}"`;
+}
+
+function csvCell(v: string | null | undefined): string {
+  return quoteCsv(v ?? "");
 }
 
 /**

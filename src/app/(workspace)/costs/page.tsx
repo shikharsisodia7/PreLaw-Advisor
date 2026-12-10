@@ -20,7 +20,8 @@ export const metadata: Metadata = { title: "Costs & offers" };
 export const dynamic = "force-dynamic";
 
 type LivingBasis = "on" | "off" | "none";
-type SchoolCosts = Awaited<ReturnType<typeof latestCosts>> extends Map<string, infer R> ? R : never;
+/** One school's row in the map `latestCosts` returns. */
+type SchoolCosts = Parameters<Awaited<ReturnType<typeof latestCosts>>["set"]>[1];
 
 const n = (v: string | null | undefined) => (v === null || v === undefined ? null : Number(v));
 

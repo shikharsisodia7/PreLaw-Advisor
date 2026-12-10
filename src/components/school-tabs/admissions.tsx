@@ -85,6 +85,28 @@ const CLASS_MEASURES: [string, (r: AdmissionsRow) => React.ReactNode][] = [
   ["Students with JD-Next scores", (r) => <Val value={r.jdNextEnrollees} reason="not_reported" />],
 ];
 
+/** GRE percentiles of the whole entering class, when there is an all-students row. */
+function greFor(all: Awaited<ReturnType<typeof loadAdmissions>>["all"]) {
+  return all
+    ? {
+        verbal: { p25: all.greVerbal25, p50: all.greVerbal50, p75: all.greVerbal75 },
+        quant: { p25: all.greQuant25, p50: all.greQuant50, p75: all.greQuant75 },
+      }
+    : null;
+}
+
+/** Figures held back for review this year. */
+function PendingReviewNote({ count }: Readonly<{ count: number }>) {
+  if (!(count > 0)) return null;
+  return (
+    <p className="border-warning/30 bg-warning-soft text-warning rounded-lg border px-4 py-2 text-sm">
+      {count} figure{count === 1 ? "" : "s"} for this year failed an automatic consistency check and{" "}
+      {count === 1 ? "is" : "are"} awaiting review, so {count === 1 ? "it is" : "they are"} not
+      shown.
+    </p>
+  );
+}
+
 export async function AdmissionsTab({ school, sp, ctx }: Readonly<TabProps>) {
   const years = await stat509Years(school.id);
   const year = await pickYear(years, sp.year);
@@ -103,12 +125,7 @@ export async function AdmissionsTab({ school, sp, ctx }: Readonly<TabProps>) {
     { key: "Full-time", row: d.ft },
     { key: "Part-time", row: d.pt },
   ].filter((c) => c.row);
-  const gre = d.all
-    ? {
-        verbal: { p25: d.all.greVerbal25, p50: d.all.greVerbal50, p75: d.all.greVerbal75 },
-        quant: { p25: d.all.greQuant25, p50: d.all.greQuant50, p75: d.all.greQuant75 },
-      }
-    : null;
+  const gre = greFor(d.all);
 
   return (
     <div className="space-y-8">
@@ -128,13 +145,7 @@ export async function AdmissionsTab({ school, sp, ctx }: Readonly<TabProps>) {
           <Badge tone="success">Latest verified year</Badge>
         )}
       </div>
-      {d.pendingReview > 0 ? (
-        <p className="border-warning/30 bg-warning-soft text-warning rounded-lg border px-4 py-2 text-sm">
-          {d.pendingReview} figure{d.pendingReview === 1 ? "" : "s"} for this year failed an
-          automatic consistency check and {d.pendingReview === 1 ? "is" : "are"} awaiting review, so{" "}
-          {d.pendingReview === 1 ? "it is" : "they are"} not shown.
-        </p>
-      ) : null}
+      <PendingReviewNote count={d.pendingReview} />
 
       <section aria-labelledby="class-h">
         <SectionHeading id="class-h" source={<SourceCitation source={src} align="right" />}>

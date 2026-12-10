@@ -273,6 +273,220 @@ function JournalEntryItem({
   );
 }
 
+/** The filter form above the entries list. */
+function JournalFilters({ f, filtering }: Readonly<{ f: Filters; filtering: boolean }>) {
+  return (
+    <FilterBox>
+      <form
+        method="get"
+        aria-label="Filter journal entries"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:items-end"
+      >
+        <Field label="Search" htmlFor="j-q" className="col-span-2">
+          <Input
+            id="j-q"
+            name="q"
+            type="search"
+            maxLength={100}
+            defaultValue={f.q}
+            placeholder="Your notes or test name"
+          />
+        </Field>
+        <Field label="Section" htmlFor="j-section">
+          <Select id="j-section" name="section" defaultValue={f.section}>
+            <option value="">All</option>
+            {SECTION_TYPES.map((s) => (
+              <option key={s} value={s}>
+                {SECTION_LABELS[s]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Question type" htmlFor="j-cat">
+          <Select id="j-cat" name="category" defaultValue={f.category}>
+            <CategoryOptions />
+          </Select>
+        </Field>
+        <Field label="Reason" htmlFor="j-mistake">
+          <Select id="j-mistake" name="mistake" defaultValue={f.mistake}>
+            <option value="">All</option>
+            {MISTAKE_TYPES.map((m) => (
+              <option key={m.key} value={m.key}>
+                {m.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Reviewed" htmlFor="j-rev">
+          <Select id="j-rev" name="reviewed" defaultValue={f.reviewed}>
+            <option value="">All</option>
+            <option value="no">Not reviewed</option>
+            <option value="yes">Reviewed</option>
+          </Select>
+        </Field>
+        <Field label="From" htmlFor="j-from">
+          <Input id="j-from" name="from" type="date" defaultValue={f.from} />
+        </Field>
+        <Field label="To" htmlFor="j-to">
+          <Input id="j-to" name="to" type="date" defaultValue={f.to} />
+        </Field>
+        <div className="col-span-2 flex flex-wrap items-center gap-3 sm:col-span-4">
+          <label className="inline-flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="due"
+              value="1"
+              defaultChecked={f.due}
+              className="h-4 w-4 accent-[var(--primary)]"
+            />
+            Only entries due for review
+          </label>
+          <button type="submit" className={buttonClass("secondary", "sm")}>
+            Apply filters
+          </button>
+          {filtering ? (
+            <Link href="/lsat/journal" className={buttonClass("ghost", "sm")}>
+              Clear
+            </Link>
+          ) : null}
+        </div>
+      </form>
+    </FilterBox>
+  );
+}
+
+type JournalAll = Awaited<ReturnType<typeof loadJournal>>["all"];
+
+/** Entry, review and due counts across the whole journal. */
+function JournalSummary({ all, today }: Readonly<{ all: JournalAll; today: string }>) {
+  const unreviewed = all.filter((e) => !e.reviewed).length;
+  const dueCount = all.filter((e) => !e.reviewed && e.reviewOn && e.reviewOn <= today).length;
+  return (
+    <KeyFigures label="Journal summary">
+      <KeyFigure label="Entries" source="journal" value={all.length} sub="All sections" />
+      <KeyFigure
+        label="Not yet reviewed"
+        value={unreviewed}
+        sub={
+          unreviewed ? (
+            <Link href="/lsat/journal?reviewed=no" className="link">
+              Show them
+            </Link>
+          ) : (
+            "Nothing waiting"
+          )
+        }
+      />
+      <KeyFigure
+        label="Due for review"
+        value={dueCount}
+        sub={
+          dueCount ? (
+            <Link href="/lsat/journal?due=1&reviewed=no" className="link">
+              Review now
+            </Link>
+          ) : (
+            "Review date reached"
+          )
+        }
+      />
+      <KeyFigure
+        label="Reviewed"
+        value={all.length - unreviewed}
+        sub={
+          all.length
+            ? `${Math.round(((all.length - unreviewed) / all.length) * 100)}% of entries`
+            : "No entries yet"
+        }
+      />
+    </KeyFigures>
+  );
+}
+
+/** Question types and reasons logged at least twice. */
+function RecurringPatterns({
+  recurring,
+}: Readonly<{ recurring: ReturnType<typeof recurringCategories> }>) {
+  return (
+    <section aria-labelledby="journal-summary-h">
+      <div>
+        <h2 id="journal-summary-h" className="t-h3">
+          Recurring patterns
+        </h2>
+        <p className="t-meta">
+          Question types and reasons logged at least twice, across all entries.
+        </p>
+        {recurring.categories.length || recurring.mistakes.length ? (
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <DataTable caption="Question types" className="[&_table]:min-w-0">
+              <thead>
+                <tr>
+                  <Th>Question type</Th>
+                  <Th className="text-right">Entries</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {recurring.categories.slice(0, 8).map((r) => (
+                  <tr key={`${r.section}-${r.key}`}>
+                    <Td>
+                      <Link
+                        href={`/lsat/journal${qs({ section: r.section, category: r.key })}`}
+                        className="link"
+                      >
+                        {categoryLabel(r.key)}
+                      </Link>{" "}
+                      <span className="text-fg-muted text-xs">({SECTION_SHORT[r.section!]})</span>
+                    </Td>
+                    <TdNum>{r.count}</TdNum>
+                  </tr>
+                ))}
+                {!recurring.categories.length ? (
+                  <tr>
+                    <Td colSpan={2} className="text-fg-muted">
+                      None yet
+                    </Td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </DataTable>
+            <DataTable caption="Reasons for the miss" className="[&_table]:min-w-0">
+              <thead>
+                <tr>
+                  <Th>Reason</Th>
+                  <Th className="text-right">Entries</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {recurring.mistakes.slice(0, 8).map((r) => (
+                  <tr key={r.key}>
+                    <Td>
+                      <Link href={`/lsat/journal${qs({ mistake: r.key })}`} className="link">
+                        {mistakeLabel(r.key)}
+                      </Link>
+                    </Td>
+                    <TdNum>{r.count}</TdNum>
+                  </tr>
+                ))}
+                {!recurring.mistakes.length ? (
+                  <tr>
+                    <Td colSpan={2} className="text-fg-muted">
+                      None yet
+                    </Td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </DataTable>
+          </div>
+        ) : (
+          <p className="text-fg-muted mt-3 text-sm">
+            Patterns appear once a category or mistake type has been logged at least twice.
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default async function JournalPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<SP> }>) {
@@ -290,8 +504,6 @@ export default async function JournalPage({
   const options = [...attempts].reverse();
   const attemptById = new Map(attempts.map((a) => [a.id, a]));
   const recurring = recurringCategories(all);
-  const unreviewed = all.filter((e) => !e.reviewed).length;
-  const dueCount = all.filter((e) => !e.reviewed && e.reviewOn && e.reviewOn <= today).length;
 
   return (
     <div className="space-y-10">
@@ -304,205 +516,16 @@ export default async function JournalPage({
       <FlashMessage sp={sp} />
       <NoQuestionTextNote />
 
-      <KeyFigures label="Journal summary">
-        <KeyFigure label="Entries" source="journal" value={all.length} sub="All sections" />
-        <KeyFigure
-          label="Not yet reviewed"
-          value={unreviewed}
-          sub={
-            unreviewed ? (
-              <Link href="/lsat/journal?reviewed=no" className="link">
-                Show them
-              </Link>
-            ) : (
-              "Nothing waiting"
-            )
-          }
-        />
-        <KeyFigure
-          label="Due for review"
-          value={dueCount}
-          sub={
-            dueCount ? (
-              <Link href="/lsat/journal?due=1&reviewed=no" className="link">
-                Review now
-              </Link>
-            ) : (
-              "Review date reached"
-            )
-          }
-        />
-        <KeyFigure
-          label="Reviewed"
-          value={all.length - unreviewed}
-          sub={
-            all.length
-              ? `${Math.round(((all.length - unreviewed) / all.length) * 100)}% of entries`
-              : "No entries yet"
-          }
-        />
-      </KeyFigures>
+      <JournalSummary all={all} today={today} />
 
-      <section aria-labelledby="journal-summary-h">
-        <div>
-          <h2 id="journal-summary-h" className="t-h3">
-            Recurring patterns
-          </h2>
-          <p className="t-meta">
-            Question types and reasons logged at least twice, across all entries.
-          </p>
-          {recurring.categories.length || recurring.mistakes.length ? (
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              <DataTable caption="Question types" className="[&_table]:min-w-0">
-                <thead>
-                  <tr>
-                    <Th>Question type</Th>
-                    <Th className="text-right">Entries</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recurring.categories.slice(0, 8).map((r) => (
-                    <tr key={`${r.section}-${r.key}`}>
-                      <Td>
-                        <Link
-                          href={`/lsat/journal${qs({ section: r.section, category: r.key })}`}
-                          className="link"
-                        >
-                          {categoryLabel(r.key)}
-                        </Link>{" "}
-                        <span className="text-fg-muted text-xs">({SECTION_SHORT[r.section!]})</span>
-                      </Td>
-                      <TdNum>{r.count}</TdNum>
-                    </tr>
-                  ))}
-                  {!recurring.categories.length ? (
-                    <tr>
-                      <Td colSpan={2} className="text-fg-muted">
-                        None yet
-                      </Td>
-                    </tr>
-                  ) : null}
-                </tbody>
-              </DataTable>
-              <DataTable caption="Reasons for the miss" className="[&_table]:min-w-0">
-                <thead>
-                  <tr>
-                    <Th>Reason</Th>
-                    <Th className="text-right">Entries</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recurring.mistakes.slice(0, 8).map((r) => (
-                    <tr key={r.key}>
-                      <Td>
-                        <Link href={`/lsat/journal${qs({ mistake: r.key })}`} className="link">
-                          {mistakeLabel(r.key)}
-                        </Link>
-                      </Td>
-                      <TdNum>{r.count}</TdNum>
-                    </tr>
-                  ))}
-                  {!recurring.mistakes.length ? (
-                    <tr>
-                      <Td colSpan={2} className="text-fg-muted">
-                        None yet
-                      </Td>
-                    </tr>
-                  ) : null}
-                </tbody>
-              </DataTable>
-            </div>
-          ) : (
-            <p className="text-fg-muted mt-3 text-sm">
-              Patterns appear once a category or mistake type has been logged at least twice.
-            </p>
-          )}
-        </div>
-      </section>
+      <RecurringPatterns recurring={recurring} />
 
       <WorkspaceSection
         id="entries"
         title="Entries"
         description={filtering ? `${entries.length} matching` : `${all.length} in total`}
       >
-        {all.length ? (
-          <FilterBox>
-            <form
-              method="get"
-              aria-label="Filter journal entries"
-              className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:items-end"
-            >
-              <Field label="Search" htmlFor="j-q" className="col-span-2">
-                <Input
-                  id="j-q"
-                  name="q"
-                  type="search"
-                  maxLength={100}
-                  defaultValue={f.q}
-                  placeholder="Your notes or test name"
-                />
-              </Field>
-              <Field label="Section" htmlFor="j-section">
-                <Select id="j-section" name="section" defaultValue={f.section}>
-                  <option value="">All</option>
-                  {SECTION_TYPES.map((s) => (
-                    <option key={s} value={s}>
-                      {SECTION_LABELS[s]}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Question type" htmlFor="j-cat">
-                <Select id="j-cat" name="category" defaultValue={f.category}>
-                  <CategoryOptions />
-                </Select>
-              </Field>
-              <Field label="Reason" htmlFor="j-mistake">
-                <Select id="j-mistake" name="mistake" defaultValue={f.mistake}>
-                  <option value="">All</option>
-                  {MISTAKE_TYPES.map((m) => (
-                    <option key={m.key} value={m.key}>
-                      {m.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Reviewed" htmlFor="j-rev">
-                <Select id="j-rev" name="reviewed" defaultValue={f.reviewed}>
-                  <option value="">All</option>
-                  <option value="no">Not reviewed</option>
-                  <option value="yes">Reviewed</option>
-                </Select>
-              </Field>
-              <Field label="From" htmlFor="j-from">
-                <Input id="j-from" name="from" type="date" defaultValue={f.from} />
-              </Field>
-              <Field label="To" htmlFor="j-to">
-                <Input id="j-to" name="to" type="date" defaultValue={f.to} />
-              </Field>
-              <div className="col-span-2 flex flex-wrap items-center gap-3 sm:col-span-4">
-                <label className="inline-flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="due"
-                    value="1"
-                    defaultChecked={f.due}
-                    className="h-4 w-4 accent-[var(--primary)]"
-                  />
-                  Only entries due for review
-                </label>
-                <button type="submit" className={buttonClass("secondary", "sm")}>
-                  Apply filters
-                </button>
-                {filtering ? (
-                  <Link href="/lsat/journal" className={buttonClass("ghost", "sm")}>
-                    Clear
-                  </Link>
-                ) : null}
-              </div>
-            </form>
-          </FilterBox>
-        ) : null}
+        {all.length ? <JournalFilters f={f} filtering={filtering} /> : null}
 
         {all.length === 0 ? (
           <EmptyState

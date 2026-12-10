@@ -23,10 +23,13 @@ const money = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 
+/** The three cost lines that can hold a school's published figure: tuition, fees, living. */
+type OriginKey = "t" | "f" | "l";
+
 /** Where an estimate line's figure came from: the field it was filled into, or an assumption. */
 function lineOrigin(
   label: string,
-  origin: Record<"t" | "f" | "l", Provenance | null>,
+  origin: Record<OriginKey, Provenance | null>,
 ): Provenance | null {
   if (label === "Tuition") return origin.t;
   if (label === "Mandatory fees") return origin.f;
@@ -43,12 +46,12 @@ export function CostCalculator({ schools }: Readonly<{ schools: SchoolCost[] }>)
   const [years, setYears] = useState("3");
   const [source, setSource] = useState<string | null>(null);
   // Which cost lines still hold the school's published figure (editing one makes it yours).
-  const [origin, setOrigin] = useState<Record<"t" | "f" | "l", Provenance | null>>({
+  const [origin, setOrigin] = useState<Record<OriginKey, Provenance | null>>({
     t: null,
     f: null,
     l: null,
   });
-  const mark = (k: "t" | "f" | "l", v: string) =>
+  const mark = (k: OriginKey, v: string) =>
     setOrigin((o) => ({ ...o, [k]: v.trim() === "" ? null : "assumption" }));
 
   function pick(id: string, residency: "resident" | "nonresident") {

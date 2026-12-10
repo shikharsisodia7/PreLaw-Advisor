@@ -56,23 +56,35 @@ function checkPathwayConsistency(c: CareerSeed, p: Report): void {
     p("a law license is required but the J.D. is not");
 }
 
+function checkSources(c: CareerSeed, p: Report): void {
+  if (!c.sources.length) p("no source");
+  for (const s of c.sources) if (!(s in CAREER_SOURCES)) p(`unknown source ${s}`);
+  if (new Set(c.sources).size !== c.sources.length) p("duplicate source");
+  if (c.soc && !(c.soc in LABOR_FIGURES)) p(`unknown labor figure ${c.soc}`);
+}
+
+function checkSettingsAndAreas(c: CareerSeed, p: Report, areaSlugs: ReadonlySet<string>): void {
+  for (const s of c.settings) if (!CAREER_SETTING_KEYS.has(s)) p(`unknown setting ${s}`);
+  if (!c.areas.length) p("no area of law");
+  for (const a of c.areas) if (!areaSlugs.has(a)) p(`unknown area of law ${a}`);
+}
+
+function checkRelated(c: CareerSeed, p: Report, slugs: ReadonlySet<string>): void {
+  for (const r of c.related) {
+    if (r === c.slug) p("relates to itself");
+    else if (!slugs.has(r)) p(`relates to unknown career ${r}`);
+  }
+}
+
 function checkReferences(
   c: CareerSeed,
   p: Report,
   slugs: ReadonlySet<string>,
   areaSlugs: ReadonlySet<string>,
 ): void {
-  if (!c.sources.length) p("no source");
-  for (const s of c.sources) if (!(s in CAREER_SOURCES)) p(`unknown source ${s}`);
-  if (new Set(c.sources).size !== c.sources.length) p("duplicate source");
-  if (c.soc && !(c.soc in LABOR_FIGURES)) p(`unknown labor figure ${c.soc}`);
-  for (const s of c.settings) if (!CAREER_SETTING_KEYS.has(s)) p(`unknown setting ${s}`);
-  if (!c.areas.length) p("no area of law");
-  for (const a of c.areas) if (!areaSlugs.has(a)) p(`unknown area of law ${a}`);
-  for (const r of c.related) {
-    if (r === c.slug) p("relates to itself");
-    else if (!slugs.has(r)) p(`relates to unknown career ${r}`);
-  }
+  checkSources(c, p);
+  checkSettingsAndAreas(c, p, areaSlugs);
+  checkRelated(c, p, slugs);
 }
 
 function checkWording(c: CareerSeed, p: Report): void {
