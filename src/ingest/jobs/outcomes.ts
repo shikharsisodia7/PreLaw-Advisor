@@ -133,6 +133,43 @@ async function importEmploymentRecord(
   return true;
 }
 
+/** The compilation's rows, or null (with a parse error recorded) when it cannot be read. */
+async function readEmploymentRows(
+  ctx: RunContext,
+  body: Buffer,
+  year: number,
+): Promise<ReturnType<typeof parseEmploymentSheet> | null> {
+  try {
+    const sheets = await readWorkbook(body);
+    return parseEmploymentSheet(sheets[0]!);
+  } catch (err) {
+    await recordError(ctx, {
+      stage: "parse",
+      code: "employment_sheet",
+      message: String(err),
+      sourceUrl: employmentCompilationUrl(year),
+    });
+    return null;
+  }
+}
+
+/** Import each resolvable school's row, one at a time. Returns how many were imported. */
+async function importEmploymentRows(
+  ctx: RunContext,
+  rows: ReturnType<typeof parseEmploymentSheet>,
+  resolver: Resolver,
+  year: number,
+  snapshotId: string | null,
+): Promise<number> {
+  let imported = 0;
+  for (const { schoolName, record } of rows) {
+    const s = resolver.resolve(schoolName);
+    if (!s) continue;
+    if (await importEmploymentRecord(ctx, s, year, record, snapshotId)) imported++;
+  }
+  return imported;
+}
+
 export async function runEmploymentJob(ctx: RunContext, opts: OutcomeOptions) {
   const src = await ensureDataSource(ctx.db, SOURCES.abaEmployment);
   const years = await yearsToImport(ctx, opts.years, "employment");
@@ -151,19 +188,8 @@ export async function runEmploymentJob(ctx: RunContext, opts: OutcomeOptions) {
       effectiveYear: year,
       parserVersion: PARSER_VERSION_EMPLOYMENT,
     });
-    let rows: ReturnType<typeof parseEmploymentSheet>;
-    try {
-      const sheets = await readWorkbook(res.body);
-      rows = parseEmploymentSheet(sheets[0]!);
-    } catch (err) {
-      await recordError(ctx, {
-        stage: "parse",
-        code: "employment_sheet",
-        message: String(err),
-        sourceUrl: employmentCompilationUrl(year),
-      });
-      continue;
-    }
+    const rows = await readEmploymentRows(ctx, res.body, year);
+    if (!rows) continue;
     const employmentProblems = fieldCoverageProblems(rows, [
       // Total graduates is printed only from 2024, so it is not a guard field.
       {
@@ -198,12 +224,7 @@ export async function runEmploymentJob(ctx: RunContext, opts: OutcomeOptions) {
         sql`(select id from employment_reports where report_year = ${year})`,
       ),
     );
-    let imported = 0;
-    for (const { schoolName, record } of rows) {
-      const s = resolver.resolve(schoolName);
-      if (!s) continue;
-      if (await importEmploymentRecord(ctx, s, year, record, snapshotId)) imported++;
-    }
+    const imported = await importEmploymentRows(ctx, rows, resolver, year, snapshotId);
     await flush(ctx);
     const st = resolver.stats();
     summary[String(year)] = {
@@ -306,6 +327,28 @@ async function importFirstTimeRecord(
 }
 
 /** First-time passage and jurisdiction detail for one report year. */
+/** Record a schema change and throw SchemaChanged when guard fields are missing. */
+async function assertFirstTimeSchema(
+  ctx: RunContext,
+  firstTimeRows: ReturnType<typeof parseFirstTimeBarSheet>,
+  year: number,
+) {
+  const barProblems = fieldCoverageProblems(firstTimeRows, [
+    { field: "first-time takers", present: (r) => r.record.takers !== null },
+    { field: "first-time pass rate", present: (r) => r.record.passPct !== null },
+  ]);
+  if (barProblems.length) {
+    await recordError(ctx, {
+      stage: "parse",
+      code: "schema_changed",
+      message: `Bar ${year} first-time: ${barProblems.join("; ")}. Not imported; published data unchanged.`,
+      sourceUrl: barCompilationUrl(year, BAR_SECTIONS.firstTime),
+      details: { year, problems: barProblems },
+    });
+    throw new SchemaChanged();
+  }
+}
+
 async function importFirstTimeBar(
   ctx: RunContext,
   src: string,
@@ -327,20 +370,7 @@ async function importFirstTimeBar(
       const { main, juris } = firstTimeSheets(await readWorkbook(ft.body), year);
       const jurRows = juris ? parseJurisdictionSheet(juris) : [];
       const firstTimeRows = parseFirstTimeBarSheet(main);
-      const barProblems = fieldCoverageProblems(firstTimeRows, [
-        { field: "first-time takers", present: (r) => r.record.takers !== null },
-        { field: "first-time pass rate", present: (r) => r.record.passPct !== null },
-      ]);
-      if (barProblems.length) {
-        await recordError(ctx, {
-          stage: "parse",
-          code: "schema_changed",
-          message: `Bar ${year} first-time: ${barProblems.join("; ")}. Not imported; published data unchanged.`,
-          sourceUrl: barCompilationUrl(year, BAR_SECTIONS.firstTime),
-          details: { year, problems: barProblems },
-        });
-        throw new SchemaChanged();
-      }
+      await assertFirstTimeSchema(ctx, firstTimeRows, year);
       let n = 0;
       for (const { schoolName, record } of firstTimeRows) {
         const s = resolver.resolve(schoolName);

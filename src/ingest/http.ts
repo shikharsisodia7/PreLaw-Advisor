@@ -377,6 +377,41 @@ function thrownFailure(err: unknown, url: string): FetchFailure {
   };
 }
 
+/** The per-host interval (robots.txt may lengthen it), or the failure when robots disallows. */
+async function hostIntervalFor(
+  parsed: URL,
+  url: string,
+  respectRobots: boolean,
+  minHostIntervalMs: number,
+): Promise<FetchFailure | number> {
+  if (!respectRobots) return minHostIntervalMs;
+  return robotsGate(parsed, url, minHostIntervalMs);
+}
+
+/** Exponential backoff with jitter, never shorter than the server's Retry-After. */
+function retryDelayMs(attempt: number, retryAfter: number): number {
+  return Math.max(retryAfter, Math.min(1_000 * 2 ** attempt, 20_000) + randomInt(500));
+}
+
+/** The URL parsed, when it is an absolute http(s) URL. */
+function httpUrl(url: string): URL | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A fresh cached copy whose content type is acceptable, or null. */
+async function acceptableCacheHit(
+  url: string,
+  accept: RegExp | undefined,
+): Promise<FetchSuccess | null> {
+  const hit = await readCache(url);
+  return hit && (!accept || accept.test(hit.contentType)) ? hit : null;
+}
+
 export async function politeFetch(url: string, opts: FetchOptions = {}): Promise<FetchResult> {
   const {
     timeoutMs = 45_000,
@@ -389,31 +424,23 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
     cache = false,
   } = opts;
 
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("protocol");
-  } catch {
+  const parsed = httpUrl(url);
+  if (!parsed) {
     return { ok: false, url, status: null, code: "invalid_url", message: `Invalid URL: ${url}` };
   }
 
-  let hostInterval = minHostIntervalMs;
-  if (respectRobots) {
-    const gate = await robotsGate(parsed, url, minHostIntervalMs);
-    if (typeof gate !== "number") return gate;
-    hostInterval = gate;
-  }
+  const hostInterval = await hostIntervalFor(parsed, url, respectRobots, minHostIntervalMs);
+  if (typeof hostInterval !== "number") return hostInterval;
 
   if (cache === true) {
-    const hit = await readCache(url);
-    if (hit && (!accept || accept.test(hit.contentType))) return hit;
+    const hit = await acceptableCacheHit(url, accept);
+    if (hit) return hit;
   }
 
   let lastFailure: FetchFailure | null = null;
   let retryAfter = 0;
   for (let attempt = 0; attempt <= retries; attempt++) {
-    if (attempt > 0)
-      await sleep(Math.max(retryAfter, Math.min(1_000 * 2 ** attempt, 20_000) + randomInt(500)));
+    if (attempt > 0) await sleep(retryDelayMs(attempt, retryAfter));
     await acquire();
     try {
       await throttleHost(parsed.host, hostInterval);

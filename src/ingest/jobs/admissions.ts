@@ -21,6 +21,7 @@ import {
   parseAba509DeadlineText,
   PARSER_VERSION_ADMISSIONS,
   type AdmissionsFindings,
+  type DeadlineFinding,
   type Finding,
 } from "../admissions/extract";
 import { SOURCES } from "../sources";
@@ -292,6 +293,22 @@ async function recordHomepageFailure(
   });
 }
 
+async function recordPageFailure(
+  ctx: RunContext,
+  lawSchoolId: string,
+  url: string,
+  res: FetchFailure,
+  track: { stats: { blockedByRobots: number }; t: Date },
+) {
+  if (res.code === "robots_disallowed") track.stats.blockedByRobots++;
+  await recordTarget(ctx, lawSchoolId, url, "admissions", {
+    lastFetchedAt: track.t,
+    lastHttpStatus: res.status,
+    lastError: `${res.code}: ${res.message}`.slice(0, 500),
+    consecutiveFailures: 1,
+  });
+}
+
 /** Snapshot one fetched admissions page, read its findings and record the crawl target. */
 async function readAdmissionsPage(
   ctx: RunContext,
@@ -373,13 +390,7 @@ async function crawlSchool(
     const res = await politeFetch(cand.url, fetchOpts);
     const t = new Date();
     if (!res.ok) {
-      if (res.code === "robots_disallowed") stats.blockedByRobots++;
-      await recordTarget(ctx, s.id, cand.url, "admissions", {
-        lastFetchedAt: t,
-        lastHttpStatus: res.status,
-        lastError: `${res.code}: ${res.message}`.slice(0, 500),
-        consecutiveFailures: 1,
-      });
+      await recordPageFailure(ctx, s.id, cand.url, res, { stats, t });
       continue;
     }
     stats.pagesFetched++;
@@ -462,21 +473,39 @@ async function proposeRequirements(ctx: RunContext, p: Proposal): Promise<number
 }
 
 /** Dated deadlines, one per kind and date. */
+/**
+ * The ISO date to propose for a deadline, or null. A date printed without a year is proposed
+ * only when the page itself names this cycle (and falls inside it), and the reviewer is told
+ * the year was taken from that reference. It is never published without review.
+ */
+function proposableDate(
+  v: DeadlineFinding,
+  mentionsCycle: boolean,
+  cycle: Proposal["cycle"],
+): string | null {
+  const inferred = !v.year;
+  if (inferred && !mentionsCycle) return null;
+  const year = v.year ?? cycleYearForMonth(v.month, cycle.entryYear);
+  const date = isoDate(year, v.month, v.day);
+  if (!date) return null;
+  if (inferred && (date < cycle.startsOn || date > cycle.endsOn)) return null;
+  return date;
+}
+
+function deadlineConfidence(inferred: boolean, confidence: number, mentionsCycle: boolean): number {
+  if (inferred) return 0.5;
+  return confidence + (mentionsCycle ? 0.1 : 0);
+}
+
 async function proposeDeadlines(ctx: RunContext, p: Proposal): Promise<number> {
   const { base, lawSchoolId, cycleId, pages, cycle } = p;
   let n = 0;
   const seenDeadlines = new Set<string>();
   for (const page of pages) {
     for (const d of page.findings.deadlines) {
-      // A date printed without a year is proposed only when the page itself names this
-      // cycle, and the reviewer is told the year was taken from that reference. It is never
-      // published without review.
       const inferred = !d.value.year;
-      if (inferred && !page.mentionsCycle) continue;
-      const year = d.value.year ?? cycleYearForMonth(d.value.month, cycle.entryYear);
-      const date = isoDate(year, d.value.month, d.value.day);
+      const date = proposableDate(d.value, page.mentionsCycle, cycle);
       if (!date) continue;
-      if (inferred && (date < cycle.startsOn || date > cycle.endsOn)) continue;
       const k = `${d.value.kind}:${date}`;
       if (seenDeadlines.has(k)) continue;
       seenDeadlines.add(k);
@@ -496,7 +525,7 @@ async function proposeDeadlines(ctx: RunContext, p: Proposal): Promise<number> {
           sourceUrl: page.url,
         },
         snapshotId: page.snapshotId,
-        confidence: inferred ? 0.5 : d.confidence + (page.mentionsCycle ? 0.1 : 0),
+        confidence: deadlineConfidence(inferred, d.confidence, page.mentionsCycle),
         evidence: inferred
           ? `[Year not printed; taken from the page's reference to the ${cycle.label} cycle] ${d.evidence}`
           : d.evidence,

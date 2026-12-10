@@ -80,6 +80,46 @@ function storedFigures(all: typeof admissionsStatistics.$inferSelect, livingAmou
  * is recorded as a `pdf_compilation_mismatch` error for a reviewer; nothing is changed, because
  * the compilation and the PDF are both official and only a person can say which is current.
  */
+/** The verified off-campus living cost stored for the academic year the report covers. */
+async function storedLivingCost(ctx: RunContext, lawSchoolId: string, year: number) {
+  const [living] = await ctx.db
+    .select({ amount: costOfAttendanceComponents.amount })
+    .from(costOfAttendanceComponents)
+    .where(
+      and(
+        eq(costOfAttendanceComponents.lawSchoolId, lawSchoolId),
+        eq(costOfAttendanceComponents.academicYear, `${year}-${year + 1}`),
+        eq(costOfAttendanceComponents.component, "living_off_campus"),
+        eq(costOfAttendanceComponents.verificationStatus, "verified"),
+      ),
+    )
+    .limit(1);
+  return living;
+}
+
+type Mismatch = { school: string; field: string; pdf: number | null; stored: number | null };
+
+/** Record each mismatched figure, one at a time, and collect it for the summary. */
+async function recordMismatches(
+  ctx: RunContext,
+  s: SchoolRef & { slug: string },
+  year: number,
+  bad: ReturnType<typeof compareFigures>,
+  mismatches: Mismatch[],
+) {
+  for (const b of bad) {
+    mismatches.push({ school: s.slug, field: b.field, pdf: b.pdf, stored: b.stored });
+    await recordError(ctx, {
+      stage: "validate",
+      code: "pdf_compilation_mismatch",
+      message: `${s.name} ${year}: ${FIGURE_LABELS[b.field]} is ${b.pdf} in the school's 509 PDF and ${b.stored} in the ABA compilation`,
+      lawSchoolId: s.id,
+      sourceUrl: individual509Url(s.code!, year),
+      details: { field: b.field, pdf: b.pdf, stored: b.stored, year },
+    });
+  }
+}
+
 export async function runReconcile509Job(ctx: RunContext, opts: ReconcileOptions) {
   const src = await ensureDataSource(ctx.db, SOURCES.aba509);
   const f = opts.school?.toLowerCase();
@@ -104,8 +144,7 @@ export async function runReconcile509Job(ctx: RunContext, opts: ReconcileOptions
     noStoredRow: 0,
   };
   const fieldTally = { match: 0, mismatch: 0, pdf_missing: 0, stored_missing: 0 };
-  const mismatches: { school: string; field: string; pdf: number | null; stored: number | null }[] =
-    [];
+  const mismatches: Mismatch[] = [];
 
   for (const s of list) {
     ctx.counters.seen++;
@@ -144,18 +183,7 @@ export async function runReconcile509Job(ctx: RunContext, opts: ReconcileOptions
       tally.unreadable++;
       continue;
     }
-    const [living] = await ctx.db
-      .select({ amount: costOfAttendanceComponents.amount })
-      .from(costOfAttendanceComponents)
-      .where(
-        and(
-          eq(costOfAttendanceComponents.lawSchoolId, s.id),
-          eq(costOfAttendanceComponents.academicYear, `${opts.year}-${opts.year + 1}`),
-          eq(costOfAttendanceComponents.component, "living_off_campus"),
-          eq(costOfAttendanceComponents.verificationStatus, "verified"),
-        ),
-      )
-      .limit(1);
+    const living = await storedLivingCost(ctx, s.id, opts.year);
     const results = compareFigures(pdf, storedFigures(all, living?.amount));
     tally.schools++;
     for (const r of results) fieldTally[r.verdict]++;
@@ -163,17 +191,7 @@ export async function runReconcile509Job(ctx: RunContext, opts: ReconcileOptions
     if (!bad.length) tally.matched++;
     else {
       tally.mismatched++;
-      for (const b of bad) {
-        mismatches.push({ school: s.slug, field: b.field, pdf: b.pdf, stored: b.stored });
-        await recordError(ctx, {
-          stage: "validate",
-          code: "pdf_compilation_mismatch",
-          message: `${s.name} ${opts.year}: ${FIGURE_LABELS[b.field]} is ${b.pdf} in the school's 509 PDF and ${b.stored} in the ABA compilation`,
-          lawSchoolId: s.id,
-          sourceUrl: individual509Url(s.code!, opts.year),
-          details: { field: b.field, pdf: b.pdf, stored: b.stored, year: opts.year },
-        });
-      }
+      await recordMismatches(ctx, s, opts.year, bad, mismatches);
     }
   }
   return { year: opts.year, ...tally, fields: fieldTally, mismatches: mismatches.slice(0, 200) };

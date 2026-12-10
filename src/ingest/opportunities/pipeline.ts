@@ -432,6 +432,16 @@ function recordReverification(
  * it never changes availability, verification or publication — at FAILURE_FLAG_THRESHOLD
  * consecutive failures the listing appears in the admin queue for a person to decide.
  */
+/** Sources that do not allow automated access, and never-auto-fetch hosts, are checked by hand. */
+function isManualOnly(access: string | null, url: string, sourceUrl: string): boolean {
+  return access !== "allowed" || isNeverAutoFetchHost(url) || isNeverAutoFetchHost(sourceUrl);
+}
+
+/** A confirmed listing waits the full window; anything else is retried within a week. */
+function recheckAfterDays(result: string, window: number): number {
+  return result === "confirmed" ? window : Math.min(7, window);
+}
+
 export async function reverifyDue(
   db: Database,
   opts: { fetcher?: Fetcher; today: string; limit?: number; dryRun?: boolean; log?: Log },
@@ -472,7 +482,7 @@ export async function reverifyDue(
   };
   for (const o of due) {
     const url = o.applicationUrl ?? o.sourceUrl;
-    if (o.access !== "allowed" || isNeverAutoFetchHost(url) || isNeverAutoFetchHost(o.sourceUrl)) {
+    if (isManualOnly(o.access, url, o.sourceUrl)) {
       summary.skippedManualOnly++;
       continue;
     }
@@ -495,7 +505,7 @@ export async function reverifyDue(
       previousFailures: o.failures,
       failures,
       flagged,
-      nextCheckDue: addDays(opts.today, result === "confirmed" ? window : Math.min(7, window)),
+      nextCheckDue: addDays(opts.today, recheckAfterDays(result, window)),
     });
   }
   return summary;

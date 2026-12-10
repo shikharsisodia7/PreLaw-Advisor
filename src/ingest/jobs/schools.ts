@@ -371,6 +371,37 @@ async function matchDistance(
   return distanceCodes;
 }
 
+/** Match the part-time and distance-education lists, when fetched, in that order. */
+async function matchSecondaryLists(
+  ctx: RunContext,
+  a: {
+    partTime: string[] | null;
+    distance: ReturnType<typeof parseDistanceJdList> | null;
+    listed: MatchCandidates;
+    unmatchedEntries: CouncilEntry[];
+    pages: CouncilUrls;
+  },
+) {
+  const partTimeCodes = a.partTime
+    ? await matchPartTime(ctx, a.partTime, a.listed, a.unmatchedEntries, a.pages.partTime)
+    : new Set<number>();
+  const distanceCodes = a.distance
+    ? await matchDistance(ctx, a.distance, a.listed, a.pages.distanceJd)
+    : new Set<number>();
+  return { partTimeCodes, distanceCodes };
+}
+
+/** Schools selected by `--school` (code, name or slug fragment), or all of them. */
+function filterSchools(schools: DisclosureSchool[], filter: string | undefined) {
+  return schools.filter(
+    (s) =>
+      !filter ||
+      String(s.schoolCode) === filter ||
+      s.schoolName.toLowerCase().includes(filter) ||
+      slugify(s.schoolName).includes(filter),
+  );
+}
+
 /** Everything step 5 needs to upsert one disclosure school. */
 type UpsertContext = {
   identities: Map<number, Identity>;
@@ -687,13 +718,7 @@ export async function runSchoolsJob(ctx: RunContext, opts: SchoolsJobOptions = {
 
   // 3. Identity from each school's official 509 report.
   const filter = opts.school?.toLowerCase();
-  const targets = latest.schools.filter(
-    (s) =>
-      !filter ||
-      String(s.schoolCode) === filter ||
-      s.schoolName.toLowerCase().includes(filter) ||
-      slugify(s.schoolName).includes(filter),
-  );
+  const targets = filterSchools(latest.schools, filter);
   const identities = new Map<number, Identity>();
   for (const s of targets) {
     identities.set(s.schoolCode, await readSchoolIdentity(ctx, s, latest.year, src509));
@@ -709,12 +734,13 @@ export async function runSchoolsJob(ctx: RunContext, opts: SchoolsJobOptions = {
 
   // Secondary lists: only disclosure schools that are on the Council list are eligible.
   const listed = candidates.filter((c) => entryByCode.has(c.key));
-  const partTimeCodes = partTime
-    ? await matchPartTime(ctx, partTime, listed, unmatchedEntries, pages.partTime)
-    : new Set<number>();
-  const distanceCodes = distance
-    ? await matchDistance(ctx, distance, listed, pages.distanceJd)
-    : new Set<number>();
+  const { partTimeCodes, distanceCodes } = await matchSecondaryLists(ctx, {
+    partTime,
+    distance,
+    listed,
+    unmatchedEntries,
+    pages,
+  });
 
   // 5. Upsert disclosure schools.
   const usedSlugs = new Set(

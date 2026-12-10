@@ -38,6 +38,27 @@ async function fetchViaBrowser(url: string): Promise<FetchSuccess | null> {
   }
 }
 
+/**
+ * Try the browser. A failure is final only when there is no saved-HTML fallback; otherwise
+ * (and when the challenge never cleared) null lets the caller go on to the saved files.
+ */
+async function browserAttempt(
+  url: string,
+  htmlDir: string | undefined,
+): Promise<CouncilPageResult | null> {
+  try {
+    const page = await fetchViaBrowser(url);
+    if (page) return { ok: true, via: "browser", page };
+  } catch (err) {
+    if (!htmlDir)
+      return {
+        ok: false,
+        message: `Browser fetch failed: ${err instanceof Error ? err.message : err}`,
+      };
+  }
+  return null;
+}
+
 function stripTrailingSlashes(value: string): string {
   let end = value.length;
   while (end > 0 && value[end - 1] === "/") end--;
@@ -80,16 +101,8 @@ export async function fetchCouncilPage(
   }
 
   if (opts.allowBrowser !== false) {
-    try {
-      const page = await fetchViaBrowser(url);
-      if (page) return { ok: true, via: "browser", page };
-    } catch (err) {
-      if (!opts.htmlDir)
-        return {
-          ok: false,
-          message: `Browser fetch failed: ${err instanceof Error ? err.message : err}`,
-        };
-    }
+    const viaBrowser = await browserAttempt(url, opts.htmlDir);
+    if (viaBrowser) return viaBrowser;
   }
 
   if (opts.htmlDir) {

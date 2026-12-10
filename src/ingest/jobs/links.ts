@@ -34,7 +34,8 @@ function linkErrorCode(verdict: LinkVerdict): string {
 
 export async function runLinkCheckJob(ctx: RunContext, opts: LinkCheckOptions = {}) {
   const f = opts.school?.toLowerCase();
-  const slugFilter = f ? sql`and slug like ${`%${f}%`}` : sql``;
+  const slugPattern = `%${f}%`;
+  const slugFilter = f ? sql`and slug like ${slugPattern}` : sql``;
   const rows = await ctx.db.execute<{ url: string; school_id: string; slug: string; what: string }>(
     sql`
     with links as (

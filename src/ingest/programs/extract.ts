@@ -275,33 +275,43 @@ function classifyName(
 
 type NameClass = { kind: string; name: string; confidence: number } | null;
 
+/** A classified name, more confident when the page itself is about that kind of program. */
+function classified(
+  kind: string,
+  name: string,
+  topic: PageTopic | null,
+  ownTopic: PageTopic,
+  onTopic: number,
+  offTopic: number,
+): NonNullable<NameClass> {
+  return { kind, name, confidence: topic === ownTopic ? onTopic : offTopic };
+}
+
 /** Clinics, externships, certificates, concentrations and journals. */
 function classifyStudyName(name: string, topic: PageTopic | null): NameClass | undefined {
-  const as = (kind: string, confidence: number) => ({ kind, name, confidence });
   if (/\bclinic\b/i.test(name)) {
     if (
       /^(hybrid|first|new|legal|law|the first) clinic$/i.test(name) ||
       /\bclinic (in|at) the\b/i.test(name)
     )
       return null;
-    return as("clinic", topic === "clinics" ? 0.85 : 0.7);
+    return classified("clinic", name, topic, "clinics", 0.85, 0.7);
   }
   if (/\b(externship|field placement|semester[- ]in[- ]practice)\b/i.test(name))
-    return as("externship", topic === "externships" ? 0.8 : 0.65);
+    return classified("externship", name, topic, "externships", 0.8, 0.65);
   if (/\bcertificate\b/i.test(name))
-    return as("certificate", topic === "certificates" ? 0.85 : 0.7);
+    return classified("certificate", name, topic, "certificates", 0.85, 0.7);
   if (/\b(concentration|specialization|area of focus|area of emphasis|pathway)\b/i.test(name))
-    return as("concentration", topic === "concentrations" ? 0.85 : 0.65);
+    return classified("concentration", name, topic, "concentrations", 0.85, 0.65);
   if (/\b(law review|law journal|journal of|journal on|journal|law forum)\b/i.test(name)) {
     if (/,/.test(name) && !/journal of|review of/i.test(name)) return null;
-    return as("journal", topic === "journals" ? 0.85 : 0.65);
+    return classified("journal", name, topic, "journals", 0.85, 0.65);
   }
   return undefined;
 }
 
 /** Advocacy programs, centers and institutes, and study abroad. */
 function classifyActivityName(name: string, topic: PageTopic | null): NameClass {
-  const as = (kind: string, confidence: number) => ({ kind, name, confidence });
   if (/\b(moot court|trial advocacy|mock trial|advocacy (program|society|center))\b/i.test(name)) {
     // The bare activity ("Trial Advocacy", "Moot Court & Mock Trial") is a course or a heading.
     if (
@@ -310,20 +320,20 @@ function classifyActivityName(name: string, topic: PageTopic | null): NameClass 
       )
     )
       return null;
-    return as("moot_court", topic === "advocacy" ? 0.8 : 0.65);
+    return classified("moot_court", name, topic, "advocacy", 0.8, 0.65);
   }
   if (/\b(center|centre|institute)\b/i.test(name)) {
     if (NOT_ACADEMIC_CENTER.test(name)) return null;
     // "Ilya Shapiro, Cato Institute": a person's affiliation, not a program.
     if (/,/.test(name.split(/\b(center|centre|institute)\b/i)[0]!)) return null;
     if (/^summer\b/i.test(name)) return null;
-    return as("center_institute", topic === "centers" ? 0.85 : 0.7);
+    return classified("center_institute", name, topic, "centers", 0.85, 0.7);
   }
   if (
     /\b(study abroad|summer abroad|exchange program|semester abroad)\b/i.test(name) ||
     /^summer (program )?in [A-Z][a-z]+/.test(name)
   )
-    return as("study_abroad", topic === "study_abroad" ? 0.8 : 0.6);
+    return classified("study_abroad", name, topic, "study_abroad", 0.8, 0.6);
   return null;
 }
 
@@ -386,6 +396,37 @@ function resolveHref(href: string | undefined, pageUrl: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** A program recognised by its own name. Site chrome caps the confidence. */
+function namedFinding(
+  text: string,
+  rawText: string,
+  url: string | null,
+  topic: PageTopic | null,
+  inChrome: boolean,
+): ProgramFinding | null {
+  const c = classifyName(text, topic);
+  if (!c) return null;
+  return {
+    kind: c.kind,
+    name: c.name,
+    degreePairing: null,
+    partnerDegree: null,
+    url,
+    evidence: rawText,
+    confidence: inChrome ? Math.min(c.confidence, 0.6) : c.confidence,
+  };
+}
+
+/** A bare field name in a list item on a page that is itself a list of concentrations. */
+function isListedConcentration(
+  topic: PageTopic | null,
+  inChrome: boolean,
+  tag: string,
+  text: string,
+): boolean {
+  return topic === "concentrations" && !inChrome && listItemTag(tag) && concentrationFromList(text);
 }
 
 function jointDegreeConfidence(bachelor: boolean, topic: PageTopic | null): number {
@@ -469,8 +510,8 @@ export function extractPrograms(
       return;
     const rawText = clean(node.text());
     if (!rawText || rawText.length > 160) return;
-    const href =
-      tag === "a" ? resolve(node.attr("href")) : resolve(node.find("a").first().attr("href"));
+    const linkHref = tag === "a" ? node.attr("href") : node.find("a").first().attr("href");
+    const href = resolve(linkHref);
     // A link that leaves the law school's site points at someone else's program.
     if (tag === "a" && href && !withinSchoolSite(href, schoolSite)) return;
     const url = href && withinSchoolSite(href, schoolSite) ? href : null;
@@ -486,25 +527,12 @@ export function extractPrograms(
     }
 
     if (!plausibleName(text)) return;
-    const c = classifyName(text, topic);
-    if (c) {
-      add({
-        kind: c.kind,
-        name: c.name,
-        degreePairing: null,
-        partnerDegree: null,
-        url,
-        evidence: rawText,
-        confidence: inChrome ? Math.min(c.confidence, 0.6) : c.confidence,
-      });
+    const named = namedFinding(text, rawText, url, topic, inChrome);
+    if (named) {
+      add(named);
       return;
     }
-    if (
-      topic === "concentrations" &&
-      !inChrome &&
-      listItemTag(tag) &&
-      concentrationFromList(text)
-    ) {
+    if (isListedConcentration(topic, inChrome, tag, text)) {
       listed.push({
         kind: "concentration",
         name: text,
