@@ -111,7 +111,8 @@ export function interleaveByHost<T extends { url: string }>(links: T[]): T[] {
   }
   const queues = [...byHost.values()];
   const out: T[] = [];
-  for (let i = 0; out.length < links.length; i++) for (const q of queues) if (q[i]) out.push(q[i]!);
+  const rounds = Math.max(0, ...queues.map((q) => q.length));
+  for (let i = 0; i < rounds; i++) for (const q of queues) if (q[i]) out.push(q[i]!);
   return out;
 }
 

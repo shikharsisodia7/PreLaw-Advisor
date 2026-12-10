@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "PreLaw Advisor — independent law-school research, admissions planning, and application workspace.",
+  "description": "PreLaw Advisor \u2014 independent law-school research, admissions planning, and application workspace.",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=22"
@@ -93,6 +93,7 @@
   "overrides": {
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
-    }
+    },
+    "css-what": "^8.1.0"
   }
 }
