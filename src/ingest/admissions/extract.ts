@@ -101,7 +101,7 @@ export function htmlToText(html: string): string {
     )
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;|&#160;/g, " ")
-    .replace(/&amp;/g, "&")
+    .replaceAll("&amp;", "&")
     .replace(/&#8217;|&rsquo;|&#39;/g, "'")
     .replace(/&#8211;|&ndash;/g, "–")
     .replace(/&#8212;|&mdash;/g, "—")
@@ -130,23 +130,29 @@ const DATE_RE = new RegExp(
   "gi",
 );
 
+/** A numeric date's year: two digits are read as 20xx. */
+function numericYear(raw: string | undefined): number | null {
+  if (!raw) return null;
+  return raw.length === 2 ? 2000 + Number(raw) : Number(raw);
+}
+
+function dateParts(m: RegExpMatchArray): { month: number; day: number; year: number | null } {
+  if (m[1]) {
+    return {
+      month: MONTHS[m[1].toLowerCase()]!,
+      day: Number(m[2]),
+      year: m[3] ? Number(m[3]) : null,
+    };
+  }
+  return { month: Number(m[4]), day: Number(m[5]), year: numericYear(m[6]) };
+}
+
 export function findDates(
   s: string,
 ): { month: number; day: number; year: number | null; index: number }[] {
   const out: { month: number; day: number; year: number | null; index: number }[] = [];
   for (const m of s.matchAll(DATE_RE)) {
-    let month: number;
-    let day: number;
-    let year: number | null;
-    if (m[1]) {
-      month = MONTHS[m[1].toLowerCase()]!;
-      day = Number(m[2]);
-      year = m[3] ? Number(m[3]) : null;
-    } else {
-      month = Number(m[4]);
-      day = Number(m[5]);
-      year = m[6] ? (m[6].length === 2 ? 2000 + Number(m[6]) : Number(m[6])) : null;
-    }
+    const { month, day, year } = dateParts(m);
     if (month < 1 || month > 12 || day < 1 || day > 31) continue;
     if (year !== null && (year < 2000 || year > 2100)) continue;
     out.push({ month, day, year, index: m.index ?? 0 });
@@ -154,11 +160,17 @@ export function findDates(
   return out;
 }
 
+/** false for "non-binding", true for "binding", null when neither is said. */
+function bindingOf(t: string): boolean | null {
+  if (/\bnon-?binding\b/.test(t)) return false;
+  return /\bbinding\b/.test(t) ? true : null;
+}
+
 function classifyDeadline(
   s: string,
 ): { kind: DeadlineFinding["kind"]; label: string; binding: boolean | null } | null {
   const t = s.toLowerCase();
-  const binding = /\bnon-?binding\b/.test(t) ? false : /\bbinding\b/.test(t) ? true : null;
+  const binding = bindingOf(t);
   if (/early decision ii|early decision 2|ed ?ii\b/.test(t))
     return { kind: "early_decision_2", label: "Early Decision II", binding };
   if (/early decision|\bed deadline/.test(t))
@@ -202,6 +214,201 @@ function unique<T>(items: Finding<T>[]): Finding<T>[] {
   });
 }
 
+function scanFee(f: AdmissionsFindings, s: string, t: string, ev: string) {
+  // Application fee.
+  if (/application fee/.test(t)) {
+    if (
+      /\bno application fee\b|application fee (is )?(waived for all|not required)|there is no (application )?fee|free to apply/.test(
+        t,
+      )
+    ) {
+      f.applicationFee.push({ value: 0, evidence: ev, confidence: 0.85 });
+    } else {
+      const m =
+        /application fee[^.$]{0,60}?\$\s?(\d{1,3})(?:\.00)?\b|\$\s?(\d{1,3})(?:\.00)?\s+(?:non-?refundable\s+)?application fee/i.exec(
+          s,
+        );
+      const amt = m ? Number(m[1] ?? m[2]) : null;
+      if (amt !== null && amt >= 0 && amt <= 250)
+        f.applicationFee.push({ value: amt, evidence: ev, confidence: 0.8 });
+    }
+    if (/fee waiver/.test(t)) f.feeWaiver.push({ value: ev, evidence: ev, confidence: 0.7 });
+  } else if (/fee waiver/.test(t)) f.feeWaiver.push({ value: ev, evidence: ev, confidence: 0.6 });
+}
+
+function scanDeadlines(f: AdmissionsFindings, s: string, ev: string) {
+  // Deadlines.
+  const dates = findDates(s);
+  if (dates.length > 0 && dates.length <= 3) {
+    const cls = classifyDeadline(s);
+    if (cls) {
+      for (const d of dates.slice(0, cls.kind === "regular" ? 1 : 2)) {
+        f.deadlines.push({
+          value: { ...cls, month: d.month, day: d.day, year: d.year },
+          evidence: ev,
+          confidence: d.year ? 0.75 : 0.55,
+        });
+      }
+    }
+  }
+}
+
+function scanTests(f: AdmissionsFindings, s: string, t: string, ev: string) {
+  // Tests.
+  if (/\bgre\b/.test(t)) {
+    if (
+      /(do(es)? not|will not|cannot|can't|doesn't|no longer) accept(s)? (the )?gre|gre (is|scores are) not accepted/.test(
+        t,
+      )
+    ) {
+      f.greAccepted.push({ value: false, evidence: ev, confidence: 0.8 });
+    } else if (
+      /accept(s|ed)? (either )?(the )?(lsat,? )?(or )?(the )?gre|gre (in lieu of|instead of|as an alternative)|(lsat|gre) or (the )?(gre|lsat)|gre (scores )?(are|is) (also )?accepted|submit (a )?gre/.test(
+        t,
+      )
+    ) {
+      f.greAccepted.push({ value: true, evidence: ev, confidence: 0.8 });
+    }
+  }
+  if (/jd-?next/.test(t) && /accept|in lieu|instead|alternative|submit/.test(t)) {
+    const neg = /(do(es)? not|will not|no longer) accept/.test(t);
+    f.jdNextAccepted.push({ value: !neg, evidence: ev, confidence: 0.75 });
+  }
+  if (
+    /\blsat\b/.test(t) &&
+    /(required|must (take|submit)|accept)/.test(t) &&
+    !/not required/.test(t) &&
+    // Undergraduate ACT/SAT pathways (e.g. 3+3 programs) are not the J.D. test policy.
+    // (case-sensitive acronyms, so "sat for the LSAT" still counts).
+    !/\bACT\b|\bSAT\b/.test(s)
+  ) {
+    f.lsatRequiredOrAccepted.push({ value: true, evidence: ev, confidence: 0.7 });
+  }
+}
+
+/** The maximum number of letters a sentence allows ("up to three letters"), if stated. */
+function maxLetters(s: string): number | null {
+  const max =
+    /(?:up to|no more than|maximum of|a maximum of)\s+(one|two|three|four|five|six|[1-6])\s+(?:letters?|recommendations?)/i.exec(
+      s,
+    );
+  return max ? (NUMBER_WORDS[max[1]!.toLowerCase()] ?? null) : null;
+}
+
+/** A bare count before "letters of recommendation" ("two letters of recommendation"). */
+function statedLetterCount(s: string): number | null {
+  const m =
+    /\b(one|two|three|four|[1-4])\s+(?:\(\d\)\s*)?(?:letters? of recommendation|recommendation letters?|letters? of reference)/i.exec(
+      s,
+    );
+  return m ? (NUMBER_WORDS[m[1]!.toLowerCase()] ?? null) : null;
+}
+
+function scanRecommendations(f: AdmissionsFindings, s: string, t: string, ev: string) {
+  // Letters of recommendation.
+  const lettersOptional =
+    /(recommend(ed)?|encourage[ds]?|welcome[ds]?)[^.]{0,30}\b(but|though)\b[^.]{0,20}\bnot require|(are|is) (optional|not required)|not required|optional (letters?|recommendations?)/.test(
+      t,
+    );
+  const range =
+    /\b(one|two|three|four|[1-4])\s*(?:to|-|–|or)\s*(two|three|four|five|six|[2-6])\s+(?:\(\d\)\s*)?(?:letters?|recommendations?)/i.exec(
+      s,
+    );
+  if (
+    /letters? of recommendation|recommendation letters?|letters? of reference/.test(t) &&
+    lettersOptional
+  ) {
+    f.recommendations.push({
+      value: { required: 0, max: maxLetters(s) },
+      evidence: ev,
+      confidence: 0.7,
+    });
+  } else if (
+    range &&
+    /letters? of recommendation|recommendation letters?|letters? of reference|letters?/.test(t)
+  ) {
+    // "two to four letters": the lower bound is required, the upper bound is the maximum.
+    f.recommendations.push({
+      value: {
+        required: NUMBER_WORDS[range[1]!.toLowerCase()] ?? null,
+        max: NUMBER_WORDS[range[2]!.toLowerCase()] ?? null,
+      },
+      evidence: ev,
+      confidence: 0.75,
+    });
+  } else if (/letters? of recommendation|recommendation letters?|letters? of reference/.test(t)) {
+    const req =
+      /(?:at least|minimum of|a minimum of|require[sd]?|submit|two|three|one)\s*\(?(one|two|three|four|[1-4])?\)?\s*(?:\(\d\)\s*)?(?:letters? of recommendation|recommendation letters?|letters? of reference)/i.exec(
+        s,
+      );
+    const reqN = req?.[1] ? (NUMBER_WORDS[req[1].toLowerCase()] ?? null) : statedLetterCount(s);
+    const maxN = maxLetters(s);
+    if (reqN !== null || maxN !== null) {
+      f.recommendations.push({
+        value: { required: reqN, max: maxN },
+        evidence: ev,
+        confidence: 0.7,
+      });
+    }
+  }
+}
+
+function scanPersonalStatement(f: AdmissionsFindings, s: string, t: string, ev: string) {
+  // Personal statement length.
+  if (/personal statement/.test(t)) {
+    const m =
+      /(?:no more than|not (?:to )?exceed|maximum of|limit(?:ed)? to|up to)?\s*(one|two|three|four|[1-4])(?:\s*(?:-|–|to)\s*(one|two|three|four|[1-4]))?\s*(?:\(\d\)\s*)?(?:double-spaced\s+|typed\s+)?pages?/i.exec(
+        s,
+      );
+    if (m) {
+      const hi = m[2] ?? m[1]!;
+      const n = NUMBER_WORDS[hi.toLowerCase()];
+      if (n) f.personalStatementPages.push({ value: n, evidence: ev, confidence: 0.7 });
+    }
+  }
+}
+
+function scanRequirements(f: AdmissionsFindings, t: string, ev: string) {
+  // Explicit lookarounds: "\b" does not treat accented letters (é) as word characters.
+  if (
+    /(?<![a-z])(r[eé]sum[eé]|curriculum vitae|cv)(?![a-z])/.test(t) &&
+    /(required|must|submit|include|should)/.test(t) &&
+    !/optional/.test(t)
+  ) {
+    f.resumeRequired.push({ value: true, evidence: ev, confidence: 0.65 });
+  }
+  if (
+    /credential assembly service|\bcas\b report|\blsac cas\b|through (the )?cas\b/.test(t) &&
+    /(require|must|through|register|subscri)/.test(t)
+  ) {
+    f.casRequired.push({ value: true, evidence: ev, confidence: 0.75 });
+  }
+}
+
+function scanProcess(f: AdmissionsFindings, t: string, ev: string) {
+  if (/early decision/.test(t)) {
+    const binding = bindingOf(t);
+    f.earlyDecision.push({ value: { binding }, evidence: ev, confidence: 0.7 });
+  }
+  if (
+    /\binterviews?\b/.test(t) &&
+    /(admission|applicant|invit|by invitation|offer|conduct)/.test(t)
+  ) {
+    f.interviews.push({ value: ev, evidence: ev, confidence: 0.6 });
+  }
+  // Scholarship offers and transfer decisions on a rolling basis say nothing about J.D.
+  // admissions.
+  if (/rolling (admissions?|basis)/.test(t) && !/scholarship|transfer|financial aid/.test(t))
+    f.rolling.push({ value: true, evidence: ev, confidence: 0.75 });
+  if (
+    /(optional|diversity|why [a-z]+|supplemental) (essay|statement)|statement of (diversity|perspective)|addend(um|a)/.test(
+      t,
+    )
+  ) {
+    f.optionalEssays.push({ value: ev, evidence: ev, confidence: 0.6 });
+  }
+}
+
 export function extractAdmissions(text: string): AdmissionsFindings {
   const f: AdmissionsFindings = {
     applicationFee: [],
@@ -225,183 +432,13 @@ export function extractAdmissions(text: string): AdmissionsFindings {
     const t = s.toLowerCase();
     const ev = snippet(s);
 
-    // Application fee.
-    if (/application fee/.test(t)) {
-      if (
-        /\bno application fee\b|application fee (is )?(waived for all|not required)|there is no (application )?fee|free to apply/.test(
-          t,
-        )
-      ) {
-        f.applicationFee.push({ value: 0, evidence: ev, confidence: 0.85 });
-      } else {
-        const m =
-          /application fee[^.$]{0,60}?\$\s?(\d{1,3})(?:\.00)?\b|\$\s?(\d{1,3})(?:\.00)?\s+(?:non-?refundable\s+)?application fee/i.exec(
-            s,
-          );
-        const amt = m ? Number(m[1] ?? m[2]) : null;
-        if (amt !== null && amt >= 0 && amt <= 250)
-          f.applicationFee.push({ value: amt, evidence: ev, confidence: 0.8 });
-      }
-      if (/fee waiver/.test(t)) f.feeWaiver.push({ value: ev, evidence: ev, confidence: 0.7 });
-    } else if (/fee waiver/.test(t)) f.feeWaiver.push({ value: ev, evidence: ev, confidence: 0.6 });
-
-    // Deadlines.
-    const dates = findDates(s);
-    if (dates.length > 0 && dates.length <= 3) {
-      const cls = classifyDeadline(s);
-      if (cls) {
-        for (const d of dates.slice(0, cls.kind === "regular" ? 1 : 2)) {
-          f.deadlines.push({
-            value: { ...cls, month: d.month, day: d.day, year: d.year },
-            evidence: ev,
-            confidence: d.year ? 0.75 : 0.55,
-          });
-        }
-      }
-    }
-
-    // Tests.
-    if (/\bgre\b/.test(t)) {
-      if (
-        /(do(es)? not|will not|cannot|can't|doesn't|no longer) accept(s)? (the )?gre|gre (is|scores are) not accepted/.test(
-          t,
-        )
-      ) {
-        f.greAccepted.push({ value: false, evidence: ev, confidence: 0.8 });
-      } else if (
-        /accept(s|ed)? (either )?(the )?(lsat,? )?(or )?(the )?gre|gre (in lieu of|instead of|as an alternative)|(lsat|gre) or (the )?(gre|lsat)|gre (scores )?(are|is) (also )?accepted|submit (a )?gre/.test(
-          t,
-        )
-      ) {
-        f.greAccepted.push({ value: true, evidence: ev, confidence: 0.8 });
-      }
-    }
-    if (/jd-?next/.test(t) && /accept|in lieu|instead|alternative|submit/.test(t)) {
-      const neg = /(do(es)? not|will not|no longer) accept/.test(t);
-      f.jdNextAccepted.push({ value: !neg, evidence: ev, confidence: 0.75 });
-    }
-    if (
-      /\blsat\b/.test(t) &&
-      /(required|must (take|submit)|accept)/.test(t) &&
-      !/not required/.test(t) &&
-      // Undergraduate ACT/SAT pathways (e.g. 3+3 programs) are not the J.D. test policy.
-      // (case-sensitive acronyms, so "sat for the LSAT" still counts).
-      !/\bACT\b|\bSAT\b/.test(s)
-    ) {
-      f.lsatRequiredOrAccepted.push({ value: true, evidence: ev, confidence: 0.7 });
-    }
-
-    // Letters of recommendation.
-    const lettersOptional =
-      /(recommend(ed)?|encourage[ds]?|welcome[ds]?)[^.]{0,30}\b(but|though)\b[^.]{0,20}\bnot require|(are|is) (optional|not required)|not required|optional (letters?|recommendations?)/.test(
-        t,
-      );
-    const range =
-      /\b(one|two|three|four|[1-4])\s*(?:to|-|–|or)\s*(two|three|four|five|six|[2-6])\s+(?:\(\d\)\s*)?(?:letters?|recommendations?)/i.exec(
-        s,
-      );
-    if (
-      /letters? of recommendation|recommendation letters?|letters? of reference/.test(t) &&
-      lettersOptional
-    ) {
-      const max =
-        /(?:up to|no more than|maximum of|a maximum of)\s+(one|two|three|four|five|six|[1-6])\s+(?:letters?|recommendations?)/i.exec(
-          s,
-        );
-      f.recommendations.push({
-        value: { required: 0, max: max ? (NUMBER_WORDS[max[1]!.toLowerCase()] ?? null) : null },
-        evidence: ev,
-        confidence: 0.7,
-      });
-    } else if (
-      range &&
-      /letters? of recommendation|recommendation letters?|letters? of reference|letters?/.test(t)
-    ) {
-      // "two to four letters": the lower bound is required, the upper bound is the maximum.
-      f.recommendations.push({
-        value: {
-          required: NUMBER_WORDS[range[1]!.toLowerCase()] ?? null,
-          max: NUMBER_WORDS[range[2]!.toLowerCase()] ?? null,
-        },
-        evidence: ev,
-        confidence: 0.75,
-      });
-    } else if (/letters? of recommendation|recommendation letters?|letters? of reference/.test(t)) {
-      const req =
-        /(?:at least|minimum of|a minimum of|require[sd]?|submit|two|three|one)\s*\(?(one|two|three|four|[1-4])?\)?\s*(?:\(\d\)\s*)?(?:letters? of recommendation|recommendation letters?|letters? of reference)/i.exec(
-          s,
-        );
-      const max =
-        /(?:up to|no more than|maximum of|a maximum of)\s+(one|two|three|four|five|six|[1-6])\s+(?:letters?|recommendations?)/i.exec(
-          s,
-        );
-      const reqN = req?.[1]
-        ? (NUMBER_WORDS[req[1].toLowerCase()] ?? null)
-        : (() => {
-            const m =
-              /\b(one|two|three|four|[1-4])\s+(?:\(\d\)\s*)?(?:letters? of recommendation|recommendation letters?|letters? of reference)/i.exec(
-                s,
-              );
-            return m ? (NUMBER_WORDS[m[1]!.toLowerCase()] ?? null) : null;
-          })();
-      const maxN = max ? (NUMBER_WORDS[max[1]!.toLowerCase()] ?? null) : null;
-      if (reqN !== null || maxN !== null) {
-        f.recommendations.push({
-          value: { required: reqN, max: maxN },
-          evidence: ev,
-          confidence: 0.7,
-        });
-      }
-    }
-
-    // Personal statement length.
-    if (/personal statement/.test(t)) {
-      const m =
-        /(?:no more than|not (?:to )?exceed|maximum of|limit(?:ed)? to|up to)?\s*(one|two|three|four|[1-4])(?:\s*(?:-|–|to)\s*(one|two|three|four|[1-4]))?\s*(?:\(\d\)\s*)?(?:double-spaced\s+|typed\s+)?pages?/i.exec(
-          s,
-        );
-      if (m) {
-        const hi = m[2] ?? m[1]!;
-        const n = NUMBER_WORDS[hi.toLowerCase()];
-        if (n) f.personalStatementPages.push({ value: n, evidence: ev, confidence: 0.7 });
-      }
-    }
-
-    // Explicit lookarounds: "\b" does not treat accented letters (é) as word characters.
-    if (
-      /(?<![a-z])(r[eé]sum[eé]|curriculum vitae|cv)(?![a-z])/.test(t) &&
-      /(required|must|submit|include|should)/.test(t) &&
-      !/optional/.test(t)
-    ) {
-      f.resumeRequired.push({ value: true, evidence: ev, confidence: 0.65 });
-    }
-    if (
-      /credential assembly service|\bcas\b report|\blsac cas\b|through (the )?cas\b/.test(t) &&
-      /(require|must|through|register|subscri)/.test(t)
-    ) {
-      f.casRequired.push({ value: true, evidence: ev, confidence: 0.75 });
-    }
-    if (/early decision/.test(t)) {
-      const binding = /\bnon-?binding\b/.test(t) ? false : /\bbinding\b/.test(t) ? true : null;
-      f.earlyDecision.push({ value: { binding }, evidence: ev, confidence: 0.7 });
-    }
-    if (
-      /\binterviews?\b/.test(t) &&
-      /(admission|applicant|invit|by invitation|offer|conduct)/.test(t)
-    ) {
-      f.interviews.push({ value: ev, evidence: ev, confidence: 0.6 });
-    }
-    // Scholarship offers and transfer decisions on a rolling basis say nothing about J.D.
-    // admissions.
-    if (/rolling (admissions?|basis)/.test(t) && !/scholarship|transfer|financial aid/.test(t))
-      f.rolling.push({ value: true, evidence: ev, confidence: 0.75 });
-    if (
-      /(optional|diversity|why [a-z]+|supplemental) (essay|statement)|statement of (diversity|perspective)|addend(um|a)/.test(
-        t,
-      )
-    ) {
-      f.optionalEssays.push({ value: ev, evidence: ev, confidence: 0.6 });
-    }
+    scanFee(f, s, t, ev);
+    scanDeadlines(f, s, ev);
+    scanTests(f, s, t, ev);
+    scanRecommendations(f, s, t, ev);
+    scanPersonalStatement(f, s, t, ev);
+    scanRequirements(f, t, ev);
+    scanProcess(f, t, ev);
   }
   return {
     ...f,
