@@ -23,7 +23,7 @@ export MSYS_NO_PATHCONV=1
 
 ENV_FILE="${1:?usage: $0 <target-env-file>}"
 TARGET_URL="$(sed -n 's/^DATABASE_URL=//p' "$ENV_FILE" | head -1)"
-[ -n "$TARGET_URL" ] || { echo "DATABASE_URL not found in $ENV_FILE" >&2; exit 1; }
+[[ -n "$TARGET_URL" ]] || { echo "DATABASE_URL not found in $ENV_FILE" >&2; exit 1; }
 PG="docker exec -i prelaw-pg"
 
 PUBLIC_TABLES=(
@@ -43,14 +43,14 @@ PUBLIC_TABLES=(
 
 echo "Checking the target for review decisions the local database does not hold…"
 overrides="$($PG psql "$TARGET_URL" -Atc "select count(*) from manual_overrides")"
-if [ "$overrides" != "0" ]; then
+if [[ "$overrides" != "0" ]]; then
   echo "Refusing: the target has $overrides manual override(s) that this copy would undo." >&2
   exit 1
 fi
 decided="$($PG psql "$TARGET_URL" -Atc "select id || ':' || status from candidate_changes where status in ('approved','rejected') order by 1")"
 local_decided="$($PG psql -U prelaw -d prelaw -Atc "select id || ':' || status from candidate_changes where status in ('approved','rejected') order by 1")"
 missing="$(comm -23 <(printf '%s\n' "$decided" | sed '/^$/d' | sort) <(printf '%s\n' "$local_decided" | sed '/^$/d' | sort) | wc -l | tr -d ' ')"
-if [ "$missing" != "0" ]; then
+if [[ "$missing" != "0" ]]; then
   echo "Refusing: $missing review decision(s) on the target are not in the local database." >&2
   echo "Replay them locally first (npm run admin:review -- apply <decisions.json>)." >&2
   exit 1

@@ -34,6 +34,17 @@ const TYPES: Record<string, string> = {
 };
 const MAX_BYTES = 2 * 1024 * 1024 * 1024;
 
+/** The SHA-256 of a file, read as a stream. */
+function sha256Of(full: string): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const h = crypto.createHash("sha256");
+    fs.createReadStream(full)
+      .on("data", (c) => h.update(c))
+      .on("end", () => resolve(h.digest("hex")))
+      .on("error", reject);
+  });
+}
+
 async function main() {
   const dir = process.env.INTAKE_DIR?.trim();
   const label = (process.env.INTAKE_LABEL?.trim() || "intake").slice(0, 80);
@@ -67,13 +78,7 @@ async function main() {
         skipped++;
         continue;
       }
-      const sha256 = await new Promise<string>((resolve, reject) => {
-        const h = crypto.createHash("sha256");
-        fs.createReadStream(full)
-          .on("data", (c) => h.update(c))
-          .on("end", () => resolve(h.digest("hex")))
-          .on("error", reject);
-      });
+      const sha256 = await sha256Of(full);
       if (dryRun) {
         console.info(`  would register ${entry.name} (${size} bytes, ${sha256.slice(0, 12)}…)`);
         added++;
@@ -103,7 +108,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
+try {
+  await main();
+} catch (err) {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);
-});
+}

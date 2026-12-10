@@ -18,7 +18,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
+try {
+  await main();
+} catch (err) {
   console.error("Migration failed:", err instanceof Error ? err.message : err);
   process.exit(1);
-});
+}

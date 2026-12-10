@@ -18,6 +18,17 @@ loadEnv();
 
 type Fix = { programId: string; url: string | null; note: string };
 
+/** Whether the page mentions every longer word of the program's name. */
+function mentionsName(html: string, name: string): boolean {
+  const words = name
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 3);
+  const text = html.toLowerCase();
+  return words.every((w) => text.includes(w));
+}
+
 async function main() {
   const file = process.argv[2];
   const reviewer = process.argv[process.argv.indexOf("--reviewer") + 1];
@@ -39,6 +50,43 @@ async function main() {
   const ctx = await startRun(db, "programs", { argv: ["fix-program-links"], file }, { dryRun });
   const src = await ensureDataSource(db, SOURCES.schoolPrograms);
   const tally = { fixed: 0, cleared: 0, refused: 0 };
+  type Program = typeof programs.$inferSelect;
+
+  /**
+   * Fetch a replacement page and store it as a snapshot. Null (after printing why) when it is
+   * off the school's site, does not answer, or does not mention the program.
+   */
+  async function checkNewPage(p: Program, url: string) {
+    // The school's own site, as recorded on the school, decides what counts as on-site.
+    const [school] = await db
+      .select({ website: lawSchools.websiteUrl })
+      .from(lawSchools)
+      .where(eq(lawSchools.id, p.lawSchoolId))
+      .limit(1);
+    const site = school?.website ?? p.sourceUrl ?? "";
+    if (site && !withinSchoolSite(url, site)) {
+      console.error(`${p.name}: ${url} is not on the school's site (${site})`);
+      return null;
+    }
+    const res = await politeFetch(url, { respectRobots: true, accept: /html/i, retries: 1 });
+    if (!res.ok) {
+      console.error(`${p.name}: ${url} ${res.message}`);
+      return null;
+    }
+    if (!mentionsName(res.body.toString("utf8"), p.name)) {
+      console.error(`${p.name}: ${url} does not mention the program's name`);
+      return null;
+    }
+    const snapshotId = await saveSnapshot(ctx, {
+      dataSourceId: src,
+      fetched: res,
+      title: `${p.name} (program page)`,
+      lawSchoolId: p.lawSchoolId,
+      parserVersion: "program-link-fix-v1",
+    });
+    return { snapshotId };
+  }
+
   try {
     for (const f of fixes) {
       const [p] = await db.select().from(programs).where(eq(programs.id, f.programId)).limit(1);
@@ -49,44 +97,12 @@ async function main() {
       }
       let snapshotId = p.snapshotId;
       if (f.url) {
-        // The school's own site, as recorded on the school, decides what counts as on-site.
-        const [school] = await db
-          .select({ website: lawSchools.websiteUrl })
-          .from(lawSchools)
-          .where(eq(lawSchools.id, p.lawSchoolId))
-          .limit(1);
-        const site = school?.website ?? p.sourceUrl ?? "";
-        if (site && !withinSchoolSite(f.url, site)) {
-          console.error(`${p.name}: ${f.url} is not on the school's site (${site})`);
+        const checked = await checkNewPage(p, f.url);
+        if (!checked) {
           tally.refused++;
           continue;
         }
-        const res = await politeFetch(f.url, { respectRobots: true, accept: /html/i, retries: 1 });
-        if (!res.ok) {
-          console.error(`${p.name}: ${f.url} ${res.message}`);
-          tally.refused++;
-          continue;
-        }
-        const html = res.body.toString("utf8");
-        const words = p.name
-          .toLowerCase()
-          .replace(/[^a-z0-9 ]/g, " ")
-          .split(/\s+/)
-          .filter((w) => w.length > 3);
-        const text = html.toLowerCase();
-        if (!words.every((w) => text.includes(w))) {
-          console.error(`${p.name}: ${f.url} does not mention the program's name`);
-          tally.refused++;
-          continue;
-        }
-        snapshotId =
-          (await saveSnapshot(ctx, {
-            dataSourceId: src,
-            fetched: res,
-            title: `${p.name} (program page)`,
-            lawSchoolId: p.lawSchoolId,
-            parserVersion: "program-link-fix-v1",
-          })) ?? snapshotId;
+        snapshotId = checked.snapshotId ?? snapshotId;
       }
       if (dryRun) {
         console.info(`would set ${p.name}: ${p.url} -> ${f.url}`);
@@ -134,7 +150,9 @@ async function main() {
   }
 }
 
-main().catch((e) => {
+try {
+  await main();
+} catch (e) {
   console.error(e);
   process.exit(1);
-});
+}

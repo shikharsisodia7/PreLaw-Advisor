@@ -45,6 +45,100 @@ const KEEP =
   /admission|entry requirement|entry qualification|require|eligib|apply|application|deadline|closing date|fee|IELTS|TOEFL|LNAT|LSAT|GRE\b|A[-\s]?level|baccalaur|matric|secondary school|high school|diploma|degree|LL\.?B|LL\.?M|J\.?D\b|bachelor|grade|GPA|percent|points|interview|personal statement|reference|recommendation|English|language|years?\b|semester|intake/i;
 const CORE = /admission|entry|require|eligib|apply|application/i;
 
+type Page = { n: number; url: string; retrievedAt: string; title: string; sentences: string[] };
+type SchoolEntry = { name: string; country: string; pages: Page[] };
+type SameSite = (a: string, b: string) => boolean;
+
+/** A link's path, decoded when it can be, followed by its text: what the patterns are tested on. */
+function linkHay(u: URL, text: string): string {
+  let hay = u.pathname;
+  try {
+    hay = decodeURIComponent(u.pathname);
+  } catch {
+    // keep the raw path
+  }
+  return `${hay} ${text}`;
+}
+
+/** The address a link points to, when it is a web page on the same site. */
+function linkTarget(rawHref: string, base: string, sameSite: SameSite): URL | null {
+  const href = rawHref.trim();
+  if (!href || href.startsWith("#") || /^(javascript|mailto|tel):/i.test(href)) return null;
+  let u: URL;
+  try {
+    u = new URL(href, base);
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(u.protocol) || !sameSite(u.toString(), base)) return null;
+  u.hash = "";
+  return u;
+}
+
+/** How strongly a link suggests an admissions page. */
+function linkScore(hay: string): number {
+  let score = 0;
+  for (const [p, w] of WANTED) if (p.test(hay)) score += w;
+  return score;
+}
+
+/** The links on a page that look like admissions pages, best first. */
+function pageLinks(html: string, base: string, sameSite: SameSite): string[] {
+  const out = new Map<string, number>();
+  const re = /<a\b[^>]*href\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const u = linkTarget(m[2]!, base, sameSite);
+    if (!u) continue;
+    const text = m[3]!
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 100);
+    const hay = linkHay(u, text);
+    if (UNWANTED.test(hay)) continue;
+    const score = linkScore(hay);
+    if (score < 5) continue;
+    const key = u.toString();
+    out.set(key, Math.max(out.get(key) ?? 0, score));
+  }
+  return [...out.entries()].sort((a, b) => b[1] - a[1]).map(([url]) => url);
+}
+
+/** The sentences of a page worth printing, without ones already printed for the school. */
+function keptSentences(all: string[], said: Set<string>): string[] {
+  return [...new Set(all.filter((t) => KEEP.test(t)))]
+    .filter((t) => !said.has(t) && t.length < 600)
+    .slice(0, 60);
+}
+
+/** The page's <title>, on one line and at most 90 characters. */
+function pageTitle(html: string): string {
+  return (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 90);
+}
+
+/** A sentence as printed in the digest, cut at 300 characters. */
+function clipped(t: string): string {
+  return t.length > 300 ? `${t.slice(0, 300)}…` : t;
+}
+
+/** The text of one digest file for the given schools. */
+function digestText(ids: string[], index: Record<string, SchoolEntry>): string {
+  let out = "";
+  for (const id of ids) {
+    const e = index[id]!;
+    out += `\n##### ${id} | ${e.name} | ${e.country}\n`;
+    for (const p of e.pages) {
+      out += `P${p.n} ${p.url} "${p.title}"\n`;
+      p.sentences.forEach((t, i) => (out += `  P${p.n}.${i + 1} ${clipped(t)}\n`));
+    }
+  }
+  return out;
+}
+
 async function main() {
   const { getDb, getPool } = await import("@/lib/db/client");
   const { sql } = await import("drizzle-orm");
@@ -89,90 +183,53 @@ async function main() {
     cache: true as const,
   };
 
-  const links = (html: string, base: string) => {
-    const out = new Map<string, number>();
-    const re = /<a\b[^>]*href\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(html))) {
-      const href = m[2]!.trim();
-      if (!href || href.startsWith("#") || /^(javascript|mailto|tel):/i.test(href)) continue;
-      let u: URL;
-      try {
-        u = new URL(href, base);
-      } catch {
-        continue;
-      }
-      if (!/^https?:$/.test(u.protocol) || !sameSite(u.toString(), base)) continue;
-      u.hash = "";
-      const text = m[3]!
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 100);
-      let hay = u.pathname;
-      try {
-        hay = decodeURIComponent(u.pathname);
-      } catch {
-        // keep the raw path
-      }
-      hay = `${hay} ${text}`;
-      if (UNWANTED.test(hay)) continue;
-      let score = 0;
-      for (const [p, w] of WANTED) if (p.test(hay)) score += w;
-      if (score < 5) continue;
-      const key = u.toString();
-      out.set(key, Math.max(out.get(key) ?? 0, score));
-    }
-    return [...out.entries()].sort((a, b) => b[1] - a[1]).map(([url]) => url);
-  };
+  const links = (html: string, base: string) => pageLinks(html, base, sameSite);
 
-  type Page = { n: number; url: string; retrievedAt: string; title: string; sentences: string[] };
-  const index: Record<string, { name: string; country: string; pages: Page[] }> = {};
+  const index: Record<string, SchoolEntry> = {};
   const failures: string[] = [];
   const lanes = 4;
   const queues: (typeof rows.rows)[] = Array.from({ length: lanes }, () => []);
   rows.rows.forEach((r, i) => queues[i % lanes]!.push(r));
 
+  /** Read one school's pages and record the ones worth printing. */
+  async function readSchool(s: (typeof rows.rows)[number]) {
+    const home = await politeFetch(s.website_url, fetchOpts);
+    if (!home.ok) {
+      const status = home.status ? ` ${home.status}` : "";
+      failures.push(`${s.wikidata_id}\t${s.name}\t${home.code}${status}`);
+      return;
+    }
+    const pages: Page[] = [];
+    const said = new Set<string>();
+    const queue = [home.finalUrl, ...links(home.body.toString("utf8"), home.finalUrl)];
+    const done = new Set<string>();
+    for (let i = 0; i < queue.length && pages.length < 6 && i < 14; i++) {
+      const url = queue[i]!;
+      if (done.has(url.replace(/\/$/, ""))) continue;
+      done.add(url.replace(/\/$/, ""));
+      const res = i === 0 ? home : await politeFetch(url, fetchOpts);
+      if (!res.ok) continue;
+      const html = res.body.toString("utf8");
+      const kept = keptSentences(sentences(htmlToText(html)), said);
+      if (i < 2) for (const l of links(html, res.finalUrl).slice(0, 8)) queue.push(l);
+      if (kept.length < 4 || !CORE.test(kept.join(" "))) continue;
+      for (const t of kept) said.add(t);
+      pages.push({
+        n: pages.length + 1,
+        url: res.finalUrl,
+        retrievedAt: res.retrievedAt.toISOString(),
+        title: pageTitle(html),
+        sentences: kept,
+      });
+    }
+    index[s.wikidata_id] = { name: s.name, country: s.country_name, pages };
+  }
+
   await Promise.all(
     queues.map(async (batch) => {
       for (const s of batch) {
         try {
-          const home = await politeFetch(s.website_url, fetchOpts);
-          if (!home.ok) {
-            failures.push(
-              `${s.wikidata_id}\t${s.name}\t${home.code}${home.status ? ` ${home.status}` : ""}`,
-            );
-            continue;
-          }
-          const pages: Page[] = [];
-          const said = new Set<string>();
-          const queue = [home.finalUrl, ...links(home.body.toString("utf8"), home.finalUrl)];
-          const done = new Set<string>();
-          for (let i = 0; i < queue.length && pages.length < 6 && i < 14; i++) {
-            const url = queue[i]!;
-            if (done.has(url.replace(/\/$/, ""))) continue;
-            done.add(url.replace(/\/$/, ""));
-            const res = i === 0 ? home : await politeFetch(url, fetchOpts);
-            if (!res.ok) continue;
-            const html = res.body.toString("utf8");
-            const kept = [...new Set(sentences(htmlToText(html)).filter((t) => KEEP.test(t)))]
-              .filter((t) => !said.has(t) && t.length < 600)
-              .slice(0, 60);
-            if (i < 2) for (const l of links(html, res.finalUrl).slice(0, 8)) queue.push(l);
-            if (kept.length < 4 || !CORE.test(kept.join(" "))) continue;
-            for (const t of kept) said.add(t);
-            pages.push({
-              n: pages.length + 1,
-              url: res.finalUrl,
-              retrievedAt: res.retrievedAt.toISOString(),
-              title: (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "")
-                .replace(/\s+/g, " ")
-                .trim()
-                .slice(0, 90),
-              sentences: kept,
-            });
-          }
-          index[s.wikidata_id] = { name: s.name, country: s.country_name, pages };
+          await readSchool(s);
         } catch (err) {
           failures.push(
             `${s.wikidata_id}\t${s.name}\t${err instanceof Error ? err.message : "error"}`,
@@ -189,17 +246,7 @@ async function main() {
     .filter((k) => index[k]!.pages.length)
     .sort((a, b) => index[a]!.country.localeCompare(index[b]!.country) || a.localeCompare(b));
   for (let f = 0; f * perFile < ids.length; f++) {
-    let out = "";
-    for (const id of ids.slice(f * perFile, (f + 1) * perFile)) {
-      const e = index[id]!;
-      out += `\n##### ${id} | ${e.name} | ${e.country}\n`;
-      for (const p of e.pages) {
-        out += `P${p.n} ${p.url} "${p.title}"\n`;
-        p.sentences.forEach(
-          (t, i) => (out += `  P${p.n}.${i + 1} ${t.length > 300 ? `${t.slice(0, 300)}…` : t}\n`),
-        );
-      }
-    }
+    const out = digestText(ids.slice(f * perFile, (f + 1) * perFile), index);
     fs.writeFileSync(path.join(outDir, `digest.${f + 1}.txt`), out);
   }
   console.info(
@@ -208,7 +255,9 @@ async function main() {
   await getPool().end();
 }
 
-main().catch((e) => {
+try {
+  await main();
+} catch (e) {
   console.error(e);
   process.exit(1);
-});
+}

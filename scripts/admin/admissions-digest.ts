@@ -26,6 +26,7 @@ import path from "node:path";
 import { withinSchoolSite as withinSite } from "@/ingest/programs/extract";
 import { loadEnv } from "../lib/load-env";
 import { ordinal } from "@/lib/compare";
+import type { FetchFailure } from "@/ingest/http";
 
 loadEnv();
 process.env.CRAWL_CACHE_DIR ||= ".data/crawl-cache";
@@ -91,8 +92,10 @@ const KEEP =
 function dateHeadingLists(html: string): string {
   return html.replace(
     /<(h[2-6]|dt|strong|b)\b[^>]*>\s*((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:,\s*\d{4})?)\s*<\/\1>\s*(?:<\/?(?:dd|div|p)\b[^>]*>\s*)*<ul\b[^>]*>([\s\S]*?)<\/ul>/gi,
-    (_m, tag: string, date: string, items: string) =>
-      `<${tag}>${date}</${tag}><ul>${items.replace(/<li\b([^>]*)>/gi, `<li$1>${date} — `)}</ul>`,
+    (_m, tag: string, date: string, items: string) => {
+      const dated = `<li$1>${date} — `;
+      return `<${tag}>${date}</${tag}><ul>${items.replace(/<li\b([^>]*)>/gi, dated)}</ul>`;
+    },
   );
 }
 
@@ -132,6 +135,133 @@ type PageOut = {
   sentences: string[];
 };
 
+type SchoolEntry = { name: string; unresolved: string[]; pages: PageOut[] };
+
+/** Which cycle a page names, as printed after its address. */
+function cycleTag(p: PageOut, label: string): string {
+  if (p.mentionsCycle) return `[names the ${label} cycle]`;
+  if (p.mentionsEarlierCycle) return "[NAMES AN EARLIER CYCLE ONLY]";
+  return "[cycle not named]";
+}
+
+/** A sentence as printed in the digest, cut at 330 characters. */
+function clipped(t: string): string {
+  return t.length > 330 ? `${t.slice(0, 330)}…` : t;
+}
+
+/** The text of one digest file for the given schools. */
+function digestText(slugs: string[], index: Record<string, SchoolEntry>, label: string): string {
+  let out = "";
+  for (const slug of slugs) {
+    const e = index[slug]!;
+    out += `\n##### ${slug} | ${e.name} | unresolved: ${e.unresolved.join(", ")}\n`;
+    for (const p of e.pages) {
+      out += `P${p.n} ${p.url} ${cycleTag(p, label)} "${p.title}"\n`;
+      p.sentences.forEach((t, i) => {
+        out += `  P${p.n}.${i + 1} ${clipped(t)}\n`;
+      });
+    }
+  }
+  return out;
+}
+
+/** The current-cycle and earlier-cycle patterns for an entry year. */
+function cyclePatterns(entryYear: number): { cycleRe: RegExp; earlierRe: RegExp } {
+  const cycleRe = new RegExp(
+    String.raw`(fall\s+${entryYear}|${entryYear - 1}\s*[-–/]\s*(?:20)?${String(entryYear).slice(2)}|class (of|entering in) ${entryYear})`,
+    "i",
+  );
+  const earlierRe = new RegExp(
+    String.raw`(fall\s+${entryYear - 1}|${entryYear - 2}\s*[-–/]\s*(?:20)?${String(entryYear - 1).slice(2)})`,
+    "i",
+  );
+  return { cycleRe, earlierRe };
+}
+
+/** The sentences of a page worth printing, without ones already printed for the school. */
+function keptSentences(all: string[], unresolved: string[], said: Set<string>): string[] {
+  const focus = unresolved.map((d) => FOCUS_ON[d]).filter((r): r is RegExp => !!r);
+  return [...new Set(all.filter((t) => KEEP.test(t)))]
+    .filter((t) => !FOCUS || focus.some((r) => r.test(t)))
+    .filter((t) => !said.has(t))
+    .slice(0, MAX_SENTENCES);
+}
+
+/** The page's <title>, on one line and at most 90 characters. */
+function pageTitle(html: string): string {
+  return (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 90);
+}
+
+type SameSite = (a: string, b: string) => boolean;
+
+/** The address a link points to, when it is a law-school HTML page on the same site. */
+function linkTarget(rawHref: string, base: string, site: string, sameSite: SameSite): URL | null {
+  const href = rawHref.trim();
+  if (!href || href.startsWith("#") || /^(javascript|mailto|tel):/i.test(href)) return null;
+  let u: URL;
+  try {
+    u = new URL(href, base);
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(u.protocol) || /\.(pdf|docx?|xlsx?|jpg|png|zip)$/i.test(u.pathname))
+    return null;
+  u.hash = "";
+  u.search = "";
+  if (!sameSite(u.toString(), base) || !lawPage(u, site)) return null;
+  return u;
+}
+
+/** How strongly a link's address and text suggest a first-year J.D. application page. */
+function linkScore(hay: string): number {
+  let score = 0;
+  for (const [p, w] of WANTED) if (p.test(hay)) score += w;
+  return score;
+}
+
+type Link = { url: string; text: string; score: number };
+
+/** The links on a page worth following, best first. */
+function pageLinks(html: string, base: string, site: string, sameSite: SameSite): Link[] {
+  const out = new Map<string, Link>();
+  const re = /<a\b[^>]*href\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const u = linkTarget(m[2]!, base, site, sameSite);
+    if (!u) continue;
+    const url = u.toString();
+    const text = m[3]!
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 100);
+    const hay = `${safeDecode(u.pathname)} ${text}`;
+    if (NOT_JD_FIRST_YEAR.test(hay)) continue;
+    const score = linkScore(hay);
+    if (score < 4) continue;
+    const prev = out.get(url);
+    if (!prev || prev.score < score) out.set(url, { url, text, score });
+  }
+  return [...out.values()].sort((a, b) => b.score - a.score);
+}
+
+/** A failure that a browser may get past: a refusal of the crawler or an unverifiable chain. */
+function refusedCrawler(res: FetchFailure): boolean {
+  return (
+    (res.code === "http_error" && (res.status === 403 || res.status === 404)) ||
+    res.code === "robots_disallowed" ||
+    res.code === "network"
+  );
+}
+
+/** "<code> <status>" for a failed start page. */
+function failureLabel(res: FetchFailure): string {
+  return res.status ? `${res.code} ${res.status}` : res.code;
+}
+
 async function main() {
   const { getDb, getPool } = await import("@/lib/db/client");
   const { sql } = await import("drizzle-orm");
@@ -145,14 +275,7 @@ async function main() {
 
   const db = getDb();
   const info = currentCycle();
-  const cycleRe = new RegExp(
-    `(fall\\s+${info.entryYear}|${info.entryYear - 1}\\s*[-–/]\\s*(?:20)?${String(info.entryYear).slice(2)}|class (of|entering in) ${info.entryYear})`,
-    "i",
-  );
-  const earlierRe = new RegExp(
-    `(fall\\s+${info.entryYear - 1}|${info.entryYear - 2}\\s*[-–/]\\s*(?:20)?${String(info.entryYear - 1).slice(2)})`,
-    "i",
-  );
+  const { cycleRe, earlierRe } = cyclePatterns(info.entryYear);
   const school = opt("--school");
   const rows = await db.execute<{
     id: string;
@@ -259,26 +382,21 @@ async function main() {
     if (res.ok && RENDER && USE_BROWSER) {
       // robots.txt was already honoured by the plain request above.
       const got = await browserGet(url);
-      if (!got || got.status !== 200 || CHALLENGE.test(got.title)) return res;
+      if (got?.status !== 200 || CHALLENGE.test(got.title)) return res;
       viaBrowser.add(got.finalUrl);
       return { ...res, finalUrl: got.finalUrl, body: Buffer.from(got.html, "utf8") };
     }
     if (res.ok || !USE_BROWSER) return res;
     // A refusal of the crawler, or a certificate chain Node cannot verify (which also makes
     // robots.txt unreadable and is reported as disallowed). Chrome reads robots.txt itself.
-    const refused =
-      (res.code === "http_error" && (res.status === 403 || res.status === 404)) ||
-      res.code === "robots_disallowed" ||
-      res.code === "network";
-    if (!refused) return res;
+    if (!refusedCrawler(res)) return res;
     const u = new URL(url);
     const rules = await robotsInBrowser(u.origin);
     if (!rules) return res;
     if (!isPathAllowed(rules, u.pathname + u.search))
       return { ...res, code: "robots_disallowed", message: "Disallowed by robots.txt" };
     const got = await browserGet(url);
-    if (!got || got.status !== 200 || CHALLENGE.test(got.title) || got.html.length < 2000)
-      return res;
+    if (got?.status !== 200 || CHALLENGE.test(got.title) || got.html.length < 2000) return res;
     viaBrowser.add(got.finalUrl);
     return {
       ok: true,
@@ -291,42 +409,9 @@ async function main() {
     };
   }
 
-  const links = (html: string, base: string, site: string) => {
-    const out = new Map<string, { url: string; text: string; score: number }>();
-    const re = /<a\b[^>]*href\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(html))) {
-      const href = m[2]!.trim();
-      if (!href || href.startsWith("#") || /^(javascript|mailto|tel):/i.test(href)) continue;
-      let u: URL;
-      try {
-        u = new URL(href, base);
-      } catch {
-        continue;
-      }
-      if (!/^https?:$/.test(u.protocol) || /\.(pdf|docx?|xlsx?|jpg|png|zip)$/i.test(u.pathname))
-        continue;
-      u.hash = "";
-      u.search = "";
-      const url = u.toString();
-      if (!sameSite(url, base) || !lawPage(u, site)) continue;
-      const text = m[3]!
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 100);
-      const hay = `${safeDecode(u.pathname)} ${text}`;
-      if (NOT_JD_FIRST_YEAR.test(hay)) continue;
-      let score = 0;
-      for (const [p, w] of WANTED) if (p.test(hay)) score += w;
-      if (score < 4) continue;
-      const prev = out.get(url);
-      if (!prev || prev.score < score) out.set(url, { url, text, score });
-    }
-    return [...out.values()].sort((a, b) => b.score - a.score);
-  };
+  const links = (html: string, base: string, site: string) => pageLinks(html, base, site, sameSite);
 
-  const index: Record<string, { name: string; unresolved: string[]; pages: PageOut[] }> = {};
+  const index: Record<string, SchoolEntry> = {};
   const blockedList: string[] = [];
   const lanes = 4;
   const queues: (typeof targets)[] = Array.from({ length: lanes }, () => []);
@@ -345,91 +430,93 @@ async function main() {
     }),
   );
 
-  async function readSchool(s: (typeof targets)[number]) {
-    {
-      const given = STARTS[s.slug];
-      const starts = given ?? [s.admissions_url, s.website_url].filter((u): u is string => !!u);
-      const seen = new Set<string>();
-      const queue: { url: string; text: string; score: number; depth: number }[] = [];
-      const pages: PageOut[] = [];
-      const said = new Set<string>();
-      let blocked = "";
-      for (const start of starts) {
-        const home = await politeFetch(start, fetchOpts);
-        if (!home.ok) {
-          blocked = `${home.code}${home.status ? ` ${home.status}` : ""}`;
-          continue;
-        }
-        seen.add(home.finalUrl.replace(/\/$/, ""));
-        for (const l of links(home.body.toString("utf8"), home.finalUrl, s.website_url).slice(
-          0,
-          10,
-        ))
-          queue.push({ ...l, depth: 1 });
-        // The recorded admissions page is itself worth reading.
-        if (
-          given ||
-          (start === s.admissions_url && !NOT_JD_FIRST_YEAR.test(new URL(start).pathname))
-        )
-          queue.unshift({ url: home.finalUrl, text: "Admissions", score: 99, depth: 0 });
+  type Target = (typeof targets)[number];
+  type Candidate = Link & { depth: number };
+
+  /** Fetch the start pages and queue the links found on them. */
+  async function readStarts(s: Target, given: string[] | undefined) {
+    const starts = given ?? [s.admissions_url, s.website_url].filter((u): u is string => !!u);
+    const queue: Candidate[] = [];
+    let blocked = "";
+    for (const start of starts) {
+      const home = await politeFetch(start, fetchOpts);
+      if (!home.ok) {
+        blocked = failureLabel(home);
+        continue;
       }
-      queue.sort((a, b) => b.score - a.score);
-      const done = new Set<string>();
-      for (let i = 0; i < queue.length && pages.length < 10 && i < 40; i++) {
-        const c = queue[i]!;
-        const key = c.url.replace(/\/$/, "");
-        if (done.has(key)) continue;
-        done.add(key);
-        const res = await politeFetch(c.url, fetchOpts);
-        if (!res.ok) continue;
-        // A start page the reviewer named is read even if its address looks program-specific.
-        if (!(given && c.depth === 0) && NOT_JD_FIRST_YEAR.test(new URL(res.finalUrl).pathname))
-          continue;
-        const html = res.body.toString("utf8");
-        // Keep a table row on one line ("Deadline — Jan 15") so a date stays with its label.
-        const text = htmlToText(
-          dateHeadingLists(html).replace(/<\/t[dh]>\s*(?=<t[dh]\b)/gi, " — "),
-        );
-        const focus = s.unresolved.map((d) => FOCUS_ON[d]).filter((r): r is RegExp => !!r);
-        const kept = [...new Set(sentences(text).filter((t) => KEEP.test(t)))]
-          .filter((t) => !FOCUS || focus.some((r) => r.test(t)))
-          .filter((t) => !said.has(t))
-          .slice(0, MAX_SENTENCES);
-        if (c.depth < 2) {
-          for (const l of links(html, res.finalUrl, s.website_url).slice(0, 8)) {
-            if (!done.has(l.url.replace(/\/$/, "")) && !queue.some((q) => q.url === l.url))
-              queue.push({ ...l, depth: c.depth + 1 });
-          }
-        }
-        if (kept.length < 3 || !CORE.test(kept.join(" "))) continue;
-        for (const t of kept) said.add(t);
-        const title = (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "")
-          .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, 90);
-        const snapshotId = await saveSnapshot(ctx, {
-          dataSourceId: src,
-          fetched: res,
-          title: `${s.name} — ${title || c.text || "admissions page"}`,
-          lawSchoolId: s.id,
-          effectiveCycle: info.label,
-          parserVersion: viaBrowser.has(res.finalUrl)
-            ? "reviewer-digest-browser-v1"
-            : "reviewer-digest-v1",
-        });
-        pages.push({
-          n: pages.length + 1,
-          url: res.finalUrl,
-          snapshotId,
-          title,
-          mentionsCycle: cycleRe.test(text),
-          mentionsEarlierCycle: !cycleRe.test(text) && earlierRe.test(text),
-          sentences: kept,
-        });
-      }
-      if (!pages.length && blocked) blockedList.push(`${s.slug}\t${blocked}\t${s.website_url}`);
-      index[s.slug] = { name: s.name, unresolved: s.unresolved, pages };
+      for (const l of links(home.body.toString("utf8"), home.finalUrl, s.website_url).slice(0, 10))
+        queue.push({ ...l, depth: 1 });
+      // The recorded admissions page is itself worth reading.
+      if (given || (start === s.admissions_url && !NOT_JD_FIRST_YEAR.test(new URL(start).pathname)))
+        queue.unshift({ url: home.finalUrl, text: "Admissions", score: 99, depth: 0 });
     }
+    return { queue, blocked };
+  }
+
+  /** Read one queued page; returns the page to print, or null when it says nothing useful. */
+  async function readCandidate(
+    s: Target,
+    given: string[] | undefined,
+    c: Candidate,
+    crawl: { queue: Candidate[]; done: Set<string>; said: Set<string>; n: number },
+  ): Promise<PageOut | null> {
+    const { queue, done, said } = crawl;
+    const res = await politeFetch(c.url, fetchOpts);
+    if (!res.ok) return null;
+    // A start page the reviewer named is read even if its address looks program-specific.
+    if (!(given && c.depth === 0) && NOT_JD_FIRST_YEAR.test(new URL(res.finalUrl).pathname))
+      return null;
+    const html = res.body.toString("utf8");
+    // Keep a table row on one line ("Deadline — Jan 15") so a date stays with its label.
+    const text = htmlToText(dateHeadingLists(html).replace(/<\/t[dh]>\s*(?=<t[dh]\b)/gi, " — "));
+    const kept = keptSentences(sentences(text), s.unresolved, said);
+    if (c.depth < 2) {
+      for (const l of links(html, res.finalUrl, s.website_url).slice(0, 8)) {
+        if (!done.has(l.url.replace(/\/$/, "")) && !queue.some((q) => q.url === l.url))
+          queue.push({ ...l, depth: c.depth + 1 });
+      }
+    }
+    if (kept.length < 3 || !CORE.test(kept.join(" "))) return null;
+    for (const t of kept) said.add(t);
+    const title = pageTitle(html);
+    const snapshotId = await saveSnapshot(ctx, {
+      dataSourceId: src,
+      fetched: res,
+      title: `${s.name} — ${title || c.text || "admissions page"}`,
+      lawSchoolId: s.id,
+      effectiveCycle: info.label,
+      parserVersion: viaBrowser.has(res.finalUrl)
+        ? "reviewer-digest-browser-v1"
+        : "reviewer-digest-v1",
+    });
+    return {
+      n: crawl.n,
+      url: res.finalUrl,
+      snapshotId,
+      title,
+      mentionsCycle: cycleRe.test(text),
+      mentionsEarlierCycle: !cycleRe.test(text) && earlierRe.test(text),
+      sentences: kept,
+    };
+  }
+
+  async function readSchool(s: Target) {
+    const given = STARTS[s.slug];
+    const { queue, blocked } = await readStarts(s, given);
+    const pages: PageOut[] = [];
+    const said = new Set<string>();
+    queue.sort((a, b) => b.score - a.score);
+    const done = new Set<string>();
+    for (let i = 0; i < queue.length && pages.length < 10 && i < 40; i++) {
+      const c = queue[i]!;
+      const key = c.url.replace(/\/$/, "");
+      if (done.has(key)) continue;
+      done.add(key);
+      const page = await readCandidate(s, given, c, { queue, done, said, n: pages.length + 1 });
+      if (page) pages.push(page);
+    }
+    if (!pages.length && blocked) blockedList.push(`${s.slug}\t${blocked}\t${s.website_url}`);
+    index[s.slug] = { name: s.name, unresolved: s.unresolved, pages };
   }
   await finishRun(ctx);
   if (chrome.p) await (await chrome.p).close();
@@ -442,23 +529,7 @@ async function main() {
     .filter((k) => index[k]!.pages.length > 0)
     .sort(ordinal);
   for (let f = 0; f * perFile < slugs.length; f++) {
-    let out = "";
-    for (const slug of slugs.slice(f * perFile, (f + 1) * perFile)) {
-      const e = index[slug]!;
-      out += `\n##### ${slug} | ${e.name} | unresolved: ${e.unresolved.join(", ")}\n`;
-      for (const p of e.pages) {
-        out += `P${p.n} ${p.url} ${
-          p.mentionsCycle
-            ? `[names the ${info.label} cycle]`
-            : p.mentionsEarlierCycle
-              ? "[NAMES AN EARLIER CYCLE ONLY]"
-              : "[cycle not named]"
-        } "${p.title}"\n`;
-        p.sentences.forEach((t, i) => {
-          out += `  P${p.n}.${i + 1} ${t.length > 330 ? `${t.slice(0, 330)}…` : t}\n`;
-        });
-      }
-    }
+    const out = digestText(slugs.slice(f * perFile, (f + 1) * perFile), index, info.label);
     fs.writeFileSync(path.join(outDir, `digest.${f + 1}.txt`), out);
   }
   const none = Object.keys(index).filter((k) => index[k]!.pages.length === 0);
@@ -469,7 +540,9 @@ async function main() {
   await getPool().end();
 }
 
-main().catch((e) => {
+try {
+  await main();
+} catch (e) {
   console.error(e);
   process.exit(1);
-});
+}
