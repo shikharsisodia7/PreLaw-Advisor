@@ -227,6 +227,87 @@ export function resolveAbaState(
   return { state: "unresolved", reason: `No verified ${what} for the latest year.` };
 }
 
+type LatestYears = { y509: number | null; yemp: number | null; ybar: number | null };
+type SetState = (d: CoverageDimension, v: { state: DimensionState; reason: string }) => void;
+
+/** States of the dimensions read from ABA data and the Council lists. */
+function setAbaStates(r: Row, latest: LatestYears, set: SetState) {
+  const facts = (present: boolean): AbaFacts => ({
+    accreditationStatus: r.accreditation_status,
+    approvalYear: r.approval_year,
+    hasAbaCode: r.aba_school_code !== null,
+    present,
+  });
+  const basics = !!(r.name && r.city && r.state && r.website_url);
+  set("schoolBasics", {
+    state: basics ? "verified_present" : "unresolved",
+    reason: basics
+      ? ""
+      : `Missing ${[!r.city && "city", !r.state && "state", !r.website_url && "website"].filter(Boolean).join(", ")}.`,
+  });
+  set("accreditation", {
+    state: r.list_snapshot_id ? "verified_present" : "unresolved",
+    reason: r.list_snapshot_id ? "" : "Not matched to the current ABA Council list.",
+  });
+  const stillFiling = r.accreditation_status !== "aba_teach_out";
+  set(
+    "current509",
+    resolveAbaState(facts(r.has_current_509), latest.y509, 0, "a Standard 509 report"),
+  );
+  set(
+    "historical509",
+    r.years_509 >= 2 || (!stillFiling && r.years_509 >= 1)
+      ? { state: "verified_present", reason: "" }
+      : resolveAbaState(facts(false), latest.y509, 1, "a second Standard 509 report"),
+  );
+  // A school's first graduating class is three years after its first entering class.
+  set(
+    "employment",
+    resolveAbaState(facts(r.has_employment), latest.yemp, 3, "employment outcomes"),
+  );
+  set("barPassage", resolveAbaState(facts(r.has_bar), latest.ybar, 4, "bar passage outcomes"));
+  set("costData", resolveAbaState(facts(r.has_cost), latest.y509, 0, "tuition data"));
+  set(
+    "demographics",
+    resolveAbaState(facts(r.has_demographics), latest.y509, 0, "enrollment demographics"),
+  );
+  const traceable = !!r.identity_snapshot_id && r.has_current_509 && !r.unverified_latest;
+  set(
+    "verifiedSources",
+    traceable
+      ? { state: "verified_present", reason: "" }
+      : resolveAbaState(facts(false), latest.y509, 0, "a Standard 509 report"),
+  );
+  const formats = r.offers_part_time !== null && r.offers_distance_jd !== null;
+  set("jdFormats", {
+    state: formats ? "verified_present" : "unresolved",
+    reason: formats ? "" : "Not yet matched to the ABA part-time and distance-education lists.",
+  });
+}
+
+/** States of the dimensions read from the school's own site (crawled, then reviewed). */
+function setCrawledStates(
+  r: Row,
+  storedBy: Map<string, { state: CoverageState; reason: string }>,
+  set: SetState,
+) {
+  const valuePresent: Partial<Record<CoverageDimension, boolean>> = {
+    currentAdmissionsRequirements: r.has_requirements,
+    currentApplicationDeadline: r.has_deadline,
+    testPolicy: r.has_test,
+    essays: r.has_essay,
+    recommendations: r.has_rec,
+    programOfferings: r.programs > 0,
+    practiceAreaMapping: r.area_links > 0,
+  };
+  for (const d of Object.keys(STATE_KEY) as CoverageDimension[]) {
+    const s = storedBy.get(`${r.id}|${STATE_KEY[d]}`);
+    if (valuePresent[d]) set(d, { state: "verified_present", reason: s?.reason ?? "" });
+    else if (s && s.state !== "verified_present") set(d, s);
+    else set(d, { state: "unresolved", reason: "Not yet checked." });
+  }
+}
+
 export async function buildCoverageReport(db: Database): Promise<CoverageReport> {
   const cycle = currentCycle();
   const latest = (
@@ -288,79 +369,14 @@ export async function buildCoverageReport(db: Database): Promise<CoverageReport>
   for (const r of stored.rows) storedBy.set(`${r.law_school_id}|${r.dimension}`, r);
 
   const schools: SchoolCoverage[] = rows.map((r) => {
-    const facts = (present: boolean): AbaFacts => ({
-      accreditationStatus: r.accreditation_status,
-      approvalYear: r.approval_year,
-      hasAbaCode: r.aba_school_code !== null,
-      present,
-    });
     const states = {} as Record<CoverageDimension, DimensionState>;
     const reasons: Partial<Record<CoverageDimension, string>> = {};
-    const set = (d: CoverageDimension, v: { state: DimensionState; reason: string }) => {
+    const set: SetState = (d, v) => {
       states[d] = v.state;
       if (v.reason) reasons[d] = v.reason;
     };
-    const basics = !!(r.name && r.city && r.state && r.website_url);
-    set("schoolBasics", {
-      state: basics ? "verified_present" : "unresolved",
-      reason: basics
-        ? ""
-        : `Missing ${[!r.city && "city", !r.state && "state", !r.website_url && "website"].filter(Boolean).join(", ")}.`,
-    });
-    set("accreditation", {
-      state: r.list_snapshot_id ? "verified_present" : "unresolved",
-      reason: r.list_snapshot_id ? "" : "Not matched to the current ABA Council list.",
-    });
-    const stillFiling = r.accreditation_status !== "aba_teach_out";
-    set(
-      "current509",
-      resolveAbaState(facts(r.has_current_509), latest.y509, 0, "a Standard 509 report"),
-    );
-    set(
-      "historical509",
-      r.years_509 >= 2 || (!stillFiling && r.years_509 >= 1)
-        ? { state: "verified_present", reason: "" }
-        : resolveAbaState(facts(false), latest.y509, 1, "a second Standard 509 report"),
-    );
-    // A school's first graduating class is three years after its first entering class.
-    set(
-      "employment",
-      resolveAbaState(facts(r.has_employment), latest.yemp, 3, "employment outcomes"),
-    );
-    set("barPassage", resolveAbaState(facts(r.has_bar), latest.ybar, 4, "bar passage outcomes"));
-    set("costData", resolveAbaState(facts(r.has_cost), latest.y509, 0, "tuition data"));
-    set(
-      "demographics",
-      resolveAbaState(facts(r.has_demographics), latest.y509, 0, "enrollment demographics"),
-    );
-    const traceable = !!r.identity_snapshot_id && r.has_current_509 && !r.unverified_latest;
-    set(
-      "verifiedSources",
-      traceable
-        ? { state: "verified_present", reason: "" }
-        : resolveAbaState(facts(false), latest.y509, 0, "a Standard 509 report"),
-    );
-    const formats = r.offers_part_time !== null && r.offers_distance_jd !== null;
-    set("jdFormats", {
-      state: formats ? "verified_present" : "unresolved",
-      reason: formats ? "" : "Not yet matched to the ABA part-time and distance-education lists.",
-    });
-
-    const valuePresent: Partial<Record<CoverageDimension, boolean>> = {
-      currentAdmissionsRequirements: r.has_requirements,
-      currentApplicationDeadline: r.has_deadline,
-      testPolicy: r.has_test,
-      essays: r.has_essay,
-      recommendations: r.has_rec,
-      programOfferings: r.programs > 0,
-      practiceAreaMapping: r.area_links > 0,
-    };
-    for (const d of Object.keys(STATE_KEY) as CoverageDimension[]) {
-      const s = storedBy.get(`${r.id}|${STATE_KEY[d]}`);
-      if (valuePresent[d]) set(d, { state: "verified_present", reason: s?.reason ?? "" });
-      else if (s && s.state !== "verified_present") set(d, s);
-      else set(d, { state: "unresolved", reason: "Not yet checked." });
-    }
+    setAbaStates(r, latest, set);
+    setCrawledStates(r, storedBy, set);
 
     const flags = Object.fromEntries(
       COVERAGE_DIMENSIONS.map((d) => [d, states[d] === "verified_present"]),
@@ -547,7 +563,7 @@ export async function writeCoverageFiles(
           `|---|---|---|---|`,
           ...report.unresolved.map(
             (u) =>
-              `| ${u.name} | ${short(u.dimension)} | ${u.state === "unresolved" ? "Unresolved" : COVERAGE_STATE_LABELS[u.state]} | ${u.reason.replace(/\|/g, "/")} |`,
+              `| ${u.name} | ${short(u.dimension)} | ${u.state === "unresolved" ? "Unresolved" : COVERAGE_STATE_LABELS[u.state]} | ${u.reason.replaceAll("|", "/")} |`,
           ),
           ``,
         ]
