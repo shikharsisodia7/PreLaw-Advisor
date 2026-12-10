@@ -76,11 +76,11 @@ export function Skeleton({ className }: Readonly<{ className?: string }>) {
 
 export function SkeletonRows({ rows = 6 }: Readonly<{ rows?: number }>) {
   return (
-    <div className="space-y-3" role="status" aria-label="Loading">
+    <output className="block space-y-3" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className="h-12 w-full" />
       ))}
       <span className="sr-only">Loading…</span>
-    </div>
+    </output>
   );
 }

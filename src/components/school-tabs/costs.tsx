@@ -8,6 +8,61 @@ import { EmptyState } from "@/components/ui/states";
 import { ScholarshipResources } from "@/components/data/scholarship-resources";
 import { Note, SectionHeading, YearPicker, type TabProps } from "./shared";
 
+/** Whether the school reports offering conditional scholarships, in words. */
+function conditionalOfferText(offers: boolean | null): string {
+  if (offers === null)
+    return "The report does not state whether conditional scholarships are offered.";
+  if (offers)
+    return "The school reports offering conditional scholarships (awards that can be reduced or eliminated, e.g. for grades).";
+  return "The school reports that it does not offer conditional scholarships.";
+}
+
+type GrantRow = Awaited<ReturnType<typeof loadCosts>>["grants"][number];
+
+/** The grants table: one row per measure, one column per cohort. */
+const GRANT_MEASURES: [string, (g: GrantRow) => React.ReactNode][] = [
+  ["Total students", (g) => <Val value={g.totalStudents} />],
+  ["Receiving grants", (g) => <Val value={g.receivingGrants} />],
+  [
+    "% receiving grants",
+    (g) => <Val value={g.receivingGrantsPct} format={fmt.pct} reason="not_reported" />,
+  ],
+  ["Less than half tuition", (g) => <Val value={g.lessThanHalf} />],
+  ["Half to full tuition", (g) => <Val value={g.halfToFull} />],
+  ["Full tuition", (g) => <Val value={g.fullTuition} />],
+  ["More than full tuition", (g) => <Val value={g.moreThanFull} />],
+  [
+    "25th percentile grant",
+    (g) => (
+      <Val
+        value={g.grant25}
+        format={fmt.usd}
+        reason={g.cohort === "all" ? "not_applicable" : "not_reported"}
+      />
+    ),
+  ],
+  [
+    "Median grant",
+    (g) => (
+      <Val
+        value={g.grant50}
+        format={fmt.usd}
+        reason={g.cohort === "all" ? "not_applicable" : "not_reported"}
+      />
+    ),
+  ],
+  [
+    "75th percentile grant",
+    (g) => (
+      <Val
+        value={g.grant75}
+        format={fmt.usd}
+        reason={g.cohort === "all" ? "not_applicable" : "not_reported"}
+      />
+    ),
+  ],
+];
+
 export async function CostsTab({ school, sp, signedIn }: Readonly<TabProps>) {
   const years = await stat509Years(school.id);
   const year = await pickYear(years, sp.year);
@@ -201,52 +256,7 @@ export async function CostsTab({ school, sp, signedIn }: Readonly<TabProps>) {
                 </tr>
               </thead>
               <tbody className="divide-border divide-y">
-                {(
-                  [
-                    ["Total students", (g) => <Val value={g.totalStudents} />],
-                    ["Receiving grants", (g) => <Val value={g.receivingGrants} />],
-                    [
-                      "% receiving grants",
-                      (g) => (
-                        <Val value={g.receivingGrantsPct} format={fmt.pct} reason="not_reported" />
-                      ),
-                    ],
-                    ["Less than half tuition", (g) => <Val value={g.lessThanHalf} />],
-                    ["Half to full tuition", (g) => <Val value={g.halfToFull} />],
-                    ["Full tuition", (g) => <Val value={g.fullTuition} />],
-                    ["More than full tuition", (g) => <Val value={g.moreThanFull} />],
-                    [
-                      "25th percentile grant",
-                      (g) => (
-                        <Val
-                          value={g.grant25}
-                          format={fmt.usd}
-                          reason={g.cohort === "all" ? "not_applicable" : "not_reported"}
-                        />
-                      ),
-                    ],
-                    [
-                      "Median grant",
-                      (g) => (
-                        <Val
-                          value={g.grant50}
-                          format={fmt.usd}
-                          reason={g.cohort === "all" ? "not_applicable" : "not_reported"}
-                        />
-                      ),
-                    ],
-                    [
-                      "75th percentile grant",
-                      (g) => (
-                        <Val
-                          value={g.grant75}
-                          format={fmt.usd}
-                          reason={g.cohort === "all" ? "not_applicable" : "not_reported"}
-                        />
-                      ),
-                    ],
-                  ] as [string, (g: NonNullable<typeof grantsAll>) => React.ReactNode][]
-                ).map(([label, render]) => (
+                {GRANT_MEASURES.map(([label, render]) => (
                   <tr key={label}>
                     <th scope="row" className="text-fg-muted px-4 py-2.5 text-left font-normal">
                       {label}
@@ -284,11 +294,7 @@ export async function CostsTab({ school, sp, signedIn }: Readonly<TabProps>) {
         {d.conditional.length ? (
           <>
             <p className="mb-2 text-sm">
-              {d.conditional[0]!.offersConditionalScholarships === null
-                ? "The report does not state whether conditional scholarships are offered."
-                : d.conditional[0]!.offersConditionalScholarships
-                  ? "The school reports offering conditional scholarships (awards that can be reduced or eliminated, e.g. for grades)."
-                  : "The school reports that it does not offer conditional scholarships."}
+              {conditionalOfferText(d.conditional[0]!.offersConditionalScholarships)}
             </p>
             <ul className="divide-border border-border bg-surface divide-y rounded-xl border text-sm">
               {d.conditional.map((c) => (

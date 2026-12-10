@@ -65,20 +65,19 @@ const LAYOUT: Record<string, [number, number]> = {
 const COLS = 11;
 const ROWS = 8;
 
+function shadeLevel(n: number, max: number): number {
+  if (n === 0) return 0;
+  const share = n / max;
+  if (share > 0.66) return 5;
+  if (share > 0.4) return 4;
+  if (share > 0.2) return 3;
+  if (share > 0.08) return 2;
+  return 1;
+}
+
 /** Six shades from none to many; the text color travels with each shade in both themes. */
 function shade(n: number, max: number): { bg: string; fg: string } {
-  const level =
-    n === 0
-      ? 0
-      : n / max > 0.66
-        ? 5
-        : n / max > 0.4
-          ? 4
-          : n / max > 0.2
-            ? 3
-            : n / max > 0.08
-              ? 2
-              : 1;
+  const level = shadeLevel(n, max);
   return { bg: `var(--tile-${level})`, fg: `var(--tile-${level}-fg)` };
 }
 

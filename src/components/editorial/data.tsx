@@ -15,6 +15,12 @@ export type Stat = {
   note?: ReactNode;
 };
 
+const STAT_COLUMNS: Record<3 | 4 | 6, string> = {
+  6: "sm:grid-cols-3 lg:grid-cols-6",
+  4: "sm:grid-cols-2 lg:grid-cols-4",
+  3: "sm:grid-cols-3",
+};
+
 /** A row of figures in one bordered strip, divided by hairlines (no card per figure). */
 export function StatStrip({
   stats,
@@ -25,12 +31,7 @@ export function StatStrip({
   className?: string;
   columns?: 3 | 4 | 6;
 }>) {
-  const cols =
-    columns === 6
-      ? "sm:grid-cols-3 lg:grid-cols-6"
-      : columns === 4
-        ? "sm:grid-cols-2 lg:grid-cols-4"
-        : "sm:grid-cols-3";
+  const cols = STAT_COLUMNS[columns];
   return (
     <dl
       className={cn(
@@ -150,9 +151,14 @@ export type SourceItem = {
   note?: string | null;
 };
 
+/** A date-only string is read at noon UTC so it never shifts to the previous day. */
+function parseDateText(d: string): Date {
+  return new Date(d.length === 10 ? `${d}T12:00:00Z` : d);
+}
+
 export function formatMonthYear(d: string | Date | null | undefined): string | null {
   if (!d) return null;
-  const date = typeof d === "string" ? new Date(d.length === 10 ? `${d}T12:00:00Z` : d) : d;
+  const date = typeof d === "string" ? parseDateText(d) : d;
   if (Number.isNaN(date.getTime())) return null;
   return new Intl.DateTimeFormat("en-US", {
     month: "short",

@@ -66,6 +66,43 @@ export function Stat({
   );
 }
 
+/** The extra figures shown on the detailed view of one attempt kind. */
+function DetailedStats({ s }: Readonly<{ s: KindSummary }>) {
+  return (
+    <>
+      <Stat label="Lowest" value={s.lowest ?? "—"} />
+      <Stat label="Mean" value={fmt(s.mean)} />
+      <Stat label="Median" value={fmt(s.median)} />
+      <Stat
+        label="First → latest"
+        value={signed(s.improvement)}
+        sub={
+          s.improvement === null
+            ? "Needs two dated attempts"
+            : `${s.first!.score} → ${s.latest!.score}`
+        }
+      />
+      <Stat
+        label="Volatility"
+        value={s.volatility === null ? "—" : fmt(s.volatility, 1)}
+        sub={s.volatility === null ? s.volatilityNote : "Sample standard deviation"}
+        className="col-span-2 sm:col-span-3"
+      />
+    </>
+  );
+}
+
+/** Why undated attempts are counted but left off "latest" and the time charts. */
+function UndatedNote({ undated }: Readonly<{ undated: number }>) {
+  return (
+    <p className="text-fg-muted mt-3 text-xs">
+      {undated} attempt{undated === 1 ? " has" : "s have"} no test date, so{" "}
+      {undated === 1 ? "it is" : "they are"} counted here but not used for &ldquo;latest&rdquo; or
+      on time charts.
+    </p>
+  );
+}
+
 /**
  * The statistics for one attempt kind. Each kind has its own block; kinds are never combined.
  */
@@ -105,38 +142,9 @@ export function KindSummaryBlock({
               sub={s.latest ? shortDate(s.latest.date) : "Add a test date"}
             />
             <Stat label="Highest" value={s.highest ?? "—"} />
-            {detailed ? (
-              <>
-                <Stat label="Lowest" value={s.lowest ?? "—"} />
-                <Stat label="Mean" value={fmt(s.mean)} />
-                <Stat label="Median" value={fmt(s.median)} />
-                <Stat
-                  label="First → latest"
-                  value={signed(s.improvement)}
-                  sub={
-                    s.improvement === null
-                      ? "Needs two dated attempts"
-                      : `${s.first!.score} → ${s.latest!.score}`
-                  }
-                />
-                <Stat
-                  label="Volatility"
-                  value={s.volatility === null ? "—" : fmt(s.volatility, 1)}
-                  sub={s.volatility === null ? s.volatilityNote : "Sample standard deviation"}
-                  className="col-span-2 sm:col-span-3"
-                />
-              </>
-            ) : (
-              <Stat label="Attempts" value={s.count} />
-            )}
+            {detailed ? <DetailedStats s={s} /> : <Stat label="Attempts" value={s.count} />}
           </dl>
-          {s.undated ? (
-            <p className="text-fg-muted mt-3 text-xs">
-              {s.undated} attempt{s.undated === 1 ? " has" : "s have"} no test date, so{" "}
-              {s.undated === 1 ? "it is" : "they are"} counted here but not used for
-              &ldquo;latest&rdquo; or on time charts.
-            </p>
-          ) : null}
+          {s.undated ? <UndatedNote undated={s.undated} /> : null}
         </>
       )}
     </section>

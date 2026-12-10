@@ -14,7 +14,7 @@ export function LsatHistogram({
     from: lo + i * step,
     n: values.filter((v) => v >= lo + i * step && v < lo + (i + 1) * step).length,
   }));
-  buckets[buckets.length - 1]!.n += values.filter((v) => v >= hi).length;
+  buckets.at(-1)!.n += values.filter((v) => v >= hi).length;
   const max = Math.max(...buckets.map((b) => b.n));
   const sorted = [...values].sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)]!;

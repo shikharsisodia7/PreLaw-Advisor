@@ -59,7 +59,7 @@ export function PrefillPanel({
         </p>
       ) : null}
       {prefill ? (
-        <div role="status" className="space-y-2 text-sm">
+        <output className="block space-y-2 text-sm">
           {filled.length ? (
             <>
               <p className="flex flex-wrap items-center gap-2">
@@ -96,7 +96,7 @@ export function PrefillPanel({
             Published figures describe one academic year. Your annual increase assumption, not the
             school, sets later years.
           </p>
-        </div>
+        </output>
       ) : null}
     </div>
   );

@@ -37,7 +37,7 @@ export function WeeklyMinutesChart({
   const pad = { l: 44, r: 12, t: 14, b: 30 };
   const max = Math.max(goal ?? 0, ...weeks.map((w) => w.actual), 60);
   const ticks = niceTicks(0, max, 4);
-  const top = Math.max(max, ticks[ticks.length - 1] ?? max);
+  const top = Math.max(max, ticks.at(-1) ?? max);
   const y = (v: number) => H - pad.b - (v / top) * (H - pad.t - pad.b);
   const band = (W - pad.l - pad.r) / Math.max(weeks.length, 1);
   const bw = Math.max(2, Math.min(36, band * 0.7));

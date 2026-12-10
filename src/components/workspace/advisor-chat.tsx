@@ -174,6 +174,12 @@ function AnswerBlock({ turn }: Readonly<{ turn: Turn }>) {
   );
 }
 
+/** Add or remove a school from the selection; at most four can be selected. */
+function toggleSchool(cur: string[], slug: string): string[] {
+  if (cur.includes(slug)) return cur.filter((s) => s !== slug);
+  return cur.length >= 4 ? cur : [...cur, slug];
+}
+
 export function AdvisorChat({ schools }: Readonly<{ schools: { slug: string; name: string }[] }>) {
   const [selected, setSelected] = useState<string[]>(schools.slice(0, 2).map((s) => s.slug));
   const [question, setQuestion] = useState("");
@@ -189,11 +195,12 @@ export function AdvisorChat({ schools }: Readonly<{ schools: { slug: string; nam
   const nextId = useRef(1);
   const hintId = useId();
 
-  const toggle = (slug: string) =>
-    setSelected((cur) =>
-      cur.includes(slug) ? cur.filter((s) => s !== slug) : cur.length >= 4 ? cur : [...cur, slug],
-    );
+  const toggle = (slug: string) => setSelected((cur) => toggleSchool(cur, slug));
   const sharedNow = (Object.keys(SHARE_LABELS) as ShareKey[]).filter((k) => share[k]);
+  const recordWord = sharedNow.length === 1 ? "record" : "records";
+  const sharingText = sharedNow.length
+    ? `sharing ${sharedNow.length} of your ${recordWord}`
+    : "none of your records shared";
 
   return (
     <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
@@ -340,10 +347,7 @@ export function AdvisorChat({ schools }: Readonly<{ schools: { slug: string; nam
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p id={hintId} className="t-meta">
-              {selected.length} school{selected.length === 1 ? "" : "s"} selected ·{" "}
-              {sharedNow.length
-                ? `sharing ${sharedNow.length} of your record${sharedNow.length === 1 ? "" : "s"}`
-                : "none of your records shared"}
+              {selected.length} school{selected.length === 1 ? "" : "s"} selected · {sharingText}
             </p>
             <Button type="submit" disabled={pending || question.trim().length < 3}>
               {pending ? "Thinking…" : "Ask"}

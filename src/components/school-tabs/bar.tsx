@@ -5,6 +5,12 @@ import { StatTile } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/states";
 import { Note, SectionHeading, YearPicker, type TabProps } from "./shared";
 
+/** A pass-rate difference in percentage points, with a plus sign when positive. */
+function signedPoints(diff: number): string {
+  const sign = diff > 0 ? "+" : "";
+  return `${sign}${diff.toFixed(2)} pts`;
+}
+
 export async function BarTab({ school, sp }: Readonly<TabProps>) {
   const years = await barYears(school.id);
   const year = await pickYear(years, sp.barYear);
@@ -50,11 +56,7 @@ export async function BarTab({ school, sp }: Readonly<TabProps>) {
               <StatTile
                 label="Difference"
                 value={
-                  f.differencePct !== null ? (
-                    `${f.differencePct > 0 ? "+" : ""}${f.differencePct.toFixed(2)} pts`
-                  ) : (
-                    <Val value={null} />
-                  )
+                  f.differencePct !== null ? signedPoints(f.differencePct) : <Val value={null} />
                 }
               />
               <StatTile

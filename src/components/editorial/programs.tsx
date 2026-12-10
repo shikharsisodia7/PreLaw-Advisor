@@ -9,7 +9,7 @@ import type { AreaEvidence } from "@/server/taxonomy";
 /** "clinic" → "Clinic". Falls back to the key for a type added after this build. */
 export function programTypeName(key: string, plural = false): string {
   const t = programType(key);
-  if (!t) return key.replace(/_/g, " ");
+  if (!t) return key.replaceAll("_", " ");
   return plural ? t.pluralName : t.name;
 }
 

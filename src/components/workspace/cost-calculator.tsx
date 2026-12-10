@@ -23,6 +23,17 @@ const money = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 
+/** Where an estimate line's figure came from: the field it was filled into, or an assumption. */
+function lineOrigin(
+  label: string,
+  origin: Record<"t" | "f" | "l", Provenance | null>,
+): Provenance | null {
+  if (label === "Tuition") return origin.t;
+  if (label === "Mandatory fees") return origin.f;
+  if (label === "Living expenses") return origin.l;
+  return "assumption";
+}
+
 export function CostCalculator({ schools }: Readonly<{ schools: SchoolCost[] }>) {
   const [tuition, setTuition] = useState("");
   const [fees, setFees] = useState("");
@@ -53,9 +64,10 @@ export function CostCalculator({ schools }: Readonly<{ schools: SchoolCost[] }>)
       f: f !== null ? "published" : null,
       l: s.living !== null ? "published" : null,
     });
+    const tuitionKind = residency === "resident" ? "in-state" : "out-of-state";
     setSource(
       s.academicYear
-        ? `${s.name}, ${s.academicYear} figures reported in the ABA Standard 509 disclosure (${residency === "resident" ? "in-state" : "out-of-state"} tuition, off-campus living). Blank lines were not reported.`
+        ? `${s.name}, ${s.academicYear} figures reported in the ABA Standard 509 disclosure (${tuitionKind} tuition, off-campus living). Blank lines were not reported.`
         : `${s.name}: no verified published figures are on file, so nothing was filled in.`,
     );
   }
@@ -211,18 +223,11 @@ export function CostCalculator({ schools }: Readonly<{ schools: SchoolCost[] }>)
           <h3 className="font-semibold">Your estimate</h3>
           <ProvenanceBadge kind="estimate" />
         </div>
-        {result && result.lines.length ? (
+        {result?.lines.length ? (
           <>
             <ul className="mt-3 space-y-1 text-sm">
               {result.lines.map((l) => {
-                const k =
-                  l.label === "Tuition"
-                    ? origin.t
-                    : l.label === "Mandatory fees"
-                      ? origin.f
-                      : l.label === "Living expenses"
-                        ? origin.l
-                        : "assumption";
+                const k = lineOrigin(l.label, origin);
                 return (
                   <li key={l.label} className="flex justify-between gap-3">
                     <span className="text-fg-muted">

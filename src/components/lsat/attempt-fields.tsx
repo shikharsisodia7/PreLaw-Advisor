@@ -9,7 +9,11 @@ import {
 } from "@/lib/lsat/taxonomy";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 
-const triValue = (b: boolean | null | undefined) => (b === true ? "yes" : b === false ? "no" : "");
+const triValue = (b: boolean | null | undefined) => {
+  if (b === true) return "yes";
+  if (b === false) return "no";
+  return "";
+};
 
 /**
  * The fields of an LSAT attempt, shared by the add form and the edit form. Every score is

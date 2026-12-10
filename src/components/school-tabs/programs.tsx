@@ -29,6 +29,144 @@ const CATEGORY_ORDER: ProgramCategory[] = [
   "other",
 ];
 
+type Curricular = Awaited<ReturnType<typeof loadCurricular>>;
+type Program = Curricular["programs"][number];
+
+function fullTimeText(offersFullTime: boolean | null): string {
+  if (offersFullTime) return "Offered. Full-time first-year students were reported to the ABA.";
+  if (offersFullTime === false) return "No full-time enrollment reported to the ABA.";
+  return "Not yet reported.";
+}
+
+function partTimeText(offersPartTime: boolean | null): string {
+  if (offersPartTime === null) return "Not yet determined.";
+  return offersPartTime
+    ? "Offered. The school is on the ABA Council’s list of approved part-time programs."
+    : "Not on the ABA Council’s part-time list.";
+}
+
+/** Full-time faculty counts reported to the ABA, joined with middots; unreported parts are left out. */
+function facultyBreakdown(faculty: NonNullable<Curricular["faculty"]>): string {
+  return [
+    faculty.fullTimeWomen != null ? `${faculty.fullTimeWomen} women` : null,
+    faculty.fullTimeMen != null ? `${faculty.fullTimeMen} men` : null,
+    faculty.fullTimeAnotherGender
+      ? `${faculty.fullTimeAnotherGender} another gender identity`
+      : null,
+    faculty.fullTimeGenderNotReported
+      ? `${faculty.fullTimeGenderNotReported} gender not reported`
+      : null,
+    faculty.fullTimePeopleOfColor != null
+      ? `${faculty.fullTimePeopleOfColor} people of color`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** One program category: its name and description, then its programs grouped by kind. */
+function ProgramCategoryBlock({
+  cat,
+  list,
+  schoolSlug,
+}: Readonly<{ cat: ProgramCategory; list: Program[]; schoolSlug: string }>) {
+  const kinds = [...new Set(list.map((p) => p.kind))].sort(
+    (a, b) => (programType(a)?.sortOrder ?? 0) - (programType(b)?.sortOrder ?? 0),
+  );
+  return (
+    <div className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+      <div>
+        <h3 className="t-h3">{PROGRAM_CATEGORIES[cat].name}</h3>
+        <p className="text-fg-muted mt-2 text-sm">{PROGRAM_CATEGORIES[cat].description}</p>
+        {cat === "post_jd" || cat === "non_jd_masters" ? (
+          <p className="t-meta border-border-strong mt-3 border-l-2 pl-3">
+            These are not J.D. programs. The ABA Council approves a school&rsquo;s J.D. program; it
+            does not approve or accredit these degrees.
+          </p>
+        ) : null}
+      </div>
+      <div className="space-y-6">
+        {kinds.map((k) => {
+          const items = list.filter((p) => p.kind === k);
+          return (
+            <div key={k}>
+              {kinds.length > 1 ? (
+                <h4 className="t-eyebrow text-fg-muted mb-2">
+                  {programType(k)?.pluralName ?? k} <span className="num">({items.length})</span>
+                </h4>
+              ) : null}
+              <ProgramList items={items} schoolSlug={schoolSlug} />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Curriculum and faculty counts from the school's ABA Standard 509 report. */
+function CurriculumSection({ d, year }: Readonly<{ d: Curricular; year: number | null }>) {
+  return (
+    <section aria-labelledby="cur-h">
+      <SectionHeading
+        id="cur-h"
+        source={
+          <SourceCitation
+            source={withVerification(d.curricular ?? d.faculty, d.sources)}
+            align="right"
+          />
+        }
+      >
+        Curriculum &amp; faculty ({year} ABA report)
+      </SectionHeading>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
+        <StatTile
+          label="Course titles beyond 1L"
+          value={<Val value={d.curricular?.courseTitlesBeyondFirstYear ?? null} />}
+        />
+        <StatTile
+          label="Clinic positions available"
+          value={<Val value={d.curricular?.clinicPositionsAvailable ?? null} />}
+          sub={
+            d.curricular?.clinicPositionsFilled != null
+              ? `${d.curricular.clinicPositionsFilled} filled`
+              : undefined
+          }
+        />
+        <StatTile
+          label="Field placements filled"
+          value={<Val value={d.curricular?.fieldPlacementsFilled ?? null} />}
+        />
+        <StatTile
+          label="Simulation course seats"
+          value={<Val value={d.curricular?.simulationPositionsAvailable ?? null} />}
+        />
+        <StatTile
+          label="Co-curricular offerings"
+          value={<Val value={d.curricular?.coCurricularOfferings ?? null} />}
+        />
+        <StatTile
+          label="Full-time faculty"
+          value={<Val value={d.faculty?.fullTimeFaculty ?? null} />}
+          sub={
+            d.faculty?.totalFaculty != null ? `${d.faculty.totalFaculty} total faculty` : undefined
+          }
+        />
+      </div>
+      {d.faculty && (d.faculty.fullTimeWomen != null || d.faculty.fullTimePeopleOfColor != null) ? (
+        <p className="text-fg mt-4 text-sm">
+          Full-time faculty reported to the ABA: {facultyBreakdown(d.faculty)}.
+        </p>
+      ) : null}
+      <Note>
+        Clinic and simulation seat counts are only mapped from report layouts that define them
+        unambiguously (2025 onward). A seat count is capacity reported to the ABA, not a list of the
+        school&rsquo;s clinics; named clinics above come from the school&rsquo;s own site.
+      </Note>
+    </section>
+  );
+}
+
 export async function ProgramsTab({ school, sp }: Readonly<TabProps>) {
   const years = await stat509Years(school.id);
   const year = await pickYear(years, sp.year);
@@ -58,23 +196,8 @@ export async function ProgramsTab({ school, sp }: Readonly<TabProps>) {
         <SectionHeading id="formats-h">J.D. program formats</SectionHeading>
         <MetadataRow
           items={[
-            {
-              label: "Full-time J.D.",
-              value: school.offersFullTime
-                ? "Offered. Full-time first-year students were reported to the ABA."
-                : school.offersFullTime === false
-                  ? "No full-time enrollment reported to the ABA."
-                  : "Not yet reported.",
-            },
-            {
-              label: "Part-time J.D.",
-              value:
-                school.offersPartTime === null
-                  ? "Not yet determined."
-                  : school.offersPartTime
-                    ? "Offered. The school is on the ABA Council’s list of approved part-time programs."
-                    : "Not on the ABA Council’s part-time list.",
-            },
+            { label: "Full-time J.D.", value: fullTimeText(school.offersFullTime) },
+            { label: "Part-time J.D.", value: partTimeText(school.offersPartTime) },
             {
               label: "Distance-education J.D.",
               value: school.offersDistanceJd
@@ -104,47 +227,14 @@ export async function ProgramsTab({ school, sp }: Readonly<TabProps>) {
         <SectionHeading id="progs-h">Programs published by the school</SectionHeading>
         {programs.length ? (
           <div className="space-y-10">
-            {CATEGORY_ORDER.filter((c) => byCategory.has(c)).map((cat) => {
-              const list = byCategory.get(cat)!;
-              const kinds = [...new Set(list.map((p) => p.kind))].sort(
-                (a, b) => (programType(a)?.sortOrder ?? 0) - (programType(b)?.sortOrder ?? 0),
-              );
-              return (
-                <div
-                  key={cat}
-                  className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
-                >
-                  <div>
-                    <h3 className="t-h3">{PROGRAM_CATEGORIES[cat].name}</h3>
-                    <p className="text-fg-muted mt-2 text-sm">
-                      {PROGRAM_CATEGORIES[cat].description}
-                    </p>
-                    {cat === "post_jd" || cat === "non_jd_masters" ? (
-                      <p className="t-meta border-border-strong mt-3 border-l-2 pl-3">
-                        These are not J.D. programs. The ABA Council approves a school&rsquo;s J.D.
-                        program; it does not approve or accredit these degrees.
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="space-y-6">
-                    {kinds.map((k) => {
-                      const items = list.filter((p) => p.kind === k);
-                      return (
-                        <div key={k}>
-                          {kinds.length > 1 ? (
-                            <h4 className="t-eyebrow text-fg-muted mb-2">
-                              {programType(k)?.pluralName ?? k}{" "}
-                              <span className="num">({items.length})</span>
-                            </h4>
-                          ) : null}
-                          <ProgramList items={items} schoolSlug={school.slug} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
+            {CATEGORY_ORDER.filter((c) => byCategory.has(c)).map((cat) => (
+              <ProgramCategoryBlock
+                key={cat}
+                cat={cat}
+                list={byCategory.get(cat)!}
+                schoolSlug={school.slug}
+              />
+            ))}
             <DataFreshness>
               {programs.length} programs read from {school.name}&rsquo;s own website and reviewed
               before publication
@@ -168,84 +258,7 @@ export async function ProgramsTab({ school, sp }: Readonly<TabProps>) {
         )}
       </section>
 
-      {d.curricular || d.faculty ? (
-        <section aria-labelledby="cur-h">
-          <SectionHeading
-            id="cur-h"
-            source={
-              <SourceCitation
-                source={withVerification(d.curricular ?? d.faculty, d.sources)}
-                align="right"
-              />
-            }
-          >
-            Curriculum &amp; faculty ({year} ABA report)
-          </SectionHeading>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
-            <StatTile
-              label="Course titles beyond 1L"
-              value={<Val value={d.curricular?.courseTitlesBeyondFirstYear ?? null} />}
-            />
-            <StatTile
-              label="Clinic positions available"
-              value={<Val value={d.curricular?.clinicPositionsAvailable ?? null} />}
-              sub={
-                d.curricular?.clinicPositionsFilled != null
-                  ? `${d.curricular.clinicPositionsFilled} filled`
-                  : undefined
-              }
-            />
-            <StatTile
-              label="Field placements filled"
-              value={<Val value={d.curricular?.fieldPlacementsFilled ?? null} />}
-            />
-            <StatTile
-              label="Simulation course seats"
-              value={<Val value={d.curricular?.simulationPositionsAvailable ?? null} />}
-            />
-            <StatTile
-              label="Co-curricular offerings"
-              value={<Val value={d.curricular?.coCurricularOfferings ?? null} />}
-            />
-            <StatTile
-              label="Full-time faculty"
-              value={<Val value={d.faculty?.fullTimeFaculty ?? null} />}
-              sub={
-                d.faculty?.totalFaculty != null
-                  ? `${d.faculty.totalFaculty} total faculty`
-                  : undefined
-              }
-            />
-          </div>
-          {d.faculty &&
-          (d.faculty.fullTimeWomen != null || d.faculty.fullTimePeopleOfColor != null) ? (
-            <p className="text-fg mt-4 text-sm">
-              Full-time faculty reported to the ABA:{" "}
-              {[
-                d.faculty.fullTimeWomen != null ? `${d.faculty.fullTimeWomen} women` : null,
-                d.faculty.fullTimeMen != null ? `${d.faculty.fullTimeMen} men` : null,
-                d.faculty.fullTimeAnotherGender
-                  ? `${d.faculty.fullTimeAnotherGender} another gender identity`
-                  : null,
-                d.faculty.fullTimeGenderNotReported
-                  ? `${d.faculty.fullTimeGenderNotReported} gender not reported`
-                  : null,
-                d.faculty.fullTimePeopleOfColor != null
-                  ? `${d.faculty.fullTimePeopleOfColor} people of color`
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              .
-            </p>
-          ) : null}
-          <Note>
-            Clinic and simulation seat counts are only mapped from report layouts that define them
-            unambiguously (2025 onward). A seat count is capacity reported to the ABA, not a list of
-            the school&rsquo;s clinics; named clinics above come from the school&rsquo;s own site.
-          </Note>
-        </section>
-      ) : null}
+      {d.curricular || d.faculty ? <CurriculumSection d={d} year={year} /> : null}
     </div>
   );
 }

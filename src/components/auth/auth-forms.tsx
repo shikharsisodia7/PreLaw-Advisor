@@ -8,6 +8,12 @@ import { safeRedirectPath } from "@/lib/safe-redirect";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, Input } from "@/components/ui/form";
 
+/** A text field's value; every field read here is a text input, so it is always a string. */
+function formText(fd: FormData, name: string): string {
+  const v = fd.get(name);
+  return typeof v === "string" ? v : "";
+}
+
 function friendly(message: string | undefined, fallback: string): string {
   if (!message) return fallback;
   if (/invalid email or password/i.test(message))
@@ -81,6 +87,7 @@ export function SignInForm({ next }: Readonly<{ next?: string }>) {
   const [pending, setPending] = useState(false);
   const router = useRouter();
   const dest = safeRedirectPath(next);
+  const nextQuery = next ? `?next=${encodeURIComponent(dest)}` : "";
   return (
     <form
       className="space-y-4"
@@ -90,8 +97,8 @@ export function SignInForm({ next }: Readonly<{ next?: string }>) {
         setPending(true);
         const fd = new FormData(e.currentTarget);
         const { error: err } = await authClient.signIn.email({
-          email: String(fd.get("email")),
-          password: String(fd.get("password")),
+          email: formText(fd, "email"),
+          password: formText(fd, "password"),
         });
         setPending(false);
         if (err) {
@@ -125,10 +132,7 @@ export function SignInForm({ next }: Readonly<{ next?: string }>) {
         </Link>
         <span>
           New here?{" "}
-          <Link
-            className="link"
-            href={`/sign-up${next ? `?next=${encodeURIComponent(dest)}` : ""}`}
-          >
+          <Link className="link" href={`/sign-up${nextQuery}`}>
             Create an account
           </Link>
         </span>
@@ -143,6 +147,7 @@ export function SignUpForm({ next }: Readonly<{ next?: string }>) {
   const [pending, setPending] = useState(false);
   const router = useRouter();
   const dest = safeRedirectPath(next);
+  const nextQuery = next ? `?next=${encodeURIComponent(dest)}` : "";
   return (
     <form
       className="space-y-4"
@@ -150,9 +155,9 @@ export function SignUpForm({ next }: Readonly<{ next?: string }>) {
         e.preventDefault();
         setError(null);
         const fd = new FormData(e.currentTarget);
-        const password = String(fd.get("password"));
+        const password = formText(fd, "password");
         const problems: { confirm?: string; terms?: string } = {};
-        if (password !== String(fd.get("confirm"))) problems.confirm = "Passwords don't match.";
+        if (password !== formText(fd, "confirm")) problems.confirm = "Passwords don't match.";
         if (!fd.get("terms")) problems.terms = "Please accept the terms to continue.";
         setFieldErrors(problems);
         if (problems.confirm || problems.terms) {
@@ -160,9 +165,9 @@ export function SignUpForm({ next }: Readonly<{ next?: string }>) {
           return;
         }
         setPending(true);
-        const email = String(fd.get("email"));
+        const email = formText(fd, "email");
         const { data, error: err } = await authClient.signUp.email({
-          name: String(fd.get("name")).trim(),
+          name: formText(fd, "name").trim(),
           email,
           password,
           callbackURL: dest,
@@ -245,7 +250,7 @@ export function SignUpForm({ next }: Readonly<{ next?: string }>) {
       </Button>
       <p className="border-border border-t pt-4 text-center text-sm">
         Already have an account?{" "}
-        <Link className="link" href={`/sign-in${next ? `?next=${encodeURIComponent(dest)}` : ""}`}>
+        <Link className="link" href={`/sign-in${nextQuery}`}>
           Sign in
         </Link>
       </p>
@@ -274,7 +279,7 @@ export function ForgotPasswordForm() {
         setError(null);
         const fd = new FormData(e.currentTarget);
         const { error: err } = await authClient.requestPasswordReset({
-          email: String(fd.get("email")),
+          email: formText(fd, "email"),
           redirectTo: "/reset-password",
         });
         setPending(false);
@@ -324,8 +329,8 @@ export function ResetPasswordForm({ token }: Readonly<{ token: string | null }>)
         e.preventDefault();
         if (!token) return;
         const fd = new FormData(e.currentTarget);
-        const pw = String(fd.get("password"));
-        if (pw !== String(fd.get("confirm"))) {
+        const pw = formText(fd, "password");
+        if (pw !== formText(fd, "confirm")) {
           setError("Passwords don't match.");
           return;
         }

@@ -153,15 +153,15 @@ export function FundingBars({
       <figcaption className="t-meta flex flex-wrap gap-x-4 gap-y-1">
         <span>
           <span aria-hidden className="bg-success mr-1 inline-block h-3 w-3 align-middle" />
-          Scholarships &amp; grants
+          {"Scholarships & grants"}
         </span>
         <span>
           <span aria-hidden className="bg-info mr-1 inline-block h-3 w-3 align-middle" />
-          Family support, work income &amp; savings
+          {"Family support, work income & savings"}
         </span>
         <span>
           <span aria-hidden className="bg-warning mr-1 inline-block h-3 w-3 align-middle" />
-          Borrowing need (before fees)
+          {"Borrowing need (before fees)"}
         </span>
       </figcaption>
     </figure>

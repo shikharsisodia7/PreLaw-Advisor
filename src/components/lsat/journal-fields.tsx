@@ -17,7 +17,8 @@ export type AttemptOption = {
 };
 
 export function attemptOptionLabel(a: AttemptOption) {
-  return `${shortDate(a.testDate)} · ${ATTEMPT_KIND_LABELS[a.attemptKind]}${a.testName ? ` · ${a.testName}` : ""}`;
+  const testPart = a.testName ? ` · ${a.testName}` : "";
+  return `${shortDate(a.testDate)} · ${ATTEMPT_KIND_LABELS[a.attemptKind]}${testPart}`;
 }
 
 /** Category options grouped by section. The server checks the category matches the section. */

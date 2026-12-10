@@ -1,5 +1,12 @@
 import Image from "next/image";
 
+/** The smallest seal image that still renders sharply at `size` pixels. */
+function logoSrc(size: number): string {
+  if (size > 256) return "/brand/logo-512.png";
+  if (size > 64) return "/brand/logo-256.png";
+  return "/brand/logo-128.png";
+}
+
 /**
  * The PreLaw Advisor seal, supplied by the site owner. It sits on a white disc so the
  * maroon artwork keeps its contrast in the dark theme as well.
@@ -16,13 +23,7 @@ export function LogoMark({
 }>) {
   return (
     <Image
-      src={
-        size > 256
-          ? "/brand/logo-512.png"
-          : size > 64
-            ? "/brand/logo-256.png"
-            : "/brand/logo-128.png"
-      }
+      src={logoSrc(size)}
       alt={title ?? ""}
       width={size}
       height={size}

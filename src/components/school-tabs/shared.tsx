@@ -17,7 +17,7 @@ export function YearPicker({
   years,
   selected,
   label,
-  format = (y) => String(y),
+  format = String,
 }: Readonly<{
   school: School;
   tab: string;

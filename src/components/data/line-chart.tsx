@@ -109,7 +109,7 @@ export function LineChart({
   yDomain,
   xTicks,
   yTicks,
-  yFormat = (n) => String(n),
+  yFormat = String,
   yLabel,
   references = [],
   height = 260,

@@ -4,7 +4,8 @@ import { getDb } from "@/lib/db/client";
 import { currentCycle } from "@/lib/cycles";
 import { formatDateOnly } from "@/lib/deadlines";
 import { SCALES } from "@/lib/positioning";
-import { loadIdentity, sourcesFor } from "@/server/school";
+import type { ReactNode } from "react";
+import { loadIdentity, sourcesFor, type School } from "@/server/school";
 import { PercentileBar } from "@/components/data/percentile-bar";
 import { Sparkline, type Point } from "@/components/data/sparkline";
 import { SourceCitation } from "@/components/data/source";
@@ -39,6 +40,110 @@ type DirRow = {
   total_graduates: number | null;
 };
 
+const num = (v: string | null) => (v === null ? null : Number(v));
+
+const series = <T,>(rows: T[], year: (r: T) => number, value: (r: T) => number | null): Point[] =>
+  rows.flatMap((r) => {
+    const v = value(r);
+    return v === null || Number.isNaN(v) ? [] : [{ year: year(r), value: v }];
+  });
+
+/** Signed-out visitors are asked to sign in; signed-in users without scores, to add them. */
+function CompareYourNumbersPrompt({ ctx }: Readonly<{ ctx: TabProps["ctx"] }>) {
+  if (!ctx) {
+    return (
+      <>
+        <Link className="link" href="/sign-in">
+          Sign in
+        </Link>{" "}
+        to compare your own numbers privately.
+      </>
+    );
+  }
+  if (ctx.lsat === null && ctx.gpa === null) {
+    return (
+      <>
+        <Link className="link" href="/profile">
+          Add your scores
+        </Link>{" "}
+        to see where your numbers fall.
+      </>
+    );
+  }
+  return null;
+}
+
+function institutionTypeValue(type: School["institutionType"]): ReactNode {
+  if (!type) return <Missing />;
+  return type === "public" ? "Public" : "Private";
+}
+
+function addressValue(school: School): ReactNode {
+  if (!(school.streetAddress || school.city)) return <Missing reason="not_published" />;
+  return [
+    school.streetAddress,
+    [school.city, school.state].filter(Boolean).join(", "),
+    school.postalCode,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function partTimeValue(offersPartTime: boolean | null): ReactNode {
+  if (offersPartTime === null) return <Missing reason="not_verified" />;
+  return offersPartTime ? "Yes (ABA part-time list)" : "Not on the ABA part-time list";
+}
+
+/** Small multiples for every measure with at least two verified years on file. */
+function TrendsSection({
+  trends,
+}: Readonly<{
+  trends: { lsat: Point[]; applications: Point[]; acceptance: Point[]; bar: Point[] };
+}>) {
+  return (
+    <section aria-labelledby="trends-h">
+      <SectionHeading id="trends-h">Over the years on file</SectionHeading>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {trends.lsat.length >= 2 ? (
+          <Sparkline
+            title="Median LSAT"
+            points={trends.lsat}
+            format={(n) => String(Math.round(n))}
+          />
+        ) : null}
+        {trends.acceptance.length >= 2 ? (
+          <Sparkline
+            title="Acceptance rate"
+            points={trends.acceptance}
+            format={(n) => n.toFixed(1)}
+            unit="%"
+          />
+        ) : null}
+        {trends.applications.length >= 2 ? (
+          <Sparkline
+            title="Applications"
+            points={trends.applications}
+            format={(n) => Math.round(n).toLocaleString("en-US")}
+          />
+        ) : null}
+        {trends.bar.length >= 2 ? (
+          <Sparkline
+            title="First-time bar passage"
+            points={trends.bar}
+            format={(n) => n.toFixed(1)}
+            unit="%"
+          />
+        ) : null}
+      </div>
+      <Note>
+        Each line fits its own range, so it shows direction over time and cannot be compared with
+        another school&rsquo;s. Admissions figures use the ABA report year (the fall entering
+        class); bar passage uses the report year, which covers the previous year&rsquo;s graduates.
+      </Note>
+    </section>
+  );
+}
+
 export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
   const cycle = currentCycle();
   const [dir] = (
@@ -61,7 +166,6 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
     ? identity.sources.get(school.identitySnapshotId)
     : null;
   const listSource = school.listSnapshotId ? identity.sources.get(school.listSnapshotId) : null;
-  const num = (v: string | null) => (v === null ? null : Number(v));
 
   // Every verified year on file, one row per report year.
   const admHist = (
@@ -81,11 +185,6 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
       where law_school_id = ${school.id} and kind = 'first_time' and verification_status = 'verified'
       order by report_year`)
   ).rows;
-  const series = <T,>(rows: T[], year: (r: T) => number, value: (r: T) => number | null): Point[] =>
-    rows.flatMap((r) => {
-      const v = value(r);
-      return v === null || Number.isNaN(v) ? [] : [{ year: year(r), value: v }];
-    });
   const trends = {
     lsat: series(
       admHist,
@@ -100,12 +199,12 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
     acceptance: series(
       admHist,
       (r) => r.report_year,
-      (r) => (r.acceptance_rate === null ? null : Number(r.acceptance_rate)),
+      (r) => num(r.acceptance_rate),
     ),
     bar: series(
       barHist,
       (r) => r.report_year,
-      (r) => (r.pass_pct === null ? null : Number(r.pass_pct)),
+      (r) => num(r.pass_pct),
     ),
   };
   const hasTrends = Object.values(trends).some((t) => t.length >= 2);
@@ -145,69 +244,11 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
           <Note>
             Published percentiles describe the class that enrolled; they are not an admissions
             prediction and PreLaw Advisor does not estimate anyone&rsquo;s chances.{" "}
-            {ctx ? (
-              ctx.lsat === null && ctx.gpa === null ? (
-                <>
-                  <Link className="link" href="/profile">
-                    Add your scores
-                  </Link>{" "}
-                  to see where your numbers fall.
-                </>
-              ) : null
-            ) : (
-              <>
-                <Link className="link" href="/sign-in">
-                  Sign in
-                </Link>{" "}
-                to compare your own numbers privately.
-              </>
-            )}
+            <CompareYourNumbersPrompt ctx={ctx} />
           </Note>
         </section>
 
-        {hasTrends ? (
-          <section aria-labelledby="trends-h">
-            <SectionHeading id="trends-h">Over the years on file</SectionHeading>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {trends.lsat.length >= 2 ? (
-                <Sparkline
-                  title="Median LSAT"
-                  points={trends.lsat}
-                  format={(n) => String(Math.round(n))}
-                />
-              ) : null}
-              {trends.acceptance.length >= 2 ? (
-                <Sparkline
-                  title="Acceptance rate"
-                  points={trends.acceptance}
-                  format={(n) => n.toFixed(1)}
-                  unit="%"
-                />
-              ) : null}
-              {trends.applications.length >= 2 ? (
-                <Sparkline
-                  title="Applications"
-                  points={trends.applications}
-                  format={(n) => Math.round(n).toLocaleString("en-US")}
-                />
-              ) : null}
-              {trends.bar.length >= 2 ? (
-                <Sparkline
-                  title="First-time bar passage"
-                  points={trends.bar}
-                  format={(n) => n.toFixed(1)}
-                  unit="%"
-                />
-              ) : null}
-            </div>
-            <Note>
-              Each line fits its own range, so it shows direction over time and cannot be compared
-              with another school&rsquo;s. Admissions figures use the ABA report year (the fall
-              entering class); bar passage uses the report year, which covers the previous
-              year&rsquo;s graduates.
-            </Note>
-          </section>
-        ) : null}
+        {hasTrends ? <TrendsSection trends={trends} /> : null}
       </div>
 
       <aside className="space-y-6">
@@ -234,42 +275,16 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
               { k: "Approved since", v: school.approvalYear ?? <Missing /> },
               {
                 k: "Institution type",
-                v: school.institutionType ? (
-                  school.institutionType === "public" ? (
-                    "Public"
-                  ) : (
-                    "Private"
-                  )
-                ) : (
-                  <Missing />
-                ),
+                v: institutionTypeValue(school.institutionType),
               },
               {
                 k: "Address",
-                v:
-                  school.streetAddress || school.city ? (
-                    [
-                      school.streetAddress,
-                      [school.city, school.state].filter(Boolean).join(", "),
-                      school.postalCode,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")
-                  ) : (
-                    <Missing reason="not_published" />
-                  ),
+                v: addressValue(school),
               },
               { k: "Phone", v: school.phone ?? <Missing /> },
               {
                 k: "Part-time J.D.",
-                v:
-                  school.offersPartTime === null ? (
-                    <Missing reason="not_verified" />
-                  ) : school.offersPartTime ? (
-                    "Yes (ABA part-time list)"
-                  ) : (
-                    "Not on the ABA part-time list"
-                  ),
+                v: partTimeValue(school.offersPartTime),
               },
             ]}
           />
