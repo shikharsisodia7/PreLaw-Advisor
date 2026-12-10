@@ -44,6 +44,274 @@ import { AdminHeader } from "@/components/admin/admin-ui";
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ id: string }>;
+
+type ListingDetail = NonNullable<Awaited<ReturnType<typeof getListingDetail>>>;
+type Listing = ListingDetail["o"];
+type PendingRevision = NonNullable<ListingDetail["pendingRevision"]>;
+type FormAction = (fd: FormData) => Promise<void>;
+
+function lastAutoCheckText(o: Listing): string {
+  const autoCheckedOn = dateOfTimestamp(o.lastAutoCheckAt);
+  if (!autoCheckedOn || !o.lastAutoCheckResult) return "None recorded";
+  const result = labelOf(AUTO_CHECK_RESULT_LABELS, o.lastAutoCheckResult);
+  return `${formatDateOnly(autoCheckedOn)} — ${result} (not a verification)`;
+}
+
+function sourceText(detail: ListingDetail): string {
+  if (!detail.sourceName) return "No registry source";
+  const access = labelOf(AUTOMATED_ACCESS_LABELS, detail.sourceAccess);
+  return `${detail.sourceOrganization} — ${detail.sourceName} (${access})`;
+}
+
+function editNote(editNeedsApproval: boolean, published: boolean): string {
+  if (editNeedsApproval) {
+    return " This listing is published, so your changes are sent to an administrator for approval. The public page does not change until an administrator approves them.";
+  }
+  return published ? " Your changes to this published listing go live when you save." : "";
+}
+
+function editResultMessage(pending: boolean): string {
+  return pending
+    ? "Edit sent for administrator approval. The published listing is unchanged until then."
+    : "Listing updated.";
+}
+
+function ListingBadges({ o, published }: Readonly<{ o: Listing; published: boolean }>) {
+  const verifiedOn = dateOfTimestamp(o.lastVerifiedAt);
+  return (
+    <div className="-mt-3 flex flex-wrap gap-2">
+      <Badge tone={published ? "success" : "neutral"}>
+        {labelOf(PUBLICATION_LABELS, o.publicationStatus)}
+      </Badge>
+      <Badge tone={o.verificationStatus === "verified" ? "success" : "warning"}>
+        {o.verificationStatus === "verified"
+          ? `Verified ${formatDateOnly(verifiedOn)}`
+          : "Not verified"}
+      </Badge>
+      {o.consecutiveCheckFailures >= FAILURE_FLAG_THRESHOLD ? (
+        <Badge tone="danger">
+          {o.consecutiveCheckFailures} failed checks in a row — needs a person
+        </Badge>
+      ) : null}
+    </div>
+  );
+}
+
+function ClosePanel({ o, onClose }: Readonly<{ o: Listing; onClose: FormAction }>) {
+  return (
+    <Panel
+      id="close"
+      title={o.availability === "closed" ? "Reopen" : "Mark closed"}
+      description={
+        o.availability === "closed"
+          ? "Reopening sets availability back to “Not verified” until someone verifies it."
+          : "Closed listings stay published but are hidden from the directory by default; their page stays reachable with a “Closed” label. Only an administrator unpublishes."
+      }
+    >
+      <form action={onClose} className="space-y-3">
+        <input type="hidden" name="closed" value={o.availability === "closed" ? "0" : "1"} />
+        <Field label="What did you check?" htmlFor="close-note" required>
+          <Textarea id="close-note" name="note" required maxLength={2000} rows={2} />
+        </Field>
+        <SubmitButton size="sm" variant="secondary">
+          {o.availability === "closed" ? "Reopen" : "Mark closed"}
+        </SubmitButton>
+      </form>
+    </Panel>
+  );
+}
+
+function ListingFacts({ detail }: Readonly<{ detail: ListingDetail }>) {
+  const { o } = detail;
+  return (
+    <dl className="t-meta flex flex-wrap gap-x-6 gap-y-1">
+      <div>
+        <dt className="inline">Next check: </dt>
+        <dd className="inline">
+          {o.nextCheckDue ? formatDateOnly(o.nextCheckDue) : "Not scheduled"}
+        </dd>
+      </div>
+      <div>
+        <dt className="inline">Last automatic check: </dt>
+        <dd className="inline">{lastAutoCheckText(o)}</dd>
+      </div>
+      <div>
+        <dt className="inline">Source: </dt>
+        <dd className="inline">{sourceText(detail)}</dd>
+      </div>
+      <div>
+        <dt className="inline">Authority: </dt>
+        <dd className="inline">
+          {o.sourceAuthority} — {authorityLabel(o.sourceAuthority)}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+function ListingLinks({ o, published }: Readonly<{ o: Listing; published: boolean }>) {
+  return (
+    <p className="flex flex-wrap gap-x-5 text-sm">
+      {safeExternalUrl(o.applicationUrl) ? (
+        <a
+          className="link"
+          href={safeExternalUrl(o.applicationUrl)!}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+        >
+          Official application page
+        </a>
+      ) : null}
+      {safeExternalUrl(o.sourceUrl) ? (
+        <a
+          className="link"
+          href={safeExternalUrl(o.sourceUrl)!}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+        >
+          Source page
+        </a>
+      ) : null}
+      {published ? (
+        <Link className="link" href={`/experience/${o.slug}`}>
+          Public page
+        </Link>
+      ) : null}
+    </p>
+  );
+}
+
+function PendingEdit({
+  pending,
+  isAdmin,
+  onApproveEdit,
+  onRejectEdit,
+}: Readonly<{
+  pending: PendingRevision;
+  isAdmin: boolean;
+  onApproveEdit: FormAction;
+  onRejectEdit: FormAction;
+}>) {
+  return (
+    <section
+      aria-labelledby="pending-h"
+      className="border-warning/40 bg-warning-soft space-y-3 rounded-md border p-5"
+    >
+      <h2 id="pending-h" className="t-h3">
+        Proposed edit awaiting administrator approval
+      </h2>
+      <p className="text-sm">
+        Proposed by {pending.submitter ?? "a reviewer who no longer has an account"} on{" "}
+        {formatDateOnly(dateOfTimestamp(pending.r.submittedAt))}. The public page still shows the
+        current listing; nothing below changes it until an administrator approves.
+      </p>
+      <DiffList diff={pending.r.diff} open />
+      {isAdmin ? (
+        <div className="grid gap-4 pt-2 lg:grid-cols-2">
+          <form action={onApproveEdit} className="space-y-3">
+            <Field label="Note (optional)" htmlFor="approve-note">
+              <Textarea id="approve-note" name="note" maxLength={2000} rows={2} />
+            </Field>
+            <SubmitButton size="sm">Approve and apply edit</SubmitButton>
+          </form>
+          <form action={onRejectEdit} className="space-y-3">
+            <Field label="Reason for rejecting" htmlFor="reject-note" required>
+              <Textarea id="reject-note" name="note" required maxLength={2000} rows={2} />
+            </Field>
+            <ConfirmSubmit
+              message="Reject this proposed edit? The listing stays as it is."
+              variant="danger"
+            >
+              Reject edit
+            </ConfirmSubmit>
+          </form>
+        </div>
+      ) : (
+        <p className="t-meta">
+          Only an administrator can approve or reject it. Saving the edit form again replaces this
+          proposal.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function PublicationControls({
+  o,
+  isAdmin,
+  published,
+  onPublish,
+  onUnpublish,
+}: Readonly<{
+  o: Listing;
+  isAdmin: boolean;
+  published: boolean;
+  onPublish: FormAction;
+  onUnpublish: FormAction;
+}>) {
+  if (!isAdmin) {
+    return (
+      <p className="text-sm">
+        Status: {labelOf(PUBLICATION_LABELS, o.publicationStatus)}. Ask an administrator to
+        {published ? " unpublish" : " publish"} it.
+      </p>
+    );
+  }
+  if (published) {
+    return (
+      <form action={onUnpublish} className="space-y-3">
+        <Field label="Reason for unpublishing" htmlFor="unpub-note" required>
+          <Textarea id="unpub-note" name="note" required maxLength={2000} rows={2} />
+        </Field>
+        <ConfirmSubmit
+          message="Unpublish this listing? It disappears from the public directory."
+          variant="danger"
+        >
+          Unpublish
+        </ConfirmSubmit>
+      </form>
+    );
+  }
+  return (
+    <form action={onPublish} className="space-y-3">
+      <Field label="Note (optional)" htmlFor="pub-note">
+        <Textarea id="pub-note" name="note" maxLength={2000} rows={2} />
+      </Field>
+      <SubmitButton size="sm" disabled={o.verificationStatus !== "verified"}>
+        Publish
+      </SubmitButton>
+      {o.verificationStatus !== "verified" ? (
+        <p className="t-meta">Verify the listing first; unverified listings cannot be published.</p>
+      ) : null}
+    </form>
+  );
+}
+
+function StudentReports({
+  reports,
+  isAdmin,
+}: Readonly<{ reports: ListingDetail["reports"]; isAdmin: boolean }>) {
+  if (!reports.length) {
+    return <p className="text-fg-muted text-sm">No reports about this listing.</p>;
+  }
+  return (
+    <ul className="divide-border border-border divide-y border-y text-sm">
+      {reports.map((r) => (
+        <li key={r.number} className="py-2">
+          {isAdmin ? (
+            <Link className="link font-semibold" href={`/admin/issues/${r.number}`}>
+              #{r.number}
+            </Link>
+          ) : (
+            <span className="font-semibold">#{r.number}</span>
+          )}{" "}
+          {ISSUE_CATEGORY_LABELS[r.category]} · {ISSUE_STATUS_LABELS[r.status]} ·{" "}
+          {formatDateOnly(dateOfTimestamp(r.createdAt))}
+        </li>
+      ))}
+    </ul>
+  );
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function Panel({
@@ -51,12 +319,12 @@ function Panel({
   title,
   children,
   description,
-}: {
+}: Readonly<{
   id: string;
   title: string;
   description?: string;
   children: ReactNode;
-}) {
+}>) {
   return (
     <section
       aria-labelledby={`${id}-h`}
@@ -74,10 +342,10 @@ function Panel({
 export default async function ListingAdminPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Params;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const { id } = await params;
   const { isAdmin } = await requireReviewerPage(`/admin/opportunities/${id}`);
   if (!UUID.test(id)) notFound();
@@ -101,13 +369,7 @@ export default async function ListingAdminPage({
   async function onEdit(fd: FormData) {
     "use server";
     const res = await updateListing(listingId, listingFromForm(fd));
-    backWith(
-      self,
-      res,
-      res.ok && res.data.pending
-        ? "Edit sent for administrator approval. The published listing is unchanged until then."
-        : "Listing updated.",
-    );
+    backWith(self, res, editResultMessage(res.ok && res.data.pending));
   }
   async function onApproveEdit(fd: FormData) {
     "use server";
@@ -155,8 +417,6 @@ export default async function ListingAdminPage({
     backWith(self, await unpublishListing(listingId, str(fd, "note")), "Unpublished.");
   }
 
-  const verifiedOn = dateOfTimestamp(o.lastVerifiedAt);
-  const autoCheckedOn = dateOfTimestamp(o.lastAutoCheckAt);
   return (
     <div className="space-y-10">
       <FlashMessage sp={sp} />
@@ -167,78 +427,9 @@ export default async function ListingAdminPage({
           description={o.organization}
           back={{ href: "/admin/opportunities", label: "Review queues" }}
         />
-        <div className="-mt-3 flex flex-wrap gap-2">
-          <Badge tone={published ? "success" : "neutral"}>
-            {labelOf(PUBLICATION_LABELS, o.publicationStatus)}
-          </Badge>
-          <Badge tone={o.verificationStatus === "verified" ? "success" : "warning"}>
-            {o.verificationStatus === "verified"
-              ? `Verified ${formatDateOnly(verifiedOn)}`
-              : "Not verified"}
-          </Badge>
-          {o.consecutiveCheckFailures >= FAILURE_FLAG_THRESHOLD ? (
-            <Badge tone="danger">
-              {o.consecutiveCheckFailures} failed checks in a row — needs a person
-            </Badge>
-          ) : null}
-        </div>
-        <dl className="t-meta flex flex-wrap gap-x-6 gap-y-1">
-          <div>
-            <dt className="inline">Next check: </dt>
-            <dd className="inline">
-              {o.nextCheckDue ? formatDateOnly(o.nextCheckDue) : "Not scheduled"}
-            </dd>
-          </div>
-          <div>
-            <dt className="inline">Last automatic check: </dt>
-            <dd className="inline">
-              {autoCheckedOn && o.lastAutoCheckResult
-                ? `${formatDateOnly(autoCheckedOn)} — ${labelOf(AUTO_CHECK_RESULT_LABELS, o.lastAutoCheckResult)} (not a verification)`
-                : "None recorded"}
-            </dd>
-          </div>
-          <div>
-            <dt className="inline">Source: </dt>
-            <dd className="inline">
-              {detail.sourceName
-                ? `${detail.sourceOrganization} — ${detail.sourceName} (${labelOf(AUTOMATED_ACCESS_LABELS, detail.sourceAccess)})`
-                : "No registry source"}
-            </dd>
-          </div>
-          <div>
-            <dt className="inline">Authority: </dt>
-            <dd className="inline">
-              {o.sourceAuthority} — {authorityLabel(o.sourceAuthority)}
-            </dd>
-          </div>
-        </dl>
-        <p className="flex flex-wrap gap-x-5 text-sm">
-          {safeExternalUrl(o.applicationUrl) ? (
-            <a
-              className="link"
-              href={safeExternalUrl(o.applicationUrl)!}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-            >
-              Official application page
-            </a>
-          ) : null}
-          {safeExternalUrl(o.sourceUrl) ? (
-            <a
-              className="link"
-              href={safeExternalUrl(o.sourceUrl)!}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-            >
-              Source page
-            </a>
-          ) : null}
-          {published ? (
-            <Link className="link" href={`/experience/${o.slug}`}>
-              Public page
-            </Link>
-          ) : null}
-        </p>
+        <ListingBadges o={o} published={published} />
+        <ListingFacts detail={detail} />
+        <ListingLinks o={o} published={published} />
         <div className="max-w-xl pt-2">
           <p className="t-eyebrow text-fg-muted">What students see</p>
           <AvailabilityDetail listing={o} today={today} windowDays={detail.windowDays} />
@@ -246,46 +437,12 @@ export default async function ListingAdminPage({
       </header>
 
       {pending ? (
-        <section
-          aria-labelledby="pending-h"
-          className="border-warning/40 bg-warning-soft space-y-3 rounded-md border p-5"
-        >
-          <h2 id="pending-h" className="t-h3">
-            Proposed edit awaiting administrator approval
-          </h2>
-          <p className="text-sm">
-            Proposed by {pending.submitter ?? "a reviewer who no longer has an account"} on{" "}
-            {formatDateOnly(dateOfTimestamp(pending.r.submittedAt))}. The public page still shows
-            the current listing; nothing below changes it until an administrator approves.
-          </p>
-          <DiffList diff={pending.r.diff} open />
-          {isAdmin ? (
-            <div className="grid gap-4 pt-2 lg:grid-cols-2">
-              <form action={onApproveEdit} className="space-y-3">
-                <Field label="Note (optional)" htmlFor="approve-note">
-                  <Textarea id="approve-note" name="note" maxLength={2000} rows={2} />
-                </Field>
-                <SubmitButton size="sm">Approve and apply edit</SubmitButton>
-              </form>
-              <form action={onRejectEdit} className="space-y-3">
-                <Field label="Reason for rejecting" htmlFor="reject-note" required>
-                  <Textarea id="reject-note" name="note" required maxLength={2000} rows={2} />
-                </Field>
-                <ConfirmSubmit
-                  message="Reject this proposed edit? The listing stays as it is."
-                  variant="danger"
-                >
-                  Reject edit
-                </ConfirmSubmit>
-              </form>
-            </div>
-          ) : (
-            <p className="t-meta">
-              Only an administrator can approve or reject it. Saving the edit form again replaces
-              this proposal.
-            </p>
-          )}
-        </section>
+        <PendingEdit
+          pending={pending}
+          isAdmin={isAdmin}
+          onApproveEdit={onApproveEdit}
+          onRejectEdit={onRejectEdit}
+        />
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -298,40 +455,13 @@ export default async function ListingAdminPage({
               : "Publishing and unpublishing need an administrator."
           }
         >
-          {isAdmin ? (
-            published ? (
-              <form action={onUnpublish} className="space-y-3">
-                <Field label="Reason for unpublishing" htmlFor="unpub-note" required>
-                  <Textarea id="unpub-note" name="note" required maxLength={2000} rows={2} />
-                </Field>
-                <ConfirmSubmit
-                  message="Unpublish this listing? It disappears from the public directory."
-                  variant="danger"
-                >
-                  Unpublish
-                </ConfirmSubmit>
-              </form>
-            ) : (
-              <form action={onPublish} className="space-y-3">
-                <Field label="Note (optional)" htmlFor="pub-note">
-                  <Textarea id="pub-note" name="note" maxLength={2000} rows={2} />
-                </Field>
-                <SubmitButton size="sm" disabled={o.verificationStatus !== "verified"}>
-                  Publish
-                </SubmitButton>
-                {o.verificationStatus !== "verified" ? (
-                  <p className="t-meta">
-                    Verify the listing first; unverified listings cannot be published.
-                  </p>
-                ) : null}
-              </form>
-            )
-          ) : (
-            <p className="text-sm">
-              Status: {labelOf(PUBLICATION_LABELS, o.publicationStatus)}. Ask an administrator to
-              {published ? " unpublish" : " publish"} it.
-            </p>
-          )}
+          <PublicationControls
+            o={o}
+            isAdmin={isAdmin}
+            published={published}
+            onPublish={onPublish}
+            onUnpublish={onUnpublish}
+          />
         </Panel>
 
         <Panel
@@ -389,25 +519,7 @@ export default async function ListingAdminPage({
           </form>
         </Panel>
 
-        <Panel
-          id="close"
-          title={o.availability === "closed" ? "Reopen" : "Mark closed"}
-          description={
-            o.availability === "closed"
-              ? "Reopening sets availability back to “Not verified” until someone verifies it."
-              : "Closed listings stay published but are hidden from the directory by default; their page stays reachable with a “Closed” label. Only an administrator unpublishes."
-          }
-        >
-          <form action={onClose} className="space-y-3">
-            <input type="hidden" name="closed" value={o.availability === "closed" ? "0" : "1"} />
-            <Field label="What did you check?" htmlFor="close-note" required>
-              <Textarea id="close-note" name="note" required maxLength={2000} rows={2} />
-            </Field>
-            <SubmitButton size="sm" variant="secondary">
-              {o.availability === "closed" ? "Reopen" : "Mark closed"}
-            </SubmitButton>
-          </form>
-        </Panel>
+        <ClosePanel o={o} onClose={onClose} />
       </div>
 
       <section aria-labelledby="edit-h" className="space-y-4">
@@ -417,11 +529,7 @@ export default async function ListingAdminPage({
           </h2>
           <p className="t-meta mt-1">
             Every change is recorded with a field-by-field diff.
-            {editNeedsApproval
-              ? " This listing is published, so your changes are sent to an administrator for approval. The public page does not change until an administrator approves them."
-              : published
-                ? " Your changes to this published listing go live when you save."
-                : ""}
+            {editNote(editNeedsApproval, published)}
           </p>
           {editNeedsApproval && pending ? (
             <p className="t-meta mt-1">
@@ -464,25 +572,7 @@ export default async function ListingAdminPage({
         <h2 id="rep-h" className="t-h3">
           Student reports
         </h2>
-        {detail.reports.length ? (
-          <ul className="divide-border border-border divide-y border-y text-sm">
-            {detail.reports.map((r) => (
-              <li key={r.number} className="py-2">
-                {isAdmin ? (
-                  <Link className="link font-semibold" href={`/admin/issues/${r.number}`}>
-                    #{r.number}
-                  </Link>
-                ) : (
-                  <span className="font-semibold">#{r.number}</span>
-                )}{" "}
-                {ISSUE_CATEGORY_LABELS[r.category]} · {ISSUE_STATUS_LABELS[r.status]} ·{" "}
-                {formatDateOnly(dateOfTimestamp(r.createdAt))}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-fg-muted text-sm">No reports about this listing.</p>
-        )}
+        <StudentReports reports={detail.reports} isAdmin={isAdmin} />
       </section>
     </div>
   );

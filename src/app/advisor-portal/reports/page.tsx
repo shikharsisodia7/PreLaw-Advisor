@@ -12,6 +12,18 @@ export const dynamic = "force-dynamic";
 
 const PATH = "/advisor-portal/reports";
 
+function InstitutionReportUnavailable({ isAdminRole }: Readonly<{ isAdminRole: boolean }>) {
+  if (isAdminRole) {
+    return (
+      <p className="text-fg-muted text-sm">
+        Not available yet: your profile has no institution. A PreLaw Advisor administrator sets the
+        institution that defines this report.
+      </p>
+    );
+  }
+  return <p className="text-fg-muted text-sm">This report is not available for your role.</p>;
+}
+
 export default async function AdvisorReportsPage() {
   const { user, profile } = await requireAdvisorPage(PATH);
   const [cohort, institution] = await Promise.all([
@@ -66,13 +78,8 @@ export default async function AdvisorReportsPage() {
       >
         {institution ? (
           <ReportTables sections={institution} idPrefix="institution" />
-        ) : isAdminRole ? (
-          <p className="text-fg-muted text-sm">
-            Not available yet: your profile has no institution. A PreLaw Advisor administrator sets
-            the institution that defines this report.
-          </p>
         ) : (
-          <p className="text-fg-muted text-sm">This report is not available for your role.</p>
+          <InstitutionReportUnavailable isAdminRole={isAdminRole} />
         )}
       </WorkspaceSection>
     </div>

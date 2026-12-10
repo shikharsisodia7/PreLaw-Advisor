@@ -760,6 +760,46 @@ export function findJurisdiction(code: string): BarJurisdiction | undefined {
   return BAR_JURISDICTIONS.find((x) => x.code === c);
 }
 
+function urlProblems(x: BarJurisdiction): string[] {
+  const problems: string[] = [];
+  for (const [label, url] of [
+    ["authority", x.authorityUrl],
+    ["source", x.sourceUrl],
+  ] as const) {
+    try {
+      const u = new URL(url);
+      if (u.protocol !== "https:" && !(u.protocol === "http:" && x.code === "PW"))
+        problems.push(`${x.code}: ${label} URL must be https`);
+    } catch {
+      problems.push(`${x.code}: ${label} URL invalid`);
+    }
+  }
+  return problems;
+}
+
+function mpreProblems(x: BarJurisdiction): string[] {
+  const problems: string[] = [];
+  if (x.mpreMinimumScore !== null) {
+    if (
+      !Number.isInteger(x.mpreMinimumScore) ||
+      x.mpreMinimumScore < 50 ||
+      x.mpreMinimumScore > 150
+    )
+      problems.push(`${x.code}: MPRE minimum outside 50–150`);
+    if (x.mpreRequired !== "yes") problems.push(`${x.code}: minimum set but MPRE not required`);
+  }
+  return problems;
+}
+
+function nextgenProblems(x: BarJurisdiction): string[] {
+  const problems: string[] = [];
+  if (x.nextgenStatus === "adopted" && !x.nextgenFirst)
+    problems.push(`${x.code}: adopted NextGen without a first administration`);
+  if (x.nextgenFirst && !(NEXTGEN_WAVES as readonly string[]).includes(x.nextgenFirst))
+    problems.push(`${x.code}: unknown NextGen wave ${x.nextgenFirst}`);
+  return problems;
+}
+
 /** Catalog problems; an empty list means the catalog may be published. */
 export function validateBarCatalog(list: BarJurisdiction[] = BAR_JURISDICTIONS): string[] {
   const problems: string[] = [];
@@ -770,31 +810,7 @@ export function validateBarCatalog(list: BarJurisdiction[] = BAR_JURISDICTIONS):
     codes.add(x.code);
     if (!x.name.trim()) problems.push(`${x.code}: name missing`);
     if (!x.authorityName.trim()) problems.push(`${x.code}: authority name missing`);
-    for (const [label, url] of [
-      ["authority", x.authorityUrl],
-      ["source", x.sourceUrl],
-    ] as const) {
-      try {
-        const u = new URL(url);
-        if (u.protocol !== "https:" && !(u.protocol === "http:" && x.code === "PW"))
-          problems.push(`${x.code}: ${label} URL must be https`);
-      } catch {
-        problems.push(`${x.code}: ${label} URL invalid`);
-      }
-    }
-    if (x.mpreMinimumScore !== null) {
-      if (
-        !Number.isInteger(x.mpreMinimumScore) ||
-        x.mpreMinimumScore < 50 ||
-        x.mpreMinimumScore > 150
-      )
-        problems.push(`${x.code}: MPRE minimum outside 50–150`);
-      if (x.mpreRequired !== "yes") problems.push(`${x.code}: minimum set but MPRE not required`);
-    }
-    if (x.nextgenStatus === "adopted" && !x.nextgenFirst)
-      problems.push(`${x.code}: adopted NextGen without a first administration`);
-    if (x.nextgenFirst && !(NEXTGEN_WAVES as readonly string[]).includes(x.nextgenFirst))
-      problems.push(`${x.code}: unknown NextGen wave ${x.nextgenFirst}`);
+    problems.push(...urlProblems(x), ...mpreProblems(x), ...nextgenProblems(x));
   }
   if (list.length !== 56) problems.push(`expected 56 jurisdictions, found ${list.length}`);
   return problems;

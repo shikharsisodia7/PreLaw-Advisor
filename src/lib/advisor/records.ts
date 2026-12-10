@@ -45,6 +45,13 @@ export function officialScores(rows: LsatRow[]): number[] {
     .map((r) => r.score!);
 }
 
+function practiceSummary(practice: LsatRow[]): string {
+  if (!practice.length) return "no practice tests recorded";
+  const recent = practice[0]!;
+  const on = recent.testDate ? ` on ${recent.testDate}` : "";
+  return `${practice.length} practice/diagnostic tests (not official scores); most recent ${recent.score}${on}`;
+}
+
 /** One line describing official and practice LSAT history separately. */
 export function lsatHistoryText(rows: LsatRow[], today: string): string {
   const official = officialScores(rows);
@@ -59,9 +66,7 @@ export function lsatHistoryText(rows: LsatRow[], today: string): string {
     official.length
       ? `official LSAT scores (completed attempts): ${official.join(", ")}; highest ${Math.max(...official)}`
       : "no completed official LSAT recorded",
-    practice.length
-      ? `${practice.length} practice/diagnostic tests (not official scores); most recent ${practice[0]!.score}${practice[0]!.testDate ? ` on ${practice[0]!.testDate}` : ""}`
-      : "no practice tests recorded",
+    practiceSummary(practice),
     planned.length ? `next planned official test ${planned[0]}` : null,
   ];
   return parts.filter(Boolean).join("; ");
@@ -78,7 +83,8 @@ export function positioningText(
   const band = positionAgainst(highest, p);
   if (band === "insufficient_data")
     return `${schoolName}: the school's published LSAT percentiles are incomplete, so no comparison is made.`;
-  return `${schoolName}: your highest official LSAT (${highest}) is ${BAND_LABELS[band].toLowerCase()} (${p.p25}/${p.p50}/${p.p75}${year ? `, entering class fall ${year}` : ""}). This describes a past class and is not a chance of admission.`;
+  const classNote = year ? `, entering class fall ${year}` : "";
+  return `${schoolName}: your highest official LSAT (${highest}) is ${BAND_LABELS[band].toLowerCase()} (${p.p25}/${p.p50}/${p.p75}${classNote}). This describes a past class and is not a chance of admission.`;
 }
 
 export type SavedOpportunityRow = {
@@ -92,24 +98,28 @@ export type SavedOpportunityRow = {
   closure?: { kind: "closed" | "expired"; date: string | null } | null;
 };
 
+function deadlineWhen(o: SavedOpportunityRow): string {
+  if (o.deadline) return `deadline ${o.deadline}`;
+  return o.deadlineKind === "rolling" ? "rolling deadline" : "no published deadline";
+}
+
+function closureNote(closure: SavedOpportunityRow["closure"]): string {
+  if (!closure) return "";
+  if (closure.kind === "expired") return "; CLOSED: the deadline has passed";
+  const on = closure.date ? ` on ${closure.date}` : "";
+  return `; CLOSED: recorded as no longer accepting applications${on}`;
+}
+
 export function opportunitiesText(rows: SavedOpportunityRow[]): string {
   if (!rows.length) return "no saved opportunities";
   return rows
     .map((o) => {
-      const when = o.deadline
-        ? `deadline ${o.deadline}`
-        : o.deadlineKind === "rolling"
-          ? "rolling deadline"
-          : "no published deadline";
+      const when = deadlineWhen(o);
       const verified = o.lastVerifiedAt
         ? `, listing last verified ${o.lastVerifiedAt.slice(0, 10)}`
         : "";
-      const closed = !o.closure
-        ? ""
-        : o.closure.kind === "expired"
-          ? "; CLOSED: the deadline has passed"
-          : `; CLOSED: recorded as no longer accepting applications${o.closure.date ? ` on ${o.closure.date}` : ""}`;
-      return `${o.title} at ${o.organization} (${o.status.replace(/_/g, " ")}; ${when}${verified}${closed})`;
+      const closed = closureNote(o.closure);
+      return `${o.title} at ${o.organization} (${o.status.replaceAll("_", " ")}; ${when}${verified}${closed})`;
     })
     .join("; ");
 }
@@ -127,7 +137,10 @@ export function upcomingDeadlinesText(
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   if (!due.length) return `no deadlines between ${today} and ${untilDate}`;
   return due
-    .map((d) => `${d.dueDate}: ${d.title}${d.schoolName ? ` (${d.schoolName})` : ""}`)
+    .map((d) => {
+      const school = d.schoolName ? ` (${d.schoolName})` : "";
+      return `${d.dueDate}: ${d.title}${school}`;
+    })
     .join("; ");
 }
 

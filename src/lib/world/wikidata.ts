@@ -75,6 +75,37 @@ export function qidFromUri(uri: string): string | null {
   return m ? m[1]! : null;
 }
 
+/** A coordinate within ±`limit` degrees, or null. */
+function coordinate(v: Binding[string], limit: number): number | null {
+  const n = v ? Number(v.value) : null;
+  return n !== null && Number.isFinite(n) && Math.abs(n) <= limit ? n : null;
+}
+
+function rowFromBinding(b: Binding, id: string, name: string): WorldSchoolRow {
+  const country = realLabel(b.countryLabel?.value);
+  return {
+    wikidataId: id,
+    name,
+    countryCode: b.cc?.value && /^[A-Z]{2}$/.test(b.cc.value) ? b.cc.value : null,
+    countryName: country ?? "Country not stated",
+    city: realLabel(b.cityLabel?.value),
+    websiteUrl: cleanWebsite(b.web?.value),
+    inceptionYear: inceptionYear(b.inc?.value),
+    dissolvedYear: inceptionYear(b.dis?.value),
+    parentName: realLabel(b.parentLabel?.value),
+    latitude: coordinate(b.lat, 90),
+    longitude: coordinate(b.lon, 180),
+  };
+}
+
+/** Fill only what is still missing; never overwrite a value already taken. */
+function fillMissing(prev: WorldSchoolRow, row: WorldSchoolRow): void {
+  for (const k of Object.keys(row) as (keyof WorldSchoolRow)[]) {
+    if (prev[k] === null || (k === "countryName" && prev.countryName === "Country not stated"))
+      (prev as Record<string, unknown>)[k] = row[k];
+  }
+}
+
 /**
  * One row per school. Wikidata returns a row per combination of optional values, so the fields
  * of the same school are merged, keeping the first value seen. Items with no usable name are
@@ -92,32 +123,13 @@ export function parseWorldSchools(json: unknown): { rows: WorldSchoolRow[]; skip
       skipped++;
       continue;
     }
-    const country = realLabel(b.countryLabel?.value);
     const prev = byId.get(id);
-    const lat = b.lat ? Number(b.lat.value) : null;
-    const lon = b.lon ? Number(b.lon.value) : null;
-    const row: WorldSchoolRow = {
-      wikidataId: id,
-      name,
-      countryCode: b.cc?.value && /^[A-Z]{2}$/.test(b.cc.value) ? b.cc.value : null,
-      countryName: country ?? "Country not stated",
-      city: realLabel(b.cityLabel?.value),
-      websiteUrl: cleanWebsite(b.web?.value),
-      inceptionYear: inceptionYear(b.inc?.value),
-      dissolvedYear: inceptionYear(b.dis?.value),
-      parentName: realLabel(b.parentLabel?.value),
-      latitude: lat !== null && Number.isFinite(lat) && Math.abs(lat) <= 90 ? lat : null,
-      longitude: lon !== null && Number.isFinite(lon) && Math.abs(lon) <= 180 ? lon : null,
-    };
+    const row = rowFromBinding(b, id, name);
     if (!prev) {
       byId.set(id, row);
       continue;
     }
-    // Fill only what is still missing; never overwrite a value already taken.
-    for (const k of Object.keys(row) as (keyof WorldSchoolRow)[]) {
-      if (prev[k] === null || (k === "countryName" && prev.countryName === "Country not stated"))
-        (prev as Record<string, unknown>)[k] = row[k];
-    }
+    fillMissing(prev, row);
   }
   return { rows: [...byId.values()], skipped };
 }

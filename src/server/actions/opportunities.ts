@@ -154,11 +154,12 @@ async function windowFor(tx: Tx | Db, sourceId: string | null): Promise<number> 
 }
 
 async function uniqueSlug(tx: Tx | Db, base: string): Promise<string> {
+  const slugPattern = `${base}-%`;
   const taken = await tx
     .select({ slug: legalOpportunities.slug })
     .from(legalOpportunities)
     .where(
-      or(eq(legalOpportunities.slug, base), sql`${legalOpportunities.slug} like ${`${base}-%`}`),
+      or(eq(legalOpportunities.slug, base), sql`${legalOpportunities.slug} like ${slugPattern}`),
     );
   const set = new Set(taken.map((t) => t.slug));
   if (!set.has(base)) return base;
@@ -388,7 +389,7 @@ export async function addLead(input: {
       sourceId: z
         .string()
         .optional()
-        .transform((s) => (s ? s : null))
+        .transform((s) => s || null)
         .refine((s) => s === null || uuid.safeParse(s).success, "Unknown source."),
     })
     .safeParse(input);
@@ -1032,13 +1033,14 @@ export async function verifyListing(
         note: xp.data.note ?? `Reviewer read the official application page on ${cp.data.readOn}.`,
         actorId: r.user.id,
       });
+      const reviewerNote = xp.data.note ? ` ${xp.data.note}` : "";
       await writeReview(tx, {
         actorId: r.user.id,
         action: "verified",
         opportunityId: o.id,
         fromStatus: o.verificationStatus,
         toStatus: "verified",
-        note: `Read the official application page on ${cp.data.readOn}.${xp.data.note ? ` ${xp.data.note}` : ""}`,
+        note: `Read the official application page on ${cp.data.readOn}.${reviewerNote}`,
         diff: fieldDiff(o, {
           availability: patch.availability,
           evidenceExcerpt: patch.evidenceExcerpt,
@@ -1106,13 +1108,14 @@ export async function recordManualCheck(input: {
         patch.consecutiveCheckFailures = o.consecutiveCheckFailures + 1;
       }
       await tx.update(legalOpportunities).set(patch).where(eq(legalOpportunities.id, o.id));
+      const checkNote = d.note ? ` ${d.note}` : "";
       await writeReview(tx, {
         actorId: r.user.id,
         action: d.result === "closed" ? "marked_closed" : "reverified",
         opportunityId: o.id,
         fromStatus: o.availability,
         toStatus: d.result === "closed" ? "closed" : o.availability,
-        note: `Manual check: ${d.result}.${d.note ? ` ${d.note}` : ""}`,
+        note: `Manual check: ${d.result}.${checkNote}`,
       });
       await audit(tx, r.user.id, "opportunity.manual_check", "legal_opportunities", o.id, {
         result: d.result,

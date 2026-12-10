@@ -25,7 +25,7 @@ export function nameCore(name: string): string[] {
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
-    .replace(/&/g, " and ")
+    .replaceAll("&", " and ")
     .replace(/[^a-z0-9]+/g, " ")
     .split(" ")
     .map((t) => SPELLING[t] ?? t)

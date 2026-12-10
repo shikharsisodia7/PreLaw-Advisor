@@ -49,6 +49,6 @@ export function latestOfficialLsat(
     if (!a.testDate && b.testDate) return -1;
     return t(a) - t(b);
   });
-  const last = sorted[sorted.length - 1]!;
+  const last = sorted.at(-1)!;
   return { score: last.lsatScore, testDate: last.testDate ?? null };
 }

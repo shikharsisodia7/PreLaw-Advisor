@@ -5,7 +5,7 @@
  */
 import type { AttemptKind, AttemptStatus, TestFormat } from "@/db/schema/workspace";
 import type { LsatSectionType } from "@/db/schema/lsat";
-import { addDays, dayNumber, weekStart } from "./dates";
+import { addDays, weekStart } from "./dates";
 import { ATTEMPT_KINDS, SECTION_TYPES } from "./taxonomy";
 import { ordinal } from "@/lib/compare";
 
@@ -54,7 +54,8 @@ export function compareAttempts(a: StatAttempt, b: StatAttempt): number {
   if (!a.testDate && b.testDate) return 1;
   const c = createdKey(a) - createdKey(b);
   if (c !== 0) return c;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  if (a.id < b.id) return -1;
+  return a.id > b.id ? 1 : 0;
 }
 
 export function sortAttempts<T extends StatAttempt>(list: readonly T[]): T[] {
@@ -123,8 +124,10 @@ export function summarizeKind(
   const scores = rows.map((r) => r.score);
   const dated = rows.filter((r) => r.testDate);
   const first = dated[0];
-  const last = dated[dated.length - 1];
+  const last = dated.at(-1);
   const vol = scores.length >= VOLATILITY_MIN_ATTEMPTS ? sampleStdDev(scores) : null;
+  const rangeNote = hasRange(range) ? " in the selected dates" : "";
+  const verb = scores.length === 1 ? "is" : "are";
   return {
     kind,
     count: rows.length,
@@ -139,9 +142,7 @@ export function summarizeKind(
     volatilityNote:
       scores.length >= VOLATILITY_MIN_ATTEMPTS
         ? null
-        : `Shown once there are at least ${VOLATILITY_MIN_ATTEMPTS} scored attempts of this kind${
-            hasRange(range) ? " in the selected dates" : ""
-          }; there ${scores.length === 1 ? "is" : "are"} ${scores.length}.`,
+        : `Shown once there are at least ${VOLATILITY_MIN_ATTEMPTS} scored attempts of this kind${rangeNote}; there ${verb} ${scores.length}.`,
     undated: rows.length - dated.length,
   };
 }
@@ -257,7 +258,7 @@ export type SectionAccuracy = {
 };
 
 /** Attempt statuses whose entered sections describe questions actually worked. */
-const WORKED: AttemptStatus[] = ["completed", "incomplete", "cancelled"];
+const WORKED = new Set<AttemptStatus>(["completed", "incomplete", "cancelled"]);
 
 /**
  * Accuracy per section type per attempt, only from sections where the student entered both the
@@ -282,7 +283,7 @@ export function sectionAccuracy(
     byAttempt.set(s.testScoreId, l);
   }
   for (const a of sortAttempts(attempts)) {
-    if (!WORKED.includes(a.status) || !a.testDate || !inRange(a.testDate, range)) continue;
+    if (!WORKED.has(a.status) || !a.testDate || !inRange(a.testDate, range)) continue;
     const secs = byAttempt.get(a.id) ?? [];
     for (const t of SECTION_TYPES) {
       const ofType = secs.filter((s) => s.sectionType === t);
@@ -362,7 +363,7 @@ export function weeklyMinutes(sessions: readonly StatSession[], range?: DateRang
   if (!rows.length) return [];
   const map = new Map<string, WeekMinutes>();
   const weeks = rows.map((s) => weekStart(s.scheduledOn)).sort(ordinal);
-  for (let w = weeks[0]!; w <= weeks[weeks.length - 1]!; w = addDays(w, 7))
+  for (let w = weeks[0]!; w <= weeks.at(-1)!; w = addDays(w, 7))
     map.set(w, { week: w, actual: 0, planned: 0, completedWithoutMinutes: 0 });
   for (const s of rows) {
     const w = map.get(weekStart(s.scheduledOn))!;
@@ -429,4 +430,4 @@ export function fmt(n: number | null | undefined, digits = 1): string {
 }
 
 /** Day number helper for chart x positions. */
-export const toDay = dayNumber;
+export { dayNumber as toDay } from "./dates";

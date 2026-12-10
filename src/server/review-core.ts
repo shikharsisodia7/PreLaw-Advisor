@@ -1,5 +1,6 @@
 import { and, eq, getTableColumns } from "drizzle-orm";
 import { adminAuditLog, candidateChanges, recordRevisions, verificationRecords } from "@/db/schema";
+import type { PgTable } from "drizzle-orm/pg-core";
 import type { Database } from "@/lib/db/client";
 import { dbErrorMessage } from "@/ingest/store";
 import { CHILD_TABLES, ENTITY_TABLES } from "@/server/entity-registry";
@@ -14,6 +15,81 @@ export type Reviewer = { userId: string | null; label: string };
 export type ReviewResult =
   { ok: true } | { ok: false; error: string; code: "not_found" | "invalid" };
 
+type ReviewTx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+type Candidate = typeof candidateChanges.$inferSelect;
+type EntityReg = (typeof ENTITY_TABLES)[string];
+type Columns = PgTable["_"]["columns"];
+
+/** Insert a whole new record (and its child rows) from a `__record__` candidate. */
+async function insertCandidateRecord(
+  tx: ReviewTx,
+  change: Candidate,
+  reg: EntityReg,
+  cols: Columns,
+  now: Date,
+): Promise<string> {
+  const { id: _drop, ...key } = change.entityKey as Record<string, unknown>;
+  const nv = { ...(change.newValue as Record<string, unknown>) };
+  const children = nv._children as
+    { table: string; foreignKey: string; rows: Record<string, unknown>[] } | undefined;
+  delete nv._children;
+  const row: Record<string, unknown> = { ...key, ...nv };
+  // Tables that track sightings start their history when the record is published.
+  if (cols.firstSeenAt && row.firstSeenAt == null) row.firstSeenAt = now;
+  if (cols.lastSeenAt && row.lastSeenAt == null) row.lastSeenAt = now;
+  if (reg.provenance)
+    Object.assign(row, {
+      snapshotId: change.snapshotId,
+      verificationStatus: "verified",
+      verifiedAt: now,
+      confidence: change.confidence,
+    });
+  const [inserted] = (await tx
+    .insert(reg.table)
+    .values(row as never)
+    .returning()) as Record<string, unknown>[];
+  const entityId = String(inserted!.id);
+  if (children && CHILD_TABLES[children.table]) {
+    for (const c of children.rows) {
+      await tx
+        .insert(CHILD_TABLES[children.table]!)
+        .values({ ...c, [children.foreignKey]: entityId } as never);
+    }
+  }
+  return entityId;
+}
+
+/** Apply a single-field candidate to the existing record. */
+async function updateCandidateField(
+  tx: ReviewTx,
+  change: Candidate,
+  reg: EntityReg,
+  cols: Columns,
+  now: Date,
+): Promise<string> {
+  const entityId = String((change.entityKey as Record<string, unknown>).id);
+  if (!cols[change.field]) throw new Error(`Unknown field ${change.field}`);
+  const col = cols[change.field]!;
+  // Candidate values are stored as JSON, so a timestamp arrives as an ISO string.
+  const value =
+    col.dataType === "date" && typeof change.newValue === "string"
+      ? new Date(change.newValue)
+      : change.newValue;
+  const patch: Record<string, unknown> = { [change.field]: value };
+  if (reg.provenance)
+    Object.assign(patch, {
+      snapshotId: change.snapshotId,
+      verificationStatus: "verified",
+      verifiedAt: now,
+      updatedAt: now,
+    });
+  await tx
+    .update(reg.table)
+    .set(patch as never)
+    .where(eq(cols.id!, entityId as never));
+  return entityId;
+}
+
 /** Approve a pending candidate change: apply it to the canonical record with full history. */
 export async function approveCandidate(
   db: Database,
@@ -24,7 +100,7 @@ export async function approveCandidate(
   const change = (
     await db.select().from(candidateChanges).where(eq(candidateChanges.id, id)).limit(1)
   )[0];
-  if (!change || change.status !== "pending")
+  if (change?.status !== "pending")
     return { ok: false, error: "That change is no longer pending.", code: "not_found" };
   const reg = ENTITY_TABLES[change.entityTable];
   if (!reg)
@@ -40,55 +116,9 @@ export async function approveCandidate(
     await db.transaction(async (tx) => {
       let entityId: string;
       if (change.field === "__record__") {
-        const { id: _drop, ...key } = change.entityKey as Record<string, unknown>;
-        const nv = { ...(change.newValue as Record<string, unknown>) };
-        const children = nv._children as
-          { table: string; foreignKey: string; rows: Record<string, unknown>[] } | undefined;
-        delete nv._children;
-        const row: Record<string, unknown> = { ...key, ...nv };
-        // Tables that track sightings start their history when the record is published.
-        if (cols.firstSeenAt && row.firstSeenAt == null) row.firstSeenAt = now;
-        if (cols.lastSeenAt && row.lastSeenAt == null) row.lastSeenAt = now;
-        if (reg.provenance)
-          Object.assign(row, {
-            snapshotId: change.snapshotId,
-            verificationStatus: "verified",
-            verifiedAt: now,
-            confidence: change.confidence,
-          });
-        const [inserted] = (await tx
-          .insert(reg.table)
-          .values(row as never)
-          .returning()) as Record<string, unknown>[];
-        entityId = String(inserted!.id);
-        if (children && CHILD_TABLES[children.table]) {
-          for (const c of children.rows) {
-            await tx
-              .insert(CHILD_TABLES[children.table]!)
-              .values({ ...c, [children.foreignKey]: entityId } as never);
-          }
-        }
+        entityId = await insertCandidateRecord(tx, change, reg, cols, now);
       } else {
-        entityId = String((change.entityKey as Record<string, unknown>).id);
-        if (!cols[change.field]) throw new Error(`Unknown field ${change.field}`);
-        const col = cols[change.field]!;
-        // Candidate values are stored as JSON, so a timestamp arrives as an ISO string.
-        const value =
-          col.dataType === "date" && typeof change.newValue === "string"
-            ? new Date(change.newValue)
-            : change.newValue;
-        const patch: Record<string, unknown> = { [change.field]: value };
-        if (reg.provenance)
-          Object.assign(patch, {
-            snapshotId: change.snapshotId,
-            verificationStatus: "verified",
-            verifiedAt: now,
-            updatedAt: now,
-          });
-        await tx
-          .update(reg.table)
-          .set(patch as never)
-          .where(eq(cols.id!, entityId as never));
+        entityId = await updateCandidateField(tx, change, reg, cols, now);
       }
       await tx.insert(recordRevisions).values({
         lawSchoolId: change.lawSchoolId,

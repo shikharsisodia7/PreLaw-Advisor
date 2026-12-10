@@ -72,6 +72,16 @@ const overrideSchema = z.object({
   allowAutoReplace: z.boolean(),
 });
 
+function overrideValue(
+  valueType: z.output<typeof overrideSchema>["valueType"],
+  value: string,
+): string | number | boolean | null {
+  if (valueType === "null") return null;
+  if (valueType === "number") return Number(value);
+  if (valueType === "boolean") return value === "true";
+  return value;
+}
+
 export async function createOverride(input: z.input<typeof overrideSchema>): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin) return fail("Administrator access required.", "unauthenticated");
@@ -92,14 +102,7 @@ export async function createOverride(input: z.input<typeof overrideSchema>): Pro
   ]);
   if (!cols[d.field] || protectedFields.has(d.field))
     return fail("That field cannot be overridden.", "invalid");
-  const value =
-    d.valueType === "null"
-      ? null
-      : d.valueType === "number"
-        ? Number(d.value)
-        : d.valueType === "boolean"
-          ? d.value === "true"
-          : d.value;
+  const value = overrideValue(d.valueType, d.value);
   if (typeof value === "number" && !Number.isFinite(value))
     return fail("Enter a valid number.", "invalid");
   const db = getDb();

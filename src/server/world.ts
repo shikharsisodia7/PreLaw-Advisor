@@ -34,12 +34,15 @@ export const STATE_BAR_LABELS: Record<string, string> = {
 
 /** URL-safe form of a country name, e.g. "United Kingdom" → "united-kingdom". */
 export function countrySlug(name: string): string {
-  return name
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  return (
+    name
+      .normalize("NFKD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      // The step above collapses every run to one "-", so at most one dash leads or trails.
+      .replace(/^-|-$/g, "")
+  );
 }
 
 const SELECT = sql`
@@ -100,7 +103,8 @@ export async function schoolsInCountry(slug: string) {
 }
 
 export async function searchWorldSchools(q: string, limit = 60) {
-  const like = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+  const escaped = q.replace(/[%_\\]/g, (c) => `\\${c}`);
+  const like = `%${escaped}%`;
   const r = await getDb().execute<WorldSchool>(sql`
     ${SELECT}
     where w.name ilike ${like} or w.country_name ilike ${like} or coalesce(w.city, '') ilike ${like}

@@ -62,7 +62,7 @@ export const LSAT_BANDS = [
   { key: "160-164", label: "160–164", min: 160, max: 164 },
   { key: "165-169", label: "165–169", min: 165, max: 169 },
   { key: "170-180", label: "170–180", min: 170, max: 180 },
-  { key: "none", label: "No official score entered", min: NaN, max: NaN },
+  { key: "none", label: "No official score entered", min: Number.NaN, max: Number.NaN },
 ] as const;
 
 export function lsatBand(best: number | null | undefined): string {

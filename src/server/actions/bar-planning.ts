@@ -30,7 +30,7 @@ const mpreSchema = z
       .max(1000)
       .optional()
       .nullable()
-      .transform((s) => (s && s.trim() ? s.trim() : null)),
+      .transform((s) => (s?.trim() ? s.trim() : null)),
   })
   .refine((d) => d.status === "scheduled" || d.mpreScore !== null, {
     message: "Enter the scaled score for a completed MPRE",

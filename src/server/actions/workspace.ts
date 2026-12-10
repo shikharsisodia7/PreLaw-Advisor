@@ -40,7 +40,7 @@ const optText = (max: number) =>
     .max(max)
     .optional()
     .nullable()
-    .transform((s) => (s && s.trim() ? s.trim() : null));
+    .transform((s) => (s?.trim() ? s.trim() : null));
 const optDate = z
   .string()
   .optional()
@@ -128,6 +128,28 @@ const profileSchema = z.object({
 
 export type ProfileInput = z.input<typeof profileSchema>;
 
+type MajorRows = ReturnType<typeof buildMajorRows>;
+
+function undergraduateMajorPatch(
+  rows: MajorRows | null,
+  titles: Map<string, string>,
+  undergraduateMajor: z.output<typeof profileSchema>["undergraduateMajor"],
+) {
+  if (rows) {
+    const primary = rows.find((r) => r.kind === "primary_major");
+    return {
+      undergraduateMajor: primary
+        ? majorLabel({
+            cipTitle: primary.cipCode ? titles.get(primary.cipCode) : null,
+            customName: primary.customName,
+            originalText: primary.originalText,
+          }).slice(0, 200)
+        : null,
+    };
+  }
+  return undergraduateMajor !== undefined ? { undergraduateMajor } : {};
+}
+
 export async function saveProfile(input: ProfileInput): Promise<ActionResult> {
   const u = await requireSession();
   if (!u) return signedOut();
@@ -173,24 +195,11 @@ export async function saveProfile(input: ProfileInput): Promise<ActionResult> {
       ? await tx.select().from(applicantProfileMajors).orderBy(applicantProfileMajors.position)
       : [];
     const rows = majors ? buildMajorRows(majors, titles, existing) : null;
-    const primary = rows?.find((r) => r.kind === "primary_major");
     const { careerInterests, undergraduateMajor, ftPtPreference, ...rest } = d;
     const values = {
       ...rest,
       // Older columns are kept in step so nothing that still reads them goes stale.
-      ...(rows
-        ? {
-            undergraduateMajor: primary
-              ? majorLabel({
-                  cipTitle: primary.cipCode ? titles.get(primary.cipCode) : null,
-                  customName: primary.customName,
-                  originalText: primary.originalText,
-                }).slice(0, 200)
-              : null,
-          }
-        : undergraduateMajor !== undefined
-          ? { undergraduateMajor }
-          : {}),
+      ...undergraduateMajorPatch(rows, titles, undergraduateMajor),
       ...(careerInterests ? { careerInterests } : {}),
       ...(careerSettings ? { careerSettings: [...new Set(careerSettings)] } : {}),
       ...(formatPreferences
@@ -245,6 +254,11 @@ const scoreSchema = z
     },
   );
 
+function officialTestFormat(test: "lsat" | "gre", testDate: string | null) {
+  if (test !== "lsat" || !testDate) return "unknown" as const;
+  return testDate >= CURRENT_FORMAT_START ? ("current" as const) : ("pre_2024_with_ar" as const);
+}
+
 export async function addTestScore(input: z.input<typeof scoreSchema>): Promise<ActionResult> {
   const u = await requireSession();
   if (!u) return signedOut();
@@ -253,12 +267,7 @@ export async function addTestScore(input: z.input<typeof scoreSchema>): Promise<
   const d = p.data;
   // Scores added on the profile are official attempts. A planned test is "scheduled"; an
   // official LSAT's format follows from its date (Analytical Reasoning ended with June 2024).
-  const testFormat =
-    d.test === "lsat" && d.testDate
-      ? d.testDate >= CURRENT_FORMAT_START
-        ? ("current" as const)
-        : ("pre_2024_with_ar" as const)
-      : ("unknown" as const);
+  const testFormat = officialTestFormat(d.test, d.testDate);
   await withUserScope(u.id, (tx) =>
     tx.insert(applicantTestScores).values({
       ...d,
@@ -309,7 +318,7 @@ const essaySchema = z.object({
     .max(2000)
     .optional()
     .nullable()
-    .transform((s) => (s && s.trim() ? s.trim() : null))
+    .transform((s) => (s?.trim() ? s.trim() : null))
     .refine((s) => s === null || /^https?:\/\//i.test(s), {
       message: "Source URL must start with http(s)://",
     }),
@@ -466,7 +475,7 @@ const recSchema = z.object({
     .max(254)
     .optional()
     .nullable()
-    .transform((s) => (s && s.trim() ? s.trim() : null))
+    .transform((s) => (s?.trim() ? s.trim() : null))
     .refine((s) => s === null || z.string().email().safeParse(s).success, {
       message: "Enter a valid email address",
     }),

@@ -17,7 +17,9 @@ export const dynamic = "force-dynamic";
  * platform administrator). A layout is not a security boundary, so every page and server
  * action re-checks this itself.
  */
-export default async function AdvisorPortalLayout({ children }: { children: React.ReactNode }) {
+export default async function AdvisorPortalLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   const path = (await headers()).get("x-pathname") ?? "/advisor-portal";
   const user = await requireUser(path);
   const profile = await getActiveAdvisor(user.id);

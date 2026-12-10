@@ -5,9 +5,14 @@ export const MAX_BAR_TARGETS = 12;
 
 const CODES = new Set(BAR_JURISDICTIONS.map((j) => j.code));
 
+function asList(raw: string | string[] | null | undefined): string[] {
+  if (Array.isArray(raw)) return raw;
+  return raw ? [raw] : [];
+}
+
 /** Known NCBE codes from a URL, form or stored list: upper-cased and unique, in input order. */
 export function uniqueBarCodes(raw: string | string[] | null | undefined): string[] {
-  const parts = (Array.isArray(raw) ? raw : raw ? [raw] : [])
+  const parts = asList(raw)
     .flatMap((s) => s.split(","))
     .map((s) => s.trim().toUpperCase())
     .filter((c) => CODES.has(c));

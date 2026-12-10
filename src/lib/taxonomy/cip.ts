@@ -42,6 +42,22 @@ export type CipRow = {
   searchText: string;
 };
 
+/** Read a quoted field whose opening quote is at `start`; returns the value and the index after it. */
+function readQuotedField(line: string, start: number): { value: string; end: number } {
+  let v = "";
+  let i = start + 1;
+  while (i < line.length) {
+    if (line[i] === '"' && line[i + 1] === '"') {
+      v += '"';
+      i += 2;
+    } else if (line[i] === '"') {
+      i++;
+      break;
+    } else v += line[i++];
+  }
+  return { value: v, end: i };
+}
+
 /** Parse one CSV line with quoted fields and the file's `="01.0101"` code notation. */
 export function parseCsvLine(line: string): string[] {
   const out: string[] = [];
@@ -49,18 +65,9 @@ export function parseCsvLine(line: string): string[] {
   while (i <= line.length) {
     if (line[i] === "=" && line[i + 1] === '"') i++;
     if (line[i] === '"') {
-      let v = "";
-      i++;
-      while (i < line.length) {
-        if (line[i] === '"' && line[i + 1] === '"') {
-          v += '"';
-          i += 2;
-        } else if (line[i] === '"') {
-          i++;
-          break;
-        } else v += line[i++];
-      }
-      out.push(v);
+      const field = readQuotedField(line, i);
+      i = field.end;
+      out.push(field.value);
       if (line[i] === ",") i++;
       else break;
     } else {
@@ -112,7 +119,7 @@ export function normalizeMajor(s: string): string {
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/&/g, " and ")
+    .replaceAll("&", " and ")
     .replace(/[^a-z0-9]+/g, " ")
     .replace(/\b(general|other|studies|the)\b/g, " ")
     .replace(/\s+/g, " ")
@@ -268,13 +275,14 @@ export type MajorCandidate = { code: string; title: string; level: number; alias
  */
 export function rankMajorMatches<T extends MajorCandidate>(query: string, candidates: T[]): T[] {
   const q = normalizeMajor(query);
+  const escapedQuery = q.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
   const score = (c: T): number => {
     const t = normalizeMajor(c.title);
     const a = c.alias ? normalizeMajor(c.alias) : "";
     let s = 0;
     if (t === q || a === q) s += 100;
     else if (t.startsWith(q) || a.startsWith(q)) s += 60;
-    else if (new RegExp(`\\b${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(t)) s += 30;
+    else if (new RegExp(String.raw`\b${escapedQuery}`).test(t)) s += 30;
     if (c.level === 6) s += 10;
     if (c.level === 2) s -= 5;
     if (/, general$/i.test(c.title)) s += 4;

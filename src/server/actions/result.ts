@@ -16,6 +16,6 @@ export function ok<T>(data?: T): ActionResult<T> {
 export function fail(
   error: string,
   code?: "unauthenticated" | "not_found" | "rate_limited" | "invalid" | "server",
-): { ok: false; error: string; code?: typeof code } {
+): { ok: false; error: string; code?: NonNullable<typeof code> } {
   return { ok: false, error, code };
 }

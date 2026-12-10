@@ -91,7 +91,7 @@ export function normalizeSearch(s: string): string {
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/&/g, " and ")
+    .replaceAll("&", " and ")
     .replace(/\bj\.?\s?d\.?\b/g, "jd")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();

@@ -1,7 +1,4 @@
 import {
-  EMPLOYER_TYPES,
-  OPPORTUNITY_CATEGORIES,
-  SOURCE_TYPES,
   type AutoCheckResult,
   type Availability,
   type CandidateOrigin,
@@ -25,7 +22,7 @@ import {
  * verified official page.
  */
 
-export { EMPLOYER_TYPES, OPPORTUNITY_CATEGORIES, SOURCE_TYPES };
+export { EMPLOYER_TYPES, OPPORTUNITY_CATEGORIES, SOURCE_TYPES } from "@/db/schema/opportunities";
 
 export const CATEGORY_LABELS: Record<OpportunityCategory, string> = {
   law_firm_internship: "Law firm internship",
@@ -317,5 +314,5 @@ export function authorityLabel(level: number | null | undefined): string {
 /** Look up a label, falling back to a readable form of the key (never an empty string). */
 export function labelOf<K extends string>(map: Record<K, string>, key: string | null | undefined) {
   if (!key) return "Not published";
-  return (map as Record<string, string>)[key] ?? key.replace(/_/g, " ");
+  return (map as Record<string, string>)[key] ?? key.replaceAll("_", " ");
 }

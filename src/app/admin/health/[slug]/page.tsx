@@ -24,13 +24,25 @@ import { FlashMessage } from "@/components/ui/flash";
 
 export const dynamic = "force-dynamic";
 
+function coverageTone(st: string): "success" | "info" | "danger" {
+  if (st === "verified_present") return "success";
+  const resolved = isResolved(st === "unresolved" ? null : st);
+  return resolved ? "info" : "danger";
+}
+
+function changeStatusTone(status: string): "warning" | "danger" | "success" {
+  if (status === "pending") return "warning";
+  if (status === "rejected") return "danger";
+  return "success";
+}
+
 export default async function SchoolHealth({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Promise<{ slug: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const { slug } = await params;
   const sp = await searchParams;
   await requireAdminPage(`/admin/health/${slug}`);
@@ -96,12 +108,7 @@ export default async function SchoolHealth({
               {(() => {
                 const st = cov?.states[d] ?? "unresolved";
                 const label = st === "unresolved" ? "Unresolved" : COVERAGE_STATE_LABELS[st];
-                const tone =
-                  st === "verified_present"
-                    ? "success"
-                    : isResolved(st === "unresolved" ? null : st)
-                      ? "info"
-                      : "danger";
+                const tone = coverageTone(st);
                 return (
                   <Badge tone={tone} className="shrink-0">
                     {label}
@@ -177,17 +184,7 @@ export default async function SchoolHealth({
                 <span>
                   {humanize(c.entityTable)} · {c.field === "__record__" ? "new record" : c.field}
                 </span>
-                <Badge
-                  tone={
-                    c.status === "pending"
-                      ? "warning"
-                      : c.status === "rejected"
-                        ? "danger"
-                        : "success"
-                  }
-                >
-                  {humanize(c.status)}
-                </Badge>
+                <Badge tone={changeStatusTone(c.status)}>{humanize(c.status)}</Badge>
               </li>
             ))}
             {pending.length === 0 ? <li className="text-fg-muted py-1.5">None.</li> : null}

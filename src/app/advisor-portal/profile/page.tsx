@@ -30,9 +30,9 @@ async function onSave(fd: FormData) {
 
 export default async function AdvisorProfilePage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const { profile } = await requireAdvisorPage(PATH);
 

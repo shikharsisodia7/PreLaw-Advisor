@@ -30,9 +30,9 @@ async function onDelete(fd: FormData) {
 
 export default async function AdvisorResourcesPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const { user } = await requireAdvisorPage(PATH);
   const resources = await getAdvisorResources(user.id);

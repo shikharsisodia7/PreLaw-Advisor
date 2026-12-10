@@ -138,7 +138,8 @@ export type JournalFilters = {
 
 /** Escape LIKE wildcards so a search for "50%" matches literally. */
 export function likePattern(q: string): string {
-  return `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const escaped = q.replace(/[\\%_]/g, (c) => `\\${c}`);
+  return `%${escaped}%`;
 }
 
 export function loadJournal(userId: string, f: JournalFilters = {}, today?: string) {

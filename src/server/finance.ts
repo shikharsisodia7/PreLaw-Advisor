@@ -150,6 +150,79 @@ export type Prefill = {
   source: SourceRef | null;
 };
 
+type Db = ReturnType<typeof getDb>;
+type CoaRow = typeof costOfAttendanceComponents.$inferSelect;
+
+async function latestCostOfAttendanceYear(db: Db, schoolId: string): Promise<string | null> {
+  const [c] = await db
+    .select({ y: costOfAttendanceComponents.academicYear })
+    .from(costOfAttendanceComponents)
+    .where(
+      and(
+        eq(costOfAttendanceComponents.lawSchoolId, schoolId),
+        eq(costOfAttendanceComponents.verificationStatus, "verified"),
+      ),
+    )
+    .orderBy(desc(costOfAttendanceComponents.academicYear))
+    .limit(1);
+  return c?.y ?? null;
+}
+
+const DETAILED_COSTS: [string, keyof Prefill["values"], string][] = [
+  ["housing_food", "housingAnnual", "Housing"],
+  ["personal", "foodPersonalAnnual", "Food & personal"],
+  ["transportation", "transportationAnnual", "Transportation"],
+  ["books_supplies", "booksAnnual", "Books & supplies"],
+  ["health_insurance", "healthInsuranceAnnual", "Health insurance"],
+  ["other", "otherAnnual", "Other costs"],
+];
+
+/** Fill living-cost fields from cost-of-attendance rows; returns the rows it chose between. */
+function applyLivingCosts(
+  coa: CoaRow[],
+  residency: Residency,
+  living: LivingBasis,
+  out: Pick<Prefill, "values" | "notes" | "missing">,
+): { livingRow: CoaRow | undefined; housingFood: CoaRow | undefined } {
+  const { values, notes, missing } = out;
+  const pick = (component: string) =>
+    coa.find(
+      (c) =>
+        c.component === component &&
+        c.amount !== null &&
+        (c.residency === "any" || c.residency === residency),
+    );
+  const fillFrom = (lines: [string, keyof Prefill["values"], string][]) => {
+    for (const [component, field, label] of lines) {
+      const row = pick(component);
+      if (row) values[field] = Number(row.amount);
+      else missing.push(label);
+    }
+  };
+  const livingRow = pick(LIVING_COMPONENT[living]);
+  const housingFood = pick("housing_food");
+  if (housingFood) {
+    fillFrom(DETAILED_COSTS);
+  } else if (livingRow) {
+    values.housingAnnual = Number(livingRow.amount);
+    notes.push(
+      `Housing holds the school's total living-expense estimate (${LIVING_LABEL[living]}), which covers housing, food and personal costs. Food & personal is left blank so it is not counted twice.`,
+    );
+  } else {
+    missing.push(`Living expenses (${LIVING_LABEL[living]})`);
+  }
+  if (!housingFood) {
+    // Separately published lines (transportation, books, insurance, other) are still used.
+    fillFrom(DETAILED_COSTS.slice(2));
+  }
+  return { livingRow, housingFood };
+}
+
+function reportYearFromAcademicYear(academicYear: string | null): number | null {
+  if (!academicYear) return null;
+  return Number(academicYear.slice(0, 4)) || null;
+}
+
 /**
  * The school's latest VERIFIED published tuition, fees and cost-of-attendance figures, mapped to
  * scenario fields. Standard 509 report year N carries tuition for academic year N–(N+1)
@@ -188,18 +261,7 @@ export async function prefillFromSchool(
   let academicYear = t?.academicYear ?? null;
   if (!academicYear) {
     // No tuition row: still look for the latest verified cost-of-attendance year.
-    const [c] = await db
-      .select({ y: costOfAttendanceComponents.academicYear })
-      .from(costOfAttendanceComponents)
-      .where(
-        and(
-          eq(costOfAttendanceComponents.lawSchoolId, schoolId),
-          eq(costOfAttendanceComponents.verificationStatus, "verified"),
-        ),
-      )
-      .orderBy(desc(costOfAttendanceComponents.academicYear))
-      .limit(1);
-    academicYear = c?.y ?? null;
+    academicYear = await latestCostOfAttendanceYear(db, schoolId);
   }
   if (t?.tuition !== null && t?.tuition !== undefined) values.tuitionAnnual = Number(t.tuition);
   else missing.push(`Tuition (full-time, ${residency})`);
@@ -219,53 +281,20 @@ export async function prefillFromSchool(
           ),
         )
     : [];
-  const pick = (component: string) =>
-    coa.find(
-      (c) =>
-        c.component === component &&
-        c.amount !== null &&
-        (c.residency === "any" || c.residency === residency),
-    );
-  const detailed: [string, keyof Prefill["values"], string][] = [
-    ["housing_food", "housingAnnual", "Housing"],
-    ["personal", "foodPersonalAnnual", "Food & personal"],
-    ["transportation", "transportationAnnual", "Transportation"],
-    ["books_supplies", "booksAnnual", "Books & supplies"],
-    ["health_insurance", "healthInsuranceAnnual", "Health insurance"],
-    ["other", "otherAnnual", "Other costs"],
-  ];
-  const livingRow = pick(LIVING_COMPONENT[living]);
-  const housingFood = pick("housing_food");
-  if (housingFood) {
-    for (const [component, field, label] of detailed) {
-      const row = pick(component);
-      if (row) values[field] = Number(row.amount);
-      else missing.push(label);
-    }
-  } else if (livingRow) {
-    values.housingAnnual = Number(livingRow.amount);
-    notes.push(
-      `Housing holds the school's total living-expense estimate (${LIVING_LABEL[living]}), which covers housing, food and personal costs. Food & personal is left blank so it is not counted twice.`,
-    );
-  } else {
-    missing.push(`Living expenses (${LIVING_LABEL[living]})`);
-  }
-  if (!housingFood) {
-    // Separately published lines (transportation, books, insurance, other) are still used.
-    for (const [component, field, label] of detailed.slice(2)) {
-      const row = pick(component);
-      if (row) values[field] = Number(row.amount);
-      else missing.push(label);
-    }
-  }
+  const { livingRow, housingFood } = applyLivingCosts(coa, residency, living, {
+    values,
+    notes,
+    missing,
+  });
 
   const snapshotIds = [t?.snapshotId, livingRow?.snapshotId, housingFood?.snapshotId];
   const sources = await sourcesFor(snapshotIds);
   const firstSnap = snapshotIds.find((id) => id && sources.has(id));
   const source = firstSnap ? (sources.get(firstSnap) ?? null) : null;
-  const reportYear =
-    t?.reportYear ?? (academicYear ? Number(academicYear.slice(0, 4)) || null : null);
+  const reportYear = t?.reportYear ?? reportYearFromAcademicYear(academicYear);
   const any = Object.keys(values).length > 0;
+  const livingNote =
+    values.housingAnnual !== undefined && !housingFood ? `, living ${LIVING_LABEL[living]}` : "";
   return {
     schoolId: school.id,
     schoolName: school.name,
@@ -275,11 +304,10 @@ export async function prefillFromSchool(
     notes,
     missing,
     prefillSource: any
-      ? `ABA Standard 509, ${reportYear} report (${academicYear}, full-time ${residency}${
-          values.housingAnnual !== undefined && !housingFood
-            ? `, living ${LIVING_LABEL[living]}`
-            : ""
-        }) for ${school.name}`.slice(0, 300)
+      ? `ABA Standard 509, ${reportYear} report (${academicYear}, full-time ${residency}${livingNote}) for ${school.name}`.slice(
+          0,
+          300,
+        )
       : null,
     source,
   };
