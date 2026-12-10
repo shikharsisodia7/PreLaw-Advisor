@@ -5,10 +5,10 @@ import { useEffect } from "react";
 export default function ErrorPage({
   error,
   reset,
-}: {
+}: Readonly<{
   error: Error & { digest?: string };
   reset: () => void;
-}) {
+}>) {
   useEffect(() => {
     console.error("Page error", error.digest ?? "");
   }, [error]);

@@ -51,15 +51,25 @@ function toInput(fd: FormData) {
   };
 }
 
+async function onSave(fd: FormData) {
+  "use server";
+  backWith("/recommenders", await saveRecommender(toInput(fd)), "Recommender saved.");
+}
+
+async function onDelete(fd: FormData) {
+  "use server";
+  backWith("/recommenders", await deleteRecommender(str(fd, "id")), "Recommender removed.");
+}
+
 function RecForm({
   rec,
   action,
   cancelHref,
-}: {
+}: Readonly<{
   rec?: Rec;
   action: (fd: FormData) => Promise<void>;
   cancelHref?: string;
-}) {
+}>) {
   const p = rec?.id ?? "new";
   return (
     <form action={action} className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
@@ -168,7 +178,7 @@ function RecForm({
 }
 
 /** A date cell: the date, or a dash in words for screen readers. */
-function DateCell({ value, note }: { value: string | null; note?: React.ReactNode }) {
+function DateCell({ value, note }: Readonly<{ value: string | null; note?: React.ReactNode }>) {
   return value ? (
     <>
       <span className="num whitespace-nowrap">{formatDateOnly(value, { short: true })}</span>
@@ -179,11 +189,120 @@ function DateCell({ value, note }: { value: string | null; note?: React.ReactNod
   );
 }
 
+function urgencyNoteClass(u: ReturnType<typeof urgency>): string {
+  if (u === "past") return "text-danger font-semibold";
+  if (u === "today" || u === "this_week") return "text-warning font-semibold";
+  return "text-fg-muted";
+}
+
+function RecommenderRow({
+  r,
+  schools,
+  today,
+  isEditing,
+}: Readonly<{
+  r: Rec;
+  schools: { app: string; school: string }[];
+  today: string;
+  isEditing: boolean;
+}>) {
+  const open = !DONE.has(r.status);
+  const u = r.targetDate && open ? urgency(r.targetDate, today) : null;
+  return (
+    <tr className={cn("hover:bg-surface-muted", isEditing && "bg-primary-soft/40")}>
+      <Td className="min-w-44">
+        <span className="font-semibold">{r.name}</span>
+        <span className="t-meta block">
+          {[r.relationship, r.organization].filter(Boolean).join(" · ") || "No details"}
+        </span>
+        {r.email ? (
+          <a href={`mailto:${r.email}`} className="link block text-xs">
+            {r.email}
+          </a>
+        ) : null}
+      </Td>
+      <Td>
+        <Badge tone={toneForStatus(r.status)}>{humanize(r.status)}</Badge>
+        <span className="t-meta mt-1 block">{STATUS_HELP[r.status]}</span>
+      </Td>
+      <Td>
+        <DateCell value={r.requestedOn} />
+      </Td>
+      <Td>
+        <DateCell
+          value={r.targetDate}
+          note={
+            u ? (
+              <span className={cn("block text-xs", urgencyNoteClass(u))}>
+                {u === "past" ? "Past target · " : ""}
+                {relativeLabel(r.targetDate!, today)}
+              </span>
+            ) : null
+          }
+        />
+      </Td>
+      <Td>
+        <DateCell
+          value={open ? r.followUpOn : null}
+          note={
+            open && r.followUpOn && r.followUpOn <= today ? (
+              <span className="text-warning block text-xs font-semibold">
+                {r.followUpOn === today ? "Today" : "Due"}
+              </span>
+            ) : null
+          }
+        />
+      </Td>
+      <Td>
+        <DateCell value={r.completedOn} />
+      </Td>
+      <Td className="min-w-40">
+        {schools.length ? (
+          <ul className="space-y-0.5">
+            {schools.map((s) => (
+              <li key={s.app}>
+                <Link
+                  href={`/applications/${s.app}`}
+                  className="hover:text-primary hover:underline"
+                >
+                  {s.school}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <span className="text-fg-muted">None yet</span>
+        )}
+      </Td>
+      <Td className="whitespace-nowrap">
+        <div className="flex items-center justify-end gap-1">
+          <Link
+            href={`/recommenders?edit=${r.id}#edit`}
+            className="text-primary rounded px-2 py-1 text-sm font-semibold hover:underline"
+          >
+            Edit<span className="sr-only"> {r.name}</span>
+          </Link>
+          <form action={onDelete}>
+            <input type="hidden" name="id" value={r.id} />
+            <button
+              type="submit"
+              className="text-fg-muted hover:text-danger hover:bg-danger-soft rounded p-1.5"
+              aria-label={`Delete ${r.name}`}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden />
+            </button>
+          </form>
+        </div>
+      </Td>
+    </tr>
+  );
+}
+
 export default async function RecommendersPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/recommenders");
   const today = todayIn();
@@ -201,15 +320,6 @@ export default async function RecommendersPage({
       .orderBy(asc(lawSchools.name)),
   }));
   const editing = sp.edit ? (recs.find((r) => r.id === sp.edit) ?? null) : null;
-
-  async function onSave(fd: FormData) {
-    "use server";
-    backWith("/recommenders", await saveRecommender(toInput(fd)), "Recommender saved.");
-  }
-  async function onDelete(fd: FormData) {
-    "use server";
-    backWith("/recommenders", await deleteRecommender(str(fd, "id")), "Recommender removed.");
-  }
 
   const count = (s: string) => recs.filter((r) => r.status === s).length;
 
@@ -262,115 +372,15 @@ export default async function RecommendersPage({
                 </tr>
               </thead>
               <tbody>
-                {recs.map((r) => {
-                  const schools = assignments.filter((a) => a.rec === r.id);
-                  const open = !DONE.has(r.status);
-                  const u = r.targetDate && open ? urgency(r.targetDate, today) : null;
-                  return (
-                    <tr
-                      key={r.id}
-                      className={cn(
-                        "hover:bg-surface-muted",
-                        editing?.id === r.id && "bg-primary-soft/40",
-                      )}
-                    >
-                      <Td className="min-w-44">
-                        <span className="font-semibold">{r.name}</span>
-                        <span className="t-meta block">
-                          {[r.relationship, r.organization].filter(Boolean).join(" · ") ||
-                            "No details"}
-                        </span>
-                        {r.email ? (
-                          <a href={`mailto:${r.email}`} className="link block text-xs">
-                            {r.email}
-                          </a>
-                        ) : null}
-                      </Td>
-                      <Td>
-                        <Badge tone={toneForStatus(r.status)}>{humanize(r.status)}</Badge>
-                        <span className="t-meta mt-1 block">{STATUS_HELP[r.status]}</span>
-                      </Td>
-                      <Td>
-                        <DateCell value={r.requestedOn} />
-                      </Td>
-                      <Td>
-                        <DateCell
-                          value={r.targetDate}
-                          note={
-                            u ? (
-                              <span
-                                className={cn(
-                                  "block text-xs",
-                                  u === "past"
-                                    ? "text-danger font-semibold"
-                                    : u === "today" || u === "this_week"
-                                      ? "text-warning font-semibold"
-                                      : "text-fg-muted",
-                                )}
-                              >
-                                {u === "past" ? "Past target · " : ""}
-                                {relativeLabel(r.targetDate!, today)}
-                              </span>
-                            ) : null
-                          }
-                        />
-                      </Td>
-                      <Td>
-                        <DateCell
-                          value={open ? r.followUpOn : null}
-                          note={
-                            open && r.followUpOn && r.followUpOn <= today ? (
-                              <span className="text-warning block text-xs font-semibold">
-                                {r.followUpOn === today ? "Today" : "Due"}
-                              </span>
-                            ) : null
-                          }
-                        />
-                      </Td>
-                      <Td>
-                        <DateCell value={r.completedOn} />
-                      </Td>
-                      <Td className="min-w-40">
-                        {schools.length ? (
-                          <ul className="space-y-0.5">
-                            {schools.map((s) => (
-                              <li key={s.app}>
-                                <Link
-                                  href={`/applications/${s.app}`}
-                                  className="hover:text-primary hover:underline"
-                                >
-                                  {s.school}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <span className="text-fg-muted">None yet</span>
-                        )}
-                      </Td>
-                      <Td className="whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
-                          <Link
-                            href={`/recommenders?edit=${r.id}#edit`}
-                            className="text-primary rounded px-2 py-1 text-sm font-semibold hover:underline"
-                          >
-                            Edit<span className="sr-only"> {r.name}</span>
-                          </Link>
-                          <form action={onDelete}>
-                            <input type="hidden" name="id" value={r.id} />
-                            <button
-                              type="submit"
-                              className="text-fg-muted hover:text-danger hover:bg-danger-soft rounded p-1.5"
-                              aria-label={`Delete ${r.name}`}
-                            >
-                              <Trash2 className="h-4 w-4" aria-hidden />
-                            </button>
-                          </form>
-                        </div>
-                      </Td>
-                    </tr>
-                  );
-                })}
+                {recs.map((r) => (
+                  <RecommenderRow
+                    key={r.id}
+                    r={r}
+                    schools={assignments.filter((a) => a.rec === r.id)}
+                    today={today}
+                    isEditing={editing?.id === r.id}
+                  />
+                ))}
               </tbody>
             </DataTable>
             <p className="t-meta">

@@ -29,19 +29,26 @@ async function onSave(fd: FormData) {
   backWith(`/finances/${input.id ?? ""}/edit`, res);
 }
 
+/** Living-cost basis from the address; anything unrecognized means off campus. */
+function parseLiving(v: string | undefined): LivingBasis {
+  if (v === "on") return "on";
+  if (v === "home") return "home";
+  return "off";
+}
+
 export default async function EditScenarioPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const user = await requireUser(`/finances/${id}/edit`);
   const s = await getScenario(user.id, id);
   if (!s) notFound();
   const residency = sp.res === "resident" ? "resident" : "nonresident";
-  const living: LivingBasis = sp.living === "on" ? "on" : sp.living === "home" ? "home" : "off";
+  const living = parseLiving(sp.living);
   const [schools, apps, prefill] = await Promise.all([
     schoolOptions(user.id),
     applicationOptions(user.id),
@@ -83,7 +90,7 @@ export default async function EditScenarioPage({
           ...s,
           lawSchoolId: prefill?.schoolId ?? s.lawSchoolId,
           prefillSource: prefill?.prefillSource ?? s.prefillSource,
-          ...(prefill?.values ?? {}),
+          ...prefill?.values,
         }}
       />
     </div>

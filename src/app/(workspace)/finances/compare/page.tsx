@@ -32,7 +32,7 @@ export const metadata: Metadata = { title: "Compare cost scenarios" };
 export const dynamic = "force-dynamic";
 
 /** The first cell of a comparison row: what the row is and where its numbers come from. */
-function RowHead({ label, kind }: { label: string; kind: Provenance }) {
+function RowHead({ label, kind }: Readonly<{ label: string; kind: Provenance }>) {
   return (
     <th scope="row" className="border-border border-b px-3 py-3 text-left align-top font-normal">
       <span className="text-fg-muted block">{label}</span>
@@ -43,9 +43,9 @@ function RowHead({ label, kind }: { label: string; kind: Provenance }) {
 
 export default async function ComparePage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/finances/compare");
   const ids = parseCompareIds(sp.s);
@@ -207,7 +207,8 @@ export default async function ComparePage({
             ) : null}
           </div>
         </WorkspaceSection>
-      ) : all.length ? (
+      ) : null}
+      {!results.length && all.length ? (
         <p className="text-fg-muted text-sm">Select scenarios above to compare them.</p>
       ) : null}
 

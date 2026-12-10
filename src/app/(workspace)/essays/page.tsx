@@ -27,11 +27,25 @@ export const dynamic = "force-dynamic";
 const savedOn = (d: Date) =>
   d.toLocaleDateString("en-US", { dateStyle: "medium", timeZone: DEFAULT_TIME_ZONE });
 
+/** The essay's length limit in words, pages or characters, whichever was set first. */
+function limitLabel(
+  e: Readonly<{
+    wordLimit: number | null;
+    pageLimit: number | null;
+    characterLimit: number | null;
+  }>,
+): string {
+  if (e.wordLimit) return `of ${e.wordLimit.toLocaleString()} limit`;
+  if (e.pageLimit) return `${e.pageLimit}-page limit`;
+  if (e.characterLimit) return `${e.characterLimit.toLocaleString()}-character limit`;
+  return "No limit set";
+}
+
 export default async function EssaysPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/essays");
   const { essays, links, versions } = await withUserScope(user.id, async (tx) => {
@@ -147,15 +161,7 @@ export default async function EssaysPage({
                         ) : (
                           <span className="text-fg-muted">No text yet</span>
                         )}
-                        <span className="t-meta block">
-                          {e.wordLimit
-                            ? `of ${e.wordLimit.toLocaleString()} limit`
-                            : e.pageLimit
-                              ? `${e.pageLimit}-page limit`
-                              : e.characterLimit
-                                ? `${e.characterLimit.toLocaleString()}-character limit`
-                                : "No limit set"}
-                        </span>
+                        <span className="t-meta block">{limitLabel(e)}</span>
                         {over ? <span className="sr-only"> (over the word limit)</span> : null}
                       </TdNum>
                       <Td className="whitespace-nowrap">

@@ -8,9 +8,9 @@ export const metadata: Metadata = { title: "Create account" };
 
 export default async function SignUpPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ next?: string }>;
-}) {
+}>) {
   const { next } = await searchParams;
   if (await getSessionUser()) redirect("/dashboard");
   return (

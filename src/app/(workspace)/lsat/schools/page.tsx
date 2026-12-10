@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 const NR = <span className="text-fg-muted">Not reported</span>;
 
-function Diffs({ c }: { c: ScoreVsSchool | null }) {
+function Diffs({ c }: Readonly<{ c: ScoreVsSchool | null }>) {
   if (!c) return <span className="text-fg-muted">—</span>;
   if (c.vs25 === null && c.vs50 === null && c.vs75 === null) return NR;
   const one = (label: string, v: number | null) => (
@@ -34,6 +34,14 @@ function Diffs({ c }: { c: ScoreVsSchool | null }) {
       {one("75th", c.vs75)}
     </span>
   );
+}
+
+function BandCell({ c }: Readonly<{ c: ScoreVsSchool | null }>) {
+  if (c && c.band !== "insufficient_data") {
+    return <Badge tone="neutral">{BAND_LABELS[c.band]}</Badge>;
+  }
+  if (c) return <>{BAND_LABELS[c.band]}</>;
+  return <span className="text-fg-muted">—</span>;
 }
 
 export default async function LsatSchoolsPage() {
@@ -154,13 +162,7 @@ export default async function LsatSchoolsPage() {
                     <Td>{reported ? <Diffs c={h} /> : NR}</Td>
                     <Td>{reported ? <Diffs c={l} /> : NR}</Td>
                     <Td className="text-sm">
-                      {h && h.band !== "insufficient_data" ? (
-                        <Badge tone="neutral">{BAND_LABELS[h.band]}</Badge>
-                      ) : h ? (
-                        BAND_LABELS[h.band]
-                      ) : (
-                        <span className="text-fg-muted">—</span>
-                      )}
+                      <BandCell c={h} />
                     </Td>
                   </tr>
                 );

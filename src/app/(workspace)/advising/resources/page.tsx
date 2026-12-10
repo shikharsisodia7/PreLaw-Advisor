@@ -25,9 +25,9 @@ function safeHttpUrl(u: string | null): string | null {
 
 export default async function StudentResourcesPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/advising/resources");
   const { resources, notes } = await getStudentResources(user.id);

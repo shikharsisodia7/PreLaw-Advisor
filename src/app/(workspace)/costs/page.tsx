@@ -19,17 +19,40 @@ import { CostCalculator } from "@/components/workspace/cost-calculator";
 export const metadata: Metadata = { title: "Costs & offers" };
 export const dynamic = "force-dynamic";
 
+type LivingBasis = "on" | "off" | "none";
+type SchoolCosts = Awaited<ReturnType<typeof latestCosts>> extends Map<string, infer R> ? R : never;
+
+const n = (v: string | null | undefined) => (v === null || v === undefined ? null : Number(v));
+
+function parseLivingBasis(v: string | undefined): LivingBasis {
+  if (v === "on") return "on";
+  if (v === "none") return "none";
+  return "off";
+}
+
+function livingExpensesFor(basis: LivingBasis, c: SchoolCosts | undefined): number | null {
+  if (basis === "none") return 0;
+  return basis === "on" ? n(c?.living_on) : n(c?.living_off);
+}
+
+function LivingCell({ basis, living }: Readonly<{ basis: LivingBasis; living: number | null }>) {
+  if (basis === "none") return <span className="text-fg-muted">Left out</span>;
+  if (living !== null) return <>{fmt.usd(living)}</>;
+  return <span className="text-fg-muted">Not reported</span>;
+}
+
 export default async function CostsPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/costs");
   const residency = sp.residency === "resident" ? "resident" : "nonresident";
   // Assumptions the student can change (kept in the address so the view can be shared or saved).
   const years = ["1", "2", "3", "4"].includes(sp.years ?? "") ? Number(sp.years) : 3;
-  const livingBasis = sp.living === "on" ? "on" : sp.living === "none" ? "none" : "off";
+  const livingBasis = parseLivingBasis(sp.living);
+  const campus = livingBasis === "on" ? "on" : "off";
   const { admitted, allApps } = await withUserScope(user.id, async (tx) => {
     const admitted = await tx
       .select({
@@ -66,8 +89,6 @@ export default async function CostsPage({
   const costs = await latestCosts([
     ...new Set([...admitted.map((a) => a.lawSchoolId), ...allApps.map((a) => a.lawSchoolId)]),
   ]);
-  const n = (v: string | null | undefined) => (v === null || v === undefined ? null : Number(v));
-
   const comparisons = admitted.map((a) => {
     const c = costs.get(a.lawSchoolId);
     const myOffers = offers.filter((o) => o.applicationId === a.appId);
@@ -78,12 +99,11 @@ export default async function CostsPage({
     const est = estimateCost({
       tuition,
       fees,
-      livingExpenses:
-        livingBasis === "none" ? 0 : livingBasis === "on" ? n(c?.living_on) : n(c?.living_off),
+      livingExpenses: livingExpensesFor(livingBasis, c),
       livingLabel:
         livingBasis === "none"
           ? "Living (left out by you)"
-          : `Living (${livingBasis === "on" ? "on" : "off"} campus, school estimate)`,
+          : `Living (${campus} campus, school estimate)`,
       annualScholarship,
       years,
     });
@@ -105,9 +125,7 @@ export default async function CostsPage({
   });
 
   const livingText =
-    livingBasis === "none"
-      ? "no living costs"
-      : `each school's ${livingBasis === "on" ? "on" : "off"}-campus living estimate`;
+    livingBasis === "none" ? "no living costs" : `each school's ${campus}-campus living estimate`;
 
   return (
     <div className="space-y-8">
@@ -231,13 +249,7 @@ export default async function CostsPage({
                         {tf ? fmt.usd(tf) : <span className="text-fg-muted">Not reported</span>}
                       </TdNum>
                       <TdNum>
-                        {livingBasis === "none" ? (
-                          <span className="text-fg-muted">Left out</span>
-                        ) : living !== null ? (
-                          fmt.usd(living)
-                        ) : (
-                          <span className="text-fg-muted">Not reported</span>
-                        )}
+                        <LivingCell basis={livingBasis} living={living} />
                       </TdNum>
                       <TdNum>
                         {x.myOffers.length ? (

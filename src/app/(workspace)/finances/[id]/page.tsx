@@ -37,10 +37,10 @@ async function onDelete(fd: FormData) {
 export default async function ScenarioPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const user = await requireUser(`/finances/${id}`);
   const s = await getScenario(user.id, id);

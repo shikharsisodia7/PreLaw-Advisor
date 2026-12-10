@@ -85,7 +85,8 @@ export function proxy(request: NextRequest) {
     if (!hasSession) {
       const url = request.nextUrl.clone();
       url.pathname = "/sign-in";
-      url.search = `?next=${encodeURIComponent(`${pathname}${search}`)}`;
+      const nextPath = `${pathname}${search}`;
+      url.search = `?next=${encodeURIComponent(nextPath)}`;
       return NextResponse.redirect(url);
     }
   }

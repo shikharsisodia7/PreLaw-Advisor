@@ -64,6 +64,13 @@ const daysUntil = (iso: string) => {
   return Math.round((t - today) / 86_400_000);
 };
 
+/** "today", "tomorrow" or "in N days" for a whole-day count. */
+function dueInLabel(days: number): string {
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  return `in ${days} days`;
+}
+
 /** The applicant's journey, each stage pointing at pages that exist today. */
 const PATHWAY: {
   step: string;
@@ -314,7 +321,7 @@ export default async function HomePage() {
                         </span>
                       </span>
                       <span className="num text-fg-muted text-sm whitespace-nowrap">
-                        {days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`}
+                        {dueInLabel(days)}
                       </span>
                     </li>
                   );

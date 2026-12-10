@@ -29,11 +29,18 @@ async function onRevokeAll(fd: FormData) {
   );
 }
 
+/** Who made a sharing change: the student, or a closed connection. */
+function changedBy(e: Readonly<{ byStudent: boolean; event: string }>): string {
+  if (e.byStudent) return "You";
+  if (e.event === "revoked") return "Connection closed";
+  return "—";
+}
+
 export default async function SharingPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/advising/sharing");
   const [{ relationships, grants }, history] = await Promise.all([
@@ -125,8 +132,7 @@ export default async function SharingPage({
                             <ConfirmSubmit
                               message={`Stop sharing everything with ${who}? You will stay connected.`}
                             >
-                              Stop sharing
-                              <span className="sr-only"> everything with {who}</span>
+                              Stop sharing <span className="sr-only">everything with {who}</span>
                             </ConfirmSubmit>
                           </form>
                         ) : null}
@@ -183,7 +189,7 @@ export default async function SharingPage({
                       {e.event === "granted" ? "Shared" : "Revoked"}
                     </Badge>
                   </Td>
-                  <Td>{e.byStudent ? "You" : e.event === "revoked" ? "Connection closed" : "—"}</Td>
+                  <Td>{changedBy(e)}</Td>
                 </tr>
               ))}
             </tbody>

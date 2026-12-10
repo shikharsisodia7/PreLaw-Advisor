@@ -53,7 +53,7 @@ async function onDecline(fd: FormData) {
   backWith("/advising", res, "Invitation declined. The advisor is not told.");
 }
 
-export default async function InvitationPage({ params }: Props) {
+export default async function InvitationPage({ params }: Readonly<Props>) {
   const { token } = await params;
   const inv = await invitationFor(token);
   if (!inv) notFound();

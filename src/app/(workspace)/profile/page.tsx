@@ -46,13 +46,13 @@ function Section({
   description,
   state,
   children,
-}: {
+}: Readonly<{
   id: string;
   title: string;
   description?: React.ReactNode;
   state?: Completion;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <section
       id={id}
@@ -75,11 +75,163 @@ function Section({
   );
 }
 
+type Profile = typeof applicantProfiles.$inferSelect;
+type TestScore = typeof applicantTestScores.$inferSelect;
+type SectionSummary = { id: string; label: string; state: Completion; detail: string };
+
+function completionState(all: boolean, any: boolean): Completion {
+  if (all) return "complete";
+  return any ? "started" : "empty";
+}
+
+function profileSections(
+  profile: Profile | null,
+  scores: TestScore[],
+  officialScores: TestScore[],
+  majorCount: number,
+  interestCount: number,
+): SectionSummary[] {
+  // Completion is counted only from what the student entered.
+  const gpa = profile?.casGpa ?? profile?.selfReportedGpa ?? null;
+  const entryNoun = officialScores.length === 1 ? "entry" : "entries";
+  const areaNoun = interestCount === 1 ? "area" : "areas";
+  return [
+    {
+      id: "personal",
+      label: "Personal information",
+      state: completionState(
+        !!profile?.fullName && !!profile?.cycleId && !!profile?.desiredStartYear,
+        !!profile?.fullName || !!profile?.desiredStartYear,
+      ),
+      detail: profile?.desiredStartYear
+        ? `Starting fall ${profile.desiredStartYear}`
+        : "Name, cycle and start year",
+    },
+    {
+      id: "academic",
+      label: "Academic record",
+      state: completionState(
+        !!profile?.undergraduateInstitution && gpa !== null && !!profile?.graduationYear,
+        !!profile?.undergraduateInstitution ||
+          gpa !== null ||
+          !!profile?.graduationYear ||
+          majorCount > 0,
+      ),
+      detail: gpa !== null ? `GPA ${gpa}` : "School, field of study, graduation year, GPA",
+    },
+    {
+      id: "testing",
+      label: "Test scores",
+      state: completionState(
+        officialScores.some((s) => s.attemptStatus === "completed" && !s.isPlanned),
+        scores.length > 0,
+      ),
+      detail: officialScores.length
+        ? `${officialScores.length} official ${entryNoun}`
+        : "LSAT or GRE, completed or planned",
+    },
+    {
+      id: "prefs",
+      label: "School preferences",
+      state: completionState(
+        !!profile?.formatPreferences?.length &&
+          (!!profile?.preferredRegions?.length || !!profile?.preferredStates?.length),
+        !!profile?.formatPreferences?.length ||
+          !!profile?.preferredRegions?.length ||
+          !!profile?.preferredStates?.length ||
+          profile?.annualBudget != null,
+      ),
+      detail: "Format, regions, states and budget",
+    },
+    {
+      id: "areas",
+      label: "Areas of legal interest",
+      state: interestCount ? "complete" : "empty",
+      detail: interestCount ? `${interestCount} ${areaNoun} chosen` : "Optional; none chosen",
+    },
+    {
+      id: "settings",
+      label: "Career setting interests",
+      state: profile?.careerSettings?.length ? "complete" : "empty",
+      detail: profile?.careerSettings?.length
+        ? `${profile.careerSettings.length} chosen`
+        : "Optional; none chosen",
+    },
+  ];
+}
+
+/** The score shown for one official entry in the test-score list. */
+function scoreText(s: TestScore) {
+  if (s.isPlanned || s.attemptStatus === "scheduled") return "planned";
+  if (s.test === "lsat" && s.attemptStatus !== "completed") {
+    return s.attemptStatus === "cancelled" ? "score cancelled" : s.attemptStatus;
+  }
+  if (s.test === "lsat") return s.lsatScore ?? "—";
+  if (s.test === "mpre") return s.mpreScore ?? "—";
+  const verbal = s.greVerbal ?? "—";
+  const quant = s.greQuant ?? "—";
+  const writing = s.greWriting ?? "—";
+  return `V ${verbal} · Q ${quant} · AW ${writing}`;
+}
+
+async function onSave(fd: FormData) {
+  "use server";
+  const res = await saveProfile({
+    fullName: str(fd, "fullName"),
+    graduationYear: str(fd, "graduationYear"),
+    undergraduateInstitution: str(fd, "undergraduateInstitution"),
+    casGpa: str(fd, "casGpa"),
+    selfReportedGpa: str(fd, "selfReportedGpa"),
+    cycle: str(fd, "cycle") || null,
+    preferredRegions: list(fd, "preferredRegions"),
+    preferredStates: list(fd, "preferredStates"),
+    majors: (
+      [
+        ["majorPrimary", "primary_major"],
+        ["majorAdditional", "additional_major"],
+        ["minor1", "minor"],
+        ["minor2", "minor"],
+      ] as const
+    ).map(([name, kind]) => ({
+      kind,
+      text: str(fd, `${name}Text`),
+      code: str(fd, `${name}Code`),
+    })),
+    practiceAreas: list(fd, "practiceAreas"),
+    careerSettings: list(fd, "careerSettings"),
+    formatPreferences: list(fd, "formatPreferences"),
+    desiredStartYear: str(fd, "desiredStartYear"),
+    annualBudget: str(fd, "annualBudget"),
+    goals: str(fd, "goals"),
+    notes: str(fd, "notes"),
+  });
+  backWith("/profile", res, "Profile saved.");
+}
+
+async function onAddScore(fd: FormData) {
+  "use server";
+  const res = await addTestScore({
+    test: str(fd, "test") === "gre" ? "gre" : "lsat",
+    lsatScore: str(fd, "lsatScore"),
+    greVerbal: str(fd, "greVerbal"),
+    greQuant: str(fd, "greQuant"),
+    greWriting: str(fd, "greWriting"),
+    testDate: str(fd, "testDate"),
+    isPlanned: bool(fd, "isPlanned"),
+  });
+  backWith("/profile", res, "Score added.");
+}
+
+async function onDeleteScore(fd: FormData) {
+  "use server";
+  backWith("/profile", await deleteTestScore(str(fd, "id")), "Score removed.");
+}
+
 export default async function ProfilePage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/profile");
   const [{ profile, scores, majors, interests }, areas] = await Promise.all([
@@ -129,134 +281,19 @@ export default async function ProfilePage({
   const chosen = new Set(interests);
   const chosenAreas = areas.filter((a) => chosen.has(a.id));
 
-  async function onSave(fd: FormData) {
-    "use server";
-    const res = await saveProfile({
-      fullName: str(fd, "fullName"),
-      graduationYear: str(fd, "graduationYear"),
-      undergraduateInstitution: str(fd, "undergraduateInstitution"),
-      casGpa: str(fd, "casGpa"),
-      selfReportedGpa: str(fd, "selfReportedGpa"),
-      cycle: str(fd, "cycle") || null,
-      preferredRegions: list(fd, "preferredRegions"),
-      preferredStates: list(fd, "preferredStates"),
-      majors: (
-        [
-          ["majorPrimary", "primary_major"],
-          ["majorAdditional", "additional_major"],
-          ["minor1", "minor"],
-          ["minor2", "minor"],
-        ] as const
-      ).map(([name, kind]) => ({
-        kind,
-        text: str(fd, `${name}Text`),
-        code: str(fd, `${name}Code`),
-      })),
-      practiceAreas: list(fd, "practiceAreas"),
-      careerSettings: list(fd, "careerSettings"),
-      formatPreferences: list(fd, "formatPreferences"),
-      desiredStartYear: str(fd, "desiredStartYear"),
-      annualBudget: str(fd, "annualBudget"),
-      goals: str(fd, "goals"),
-      notes: str(fd, "notes"),
-    });
-    backWith("/profile", res, "Profile saved.");
-  }
-
-  async function onAddScore(fd: FormData) {
-    "use server";
-    const res = await addTestScore({
-      test: str(fd, "test") === "gre" ? "gre" : "lsat",
-      lsatScore: str(fd, "lsatScore"),
-      greVerbal: str(fd, "greVerbal"),
-      greQuant: str(fd, "greQuant"),
-      greWriting: str(fd, "greWriting"),
-      testDate: str(fd, "testDate"),
-      isPlanned: bool(fd, "isPlanned"),
-    });
-    backWith("/profile", res, "Score added.");
-  }
-
-  async function onDeleteScore(fd: FormData) {
-    "use server";
-    backWith("/profile", await deleteTestScore(str(fd, "id")), "Score removed.");
-  }
-
   const officialScores = scores.filter((s) => s.attemptKind === "official");
   const otherLsat = scores.length - officialScores.length;
   const has = (arr: string[] | undefined, v: string) => (arr ?? []).includes(v);
   const major = (kind: MajorKind, position: number) =>
     majors.find((m) => m.kind === kind && m.position === position);
 
-  // Completion is counted only from what the student entered.
-  const gpa = profile?.casGpa ?? profile?.selfReportedGpa ?? null;
-  const st = (all: boolean, any: boolean): Completion =>
-    all ? "complete" : any ? "started" : "empty";
-  const sections: { id: string; label: string; state: Completion; detail: string }[] = [
-    {
-      id: "personal",
-      label: "Personal information",
-      state: st(
-        !!profile?.fullName && !!profile?.cycleId && !!profile?.desiredStartYear,
-        !!profile?.fullName || !!profile?.desiredStartYear,
-      ),
-      detail: profile?.desiredStartYear
-        ? `Starting fall ${profile.desiredStartYear}`
-        : "Name, cycle and start year",
-    },
-    {
-      id: "academic",
-      label: "Academic record",
-      state: st(
-        !!profile?.undergraduateInstitution && gpa !== null && !!profile?.graduationYear,
-        !!profile?.undergraduateInstitution ||
-          gpa !== null ||
-          !!profile?.graduationYear ||
-          majors.length > 0,
-      ),
-      detail: gpa !== null ? `GPA ${gpa}` : "School, field of study, graduation year, GPA",
-    },
-    {
-      id: "testing",
-      label: "Test scores",
-      state: st(
-        officialScores.some((s) => s.attemptStatus === "completed" && !s.isPlanned),
-        scores.length > 0,
-      ),
-      detail: officialScores.length
-        ? `${officialScores.length} official ${officialScores.length === 1 ? "entry" : "entries"}`
-        : "LSAT or GRE, completed or planned",
-    },
-    {
-      id: "prefs",
-      label: "School preferences",
-      state: st(
-        !!profile?.formatPreferences?.length &&
-          (!!profile?.preferredRegions?.length || !!profile?.preferredStates?.length),
-        !!profile?.formatPreferences?.length ||
-          !!profile?.preferredRegions?.length ||
-          !!profile?.preferredStates?.length ||
-          profile?.annualBudget != null,
-      ),
-      detail: "Format, regions, states and budget",
-    },
-    {
-      id: "areas",
-      label: "Areas of legal interest",
-      state: interests.length ? "complete" : "empty",
-      detail: interests.length
-        ? `${interests.length} ${interests.length === 1 ? "area" : "areas"} chosen`
-        : "Optional; none chosen",
-    },
-    {
-      id: "settings",
-      label: "Career setting interests",
-      state: profile?.careerSettings?.length ? "complete" : "empty",
-      detail: profile?.careerSettings?.length
-        ? `${profile.careerSettings.length} chosen`
-        : "Optional; none chosen",
-    },
-  ];
+  const sections = profileSections(
+    profile,
+    scores,
+    officialScores,
+    majors.length,
+    interests.length,
+  );
   const complete = sections.filter((x) => x.state === "complete").length;
 
   return (
@@ -267,12 +304,9 @@ export default async function ProfilePage({
         description="Your academic record and plans, private to you. Scores and GPA are used only to show where your numbers fall beside each school's published percentiles. Every field is optional; fill in what you know."
       />
       {sp.welcome ? (
-        <p
-          role="status"
-          className="border-info/30 bg-info-soft text-fg rounded-lg border px-5 py-4 text-[0.9375rem]"
-        >
+        <output className="border-info/30 bg-info-soft text-fg block rounded-lg border px-5 py-4 text-[0.9375rem]">
           Welcome. Add your details to personalize school pages and your dashboard.
-        </p>
+        </output>
       ) : null}
       <FlashMessage sp={sp} />
 
@@ -502,19 +536,7 @@ export default async function ProfilePage({
                 >
                   <span>
                     <strong className="font-semibold">{s.test.toUpperCase()}</strong>{" "}
-                    <span className="num">
-                      {s.isPlanned || s.attemptStatus === "scheduled"
-                        ? "planned"
-                        : s.test === "lsat" && s.attemptStatus !== "completed"
-                          ? s.attemptStatus === "cancelled"
-                            ? "score cancelled"
-                            : s.attemptStatus
-                          : s.test === "lsat"
-                            ? (s.lsatScore ?? "—")
-                            : s.test === "mpre"
-                              ? (s.mpreScore ?? "—")
-                              : `V ${s.greVerbal ?? "—"} · Q ${s.greQuant ?? "—"} · AW ${s.greWriting ?? "—"}`}
-                    </span>
+                    <span className="num">{scoreText(s)}</span>
                     {s.testDate ? (
                       <span className="text-fg-muted">
                         {" "}
