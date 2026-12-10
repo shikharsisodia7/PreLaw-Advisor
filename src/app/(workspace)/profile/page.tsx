@@ -157,6 +157,7 @@ export default async function ProfilePage({
       formatPreferences: list(fd, "formatPreferences"),
       desiredStartYear: str(fd, "desiredStartYear"),
       annualBudget: str(fd, "annualBudget"),
+      goals: str(fd, "goals"),
       notes: str(fd, "notes"),
     });
     backWith("/profile", res, "Profile saved.");
@@ -745,19 +746,34 @@ export default async function ProfilePage({
         </Section>
 
         <Section
-          id="notes"
+          id="goals-notes"
           title="Goals and notes"
-          description="Private notes for yourself: what you want from law school, questions to raise with an advisor, anything to remember."
+          description="Private to you. Neither field is shared with an advisor or sent to the AI advisor."
         >
-          <Field label="Goals and notes" htmlFor="notes">
-            <Textarea
-              id="notes"
-              name="notes"
-              defaultValue={profile?.notes ?? ""}
-              maxLength={5000}
-              className="min-h-32"
-            />
-          </Field>
+          <div className="space-y-5">
+            <Field
+              label="Your goals"
+              htmlFor="goals"
+              hint="What you want from law school and your career, in your own words. Up to 2,000 characters."
+            >
+              <Textarea
+                id="goals"
+                name="goals"
+                defaultValue={profile?.goals ?? ""}
+                maxLength={2000}
+                className="min-h-24"
+              />
+            </Field>
+            <Field label="Private notes" htmlFor="notes">
+              <Textarea
+                id="notes"
+                name="notes"
+                defaultValue={profile?.notes ?? ""}
+                maxLength={5000}
+                className="min-h-32"
+              />
+            </Field>
+          </div>
         </Section>
 
         <div className="border-border bg-surface sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:-mx-7 sm:px-7 lg:-mx-9 lg:px-9">

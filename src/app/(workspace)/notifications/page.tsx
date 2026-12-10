@@ -14,6 +14,7 @@ const ICONS: Record<NotificationKind, typeof Bell> = {
   item_due: ClipboardCheck,
   deadline: CalendarClock,
   letter_overdue: Mail,
+  letter_follow_up: Mail,
   opportunity_deadline: CalendarClock,
   status_change: RefreshCw,
   lsat_test: CalendarClock,

@@ -17,8 +17,14 @@ const PASSWORD = "Correct-Horse-9-Battery";
 async function main() {
   fs.mkdirSync(out, { recursive: true });
   const browser = await launchBrowser();
-  const anon = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const anon = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: process.env.SHOOT_DARK ? "dark" : "light",
+  });
+  const ctx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: process.env.SHOOT_DARK ? "dark" : "light",
+  });
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message.slice(0, 200)));

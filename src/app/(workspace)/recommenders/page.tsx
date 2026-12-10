@@ -46,6 +46,7 @@ function toInput(fd: FormData) {
     requestedOn: str(fd, "requestedOn"),
     targetDate: str(fd, "targetDate"),
     completedOn: str(fd, "completedOn"),
+    followUpOn: str(fd, "followUpOn"),
     notes: str(fd, "notes"),
   };
 }
@@ -108,7 +109,7 @@ function RecForm({
           ))}
         </Select>
       </Field>
-      <div className="grid gap-x-5 gap-y-4 sm:col-span-2 sm:grid-cols-3">
+      <div className="grid gap-x-5 gap-y-4 sm:col-span-2 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Requested" htmlFor={`req-${p}`} hint="When you asked">
           <Input
             id={`req-${p}`}
@@ -123,6 +124,14 @@ function RecForm({
             name="targetDate"
             type="date"
             defaultValue={rec?.targetDate ?? ""}
+          />
+        </Field>
+        <Field label="Follow up on" htmlFor={`fu-${p}`} hint="When to check in with them">
+          <Input
+            id={`fu-${p}`}
+            name="followUpOn"
+            type="date"
+            defaultValue={rec?.followUpOn ?? ""}
           />
         </Field>
         <Field label="Completed" htmlFor={`done-${p}`} hint="When it was submitted">
@@ -141,7 +150,7 @@ function RecForm({
           defaultValue={rec?.notes ?? ""}
           maxLength={5000}
           className="min-h-20"
-          placeholder="Follow-up reminders, what you sent them, what they will cover…"
+          placeholder="What you sent them, what they will cover…"
         />
       </Field>
       <div className="border-border flex flex-wrap items-center gap-4 border-t pt-4 sm:col-span-2">
@@ -244,6 +253,7 @@ export default async function RecommendersPage({
                   <Th>Status</Th>
                   <Th>Requested</Th>
                   <Th>Target</Th>
+                  <Th>Follow up</Th>
                   <Th>Completed</Th>
                   <Th>Assigned schools</Th>
                   <Th>
@@ -306,6 +316,18 @@ export default async function RecommendersPage({
                         />
                       </Td>
                       <Td>
+                        <DateCell
+                          value={open ? r.followUpOn : null}
+                          note={
+                            open && r.followUpOn && r.followUpOn <= today ? (
+                              <span className="text-warning block text-xs font-semibold">
+                                {r.followUpOn === today ? "Today" : "Due"}
+                              </span>
+                            ) : null
+                          }
+                        />
+                      </Td>
+                      <Td>
                         <DateCell value={r.completedOn} />
                       </Td>
                       <Td className="min-w-40">
@@ -351,8 +373,8 @@ export default async function RecommendersPage({
               </tbody>
             </DataTable>
             <p className="t-meta">
-              Assign a recommender to a school from that school&rsquo;s application record. Keep
-              follow-up reminders in each recommender&rsquo;s notes.
+              Assign a recommender to a school from that school&rsquo;s application record.
+              Follow-up dates also appear in your notifications.
             </p>
           </section>
         </>

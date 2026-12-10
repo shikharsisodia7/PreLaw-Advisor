@@ -9,6 +9,7 @@ export type NotificationKind =
   | "item_due"
   | "deadline"
   | "letter_overdue"
+  | "letter_follow_up"
   | "opportunity_deadline"
   | "status_change"
   | "lsat_test";
@@ -70,6 +71,11 @@ export async function notificationsFor(userId: string, today: string): Promise<N
         select 'letter_overdue', r.id::text, r.target_date::text, r.name, r.status::text, null
           from recommenders r
          where r.target_date < ${today}::date
+           and r.status not in ('submitted', 'complete')
+        union all
+        select 'letter_follow_up', r.id::text, r.follow_up_on::text, r.name, r.status::text, null
+          from recommenders r
+         where r.follow_up_on <= ${horizon}::date
            and r.status not in ('submitted', 'complete')
         union all
         select 'opportunity_deadline', o.id::text, o.deadline::text, o.title, o.organization, o.slug
@@ -136,6 +142,16 @@ export async function notificationsFor(userId: string, today: string): Promise<N
             detail: "Past the target date you set; consider a follow-up",
             href: "/recommenders",
             urgent: true,
+          };
+        case "letter_follow_up":
+          return {
+            key: `${r.kind}-${r.id}`,
+            kind: r.kind,
+            date: r.date,
+            title: `Follow up with ${r.title}`,
+            detail: "The check-in date you set for this letter",
+            href: "/recommenders",
+            urgent: r.date < today,
           };
         case "opportunity_deadline":
           return {

@@ -32,8 +32,9 @@ PostgreSQL 15+ via Drizzle ORM. Schema lives in `src/db/schema/*`, and SQL migra
 | `0027_invitation_token.sql` | Advisor invitations need a one-time link token: `advising_invitations.token_hash` (SHA-256 hex only; the token is never stored). The student sees, accepts or declines only through functions that hash the presented token and also require a pending, unexpired invitation addressed to their account email; the app role loses all access to the table, and the 0024 email-match policies and token-less functions are dropped |
 | `0028_checklist_waiting.sql` | Checklist items can be marked `waiting` (on a recommender, a registrar, a fee-waiver decision): one value added to `checklist_status` |
 | `0029_applicant_activities.sql` | Activities and experience tracker: `applicant_activities` (category, role, organization, dates, hours, résumé flag), owner-only RLS, app-role grant. Not an advisor sharing category |
+| `0030_goals_follow_up.sql` | `applicant_profiles.goals` (the student's own goals, at most 2,000 characters; private like notes, never shared with an advisor or sent to the AI advisor) and `recommenders.follow_up_on` (a planned check-in date, shown in notifications). Additive, nullable |
 
-None of 0013–0029 edits an earlier migration or deletes data. All are additive except 0027, which drops the 0024 invitation policies and functions that accepted invitations without a token (they held no data) and revokes the app role's direct access to `advising_invitations`.
+None of 0013–0030 edits an earlier migration or deletes data. All are additive except 0027, which drops the 0024 invitation policies and functions that accepted invitations without a token (they held no data) and revokes the app role's direct access to `advising_invitations`.
 
 The migrator runs all pending migrations in one transaction, and Postgres cannot use a new enum value in the transaction that adds it. `programs.kind` is therefore `text` with a foreign key to `program_types(key)`, not an enum.
 

@@ -99,11 +99,14 @@ export const applicantProfiles = pgTable(
     ftPtPreference: ftPtPreference("ft_pt_preference"),
     desiredStartYear: integer("desired_start_year"),
     annualBudget: numeric("annual_budget", { precision: 10, scale: 0, mode: "number" }),
+    /** The student's own goals (drizzle/0030). Private; not an advisor sharing category. */
+    goals: text("goals"),
     notes: text("notes"),
     ...timestamps(),
   },
   (t) => [
     check("profile_gpa_range", sql`(${t.casGpa} is null or ${t.casGpa} between 0 and 4.33)`),
+    check("profile_goals_len", sql`(${t.goals} is null or char_length(${t.goals}) <= 2000)`),
     check(
       "profile_sr_gpa_range",
       sql`(${t.selfReportedGpa} is null or ${t.selfReportedGpa} between 0 and 4.33)`,
@@ -331,6 +334,8 @@ export const recommenders = pgTable(
     requestedOn: date("requested_on"),
     targetDate: date("target_date"),
     completedOn: date("completed_on"),
+    /** When the student plans to check in with this recommender (drizzle/0030). */
+    followUpOn: date("follow_up_on"),
     notes: text("notes"),
     ...timestamps(),
   },

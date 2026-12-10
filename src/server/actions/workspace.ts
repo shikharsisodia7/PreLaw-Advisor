@@ -122,6 +122,7 @@ const profileSchema = z.object({
     .optional(),
   desiredStartYear: optNum(2000, 2100),
   annualBudget: optNum(0, 1_000_000),
+  goals: optText(2000),
   notes: optText(5000),
 });
 
@@ -473,6 +474,7 @@ const recSchema = z.object({
   requestedOn: optDate,
   targetDate: optDate,
   completedOn: optDate,
+  followUpOn: optDate,
   notes: optText(5000),
 });
 
