@@ -24,22 +24,27 @@ export async function generateMetadata({
   };
 }
 
+/** Whether a school belongs in the chosen list: ABA-approved, other, or all. */
+function inView(view: "all" | "aba" | "other", matchedSlug: string | null): boolean {
+  if (view === "aba") return !!matchedSlug;
+  if (view === "other") return !matchedSlug;
+  return true;
+}
+
 export default async function CountryPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Promise<{ country: string }>;
   searchParams: Promise<{ list?: string }>;
-}) {
+}>) {
   const { country } = await params;
   const { list } = await searchParams;
   const found = await schoolsInCountry(country);
   if (!found) notFound();
   const isUs = found.country.country_code === "US";
   const view = isUs && (list === "aba" || list === "other") ? list : "all";
-  const schools = found.schools.filter((s) =>
-    view === "aba" ? s.matched_slug : view === "other" ? !s.matched_slug : true,
-  );
+  const schools = found.schools.filter((s) => inView(view, s.matched_slug));
   const base = `/world/${found.country.slug}`;
   const california = isUs ? await listStateBarSchools() : [];
 

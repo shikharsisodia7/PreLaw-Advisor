@@ -19,7 +19,12 @@ export const metadata: Metadata = {
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
-export default async function MajorsPage({ searchParams }: { searchParams: SP }) {
+function fieldsTitle(n: number, q: string): string {
+  if (!n) return `No field matches “${q}”`;
+  return `${n} ${n === 1 ? "field matches" : "fields match"} “${q}”`;
+}
+
+export default async function MajorsPage({ searchParams }: Readonly<{ searchParams: SP }>) {
   const sp = await searchParams;
   const one = (k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
   const q = (one("q") ?? "").slice(0, 80).trim();
@@ -110,7 +115,7 @@ export default async function MajorsPage({ searchParams }: { searchParams: SP })
                 rel="noopener noreferrer"
                 className="link"
               >
-                USPTO: becoming a patent practitioner
+                {"USPTO: becoming a patent practitioner"}
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>{" "}
               ·{" "}
@@ -144,9 +149,7 @@ export default async function MajorsPage({ searchParams }: { searchParams: SP })
         {q ? (
           <section aria-labelledby="results-h" className="mt-10">
             <h3 id="results-h" className="t-h3">
-              {results.length
-                ? `${results.length} ${results.length === 1 ? "field matches" : "fields match"} “${q}”`
-                : `No field matches “${q}”`}
+              {fieldsTitle(results.length, q)}
             </h3>
             {results.length ? (
               <DataTable
