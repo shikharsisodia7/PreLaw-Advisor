@@ -407,7 +407,6 @@ async function main() {
   }
   await finishRun(ctx);
   console.info(JSON.stringify(tally));
-  void sql;
   await getPool().end();
 }
 

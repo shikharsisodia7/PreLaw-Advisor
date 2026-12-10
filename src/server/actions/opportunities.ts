@@ -731,7 +731,6 @@ export async function updateListing(
       if (decision === "propose") {
         // dedupeKey is derived from organization, title and URL; it is recomputed on approval.
         const { dedupeKey: _derived, ...revDiff } = diff;
-        void _derived;
         if (!Object.keys(revDiff).length) return false;
         const now = new Date();
         const superseded = await tx
