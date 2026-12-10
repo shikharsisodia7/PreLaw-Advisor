@@ -7,6 +7,7 @@ import type { AttemptKind, AttemptStatus, TestFormat } from "@/db/schema/workspa
 import type { LsatSectionType } from "@/db/schema/lsat";
 import { addDays, dayNumber, weekStart } from "./dates";
 import { ATTEMPT_KINDS, SECTION_TYPES } from "./taxonomy";
+import { ordinal } from "@/lib/compare";
 
 export type StatAttempt = {
   id: string;
@@ -360,7 +361,7 @@ export function weeklyMinutes(sessions: readonly StatSession[], range?: DateRang
   const rows = sessions.filter((s) => inRange(s.scheduledOn, range));
   if (!rows.length) return [];
   const map = new Map<string, WeekMinutes>();
-  const weeks = rows.map((s) => weekStart(s.scheduledOn)).sort();
+  const weeks = rows.map((s) => weekStart(s.scheduledOn)).sort(ordinal);
   for (let w = weeks[0]!; w <= weeks[weeks.length - 1]!; w = addDays(w, 7))
     map.set(w, { week: w, actual: 0, planned: 0, completedWithoutMinutes: 0 });
   for (const s of rows) {

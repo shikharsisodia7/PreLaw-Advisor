@@ -338,9 +338,7 @@ export async function buildCoverageReport(db: Database): Promise<CoverageReport>
       "verifiedSources",
       traceable
         ? { state: "verified_present", reason: "" }
-        : r.identity_snapshot_id && !r.unverified_latest
-          ? resolveAbaState(facts(false), latest.y509, 0, "a Standard 509 report")
-          : resolveAbaState(facts(false), latest.y509, 0, "a Standard 509 report"),
+        : resolveAbaState(facts(false), latest.y509, 0, "a Standard 509 report"),
     );
     const formats = r.offers_part_time !== null && r.offers_distance_jd !== null;
     set("jdFormats", {

@@ -1,4 +1,5 @@
 import { normalizeDiffValue } from "./diff";
+import { ordinal } from "@/lib/compare";
 
 /*
  * Who can change a listing, and when the change goes live.
@@ -29,7 +30,7 @@ export function revisionConflicts(diff: FieldDiff, live: Record<string, unknown>
     const now = JSON.stringify(normalizeDiffValue(live[k]));
     if (now !== JSON.stringify(normalizeDiffValue(d.from))) out.push(k);
   }
-  return out.sort();
+  return out.sort(ordinal);
 }
 
 /** The proposed values for just the fields the revision changes. */

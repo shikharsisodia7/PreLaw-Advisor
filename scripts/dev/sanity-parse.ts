@@ -31,7 +31,7 @@ const dir = process.argv[2]!;
 
 async function main() {
   const files = fs
-    .readdirSync(dir)
+    .readdirSync(dir) // NOSONAR: local CLI; the path is the operator's own argument
     .filter((f) => f.endsWith(".xlsx"))
     .sort();
   for (const f of files) {
@@ -131,4 +131,7 @@ async function main() {
   }
 }
 
-main();
+main().catch((err) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+});

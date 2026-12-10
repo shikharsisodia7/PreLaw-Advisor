@@ -359,6 +359,7 @@ export default async function RecommendersPage({
                           <form action={onDelete}>
                             <input type="hidden" name="id" value={r.id} />
                             <button
+                              type="submit"
                               className="text-fg-muted hover:text-danger hover:bg-danger-soft rounded p-1.5"
                               aria-label={`Delete ${r.name}`}
                             >

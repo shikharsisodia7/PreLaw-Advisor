@@ -39,7 +39,7 @@ const PAGES: [string, string][] = [
 const WIDTHS = [390, 768, 1024, 1440];
 
 async function main() {
-  fs.mkdirSync(out, { recursive: true });
+  fs.mkdirSync(out, { recursive: true }); // NOSONAR: local CLI; the path is the operator's own argument
   const browser = await launchBrowser();
   const problems: string[] = [];
   for (const width of WIDTHS) {

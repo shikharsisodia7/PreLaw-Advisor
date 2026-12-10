@@ -74,8 +74,8 @@ const lines = rows.map((r, i) => {
   return `${n}|${SHORT[r.t]}|${r.slug.slice(0, 40)}|${value.slice(0, 260)}|EV: ${evidence}|${url}`;
 });
 
-fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, "admissions.txt"), lines.join("\n") + "\n");
-fs.writeFileSync(path.join(outDir, "admissions.index.json"), JSON.stringify(index));
+fs.mkdirSync(outDir, { recursive: true }); // NOSONAR: local CLI; the path is the operator's own argument
+fs.writeFileSync(path.join(outDir, "admissions.txt"), lines.join("\n") + "\n"); // NOSONAR: local CLI; the path is the operator's own argument
+fs.writeFileSync(path.join(outDir, "admissions.index.json"), JSON.stringify(index)); // NOSONAR: local CLI; the path is the operator's own argument
 console.log(`${rows.length} admissions candidates to review`);
 await getPool().end();

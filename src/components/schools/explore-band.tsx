@@ -49,7 +49,10 @@ export function ExploreBand({
             {Object.entries(hidden).map(([k, v]) =>
               v ? <input key={k} type="hidden" name={k} value={v} /> : null,
             )}
-            <button className="pill-light h-14 shrink-0 px-8 text-base font-bold hover:opacity-90">
+            <button
+              type="submit"
+              className="pill-light h-14 shrink-0 px-8 text-base font-bold hover:opacity-90"
+            >
               Search
             </button>
           </div>

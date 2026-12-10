@@ -22,14 +22,17 @@ describe("bar jurisdiction catalog", () => {
     expect(by("district")).toEqual(["DC"]);
     expect(by("territory").sort()).toEqual(["GU", "MP", "PR", "PW", "VI"]);
   });
-  it("uses https for every authority and source URL (Palau excepted, as NCBE lists it)", () => {
+  it("uses https for every authority and source URL", () => {
     for (const j of BAR_JURISDICTIONS) {
       expect(j.sourceUrl).toBe(ncbeJurisdictionUrl(j.code));
       expect(new URL(j.sourceUrl).protocol).toBe("https:");
-      const p = new URL(j.authorityUrl).protocol;
-      if (j.code === "PW") expect(p).toBe("http:");
-      else expect(p, j.code).toBe("https:");
+      expect(new URL(j.authorityUrl).protocol, j.code).toBe("https:");
     }
+  });
+  it("records the URL NCBE lists whenever the authority link differs from it", () => {
+    const pw = BAR_JURISDICTIONS.find((j) => j.code === "PW")!;
+    expect(pw.authorityUrl).toBe("https://palaucourts.gov.pw/");
+    expect(pw.ncbeListedUrl).toBe("http://www.palausupremecourt.net");
   });
   it("keeps MPRE minimums within 50–150 and only where the MPRE is required", () => {
     for (const j of BAR_JURISDICTIONS) {

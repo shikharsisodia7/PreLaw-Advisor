@@ -67,7 +67,7 @@ const NOTES: Record<string, string> = {
   WA: "NCBE notes that a make-up examination was held September 1-2 for applicants affected by the cancellation of the July 2026 Washington NextGen UBE administration.",
   FL: "NCBE notes that Florida will not accept NextGen transfer scores earned from any NextGen UBE administration before July 2028.",
   NY: "NCBE notes that New York will not accept NextGen transfer scores earned from any NextGen UBE administration before July 2028.",
-  PW: "NCBE lists Palau among its 56 jurisdictions and links http://www.palausupremecourt.net, which did not load when checked on 2026-12-05. Use NCBE's Palau page for contact details.",
+  PW: "NCBE lists Palau among its 56 jurisdictions and links http://www.palausupremecourt.net, which did not load when checked on 2026-12-05 or 2026-12-10; its security certificate names palaucourts.gov.pw. This links https://palaucourts.gov.pw/, which served the Palau Judiciary Branch site on 2026-12-10. Use NCBE's Palau page for bar admission contact details.",
   OK: "NCBE lists http://www.okbbe.com; that address redirected to https on 2026-12-05.",
   WV: "NCBE lists http://www.courtswv.gov (the West Virginia Judiciary home page); that address redirected to https on 2026-12-05.",
   VA: "NCBE lists http://www.barexam.virginia.gov. On 2026-12-05 the https version of that address had a certificate error, so this links https://barexam.virginia.gov/, which served the Virginia Board of Bar Examiners home page.",
@@ -539,7 +539,7 @@ export const BAR_JURISDICTIONS: BarJurisdiction[] = [
     80,
     "adopted",
     "July 2027",
-    { ncbeListedUrl: "http://www.okbbe.com" },
+    { ncbeListedUrl: "http://www.okbbe.com" }, // NOSONAR: verbatim URL as NCBE lists it (provenance); the link shown uses authorityUrl
   ),
   j(
     "OR",
@@ -557,11 +557,12 @@ export const BAR_JURISDICTIONS: BarJurisdiction[] = [
     "Palau",
     "territory",
     "Palau Supreme Court",
-    "http://www.palausupremecourt.net",
+    "https://palaucourts.gov.pw/",
     "yes",
     75,
     "adopted",
     "July 2026",
+    { ncbeListedUrl: "http://www.palausupremecourt.net" }, // NOSONAR: verbatim URL as NCBE lists it (provenance); the link shown uses authorityUrl
   ),
   j(
     "PA",
@@ -584,7 +585,7 @@ export const BAR_JURISDICTIONS: BarJurisdiction[] = [
     null,
     "not_adopted",
     null,
-    { ncbeListedUrl: "http://www.ramajudicial.pr" },
+    { ncbeListedUrl: "http://www.ramajudicial.pr" }, // NOSONAR: verbatim URL as NCBE lists it (provenance); the link shown uses authorityUrl
   ),
   j(
     "RI",
@@ -684,7 +685,7 @@ export const BAR_JURISDICTIONS: BarJurisdiction[] = [
     85,
     "adopted",
     "July 2028",
-    { ncbeListedUrl: "http://www.barexam.virginia.gov" },
+    { ncbeListedUrl: "http://www.barexam.virginia.gov" }, // NOSONAR: verbatim URL as NCBE lists it (provenance); the link shown uses authorityUrl
   ),
   j(
     "WA",
@@ -707,7 +708,7 @@ export const BAR_JURISDICTIONS: BarJurisdiction[] = [
     80,
     "adopted",
     "July 2028",
-    { ncbeListedUrl: "http://www.courtswv.gov" },
+    { ncbeListedUrl: "http://www.courtswv.gov" }, // NOSONAR: verbatim URL as NCBE lists it (provenance); the link shown uses authorityUrl
   ),
   j(
     "WI",

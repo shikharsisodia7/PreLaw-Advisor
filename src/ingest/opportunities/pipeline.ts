@@ -360,7 +360,7 @@ export async function reverifyDue(
       await tx.insert(opportunityVerifications).values({
         opportunityId: o.id,
         method: "automated_fetch",
-        httpStatus: res.ok ? res.status : res.status,
+        httpStatus: res.status,
         result,
         note,
         actorId: null,

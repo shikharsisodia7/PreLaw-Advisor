@@ -632,6 +632,7 @@ export default async function ApplicationPage({
                     <form action={onDeleteItem}>
                       <input type="hidden" name="itemId" value={i.id} />
                       <button
+                        type="submit"
                         className="text-fg-muted hover:text-danger rounded-full p-1.5"
                         aria-label={`Delete ${i.title}`}
                       >
@@ -892,6 +893,7 @@ export default async function ApplicationPage({
                     <form action={onDeleteOffer}>
                       <input type="hidden" name="offerId" value={o.id} />
                       <button
+                        type="submit"
                         className="text-fg-muted hover:text-danger rounded-full p-1.5"
                         aria-label="Delete offer"
                       >
@@ -978,6 +980,7 @@ export default async function ApplicationPage({
                 <form action={onDeleteNote}>
                   <input type="hidden" name="noteId" value={n.id} />
                   <button
+                    type="submit"
                     className="text-fg-muted hover:text-danger rounded-full p-1.5"
                     aria-label="Delete note"
                   >

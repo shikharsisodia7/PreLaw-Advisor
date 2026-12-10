@@ -1,3 +1,5 @@
+import { ordinal } from "@/lib/compare";
+
 /** Field-level diff for review actions: only fields whose value changed are kept. */
 export function fieldDiff(
   before: Record<string, unknown> | null,
@@ -16,6 +18,6 @@ export function fieldDiff(
 export function normalizeDiffValue(v: unknown): unknown {
   if (v === undefined || v === "") return null;
   if (v instanceof Date) return v.toISOString();
-  if (Array.isArray(v)) return [...v].map(String).sort();
+  if (Array.isArray(v)) return [...v].map(String).sort(ordinal);
   return v;
 }

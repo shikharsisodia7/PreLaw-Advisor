@@ -179,7 +179,7 @@ export function CommandPalette({ variant = "icon" }: { variant?: "icon" | "utili
           <span className="sr-only">Search</span>
         </button>
       )}
-      <dialog
+      <dialog // NOSONAR: backdrop click only; Escape closes the native dialog
         ref={dialog}
         aria-label="Quick search"
         onClose={() => {
@@ -234,6 +234,7 @@ export function CommandPalette({ variant = "icon" }: { variant?: "icon" | "utili
                 aria-selected={i === active}
                 onMouseMove={() => setActive(i)}
                 onClick={() => go(it)}
+                onKeyDown={(e) => e.key === "Enter" && go(it)}
                 className={`flex cursor-pointer items-baseline justify-between gap-4 rounded-md px-3 py-2.5 ${
                   i === active ? "bg-primary text-on-primary" : ""
                 }`}

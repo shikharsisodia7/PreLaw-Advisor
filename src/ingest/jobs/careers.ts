@@ -13,6 +13,7 @@ import { CAREER_SOURCES, CAREERS_RETRIEVED_ON } from "@/lib/careers/sources";
 import type { CareerSeed } from "@/lib/careers/types";
 import { validateCareerCatalog } from "@/lib/careers/validate";
 import { recordError, type RunContext } from "../store";
+import { ordinal } from "@/lib/compare";
 
 /**
  * Publish the legal careers catalog (`src/lib/careers`) to the database. The catalog in code is
@@ -144,7 +145,7 @@ export async function runCareersJob(
     const pairs = new Map<string, { careerId: string; relatedCareerId: string }>();
     for (const c of careers) {
       for (const r of c.related) {
-        const [x, y] = [ids.get(c.slug)!, ids.get(r)!].sort();
+        const [x, y] = [ids.get(c.slug)!, ids.get(r)!].sort(ordinal);
         if (x && y && x !== y) pairs.set(`${x}|${y}`, { careerId: x, relatedCareerId: y });
       }
     }

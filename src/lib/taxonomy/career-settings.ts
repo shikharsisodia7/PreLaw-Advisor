@@ -1,3 +1,5 @@
+import { ordinal } from "@/lib/compare";
+
 /**
  * Career settings: WHERE a lawyer works. Kept apart from areas of law (WHAT the work is
  * about). "Corporate law" is an area; "large firm" is a setting. An applicant may choose
@@ -47,7 +49,7 @@ export function migrateLegacyCareerInterests(values: readonly string[]): CareerS
     const k = LEGACY_CAREER_INTERESTS[v];
     if (k) out.add(k);
   }
-  return [...out].sort();
+  return [...out].sort(ordinal);
 }
 
 export const FORMAT_PREFERENCES = [

@@ -179,7 +179,10 @@ export default async function HomePage() {
                     className="placeholder:text-fg-muted h-12 w-full rounded-md border-2 border-white py-0 pr-4 pl-11 text-base"
                   />
                 </div>
-                <button className="pill-outline inline-flex h-12 items-center justify-center px-6 font-bold">
+                <button
+                  type="submit"
+                  className="pill-outline inline-flex h-12 items-center justify-center px-6 font-bold"
+                >
                   Search
                 </button>
               </div>

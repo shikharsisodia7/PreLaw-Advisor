@@ -25,6 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { withinSchoolSite as withinSite } from "@/ingest/programs/extract";
 import { loadEnv } from "../lib/load-env";
+import { ordinal } from "@/lib/compare";
 
 loadEnv();
 process.env.CRAWL_CACHE_DIR ||= ".data/crawl-cache";
@@ -439,7 +440,7 @@ async function main() {
   const perFile = Number(opt("--per-file") ?? 12);
   const slugs = Object.keys(index)
     .filter((k) => index[k]!.pages.length > 0)
-    .sort();
+    .sort(ordinal);
   for (let f = 0; f * perFile < slugs.length; f++) {
     let out = "";
     for (const slug of slugs.slice(f * perFile, (f + 1) * perFile)) {

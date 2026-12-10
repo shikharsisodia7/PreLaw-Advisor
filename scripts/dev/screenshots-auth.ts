@@ -41,7 +41,7 @@ const ADMIN = [
 ];
 
 async function main() {
-  fs.mkdirSync(out, { recursive: true });
+  fs.mkdirSync(out, { recursive: true }); // NOSONAR: local CLI; the path is the operator's own argument
   const browser = await launchBrowser();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();

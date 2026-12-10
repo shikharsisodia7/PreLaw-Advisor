@@ -87,7 +87,7 @@ export async function runLinkCheckJob(ctx: RunContext, opts: LinkCheckOptions = 
         message: `${l.what} (${l.slug}): ${res.ok ? "" : res.message}`.slice(0, 500),
         lawSchoolId: l.school_id,
         sourceUrl: l.url,
-        httpStatus: res.ok ? res.status : res.status,
+        httpStatus: res.status,
       });
     }
   };

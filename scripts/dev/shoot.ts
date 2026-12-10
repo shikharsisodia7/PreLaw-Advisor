@@ -2,7 +2,8 @@
  * Quick visual QA against a LOCAL server: signs in (or signs up) one throwaway local account and
  * captures the given paths at the given widths.
  *   npx tsx scripts/dev/shoot.ts <baseUrl> <outDir> <width,width> <path> [path...]
- * Use "public:" before a path to capture it signed out.
+ * Use "public:" before a path to capture it signed out. Set SHOOT_EMAIL and SHOOT_PASSWORD to a
+ * throwaway account for your local database (it is created on first use).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -11,8 +12,13 @@ import { launchBrowser } from "@/ingest/browser";
 const [base = "http://localhost:3120", out = ".data/shoot", widthsArg = "1440", ...paths] =
   process.argv.slice(2);
 if (!/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(base)) throw new Error("localhost only");
-const EMAIL = "visual-qa@example.test";
-const PASSWORD = "Correct-Horse-9-Battery";
+if (!process.env.SHOOT_EMAIL || !process.env.SHOOT_PASSWORD)
+  throw new Error("Set SHOOT_EMAIL and SHOOT_PASSWORD to a throwaway local account");
+if (!process.env.SHOOT_EMAIL || !process.env.SHOOT_PASSWORD)
+  throw new Error("Set SHOOT_EMAIL and SHOOT_PASSWORD to a throwaway local account");
+// A local test account you created in your own dev database (never a real account).
+const EMAIL = process.env.SHOOT_EMAIL ?? "";
+const PASSWORD = process.env.SHOOT_PASSWORD ?? "";
 
 async function main() {
   fs.mkdirSync(out, { recursive: true });

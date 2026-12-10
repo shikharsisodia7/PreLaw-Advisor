@@ -61,7 +61,10 @@ export function MastheadSearch({
         {Object.entries(hidden ?? {}).map(([k, v]) =>
           v ? <input key={k} type="hidden" name={k} value={v} /> : null,
         )}
-        <button className="pill-dark h-11 shrink-0 rounded-full px-5 text-[0.9375rem] font-bold">
+        <button
+          type="submit"
+          className="pill-dark h-11 shrink-0 rounded-full px-5 text-[0.9375rem] font-bold"
+        >
           {button}
         </button>
       </div>
@@ -166,7 +169,10 @@ export function SortControl({
         </Select>
       </div>
       <noscript>
-        <button className="border-fg h-9 rounded-full border px-4 text-sm font-semibold">
+        <button
+          type="submit"
+          className="border-fg h-9 rounded-full border px-4 text-sm font-semibold"
+        >
           Apply
         </button>
       </noscript>

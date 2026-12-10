@@ -83,6 +83,7 @@ function DoneToggle({ item, action }: { item: Item; action: Action }) {
       <input type="hidden" name="id" value={item.d.id} />
       <input type="hidden" name="done" value={done ? "0" : "1"} />
       <button
+        type="submit"
         className={cn(
           "flex h-6 w-6 items-center justify-center rounded border-2",
           done
@@ -207,6 +208,7 @@ function DeadlineTable({
                 <form action={onDelete}>
                   <input type="hidden" name="id" value={i.d.id} />
                   <button
+                    type="submit"
                     className="text-fg-muted hover:text-danger hover:bg-danger-soft rounded p-1.5"
                     aria-label={`Delete ${i.d.title}`}
                   >

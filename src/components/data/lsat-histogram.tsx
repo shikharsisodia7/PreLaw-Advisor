@@ -15,7 +15,7 @@ export function LsatHistogram({ values, year }: { values: number[]; year: number
   const max = Math.max(...buckets.map((b) => b.n));
   const sorted = [...values].sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)]!;
-  const peak = buckets.reduce((a, b) => (b.n > a.n ? b : a));
+  const peak = buckets.reduce((a, b) => (b.n > a.n ? b : a), buckets[0]!);
   const summary = `Distribution of the median LSAT across ${values.length} schools. The middle school's median is ${median}. The most common range is ${peak.from} to ${peak.from + step - 1}, with ${peak.n} schools.`;
   return (
     <figure>

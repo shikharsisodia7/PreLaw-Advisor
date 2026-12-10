@@ -7,6 +7,7 @@
  * The model's own answer is labeled "model-generated" in the UI.
  */
 import { BAND_LABELS, positionAgainst, type Percentiles } from "@/lib/positioning";
+import { ordinal } from "@/lib/compare";
 
 export type RecordKind = "published" | "your_data" | "calculated";
 
@@ -53,7 +54,7 @@ export function lsatHistoryText(rows: LsatRow[], today: string): string {
   const planned = rows
     .filter((r) => r.isPlanned && r.testDate && r.testDate >= today)
     .map((r) => r.testDate!)
-    .sort();
+    .sort(ordinal);
   const parts = [
     official.length
       ? `official LSAT scores (completed attempts): ${official.join(", ")}; highest ${Math.max(...official)}`

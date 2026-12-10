@@ -4,6 +4,7 @@
  */
 import { addDays, weekStart } from "./dates";
 import type { StatSession } from "./stats";
+import { ordinal } from "@/lib/compare";
 
 export type Consistency = {
   /** Sessions whose date has arrived and that were not moved to another date. */
@@ -76,7 +77,7 @@ export function goalStreak(
   const includesCurrentWeek = met(current);
   let streak = 0;
   let w = includesCurrentWeek ? current : addDays(current, -7);
-  const earliest = [...minutes.keys()].sort()[0];
+  const earliest = [...minutes.keys()].sort(ordinal)[0];
   while (earliest && w >= earliest && met(w)) {
     streak += 1;
     w = addDays(w, -7);

@@ -17,6 +17,7 @@ import type { FetchFailure, FetchSuccess } from "./http";
 import { sha256Hex } from "./normalize";
 import { mayReplaceWithoutReview } from "@/lib/data-registry";
 import { allPassed, failures, type CheckResult } from "./validate";
+import { ordinal } from "@/lib/compare";
 
 // ── Run context ─────────────────────────────────────────────────────────────
 
@@ -203,7 +204,7 @@ export async function flush(ctx: RunContext) {
 function keyJson(key: Values): string {
   return JSON.stringify(
     Object.keys(key)
-      .sort()
+      .sort(ordinal)
       .map((k) => [k, normalizeForCompare(key[k])]),
   );
 }

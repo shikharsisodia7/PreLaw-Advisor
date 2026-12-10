@@ -8,7 +8,7 @@ import fs from "node:fs";
 
 const src = process.argv[2];
 if (!src) throw new Error("Pass the path to CIPCode2020.csv");
-const lines = fs.readFileSync(src, "utf8").split(/\r?\n/);
+const lines = fs.readFileSync(src, "utf8").split(/\r?\n/); // NOSONAR: local CLI; the path is the operator's own argument
 const wanted = new Set([
   "45",
   "45.10",

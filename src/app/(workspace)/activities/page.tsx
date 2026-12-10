@@ -161,6 +161,7 @@ export default async function ActivitiesPage({
                           <form action={onDelete}>
                             <input type="hidden" name="id" value={a.id} />
                             <button
+                              type="submit"
                               className="text-fg-muted hover:text-danger rounded-full p-2"
                               aria-label={`Delete ${a.title}`}
                             >

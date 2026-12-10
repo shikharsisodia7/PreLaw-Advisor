@@ -17,7 +17,7 @@
  * error, never as evidence that data does not exist.
  */
 
-import { createHash } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -311,9 +311,7 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
   let retryAfter = 0;
   for (let attempt = 0; attempt <= retries; attempt++) {
     if (attempt > 0)
-      await sleep(
-        Math.max(retryAfter, Math.min(1_000 * 2 ** attempt, 20_000) + Math.random() * 500),
-      );
+      await sleep(Math.max(retryAfter, Math.min(1_000 * 2 ** attempt, 20_000) + randomInt(500)));
     await acquire();
     try {
       await throttleHost(parsed.host, hostInterval);

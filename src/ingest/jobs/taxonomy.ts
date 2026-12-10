@@ -15,6 +15,7 @@ import {
 } from "@/lib/taxonomy/practice-areas";
 import { PROGRAM_TYPES } from "@/lib/taxonomy/program-types";
 import { recordError, type RunContext } from "../store";
+import { ordinal } from "@/lib/compare";
 
 /**
  * Publish PreLaw Advisor's own taxonomies (areas of law and program types) from the catalog in
@@ -101,7 +102,7 @@ export async function runTaxonomyJob(ctx: RunContext) {
   const pairs = new Map<string, { areaId: string; relatedAreaId: string }>();
   for (const a of PRACTICE_AREAS) {
     for (const r of a.related ?? []) {
-      const [x, y] = [ids.get(a.slug)!, ids.get(r)!].sort();
+      const [x, y] = [ids.get(a.slug)!, ids.get(r)!].sort(ordinal);
       pairs.set(`${x}|${y}`, { areaId: x!, relatedAreaId: y! });
     }
   }

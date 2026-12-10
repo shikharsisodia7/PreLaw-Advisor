@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { KeyFigure, KeyFigures } from "@/components/lsat/bits";
 import { ProvenanceBadge } from "@/components/finance/provenance";
+import { ordinal } from "@/lib/compare";
 
 export const metadata: Metadata = { title: "Bar planning" };
 export const dynamic = "force-dynamic";
@@ -116,7 +117,7 @@ export default async function BarPlanningPage({
   const verifiedDates = targets
     .map((j) => j.retrievedOn)
     .filter((d): d is string => !!d)
-    .sort();
+    .sort(ordinal);
   const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
   return (

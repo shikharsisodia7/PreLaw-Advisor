@@ -26,7 +26,7 @@ async function main() {
     console.error('Usage: fix-program-links.ts <fixes.json> --reviewer "Name (role)" [--dry-run]');
     process.exit(2);
   }
-  const fixes = JSON.parse(fs.readFileSync(file, "utf8")) as Fix[];
+  const fixes = JSON.parse(fs.readFileSync(file, "utf8")) as Fix[]; // NOSONAR: local CLI; the path is the operator's own argument
   const { getDb, getPool } = await import("@/lib/db/client");
   const { candidateChanges, lawSchools, programs } = await import("@/db/schema");
   const { and, eq, sql } = await import("drizzle-orm");
