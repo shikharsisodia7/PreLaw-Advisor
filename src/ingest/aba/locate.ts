@@ -87,9 +87,33 @@ function collectAddresses(node: unknown, out: JsonLd[], depth = 0) {
   for (const v of Object.values(o)) collectAddresses(v, out, depth + 1);
 }
 
-/** Read a schema.org PostalAddress published in the page's JSON-LD. */
-export function locateByMarkup(html: string): SiteLocation | null {
-  const found = new Map<string, SiteLocation>();
+function stringField(a: JsonLd, key: string): string | null {
+  const v = a[key];
+  return typeof v === "string" ? v.trim() : null;
+}
+
+/** One PostalAddress node as a location, or null when it lacks a city or a state. */
+function markupAddressLocation(a: JsonLd): SiteLocation | null {
+  const city = stringField(a, "addressLocality") ?? "";
+  const region = stringField(a, "addressRegion") ?? "";
+  const parsed = parseCityLine(`${city}, ${region}`);
+  const state = STATE_CODES.has(region.toUpperCase()) ? region.toUpperCase() : parsed?.state;
+  if (!city || !state) return null;
+  const zip = stringField(a, "postalCode");
+  const street = stringField(a, "streetAddress");
+  return {
+    city,
+    state,
+    postalCode: zip && /^\d{5}(-\d{4})?$/.test(zip) ? zip : null,
+    streetAddress: street || null,
+    method: "postal_address_markup",
+    evidence: [street, `${city}, ${state}`, zip].filter(Boolean).join(", "),
+  };
+}
+
+/** Every PostalAddress node in the page's parseable JSON-LD blocks, in page order. */
+function jsonLdAddresses(html: string): JsonLd[] {
+  const addrs: JsonLd[] = [];
   for (const m of html.matchAll(
     /<script[^>]+type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
   )) {
@@ -99,25 +123,17 @@ export function locateByMarkup(html: string): SiteLocation | null {
     } catch {
       continue;
     }
-    const addrs: JsonLd[] = [];
     collectAddresses(data, addrs);
-    for (const a of addrs) {
-      const city = typeof a.addressLocality === "string" ? a.addressLocality.trim() : "";
-      const region = typeof a.addressRegion === "string" ? a.addressRegion.trim() : "";
-      const parsed = parseCityLine(`${city}, ${region}`);
-      const state = STATE_CODES.has(region.toUpperCase()) ? region.toUpperCase() : parsed?.state;
-      if (!city || !state) continue;
-      const zip = typeof a.postalCode === "string" ? a.postalCode.trim() : null;
-      const street = typeof a.streetAddress === "string" ? a.streetAddress.trim() : null;
-      found.set(`${city}|${state}`, {
-        city,
-        state,
-        postalCode: zip && /^\d{5}(-\d{4})?$/.test(zip) ? zip : null,
-        streetAddress: street || null,
-        method: "postal_address_markup",
-        evidence: [street, `${city}, ${state}`, zip].filter(Boolean).join(", "),
-      });
-    }
+  }
+  return addrs;
+}
+
+/** Read a schema.org PostalAddress published in the page's JSON-LD. */
+export function locateByMarkup(html: string): SiteLocation | null {
+  const found = new Map<string, SiteLocation>();
+  for (const a of jsonLdAddresses(html)) {
+    const loc = markupAddressLocation(a);
+    if (loc) found.set(`${loc.city}|${loc.state}`, loc);
   }
   return found.size === 1 ? [...found.values()][0]! : null;
 }

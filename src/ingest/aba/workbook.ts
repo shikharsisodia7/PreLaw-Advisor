@@ -20,7 +20,7 @@ const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"'
 
 function decodeXml(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e: string) => {
-    if (e[0] === "#") {
+    if (e.startsWith("#")) {
       const code =
         e[1] === "x" || e[1] === "X"
           ? Number.parseInt(e.slice(2), 16)
@@ -31,16 +31,16 @@ function decodeXml(s: string): string {
   });
 }
 
-const P = "(?:[A-Za-z_][\\w.-]*:)?"; // optional namespace prefix
+const P = String.raw`(?:[A-Za-z_][\w.-]*:)?`; // optional namespace prefix
 
 function attr(tag: string, name: string): string | null {
-  const m = new RegExp(`\\s${P}${name}="([^"]*)"`).exec(tag);
+  const m = new RegExp(String.raw`\s${P}${name}="([^"]*)"`).exec(tag);
   return m ? decodeXml(m[1]!) : null;
 }
 
 /** Concatenate every <t> run inside an element (handles rich text). */
 function textRuns(xml: string): string {
-  const re = new RegExp(`<${P}t(?:\\s[^>]*)?>([\\s\\S]*?)</${P}t>`, "g");
+  const re = new RegExp(String.raw`<${P}t(?:\s[^>]*)?>([\s\S]*?)</${P}t>`, "g");
   let out = "";
   let m: RegExpExecArray | null;
   while ((m = re.exec(xml))) out += decodeXml(m[1]!);
@@ -50,7 +50,7 @@ function textRuns(xml: string): string {
 function columnIndex(ref: string): number {
   const letters = /^[A-Z]+/i.exec(ref)?.[0]?.toUpperCase() ?? "";
   let n = 0;
-  for (const ch of letters) n = n * 26 + (ch.charCodeAt(0) - 64);
+  for (const ch of letters) n = n * 26 + (ch.codePointAt(0)! - 64);
   return n - 1;
 }
 
@@ -59,46 +59,67 @@ function resolvePath(target: string): string {
   return t.startsWith("xl/") ? t : `xl/${t}`;
 }
 
+function cellValue(type: string | null, inner: string, shared: string[], valueRe: RegExp): Cell {
+  if (type === "inlineStr") return textRuns(inner);
+  const v = valueRe.exec(inner)?.[1];
+  if (v === undefined) return null;
+  const raw = decodeXml(v);
+  if (type === "s") return shared[Number(raw)] ?? null;
+  if (type === "b") return raw === "1";
+  if (type === "str" || type === "e") return type === "e" ? null : raw;
+  const n = Number(raw);
+  return raw.trim() !== "" && Number.isFinite(n) ? n : raw;
+}
+
+function parseRow(body: string, cellRe: RegExp, valueRe: RegExp, shared: string[]): Cell[] {
+  const row: Cell[] = [];
+  let cm: RegExpExecArray | null;
+  let pos = 0;
+  cellRe.lastIndex = 0;
+  while ((cm = cellRe.exec(body))) {
+    const attrs = cm[1] ?? "";
+    const inner = cm[2] ?? "";
+    const ref = attr(` ${attrs}`, "r");
+    const idx = ref ? columnIndex(ref) : pos;
+    pos = idx + 1;
+    const type = attr(` ${attrs}`, "t");
+    row[idx] = cellValue(type, inner, shared, valueRe);
+  }
+  for (let i = 0; i < row.length; i++) if (row[i] === undefined) row[i] = null;
+  return row;
+}
+
 function parseSheet(xml: string, shared: string[]): Cell[][] {
   const rows: Cell[][] = [];
-  const rowRe = new RegExp(`<${P}row\\b[^>]*?(?:/>|>([\\s\\S]*?)</${P}row>)`, "g");
-  const cellRe = new RegExp(`<${P}c\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${P}c>)`, "g");
-  const valueRe = new RegExp(`<${P}v(?:\\s[^>]*)?>([\\s\\S]*?)</${P}v>`);
+  const rowRe = new RegExp(String.raw`<${P}row\b[^>]*?(?:/>|>([\s\S]*?)</${P}row>)`, "g");
+  const cellRe = new RegExp(String.raw`<${P}c\b([^>]*?)(?:/>|>([\s\S]*?)</${P}c>)`, "g");
+  const valueRe = new RegExp(String.raw`<${P}v(?:\s[^>]*)?>([\s\S]*?)</${P}v>`);
   let rm: RegExpExecArray | null;
   while ((rm = rowRe.exec(xml))) {
-    const body = rm[1] ?? "";
-    const row: Cell[] = [];
-    let cm: RegExpExecArray | null;
-    let pos = 0;
-    cellRe.lastIndex = 0;
-    while ((cm = cellRe.exec(body))) {
-      const attrs = cm[1] ?? "";
-      const inner = cm[2] ?? "";
-      const ref = attr(` ${attrs}`, "r");
-      const idx = ref ? columnIndex(ref) : pos;
-      pos = idx + 1;
-      const type = attr(` ${attrs}`, "t");
-      let value: Cell = null;
-      if (type === "inlineStr") value = textRuns(inner);
-      else {
-        const v = valueRe.exec(inner)?.[1];
-        if (v !== undefined) {
-          const raw = decodeXml(v);
-          if (type === "s") value = shared[Number(raw)] ?? null;
-          else if (type === "b") value = raw === "1";
-          else if (type === "str" || type === "e") value = type === "e" ? null : raw;
-          else {
-            const n = Number(raw);
-            value = raw.trim() !== "" && Number.isFinite(n) ? n : raw;
-          }
-        }
-      }
-      row[idx] = value;
-    }
-    for (let i = 0; i < row.length; i++) if (row[i] === undefined) row[i] = null;
-    rows.push(row);
+    rows.push(parseRow(rm[1] ?? "", cellRe, valueRe, shared));
   }
   return rows;
+}
+
+function readSharedStrings(sharedXml: string | null): string[] {
+  const shared: string[] = [];
+  if (sharedXml) {
+    const siRe = new RegExp(String.raw`<${P}si\b[^>]*>([\s\S]*?)</${P}si>`, "g");
+    let m: RegExpExecArray | null;
+    while ((m = siRe.exec(sharedXml))) shared.push(textRuns(m[1]!));
+  }
+  return shared;
+}
+
+/** Relationship id → worksheet path, from the workbook's relationships part. */
+function readRelationships(relsXml: string): Map<string, string> {
+  const rels = new Map<string, string>();
+  for (const m of relsXml.matchAll(new RegExp(String.raw`<${P}Relationship\b[^>]*>`, "g"))) {
+    const id = attr(m[0], "Id");
+    const target = attr(m[0], "Target");
+    if (id && target) rels.set(id, resolvePath(target));
+  }
+  return rels;
 }
 
 /** Read every worksheet of an .xlsx buffer into header + row arrays. */
@@ -106,26 +127,13 @@ export async function readWorkbook(buffer: Buffer | Uint8Array): Promise<Sheet[]
   const files = unzipSync(buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer));
   const read = (p: string) => (files[p] ? strFromU8(files[p]!) : null);
 
-  const sharedXml = read("xl/sharedStrings.xml");
-  const shared: string[] = [];
-  if (sharedXml) {
-    const siRe = new RegExp(`<${P}si\\b[^>]*>([\\s\\S]*?)</${P}si>`, "g");
-    let m: RegExpExecArray | null;
-    while ((m = siRe.exec(sharedXml))) shared.push(textRuns(m[1]!));
-  }
-
-  const relsXml = read("xl/_rels/workbook.xml.rels") ?? "";
-  const rels = new Map<string, string>();
-  for (const m of relsXml.matchAll(new RegExp(`<${P}Relationship\\b[^>]*>`, "g"))) {
-    const id = attr(m[0], "Id");
-    const target = attr(m[0], "Target");
-    if (id && target) rels.set(id, resolvePath(target));
-  }
+  const shared = readSharedStrings(read("xl/sharedStrings.xml"));
+  const rels = readRelationships(read("xl/_rels/workbook.xml.rels") ?? "");
 
   const workbookXml = read("xl/workbook.xml");
   if (!workbookXml) throw new Error("Not an .xlsx workbook (missing xl/workbook.xml)");
   const sheets: Sheet[] = [];
-  for (const m of workbookXml.matchAll(new RegExp(`<${P}sheet\\b[^>]*>`, "g"))) {
+  for (const m of workbookXml.matchAll(new RegExp(String.raw`<${P}sheet\b[^>]*>`, "g"))) {
     const name = attr(m[0], "name") ?? "Sheet";
     const rid = attr(m[0], "id");
     const path = rid ? rels.get(rid) : undefined;

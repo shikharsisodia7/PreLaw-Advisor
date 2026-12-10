@@ -256,6 +256,102 @@ export function parseBasics(sheet: Sheet): SchoolRow<BasicsRecord>[] {
   });
 }
 
+type PoolCounts = Pick<
+  AdmissionsStatsRecord,
+  "applications" | "offers" | "acceptanceRate" | "enrolleesFromPool" | "otherFirstYearEnrollees"
+>;
+
+/** Applicant-pool counts, which the ABA reports for the whole class only. */
+function poolCounts(c: ColumnResolver, r: Cell[], cohort: Cohort): PoolCounts {
+  if (cohort !== "all") {
+    return {
+      applications: null,
+      offers: null,
+      acceptanceRate: null,
+      enrolleesFromPool: null,
+      otherFirstYearEnrollees: null,
+    };
+  }
+  return {
+    applications: parseInteger(
+      c.get(r, ["Completed Apps", "CompletedApplications", "Applications"]),
+    ),
+    offers: parseInteger(c.get(r, ["Offer", "OffersAdmission", "Offers"])),
+    acceptanceRate: parsePercent(c.get(r, ["Acceptence Rate", "AcceptanceRate"])),
+    enrolleesFromPool: parseInteger(
+      c.get(r, ["Enrollees from App pool", "EnrolleesFromApplicantPool", "Enrollees"]),
+    ),
+    otherFirstYearEnrollees: parseInteger(
+      c.get(r, ["Other FY enrollees", "OtherFirstYearEnrolles", "OtherFirstYearEnrollees"]),
+    ),
+  };
+}
+
+function gpaExcludedHeaders(cohort: Cohort, ct: string): string[] {
+  return cohort === "all"
+    ? [
+        "AllNumberExclfrGPA",
+        "AllGPAExcl",
+        "AllNumberNotInUGPA",
+        "# not included in UGPA calculations ALL",
+        "# not included in UGPA calculations",
+      ]
+    : [
+        `${ct}NumberExclfrGPA`,
+        `${ct}GPAExcl`,
+        `${ct}NumberNotInUGPA`,
+        `# not included in UGPA calculations ${ct}`,
+      ];
+}
+
+function cohortStatsRecord(
+  c: ColumnResolver,
+  r: Cell[],
+  cohort: Cohort,
+  firstYearEnrollment: number | null,
+): AdmissionsStatsRecord {
+  const ct = COHORT_TOKENS[cohort];
+  const lsat = PCTS.map((p) => nonZero(parseInteger(c.get(r, lsatHeaders(cohort, p)))));
+  const gpa = PCTS.map((p) => nonZero(parseDecimal(c.get(r, gpaHeaders(cohort, p)))));
+  const gv = PCTS.map((p) => nonZero(parseInteger(c.get(r, greHeaders(cohort, p, "verbal")))));
+  const gq = PCTS.map((p) => nonZero(parseInteger(c.get(r, greHeaders(cohort, p, "quant")))));
+  const gw = PCTS.map((p) => nonZero(parseDecimal(c.get(r, greHeaders(cohort, p, "analytical")))));
+  const jn = PCTS.map((p) => nonZero(parseInteger(c.get(r, jdNextHeaders(cohort, p)))));
+  const greEnrolleeHeaders =
+    cohort === "all" ? ["GRETotalEnrollees", "GREEnrolled"] : [`GRE${ct}Enrollees`];
+  return {
+    cohort,
+    ...poolCounts(c, r, cohort),
+    firstYearEnrollment,
+    gpa25: gpa[0]!,
+    gpa50: gpa[1]!,
+    gpa75: gpa[2]!,
+    gpaExcluded: parseInteger(c.get(r, gpaExcludedHeaders(cohort, ct))),
+    lsatEnrollees: parseInteger(
+      c.get(r, cohort === "all" ? ["LSATTotalEnrollees"] : [`LSAT${ct}Enrollees`]),
+    ),
+    lsat25: lsat[0]!,
+    lsat50: lsat[1]!,
+    lsat75: lsat[2]!,
+    greEnrollees: parseInteger(c.get(r, greEnrolleeHeaders)),
+    greVerbal25: gv[0]!,
+    greVerbal50: gv[1]!,
+    greVerbal75: gv[2]!,
+    greQuant25: gq[0]!,
+    greQuant50: gq[1]!,
+    greQuant75: gq[2]!,
+    greWriting25: gw[0]!,
+    greWriting50: gw[1]!,
+    greWriting75: gw[2]!,
+    jdNextEnrollees: parseInteger(
+      c.get(r, cohort === "all" ? ["JDNEXTTotalEnrollees"] : [`JDNEXT${ct}Enrollees`]),
+    ),
+    jdNext25: jn[0]!,
+    jdNext50: jn[1]!,
+    jdNext75: jn[2]!,
+  };
+}
+
 export function parseFirstYearClass(sheet: Sheet): SchoolRow<AdmissionsStatsRecord[]>[] {
   return eachSchool(sheet, (c, r) => {
     const cohorts: Cohort[] = ["all", "full_time", "part_time"];
@@ -268,92 +364,10 @@ export function parseFirstYearClass(sheet: Sheet): SchoolRow<AdmissionsStatsReco
     };
     const records: AdmissionsStatsRecord[] = [];
     for (const cohort of cohorts) {
-      const ct = COHORT_TOKENS[cohort];
       // A part-time (or full-time) row exists only if that cohort actually enrolled students;
       // otherwise percentiles reported as 0 would masquerade as data.
       if (cohort !== "all" && !(firstYear[cohort] && firstYear[cohort]! > 0)) continue;
-      const lsat = PCTS.map((p) => nonZero(parseInteger(c.get(r, lsatHeaders(cohort, p)))));
-      const gpa = PCTS.map((p) => nonZero(parseDecimal(c.get(r, gpaHeaders(cohort, p)))));
-      const gv = PCTS.map((p) => nonZero(parseInteger(c.get(r, greHeaders(cohort, p, "verbal")))));
-      const gq = PCTS.map((p) => nonZero(parseInteger(c.get(r, greHeaders(cohort, p, "quant")))));
-      const gw = PCTS.map((p) =>
-        nonZero(parseDecimal(c.get(r, greHeaders(cohort, p, "analytical")))),
-      );
-      const jn = PCTS.map((p) => nonZero(parseInteger(c.get(r, jdNextHeaders(cohort, p)))));
-      const greEnrolleeHeaders =
-        cohort === "all" ? ["GRETotalEnrollees", "GREEnrolled"] : [`GRE${ct}Enrollees`];
-      records.push({
-        cohort,
-        applications:
-          cohort === "all"
-            ? parseInteger(c.get(r, ["Completed Apps", "CompletedApplications", "Applications"]))
-            : null,
-        offers:
-          cohort === "all" ? parseInteger(c.get(r, ["Offer", "OffersAdmission", "Offers"])) : null,
-        acceptanceRate:
-          cohort === "all" ? parsePercent(c.get(r, ["Acceptence Rate", "AcceptanceRate"])) : null,
-        enrolleesFromPool:
-          cohort === "all"
-            ? parseInteger(
-                c.get(r, ["Enrollees from App pool", "EnrolleesFromApplicantPool", "Enrollees"]),
-              )
-            : null,
-        otherFirstYearEnrollees:
-          cohort === "all"
-            ? parseInteger(
-                c.get(r, [
-                  "Other FY enrollees",
-                  "OtherFirstYearEnrolles",
-                  "OtherFirstYearEnrollees",
-                ]),
-              )
-            : null,
-        firstYearEnrollment: firstYear[cohort],
-        gpa25: gpa[0]!,
-        gpa50: gpa[1]!,
-        gpa75: gpa[2]!,
-        gpaExcluded: parseInteger(
-          c.get(
-            r,
-            cohort === "all"
-              ? [
-                  "AllNumberExclfrGPA",
-                  "AllGPAExcl",
-                  "AllNumberNotInUGPA",
-                  "# not included in UGPA calculations ALL",
-                  "# not included in UGPA calculations",
-                ]
-              : [
-                  `${ct}NumberExclfrGPA`,
-                  `${ct}GPAExcl`,
-                  `${ct}NumberNotInUGPA`,
-                  `# not included in UGPA calculations ${ct}`,
-                ],
-          ),
-        ),
-        lsatEnrollees: parseInteger(
-          c.get(r, cohort === "all" ? ["LSATTotalEnrollees"] : [`LSAT${ct}Enrollees`]),
-        ),
-        lsat25: lsat[0]!,
-        lsat50: lsat[1]!,
-        lsat75: lsat[2]!,
-        greEnrollees: parseInteger(c.get(r, greEnrolleeHeaders)),
-        greVerbal25: gv[0]!,
-        greVerbal50: gv[1]!,
-        greVerbal75: gv[2]!,
-        greQuant25: gq[0]!,
-        greQuant50: gq[1]!,
-        greQuant75: gq[2]!,
-        greWriting25: gw[0]!,
-        greWriting50: gw[1]!,
-        greWriting75: gw[2]!,
-        jdNextEnrollees: parseInteger(
-          c.get(r, cohort === "all" ? ["JDNEXTTotalEnrollees"] : [`JDNEXT${ct}Enrollees`]),
-        ),
-        jdNext25: jn[0]!,
-        jdNext50: jn[1]!,
-        jdNext75: jn[2]!,
-      });
+      records.push(cohortStatsRecord(c, r, cohort, firstYear[cohort]));
     }
     return records;
   });

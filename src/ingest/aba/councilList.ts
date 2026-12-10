@@ -33,8 +33,8 @@ export function parseCouncilLinks(html: string): Map<string, string> {
   while ((m = re.exec(html))) {
     const text = m[3]!
       .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/g, " ")
-      .replace(/&amp;/g, "&")
+      .replaceAll("&nbsp;", " ")
+      .replaceAll("&amp;", "&")
       .replace(/&#39;|&rsquo;|&#8217;/g, "'")
       .replace(/\s+/g, " ")
       .trim();
@@ -63,13 +63,46 @@ export function htmlToLines(html: string): string[] {
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<(br|\/p|\/li|\/div|\/h\d|\/tr)\b[^>]*>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
+    .replaceAll("&nbsp;", " ")
+    .replaceAll("&amp;", "&")
     .replace(/&#39;|&rsquo;|&#8217;/g, "'")
-    .replace(/&quot;/g, '"')
+    .replaceAll("&quot;", '"')
     .split("\n")
     .map((l) => l.replace(/\s+/g, " ").trim())
     .filter(Boolean);
+}
+
+function councilStatus(stars: number, plus: boolean): CouncilStatus {
+  if (stars >= 2) return "aba_teach_out";
+  if (stars === 1) return "aba_probation";
+  return plus ? "aba_provisional" : "aba_approved";
+}
+
+/** One line of the alphabetical list, or null when the line is not a school entry. */
+function parseAlphabeticalLine(raw: string): CouncilEntry | null {
+  const line = raw.trim();
+  if (/^[A-Z]$/.test(line)) return null; // letter headings
+  const yearGroup = /\(([^)]*\d{4}[^)]*)\)/.exec(line);
+  if (!yearGroup) return null;
+  const years = [...yearGroup[1]!.matchAll(/\d{4}/g)].map((m) => Number(m[0]));
+  const nameEnd = Math.min(
+    ...[line.indexOf("("), line.indexOf("+"), line.indexOf("*")].filter((i) => i >= 0),
+  );
+  const listName = line.slice(0, nameEnd).trim();
+  const markerText = line.replace(/\([^)]*\)/g, "");
+  const stars = (markerText.match(/\*/g) ?? []).length;
+  const plus = markerText.includes("+");
+  const status = councilStatus(stars, plus);
+  const extra = [...line.matchAll(/\(([^)]*)\)/g)]
+    .map((m) => m[1]!)
+    .filter((g) => !/^\d{4}$/.test(g.trim()));
+  return {
+    listName,
+    approvalYear: years.length ? years.at(-1)! : null,
+    status,
+    markers: [...(plus ? ["+"] : []), ...(stars ? ["*".repeat(stars)] : [])],
+    note: extra.length ? extra.join("; ") : null,
+  };
 }
 
 /**
@@ -84,36 +117,8 @@ export function parseAlphabeticalList(lines: string[]): CouncilEntry[] {
     throw new Error("Alphabetical list markers not found — page layout changed?");
   const out: CouncilEntry[] = [];
   for (const raw of lines.slice(start + 1, end)) {
-    const line = raw.trim();
-    if (/^[A-Z]$/.test(line)) continue; // letter headings
-    const yearGroup = /\(([^)]*\d{4}[^)]*)\)/.exec(line);
-    if (!yearGroup) continue;
-    const years = [...yearGroup[1]!.matchAll(/\d{4}/g)].map((m) => Number(m[0]));
-    const nameEnd = Math.min(
-      ...[line.indexOf("("), line.indexOf("+"), line.indexOf("*")].filter((i) => i >= 0),
-    );
-    const listName = line.slice(0, nameEnd).trim();
-    const markerText = line.replace(/\([^)]*\)/g, "");
-    const stars = (markerText.match(/\*/g) ?? []).length;
-    const plus = markerText.includes("+");
-    const status: CouncilStatus =
-      stars >= 2
-        ? "aba_teach_out"
-        : stars === 1
-          ? "aba_probation"
-          : plus
-            ? "aba_provisional"
-            : "aba_approved";
-    const extra = [...line.matchAll(/\(([^)]*)\)/g)]
-      .map((m) => m[1]!)
-      .filter((g) => !/^\d{4}$/.test(g.trim()));
-    out.push({
-      listName,
-      approvalYear: years.length ? years[years.length - 1]! : null,
-      status,
-      markers: [...(plus ? ["+"] : []), ...(stars ? ["*".repeat(stars)] : [])],
-      note: extra.length ? extra.join("; ") : null,
-    });
+    const entry = parseAlphabeticalLine(raw);
+    if (entry) out.push(entry);
   }
   return out;
 }
@@ -228,6 +233,12 @@ export function nameScore(a: string, b: string): number {
   return Math.max(hitsA / at.length, hitsB / bt.length) - Math.min(extra, 8) * 0.01;
 }
 
+function yearAdjustment(diff: number | null): number {
+  if (diff === null) return 0;
+  if (diff === 0) return 0.1;
+  return diff <= 3 ? 0.05 : 0;
+}
+
 function candidateScore<T>(
   listName: string,
   c: MatchCandidate<T>,
@@ -241,8 +252,7 @@ function candidateScore<T>(
   // The "approved since" year printed on 509 reports is school-entered and often differs
   // from the Council list by a year or more, so it is only a tie-breaker, never a veto.
   const diff = approvalYear && c.approvalYear ? Math.abs(approvalYear - c.approvalYear) : null;
-  const yearAdj = diff === null ? 0 : diff === 0 ? 0.1 : diff <= 3 ? 0.05 : 0;
-  return base + yearAdj;
+  return base + yearAdjustment(diff);
 }
 
 /** Best unambiguous single match (used for secondary lists). */
