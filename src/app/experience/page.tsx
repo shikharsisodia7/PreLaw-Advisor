@@ -248,13 +248,7 @@ export default async function ExperiencePage({ searchParams }: Readonly<{ search
           />
           <AppliedFilters chips={chips} clearHref="/experience" />
           {hiddenClosed > 0 && result.rows.length > 0 ? (
-            <p className="t-meta mt-3">
-              {hiddenClosed.toLocaleString("en-US")} closed or expired listing
-              {hiddenClosed === 1 ? " is" : "s are"} hidden.{" "}
-              <Link className="link" href={withClosedHref}>
-                Include closed listings
-              </Link>
-            </p>
+            <HiddenClosedLine hiddenClosed={hiddenClosed} withClosedHref={withClosedHref} />
           ) : null}
 
           <ExperienceResults
@@ -322,6 +316,21 @@ function CategoryEntry({ c, n }: Readonly<{ c: CategoryKey; n: number }>) {
       </dt>
       <dd className="text-fg-muted mt-0.5 text-sm">{CATEGORY_DESCRIPTIONS[c]}</dd>
     </div>
+  );
+}
+
+function HiddenClosedLine({
+  hiddenClosed,
+  withClosedHref,
+}: Readonly<{ hiddenClosed: number; withClosedHref: string }>) {
+  return (
+    <p className="t-meta mt-3">
+      {hiddenClosed.toLocaleString("en-US")} closed or expired listing
+      {hiddenClosed === 1 ? " is" : "s are"} hidden.{" "}
+      <Link className="link" href={withClosedHref}>
+        Include closed listings
+      </Link>
+    </p>
   );
 }
 

@@ -175,6 +175,19 @@ function reqProblems(slug: string, req: Finding["req"], resolve: Resolve): strin
   return [];
 }
 
+/** Check test names and essay kinds, and that their references resolve. */
+function checkTestsAndEssays(slug: string, f: Finding, resolve: Resolve, problems: string[]): void {
+  for (const t of f.tests ?? []) {
+    if (!TESTS.has(t[0])) problems.push(`${slug}: test ${t[0]}`);
+    resolve(slug, t[2]);
+  }
+  for (const e of f.essays ?? []) {
+    if (!ESSAY_KINDS.has(e[0])) problems.push(`${slug}: essay kind ${e[0]}`);
+    if (!["required", "optional"].includes(e[2])) problems.push(`${slug}: requirement ${e[2]}`);
+    resolve(slug, e[3]);
+  }
+}
+
 /**
  * Every problem with one school's findings. resolve() records unknown references itself, so the
  * order of calls here is the order problems are printed in.
@@ -187,15 +200,7 @@ function validateFinding(
   const { index, info, resolve, problems } = ctx;
   if (!index[slug]) problems.push(`${slug}: not in the digest`);
   for (const d of f.deadlines ?? []) checkDeadline(slug, d, info, resolve, problems);
-  for (const t of f.tests ?? []) {
-    if (!TESTS.has(t[0])) problems.push(`${slug}: test ${t[0]}`);
-    resolve(slug, t[2]);
-  }
-  for (const e of f.essays ?? []) {
-    if (!ESSAY_KINDS.has(e[0])) problems.push(`${slug}: essay kind ${e[0]}`);
-    if (!["required", "optional"].includes(e[2])) problems.push(`${slug}: requirement ${e[2]}`);
-    resolve(slug, e[3]);
-  }
+  checkTestsAndEssays(slug, f, resolve, problems);
   if (f.recs) resolve(slug, f.recs[2]);
   if (f.site) problems.push(...siteProblems(slug, f.site, resolve));
   problems.push(...reqProblems(slug, f.req, resolve));

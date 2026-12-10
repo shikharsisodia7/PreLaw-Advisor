@@ -224,6 +224,19 @@ function linkScore(hay: string): number {
 
 type Link = { url: string; text: string; score: number };
 
+/** Queue up to eight links from a page one level deeper, skipping ones read or queued. */
+function queueLinks(
+  found: Link[],
+  depth: number,
+  queue: (Link & { depth: number })[],
+  done: Set<string>,
+): void {
+  for (const l of found.slice(0, 8)) {
+    if (!done.has(l.url.replace(/\/$/, "")) && !queue.some((q) => q.url === l.url))
+      queue.push({ ...l, depth: depth + 1 });
+  }
+}
+
 /** The links on a page worth following, best first. */
 function pageLinks(html: string, base: string, site: string, sameSite: SameSite): Link[] {
   const out = new Map<string, Link>();
@@ -470,19 +483,15 @@ async function main() {
     // Keep a table row on one line ("Deadline — Jan 15") so a date stays with its label.
     const text = htmlToText(dateHeadingLists(html).replace(/<\/t[dh]>\s*(?=<t[dh]\b)/gi, " — "));
     const kept = keptSentences(sentences(text), s.unresolved, said);
-    if (c.depth < 2) {
-      for (const l of links(html, res.finalUrl, s.website_url).slice(0, 8)) {
-        if (!done.has(l.url.replace(/\/$/, "")) && !queue.some((q) => q.url === l.url))
-          queue.push({ ...l, depth: c.depth + 1 });
-      }
-    }
+    if (c.depth < 2) queueLinks(links(html, res.finalUrl, s.website_url), c.depth, queue, done);
     if (kept.length < 3 || !CORE.test(kept.join(" "))) return null;
     for (const t of kept) said.add(t);
     const title = pageTitle(html);
+    const label = title || c.text || "admissions page";
     const snapshotId = await saveSnapshot(ctx, {
       dataSourceId: src,
       fetched: res,
-      title: `${s.name} — ${title || c.text || "admissions page"}`,
+      title: `${s.name} — ${label}`,
       lawSchoolId: s.id,
       effectiveCycle: info.label,
       parserVersion: viaBrowser.has(res.finalUrl)

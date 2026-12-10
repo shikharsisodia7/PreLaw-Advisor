@@ -260,19 +260,11 @@ export default async function CareerPage({ params }: Readonly<{ params: Params }
               </p>
             </Sub>
             <Sub id="licensing" title="Licensing and credentials">
-              <div className="space-y-3">
-                <Para>{c.licensing_notes ?? "Not described yet."}</Para>
-                {c.certification ? <Para>{c.certification}</Para> : null}
-              </div>
-              {c.requires_license !== "not_required" ? (
-                <p className="t-meta mt-3">
-                  Bar admission rules differ by jurisdiction. Check the bar admission agency where
-                  you plan to practise.{" "}
-                  <Link href="/bar-admission" className="link">
-                    Bar admission by jurisdiction
-                  </Link>
-                </p>
-              ) : null}
+              <LicensingNotes
+                notes={c.licensing_notes}
+                certification={c.certification}
+                barRequired={c.requires_license !== "not_required"}
+              />
             </Sub>
             <Sub id="majors" title="Undergraduate majors">
               <Para>{c.majors_note ?? "No particular major is listed as a prerequisite."}</Para>
@@ -294,12 +286,7 @@ export default async function CareerPage({ params }: Readonly<{ params: Params }
                     empty="Not applicable: this role does not go through law school."
                   />
                 </div>
-                {c.law_courses.length ? (
-                  <p className="t-meta mt-2">
-                    Generic course names. Each school titles and schedules its courses differently.
-                    {lawPath ? "" : " A J.D. is not required for this role."}
-                  </p>
-                ) : null}
+                {c.law_courses.length ? <CoursesNote lawPath={lawPath} /> : null}
               </section>
               <section id="clinics" aria-labelledby="clinics-h" className="scroll-mt-44">
                 <h3 id="clinics-h" className="text-base font-bold">
@@ -554,5 +541,38 @@ function RelatedCareers({ related }: Readonly<Pick<CareerData, "related">>) {
         <p className="text-fg-muted px-5 py-4 sm:px-6">No related careers are listed.</p>
       )}
     </>
+  );
+}
+
+function LicensingNotes({
+  notes,
+  certification,
+  barRequired,
+}: Readonly<{ notes: string | null; certification: string | null; barRequired: boolean }>) {
+  return (
+    <>
+      <div className="space-y-3">
+        <Para>{notes ?? "Not described yet."}</Para>
+        {certification ? <Para>{certification}</Para> : null}
+      </div>
+      {barRequired ? (
+        <p className="t-meta mt-3">
+          Bar admission rules differ by jurisdiction. Check the bar admission agency where you plan
+          to practise.{" "}
+          <Link href="/bar-admission" className="link">
+            Bar admission by jurisdiction
+          </Link>
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function CoursesNote({ lawPath }: Readonly<{ lawPath: boolean }>) {
+  return (
+    <p className="t-meta mt-2">
+      Generic course names. Each school titles and schedules its courses differently.
+      {lawPath ? "" : " A J.D. is not required for this role."}
+    </p>
   );
 }

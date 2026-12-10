@@ -30,6 +30,7 @@ import { ProgramsTab } from "@/components/school-tabs/programs";
 import { AreasTab } from "@/components/school-tabs/areas";
 import { ApplicationTab } from "@/components/school-tabs/application";
 import { SourcesTab } from "@/components/school-tabs/sources";
+import type { TabProps } from "@/components/school-tabs/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -258,16 +259,7 @@ export default async function SchoolPage({
       <ProfileTabs tabs={SCHOOL_TABS} current={tab} href={tabHref} />
 
       <div className="page-x pt-10">
-        {tab === "overview" && <OverviewTab {...common} />}
-        {tab === "admissions" && <AdmissionsTab {...common} />}
-        {tab === "requirements" && <RequirementsTab {...common} />}
-        {tab === "costs" && <CostsTab {...common} />}
-        {tab === "outcomes" && <OutcomesTab {...common} />}
-        {tab === "bar" && <BarTab {...common} />}
-        {tab === "programs" && <ProgramsTab {...common} />}
-        {tab === "areas" && <AreasTab {...common} />}
-        {tab === "application" && <ApplicationTab {...common} />}
-        {tab === "sources" && <SourcesTab {...common} />}
+        <TabBody tab={tab} common={common} />
         <aside
           aria-label="Report a problem with this section"
           className="border-border bg-surface-muted mt-14 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-5 py-4"
@@ -287,5 +279,23 @@ export default async function SchoolPage({
       </div>
       <CompareTray />
     </div>
+  );
+}
+
+/** The selected tab's content. */
+function TabBody({ tab, common }: Readonly<{ tab: SchoolTab; common: TabProps }>) {
+  return (
+    <>
+      {tab === "overview" && <OverviewTab {...common} />}
+      {tab === "admissions" && <AdmissionsTab {...common} />}
+      {tab === "requirements" && <RequirementsTab {...common} />}
+      {tab === "costs" && <CostsTab {...common} />}
+      {tab === "outcomes" && <OutcomesTab {...common} />}
+      {tab === "bar" && <BarTab {...common} />}
+      {tab === "programs" && <ProgramsTab {...common} />}
+      {tab === "areas" && <AreasTab {...common} />}
+      {tab === "application" && <ApplicationTab {...common} />}
+      {tab === "sources" && <SourcesTab {...common} />}
+    </>
   );
 }

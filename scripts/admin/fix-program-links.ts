@@ -50,6 +50,7 @@ async function main() {
   const ctx = await startRun(db, "programs", { argv: ["fix-program-links"], file }, { dryRun });
   const src = await ensureDataSource(db, SOURCES.schoolPrograms);
   const tally = { fixed: 0, cleared: 0, refused: 0 };
+  const who = { userId: null, label: reviewer };
   type Program = typeof programs.$inferSelect;
 
   /**
@@ -87,6 +88,44 @@ async function main() {
     return { snapshotId };
   }
 
+  /** Supersede the program's pending link candidates, then propose and approve the new link. */
+  async function recordChange(p: Program, f: Fix, snapshotId: string | null) {
+    // Only this program's own pending link candidates are superseded.
+    await db
+      .update(candidateChanges)
+      .set({ status: "superseded" })
+      .where(
+        and(
+          eq(candidateChanges.entityTable, "programs"),
+          eq(candidateChanges.field, "url"),
+          eq(candidateChanges.status, "pending"),
+          sql`${candidateChanges.entityKey}->>'id' = ${p.id}`,
+        ),
+      );
+    const [cc] = await db
+      .insert(candidateChanges)
+      .values({
+        runId: ctx.runId,
+        lawSchoolId: p.lawSchoolId,
+        entityTable: "programs",
+        entityKey: { id: p.id },
+        field: "url",
+        oldValue: p.url,
+        newValue: f.url,
+        snapshotId,
+        evidenceExcerpt: f.note.slice(0, 1000),
+        validationPassed: true,
+        status: "pending",
+      })
+      .returning({ id: candidateChanges.id });
+    const r = await approveCandidate(db, cc!.id, f.note, who);
+    if (!r.ok) {
+      console.error(`${p.name}: ${JSON.stringify(r)}`);
+      tally.refused++;
+    } else if (f.url) tally.fixed++;
+    else tally.cleared++;
+  }
+
   try {
     for (const f of fixes) {
       const [p] = await db.select().from(programs).where(eq(programs.id, f.programId)).limit(1);
@@ -108,40 +147,7 @@ async function main() {
         console.info(`would set ${p.name}: ${p.url} -> ${f.url}`);
         continue;
       }
-      // Only this program's own pending link candidates are superseded.
-      await db
-        .update(candidateChanges)
-        .set({ status: "superseded" })
-        .where(
-          and(
-            eq(candidateChanges.entityTable, "programs"),
-            eq(candidateChanges.field, "url"),
-            eq(candidateChanges.status, "pending"),
-            sql`${candidateChanges.entityKey}->>'id' = ${p.id}`,
-          ),
-        );
-      const [cc] = await db
-        .insert(candidateChanges)
-        .values({
-          runId: ctx.runId,
-          lawSchoolId: p.lawSchoolId,
-          entityTable: "programs",
-          entityKey: { id: p.id },
-          field: "url",
-          oldValue: p.url,
-          newValue: f.url,
-          snapshotId,
-          evidenceExcerpt: f.note.slice(0, 1000),
-          validationPassed: true,
-          status: "pending",
-        })
-        .returning({ id: candidateChanges.id });
-      const r = await approveCandidate(db, cc!.id, f.note, { userId: null, label: reviewer });
-      if (!r.ok) {
-        console.error(`${p.name}: ${JSON.stringify(r)}`);
-        tally.refused++;
-      } else if (f.url) tally.fixed++;
-      else tally.cleared++;
+      await recordChange(p, f, snapshotId);
     }
   } finally {
     await finishRun(ctx, tally);

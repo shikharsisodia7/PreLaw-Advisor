@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { loadEnv } from "../lib/load-env";
+import type { FetchSuccess } from "@/ingest/http";
 
 loadEnv();
 
@@ -191,6 +192,29 @@ async function main() {
   const queues: (typeof rows.rows)[] = Array.from({ length: lanes }, () => []);
   rows.rows.forEach((r, i) => queues[i % lanes]!.push(r));
 
+  /**
+   * The page to print, or null when it says too little. Links on the first two pages are queued
+   * whether or not the page itself is kept.
+   */
+  function readPage(
+    res: FetchSuccess,
+    i: number,
+    crawl: { queue: string[]; said: Set<string>; n: number },
+  ): Page | null {
+    const html = res.body.toString("utf8");
+    const kept = keptSentences(sentences(htmlToText(html)), crawl.said);
+    if (i < 2) for (const l of links(html, res.finalUrl).slice(0, 8)) crawl.queue.push(l);
+    if (kept.length < 4 || !CORE.test(kept.join(" "))) return null;
+    for (const t of kept) crawl.said.add(t);
+    return {
+      n: crawl.n,
+      url: res.finalUrl,
+      retrievedAt: res.retrievedAt.toISOString(),
+      title: pageTitle(html),
+      sentences: kept,
+    };
+  }
+
   /** Read one school's pages and record the ones worth printing. */
   async function readSchool(s: (typeof rows.rows)[number]) {
     const home = await politeFetch(s.website_url, fetchOpts);
@@ -209,18 +233,8 @@ async function main() {
       done.add(url.replace(/\/$/, ""));
       const res = i === 0 ? home : await politeFetch(url, fetchOpts);
       if (!res.ok) continue;
-      const html = res.body.toString("utf8");
-      const kept = keptSentences(sentences(htmlToText(html)), said);
-      if (i < 2) for (const l of links(html, res.finalUrl).slice(0, 8)) queue.push(l);
-      if (kept.length < 4 || !CORE.test(kept.join(" "))) continue;
-      for (const t of kept) said.add(t);
-      pages.push({
-        n: pages.length + 1,
-        url: res.finalUrl,
-        retrievedAt: res.retrievedAt.toISOString(),
-        title: pageTitle(html),
-        sentences: kept,
-      });
+      const page = readPage(res, i, { queue, said, n: pages.length + 1 });
+      if (page) pages.push(page);
     }
     index[s.wikidata_id] = { name: s.name, country: s.country_name, pages };
   }
