@@ -15,9 +15,7 @@ export function SiteFooter() {
             <div className="max-w-md space-y-4">
               <div className="flex items-center gap-3">
                 <LogoMark size={56} />
-                <span className="text-2xl font-extrabold tracking-[-0.02em]">
-                  PreLaw Advisor
-                </span>
+                <span className="text-2xl font-extrabold tracking-[-0.02em]">PreLaw Advisor</span>
               </div>
               <p className="text-[0.9375rem] leading-relaxed text-white/85">
                 PreLaw Advisor is an independent educational planning tool and is not affiliated

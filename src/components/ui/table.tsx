@@ -52,9 +52,7 @@ export function Th({ className, ...props }: ComponentProps<"th">) {
 }
 
 export function Td({ className, ...props }: ComponentProps<"td">) {
-  return (
-    <td className={cn("border-border border-b px-3 py-3 align-top", className)} {...props} />
-  );
+  return <td className={cn("border-border border-b px-3 py-3 align-top", className)} {...props} />;
 }
 
 /** Right-aligned numeric cell. */

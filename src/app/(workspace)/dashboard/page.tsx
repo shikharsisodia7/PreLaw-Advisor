@@ -504,7 +504,10 @@ export default async function DashboardPage() {
                 <ul className="divide-border -my-1 divide-y text-[0.9375rem]">
                   {d.essays.map((e) => (
                     <li key={e.id} className="flex items-baseline justify-between gap-3 py-2.5">
-                      <Link href={`/essays/${e.id}`} className="hover:text-primary min-w-0 truncate">
+                      <Link
+                        href={`/essays/${e.id}`}
+                        className="hover:text-primary min-w-0 truncate"
+                      >
                         {e.title}
                       </Link>
                       <Badge tone={toneForStatus(e.status)}>{humanize(e.status)}</Badge>
@@ -550,7 +553,10 @@ export default async function DashboardPage() {
                 <ul className="divide-border -my-1 divide-y text-[0.9375rem]">
                   {d.saved.slice(0, 8).map((s) => (
                     <li key={s.id} className="flex items-baseline justify-between gap-3 py-2.5">
-                      <Link href={`/schools/${s.slug}`} className="hover:text-primary min-w-0 truncate">
+                      <Link
+                        href={`/schools/${s.slug}`}
+                        className="hover:text-primary min-w-0 truncate"
+                      >
                         {s.name}
                       </Link>
                       <span className="t-meta shrink-0">{humanize(s.status)}</span>

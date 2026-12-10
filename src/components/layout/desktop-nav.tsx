@@ -45,8 +45,7 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
   // The directory has its own top-level link, so it does not also mark the Explore menu.
   const isCurrent = (g: NavGroup) =>
     g.links.some(
-      (l) =>
-        l.href !== "/schools" && (pathname === l.href || pathname.startsWith(`${l.href}/`)),
+      (l) => l.href !== "/schools" && (pathname === l.href || pathname.startsWith(`${l.href}/`)),
     );
 
   return (
@@ -89,7 +88,7 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
             <div
               id={`nav-panel-${g.key}`}
               hidden={!expanded}
-              className="border-border bg-surface shadow-card absolute top-full left-0 z-50 w-[22rem] rounded-b-lg border border-t-[3px] border-t-primary"
+              className="border-border bg-surface shadow-card border-t-primary absolute top-full left-0 z-50 w-[22rem] rounded-b-lg border border-t-[3px]"
             >
               <ul className="divide-border divide-y">
                 {g.links.map((l) => (

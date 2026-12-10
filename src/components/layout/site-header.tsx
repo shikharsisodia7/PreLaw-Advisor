@@ -45,7 +45,10 @@ export async function SiteHeader() {
               </Link>
             ) : null}
             {admin ? (
-              <Link href="/admin" className="rounded-full px-3 py-1 font-semibold hover:bg-white/15">
+              <Link
+                href="/admin"
+                className="rounded-full px-3 py-1 font-semibold hover:bg-white/15"
+              >
                 Data administration
               </Link>
             ) : null}
@@ -86,7 +89,7 @@ export async function SiteHeader() {
             <div className="hidden items-center gap-2 sm:flex">
               <Link
                 href="/sign-in"
-                className="pill-outline inline-flex h-10 items-center rounded-full px-5 text-[0.9375rem] font-bold hover:bg-fg hover:text-bg"
+                className="pill-outline hover:bg-fg hover:text-bg inline-flex h-10 items-center rounded-full px-5 text-[0.9375rem] font-bold"
               >
                 Sign in
               </Link>

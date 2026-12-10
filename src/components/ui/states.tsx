@@ -61,9 +61,7 @@ export function PermissionDenied({ children }: { children?: ReactNode }) {
     <div className="mx-auto max-w-lg py-16">
       <div className="border-border bg-surface flex flex-col items-center rounded-xl border px-6 py-10 text-center">
         <Lock className="text-fg-muted mb-3 h-8 w-8" strokeWidth={1.6} aria-hidden />
-        <h1 className="text-2xl font-bold">
-          You don&rsquo;t have access to this page
-        </h1>
+        <h1 className="text-2xl font-bold">You don&rsquo;t have access to this page</h1>
         <p className="text-fg-muted mt-2 text-sm">
           {children ?? "This area is limited to PreLaw Advisor data administrators."}
         </p>
