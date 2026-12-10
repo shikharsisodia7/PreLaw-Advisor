@@ -84,6 +84,12 @@ function host(h: string): string {
   return h.toLowerCase().replace(/^www\./, "");
 }
 
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") end--;
+  return value.slice(0, end);
+}
+
 /**
  * Whether `url` belongs to the law school whose site is `base`. A law school is often a
  * section of its university's site ("umt.edu/law/"), so sharing a domain is not enough: the
@@ -97,9 +103,9 @@ export function withinSchoolSite(url: string, base: string): boolean {
     const u = new URL(url);
     const b = new URL(base);
     if (host(u.hostname) !== host(b.hostname)) return false;
-    const basePath = b.pathname.replace(/\/+$/, "").replace(/\/(index|home|default)\.\w+$/i, "");
+    const basePath = stripTrailingSlashes(b.pathname).replace(/\/(index|home|default)\.\w+$/i, "");
     if (!basePath) return true;
-    const p = u.pathname.replace(/\/+$/, "");
+    const p = stripTrailingSlashes(u.pathname);
     return p === basePath || p.startsWith(`${basePath}/`);
   } catch {
     return false;
@@ -194,7 +200,7 @@ export function plausibleName(name: string): boolean {
   if (name.length < 6 || name.length > 100) return false;
   const words = wordCount(name);
   if (words < 2 || words > 12) return false;
-  if (/^[([“"']/.test(name) || /[;|"“”]/.test(name) || /\?$/.test(name)) return false;
+  if (/^[([“"']/.test(name) || /[;|"“”]/.test(name) || name.endsWith("?")) return false;
   if (/[.!]$/.test(name) && !/\b(?:[A-Za-z]\.){1,4}$/.test(name)) return false;
   if (/[.!?]\s+[A-Z]/.test(name.replace(/\b(?:[A-Za-z]{1,4}\.){1,4}/g, ""))) return false;
   // Two labels run together ("Law ClinicHealth Law Clinic").
@@ -216,15 +222,21 @@ const SJD =
 const MASTERS =
   /\bMaster of (Legal Studies|Studies in Law|Jurisprudence|Science in Law|Science of Law|Science in Legal Studies|Arts in Legal Studies)\b|\bJuris Master\b|\bM\.?L\.?S\.?(?![A-Za-z])|\bM\.?S\.?L\.?(?![A-Za-z])|\bM\.J\.(?![A-Za-z])|\bJ\.M\.(?![A-Za-z])/;
 
+function degreeKind(name: string): "llm" | "sjd_jsd" | "masters_legal_studies" | null {
+  if (LLM.test(name)) return "llm";
+  if (SJD.test(name)) return "sjd_jsd";
+  return MASTERS.test(name) ? "masters_legal_studies" : null;
+}
+
+function mastersBaseName(name: string): string {
+  if (/juris master|\bJ\.M\./i.test(name)) return "Juris Master";
+  if (/\bM\.?S\.?L\.?\b|studies in law/i.test(name)) return "M.S.L.";
+  return /\bM\.J\.|jurisprudence/i.test(name) ? "M.J." : "Master of Legal Studies";
+}
+
 /** Degrees are named consistently so that "LLM Degree" and "Master of Laws" are one program. */
 function degreeFinding(name: string): { kind: string; name: string } | null {
-  const kind = LLM.test(name)
-    ? "llm"
-    : SJD.test(name)
-      ? "sjd_jsd"
-      : MASTERS.test(name)
-        ? "masters_legal_studies"
-        : null;
+  const kind = degreeKind(name);
   if (!kind) return null;
   if (wordCount(name) > 9 || /\b(university|college)\b/i.test(name) || /[(),]/.test(name))
     return null;
@@ -235,19 +247,15 @@ function degreeFinding(name: string): { kind: string; name: string } | null {
   const field = /\bin\s+([A-Z][^()]{3,60})$/.exec(bare);
   const f = field ? clean(field[1]!) : null;
   if (kind === "masters_legal_studies") {
-    const base = /juris master|\bJ\.M\./i.test(name)
-      ? "Juris Master"
-      : /\bM\.?S\.?L\.?\b|studies in law/i.test(name)
-        ? "M.S.L."
-        : /\bM\.J\.|jurisprudence/i.test(name)
-          ? "M.J."
-          : "Master of Legal Studies";
-    return { kind, name: `${base}${f ? ` in ${f}` : ""}${online}` };
+    const base = mastersBaseName(name);
+    const inField = f ? ` in ${f}` : "";
+    return { kind, name: `${base}${inField}${online}` };
   }
   const label = kind === "llm" ? "LL.M." : "S.J.D. / J.S.D.";
   const prefix = /^(executive|general|international)\b/i.exec(name)?.[1];
   const lead = prefix ? `${prefix[0]!.toUpperCase()}${prefix.slice(1).toLowerCase()} ` : "";
-  return { kind, name: `${lead}${label}${f ? ` in ${f}` : " program"}${online}` };
+  const inField = f ? ` in ${f}` : " program";
+  return { kind, name: `${lead}${label}${inField}${online}` };
 }
 
 function classifyName(
@@ -260,6 +268,15 @@ function classifyName(
     return d ? { ...d, confidence: 0.7 } : null;
   }
   if (ABOUT_WORDS.test(name)) return null;
+  // undefined means "not a study program word"; null means "rejected", which is final.
+  const study = classifyStudyName(name, topic);
+  return study === undefined ? classifyActivityName(name, topic) : study;
+}
+
+type NameClass = { kind: string; name: string; confidence: number } | null;
+
+/** Clinics, externships, certificates, concentrations and journals. */
+function classifyStudyName(name: string, topic: PageTopic | null): NameClass | undefined {
   const as = (kind: string, confidence: number) => ({ kind, name, confidence });
   if (/\bclinic\b/i.test(name)) {
     if (
@@ -279,6 +296,12 @@ function classifyName(
     if (/,/.test(name) && !/journal of|review of/i.test(name)) return null;
     return as("journal", topic === "journals" ? 0.85 : 0.65);
   }
+  return undefined;
+}
+
+/** Advocacy programs, centers and institutes, and study abroad. */
+function classifyActivityName(name: string, topic: PageTopic | null): NameClass {
+  const as = (kind: string, confidence: number) => ({ kind, name, confidence });
   if (/\b(moot court|trial advocacy|mock trial|advocacy (program|society|center))\b/i.test(name)) {
     // The bare activity ("Trial Advocacy", "Moot Court & Mock Trial") is a course or a heading.
     if (
@@ -332,6 +355,68 @@ function jointDegreeName(text: string, pairing: string): string {
     : pairing;
 }
 
+/** Elements that may only wrap a link, in which case the link is read instead. */
+const LINK_WRAPPER_TAGS = new Set(["li", "td", "dt"]);
+
+/** Elements that hold one entry of a list of concentrations. */
+function listItemTag(tag: string): boolean {
+  return (
+    tag === "li" || tag === "a" || /^h[2-4]$/.test(tag) || tag === "summary" || tag === "button"
+  );
+}
+
+/** One finding per kind and normalized name. */
+function findingKey(f: ProgramFinding): string {
+  const name = f.name
+    .toLowerCase()
+    .replaceAll("&", "and")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return `${f.kind}|${name}`;
+}
+
+/** An href resolved against the page to an absolute http(s) URL without a fragment. */
+function resolveHref(href: string | undefined, pageUrl: string): string | null {
+  if (!href || /^(#|javascript:|mailto:|tel:)/i.test(href)) return null;
+  try {
+    const u = new URL(href, pageUrl);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    u.hash = "";
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+function jointDegreeConfidence(bachelor: boolean, topic: PageTopic | null): number {
+  if (bachelor) return 0.65;
+  return topic === "joint_degrees" ? 0.85 : 0.7;
+}
+
+/** Findings for the degree pairings named in a label, or none when the label is not a program. */
+function jointDegreeFindings(
+  text: string,
+  rawText: string,
+  pairings: ReturnType<typeof findDegreePairings>,
+  url: string | null,
+  topic: PageTopic | null,
+): ProgramFinding[] {
+  if (wordCount(text) > 10 || HEADLINE.test(text) || NOISE.test(text)) return [];
+  if (/\b(practicum|course|seminar|students?)\b/i.test(text)) return [];
+  return pairings.map((p) => {
+    const bachelor = p.partner === "B.A." || p.partner === "B.S.";
+    return {
+      kind: bachelor ? "jd_accelerated" : "joint_degree",
+      name: pairings.length === 1 && !bachelor ? jointDegreeName(text, p.pairing) : p.pairing,
+      degreePairing: p.pairing,
+      partnerDegree: p.partner,
+      url,
+      evidence: rawText,
+      confidence: jointDegreeConfidence(bachelor, topic),
+    };
+  });
+}
+
 export function extractPrograms(
   html: string,
   pageUrl: string,
@@ -365,34 +450,23 @@ export function extractPrograms(
   const out = new Map<string, ProgramFinding>();
   const listed: ProgramFinding[] = [];
   const add = (f: ProgramFinding) => {
-    const key = `${f.kind}|${f.name
-      .toLowerCase()
-      .replace(/&/g, "and")
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim()}`;
+    const key = findingKey(f);
     const prev = out.get(key);
     if (!prev || f.confidence > prev.confidence || (!prev.url && f.url)) out.set(key, f);
   };
 
-  const resolve = (href: string | undefined): string | null => {
-    if (!href || /^(#|javascript:|mailto:|tel:)/i.test(href)) return null;
-    try {
-      const u = new URL(href, pageUrl);
-      if (u.protocol !== "https:" && u.protocol !== "http:") return null;
-      u.hash = "";
-      return u.toString();
-    } catch {
-      return null;
-    }
-  };
+  const resolve = (href: string | undefined) => resolveHref(href, pageUrl);
 
   $("h1, h2, h3, h4, h5, li, a, dt, td, th, summary, button, strong, figcaption").each((_i, el) => {
     const node = $(el);
     const tag = (el as { tagName?: string }).tagName?.toLowerCase() ?? "";
     // A list item or cell that only wraps a link is read through the link itself.
-    if ((tag === "li" || tag === "td" || tag === "dt") && node.children("a").length === 1) {
-      if (clean(node.text()) === clean(node.children("a").first().text())) return;
-    }
+    if (
+      LINK_WRAPPER_TAGS.has(tag) &&
+      node.children("a").length === 1 &&
+      clean(node.text()) === clean(node.children("a").first().text())
+    )
+      return;
     const rawText = clean(node.text());
     if (!rawText || rawText.length > 160) return;
     const href =
@@ -407,20 +481,7 @@ export function extractPrograms(
     // Joint degrees are recognised by the pairing itself.
     const pairings = findDegreePairings(text);
     if (pairings.length) {
-      if (wordCount(text) > 10 || HEADLINE.test(text) || NOISE.test(text)) return;
-      if (/\b(practicum|course|seminar|students?)\b/i.test(text)) return;
-      for (const p of pairings) {
-        const bachelor = p.partner === "B.A." || p.partner === "B.S.";
-        add({
-          kind: bachelor ? "jd_accelerated" : "joint_degree",
-          name: pairings.length === 1 && !bachelor ? jointDegreeName(text, p.pairing) : p.pairing,
-          degreePairing: p.pairing,
-          partnerDegree: p.partner,
-          url,
-          evidence: rawText,
-          confidence: bachelor ? 0.65 : topic === "joint_degrees" ? 0.85 : 0.7,
-        });
-      }
+      for (const f of jointDegreeFindings(text, rawText, pairings, url, topic)) add(f);
       return;
     }
 
@@ -441,11 +502,7 @@ export function extractPrograms(
     if (
       topic === "concentrations" &&
       !inChrome &&
-      (tag === "li" ||
-        tag === "a" ||
-        /^h[2-4]$/.test(tag) ||
-        tag === "summary" ||
-        tag === "button") &&
+      listItemTag(tag) &&
       concentrationFromList(text)
     ) {
       listed.push({
