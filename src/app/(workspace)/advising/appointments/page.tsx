@@ -57,9 +57,9 @@ async function onCancel(fd: FormData) {
 
 export default async function StudentAppointmentsPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/advising/appointments");
   const { appointments, advisors } = await getStudentAppointments(user.id);

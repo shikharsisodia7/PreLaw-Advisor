@@ -37,7 +37,13 @@ const PRINT_CSS = `
   .no-print { display: none !important; }
 }`;
 
-function AttemptTable({ rows, caption }: { rows: AttemptRow[]; caption: string }) {
+function timedLabel(timed: boolean | null): string {
+  if (timed === true) return "Timed";
+  if (timed === false) return "Untimed";
+  return "—";
+}
+
+function AttemptTable({ rows, caption }: Readonly<{ rows: AttemptRow[]; caption: string }>) {
   return (
     <DataTable caption={caption}>
       <thead>
@@ -60,7 +66,7 @@ function AttemptTable({ rows, caption }: { rows: AttemptRow[]; caption: string }
             <TdNum className="font-semibold">{a.lsatScore ?? "—"}</TdNum>
             <Td>{TEST_FORMAT_SHORT[a.testFormat]}</Td>
             <Td>{a.testName ?? "—"}</Td>
-            <Td>{a.timed === true ? "Timed" : a.timed === false ? "Untimed" : "—"}</Td>
+            <Td>{timedLabel(a.timed)}</Td>
           </tr>
         ))}
       </tbody>

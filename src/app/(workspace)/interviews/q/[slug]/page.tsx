@@ -17,10 +17,10 @@ export const dynamic = "force-dynamic";
 export default async function QuestionPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Promise<{ slug: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const user = await requireUser(`/interviews/q/${slug}`);
   const q = await getQuestionBySlug(slug);

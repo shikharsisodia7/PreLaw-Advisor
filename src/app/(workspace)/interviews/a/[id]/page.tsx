@@ -15,10 +15,10 @@ export const dynamic = "force-dynamic";
 export default async function CustomAnswerPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const user = await requireUser(`/interviews/a/${id}`);
   const a = await getAnswer(user.id, id);

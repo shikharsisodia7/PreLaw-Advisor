@@ -8,7 +8,7 @@ import { getDb } from "@/lib/db/client";
 export const dynamic = "force-dynamic";
 
 /** Escapes LIKE wildcards so a typed "%" or "_" is matched literally. */
-const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
 
 /**
  * Quick search for the command palette: a few schools and areas of law whose names contain what
@@ -18,6 +18,7 @@ export async function GET(req: Request) {
   const q = (new URL(req.url).searchParams.get("q") ?? "").trim().slice(0, 60);
   if (q.length < 2) return NextResponse.json({ schools: [], areas: [] });
   const pattern = like(q);
+  const prefixPattern = `${q.replace(/[\\%_]/g, "")}%`;
   try {
     const limit = await consumeRateLimit(`quick-search:${clientIp(await headers())}`, {
       window: 60,
@@ -35,7 +36,7 @@ export async function GET(req: Request) {
         where directory_status = 'active'
           and (name ilike ${pattern} or coalesce(city, '') ilike ${pattern}
             or exists (select 1 from law_school_aliases a where a.law_school_id = law_schools.id and a.alias ilike ${pattern}))
-        order by (name ilike ${`${q.replace(/[\\%_]/g, "")}%`}) desc, name limit 6`),
+        order by (name ilike ${prefixPattern}) desc, name limit 6`),
       db.execute<{ slug: string; name: string }>(sql`
         select slug, name from practice_areas where name ilike ${pattern} order by name limit 4`),
     ]);

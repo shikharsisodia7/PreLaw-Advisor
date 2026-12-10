@@ -42,9 +42,9 @@ async function onRemove(fd: FormData) {
 
 export default async function SavedOpportunitiesPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const user = await requireUser(PATH);
   const sp = await searchParams;
   const rows = await listSavedOpportunities(user.id);

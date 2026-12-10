@@ -32,11 +32,67 @@ async function onUnregister(fd: FormData) {
   );
 }
 
+type StudentEvent = Awaited<ReturnType<typeof getStudentEvents>>[number];
+
+function RegistrationBadge({ e }: Readonly<{ e: StudentEvent }>) {
+  if (e.registration === "registered") return <Badge tone="success">You are registered</Badge>;
+  if (e.registration === "attended")
+    return <Badge tone="success">Attended (recorded by the host)</Badge>;
+  return null;
+}
+
+function OnlineLink({ e }: Readonly<{ e: StudentEvent }>) {
+  if (!e.virtualUrl) return null;
+  if (e.registration === "registered" && e.status === "published") {
+    return (
+      <p>
+        Online link:{" "}
+        <a className="link break-all" href={e.virtualUrl} rel="noopener noreferrer" target="_blank">
+          {e.virtualUrl}
+        </a>
+      </p>
+    );
+  }
+  return <p className="t-meta">An online link is shown after you register.</p>;
+}
+
+function EventAction({
+  e,
+  mine,
+  started,
+  full,
+}: Readonly<{ e: StudentEvent; mine: boolean; started: boolean; full: boolean }>) {
+  if (mine) return <span className="t-meta">You are hosting this event.</span>;
+  if (e.status === "cancelled") return <span className="t-meta">This event was cancelled.</span>;
+  if (e.registration === "registered") {
+    return (
+      <form action={onUnregister}>
+        <input type="hidden" name="eventId" value={e.id} />
+        <SubmitButton size="sm" variant="secondary" pendingText="Working…">
+          Cancel registration
+        </SubmitButton>
+      </form>
+    );
+  }
+  if (e.registration === "attended")
+    return <span className="t-meta">The host recorded your attendance.</span>;
+  if (started) return <span className="t-meta">Registration closed: the event has started.</span>;
+  if (full) return <span className="t-meta">Full</span>;
+  return (
+    <form action={onRegister}>
+      <input type="hidden" name="eventId" value={e.id} />
+      <SubmitButton size="sm" pendingText="Registering…">
+        Register
+      </SubmitButton>
+    </form>
+  );
+}
+
 export default async function StudentEventsPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/advising/events");
   const now = new Date();
@@ -65,11 +121,7 @@ export default async function StudentEventsPage({
                       <strong className="text-base font-semibold">{e.title}</strong>
                       <Badge>{labelOf(EVENT_KINDS, e.kind)}</Badge>
                       {e.status === "cancelled" ? <Badge tone="danger">Cancelled</Badge> : null}
-                      {e.registration === "registered" ? (
-                        <Badge tone="success">You are registered</Badge>
-                      ) : e.registration === "attended" ? (
-                        <Badge tone="success">Attended (recorded by the host)</Badge>
-                      ) : null}
+                      <RegistrationBadge e={e} />
                     </p>
                     <p>
                       {formatInZone(e.startsAt, e.timeZone)}
@@ -82,51 +134,13 @@ export default async function StudentEventsPage({
                         : ""}
                     </p>
                     {e.location ? <p>Location: {e.location}</p> : null}
-                    {e.virtualUrl && e.registration === "registered" && e.status === "published" ? (
-                      <p>
-                        Online link:{" "}
-                        <a
-                          className="link break-all"
-                          href={e.virtualUrl}
-                          rel="noopener noreferrer"
-                          target="_blank"
-                        >
-                          {e.virtualUrl}
-                        </a>
-                      </p>
-                    ) : e.virtualUrl ? (
-                      <p className="t-meta">An online link is shown after you register.</p>
-                    ) : null}
+                    <OnlineLink e={e} />
                     {e.description ? (
                       <p className="text-fg-muted whitespace-pre-line">{e.description}</p>
                     ) : null}
                   </div>
                   <div className="flex items-start">
-                    {mine ? (
-                      <span className="t-meta">You are hosting this event.</span>
-                    ) : e.status === "cancelled" ? (
-                      <span className="t-meta">This event was cancelled.</span>
-                    ) : e.registration === "registered" ? (
-                      <form action={onUnregister}>
-                        <input type="hidden" name="eventId" value={e.id} />
-                        <SubmitButton size="sm" variant="secondary" pendingText="Working…">
-                          Cancel registration
-                        </SubmitButton>
-                      </form>
-                    ) : e.registration === "attended" ? (
-                      <span className="t-meta">The host recorded your attendance.</span>
-                    ) : started ? (
-                      <span className="t-meta">Registration closed: the event has started.</span>
-                    ) : full ? (
-                      <span className="t-meta">Full</span>
-                    ) : (
-                      <form action={onRegister}>
-                        <input type="hidden" name="eventId" value={e.id} />
-                        <SubmitButton size="sm" pendingText="Registering…">
-                          Register
-                        </SubmitButton>
-                      </form>
-                    )}
+                    <EventAction e={e} mine={mine} started={started} full={full} />
                   </div>
                 </li>
               );

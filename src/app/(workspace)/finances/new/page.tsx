@@ -27,15 +27,22 @@ async function onCreate(fd: FormData) {
   backWith("/finances/new", res);
 }
 
+/** Living-cost basis from the address; anything unrecognized means off campus. */
+function parseLiving(v: string | undefined): LivingBasis {
+  if (v === "on") return "on";
+  if (v === "home") return "home";
+  return "off";
+}
+
 export default async function NewScenarioPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/finances/new");
   const residency = sp.res === "resident" ? "resident" : "nonresident";
-  const living: LivingBasis = sp.living === "on" ? "on" : sp.living === "home" ? "home" : "off";
+  const living = parseLiving(sp.living);
   const [schools, apps, prefill] = await Promise.all([
     schoolOptions(user.id),
     applicationOptions(user.id),
@@ -72,7 +79,7 @@ export default async function NewScenarioPage({
           name: prefill ? prefill.schoolName.slice(0, 120) : "",
           lawSchoolId: prefill?.schoolId ?? null,
           prefillSource: prefill?.prefillSource ?? null,
-          ...(prefill?.values ?? {}),
+          ...prefill?.values,
         }}
       />
     </div>

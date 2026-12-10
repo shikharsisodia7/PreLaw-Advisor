@@ -5,9 +5,9 @@ export const metadata: Metadata = { title: "Choose a new password" };
 
 export default async function ResetPasswordPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ token?: string; error?: string }>;
-}) {
+}>) {
   const { token, error } = await searchParams;
   const valid = token && !error && /^[A-Za-z0-9_-]{8,200}$/.test(token) ? token : null;
   return (

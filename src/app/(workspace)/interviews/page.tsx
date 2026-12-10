@@ -37,11 +37,46 @@ function best(statuses: AnswerStatus[]): AnswerStatus {
   return ANSWER_STATUSES[i]!;
 }
 
+/** The value when it is one of the allowed options, otherwise "" (no filter). */
+function pickFilter(value: string | undefined, allowed: readonly string[]): string {
+  return value && allowed.includes(value) ? value : "";
+}
+
+/** This page's address with the active filters, for returning after a form posts. */
+function backPath(filtered: boolean, category: string, status: string): string {
+  if (!filtered) return "/interviews";
+  const query = new URLSearchParams({
+    ...(category ? { category } : {}),
+    ...(status ? { status } : {}),
+  });
+  return `/interviews?${query}`;
+}
+
+function BankEmpty({ hasQuestions }: Readonly<{ hasQuestions: boolean }>) {
+  if (!hasQuestions) {
+    return (
+      <EmptyState title="No practice questions yet">
+        The question bank is published with <code>npm run data:interview-questions</code>.
+      </EmptyState>
+    );
+  }
+  return (
+    <EmptyState
+      title="No questions match these filters"
+      action={
+        <Link href="/interviews" className="link">
+          Clear filters
+        </Link>
+      }
+    />
+  );
+}
+
 export default async function InterviewsPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/interviews");
   const [questions, answers, apps] = await Promise.all([
@@ -49,12 +84,8 @@ export default async function InterviewsPage({
     listAnswers(user.id),
     applicationOptions(user.id),
   ]);
-  const category =
-    sp.category && (INTERVIEW_CATEGORIES as readonly string[]).includes(sp.category)
-      ? sp.category
-      : "";
-  const status =
-    sp.status && (ANSWER_STATUSES as readonly string[]).includes(sp.status) ? sp.status : "";
+  const category = pickFilter(sp.category, INTERVIEW_CATEGORIES);
+  const status = pickFilter(sp.status, ANSWER_STATUSES);
 
   const byQuestion = new Map<string, typeof answers>();
   for (const a of answers)
@@ -78,7 +109,7 @@ export default async function InterviewsPage({
   for (const a of custom) counts[a.status]++;
   const sessions = answers.reduce((s, a) => s + a.practiceCount, 0);
   const total = questions.length + custom.length;
-  const back = `/interviews${sp.category || sp.status ? `?${new URLSearchParams({ ...(category ? { category } : {}), ...(status ? { status } : {}) })}` : ""}`;
+  const back = backPath(Boolean(sp.category || sp.status), category, status);
 
   return (
     <div className="space-y-9">
@@ -142,19 +173,8 @@ export default async function InterviewsPage({
           </SubmitButton>
         </form>
 
-        {questions.length === 0 ? (
-          <EmptyState title="No practice questions yet">
-            The question bank is published with <code>npm run data:interview-questions</code>.
-          </EmptyState>
-        ) : filtered.length === 0 ? (
-          <EmptyState
-            title="No questions match these filters"
-            action={
-              <Link href="/interviews" className="link">
-                Clear filters
-              </Link>
-            }
-          />
+        {filtered.length === 0 ? (
+          <BankEmpty hasQuestions={questions.length > 0} />
         ) : (
           <div className="space-y-8">
             {INTERVIEW_CATEGORIES.filter((c) => filtered.some((q) => q.category === c)).map((c) => (

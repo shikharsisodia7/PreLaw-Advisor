@@ -5,7 +5,7 @@ import { LogoMark } from "@/components/brand/logo";
  * Sign-in, account creation and password pages: one white card centered over the red field,
  * which gives way to the light gray band, in the manner of an application portal's login.
  */
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
+export default function AuthLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <div className="bg-band relative isolate">
       <div aria-hidden className="field-hero absolute inset-x-0 top-0 -z-10 h-64 sm:h-72" />

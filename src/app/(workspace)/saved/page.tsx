@@ -23,11 +23,16 @@ export const dynamic = "force-dynamic";
 const shortDate = (d: Date) =>
   new Date(d).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: DEFAULT_TIME_ZONE });
 
+async function onRemove(fd: FormData) {
+  "use server";
+  backWith("/saved", await removeSavedSchool(str(fd, "id")), "Removed from your list.");
+}
+
 export default async function SavedPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/saved");
   const filter =
@@ -73,10 +78,6 @@ export default async function SavedPage({
       notes: str(fd, "notes"),
     });
     backWith("/saved", res, "Saved school updated.");
-  }
-  async function onRemove(fd: FormData) {
-    "use server";
-    backWith("/saved", await removeSavedSchool(str(fd, "id")), "Removed from your list.");
   }
 
   return (

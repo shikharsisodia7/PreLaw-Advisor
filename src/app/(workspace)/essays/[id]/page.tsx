@@ -32,10 +32,10 @@ export const dynamic = "force-dynamic";
 export default async function EssayPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const { id } = await params;
   const sp = await searchParams;
   if (!z.string().uuid().safeParse(id).success) notFound();
@@ -105,6 +105,7 @@ export default async function EssayPage({
     essay.kind === "other" && essay.customKind
       ? essay.customKind
       : (ESSAY_KIND_LABELS[essay.kind] ?? "Essay");
+  const applicationsWord = linked.size === 1 ? "application" : "applications";
   return (
     <div className="space-y-7">
       <div>
@@ -123,7 +124,7 @@ export default async function EssayPage({
               <Badge tone={toneForStatus(essay.status)}>{humanize(essay.status)}</Badge>
               <span>
                 {linked.size
-                  ? `Assigned to ${linked.size} ${linked.size === 1 ? "application" : "applications"}`
+                  ? `Assigned to ${linked.size} ${applicationsWord}`
                   : "Not assigned to an application yet"}
               </span>
             </span>

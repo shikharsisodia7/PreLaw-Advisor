@@ -5,9 +5,9 @@ export const metadata: Metadata = { title: "Confirm your email" };
 
 export default async function VerifyEmailPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ email?: string }>;
-}) {
+}>) {
   const { email } = await searchParams;
   return (
     <>
