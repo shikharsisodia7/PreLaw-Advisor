@@ -97,7 +97,7 @@ function greFor(all: Awaited<ReturnType<typeof loadAdmissions>>["all"]) {
 
 /** Figures held back for review this year. */
 function PendingReviewNote({ count }: Readonly<{ count: number }>) {
-  if (!(count > 0)) return null;
+  if (Number.isNaN(count) || count <= 0) return null;
   return (
     <p className="border-warning/30 bg-warning-soft text-warning rounded-lg border px-4 py-2 text-sm">
       {count} figure{count === 1 ? "" : "s"} for this year failed an automatic consistency check and{" "}
