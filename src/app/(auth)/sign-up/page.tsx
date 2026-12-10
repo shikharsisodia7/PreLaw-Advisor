@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { SignUpForm } from "@/components/auth/auth-forms";
+import { AuthTabs, SignUpForm } from "@/components/auth/auth-forms";
 import { getSessionUser } from "@/lib/session";
 import { pilotMode } from "@/lib/pilot";
 
@@ -15,12 +15,13 @@ export default async function SignUpPage({
   if (await getSessionUser()) redirect("/dashboard");
   return (
     <>
-      <h1 className="text-2xl font-semibold">Create your free account</h1>
-      <p className="text-fg-muted mt-1 mb-6 text-sm">
+      <AuthTabs current="sign-up" next={next} />
+      <h1 className="text-[1.625rem] leading-tight font-bold">Create your free account</h1>
+      <p className="text-fg-muted mt-1.5 mb-6 text-[0.9375rem]">
         Your profile, applications, essays and documents are private to you.
       </p>
       {pilotMode() ? (
-        <p className="border-border bg-surface-muted mb-6 rounded-md border px-3 py-2 text-sm">
+        <p className="border-info bg-info-soft mb-6 border-l-4 px-4 py-3 text-sm">
           PreLaw Advisor is in a small pilot. Accounts can be created only with an invited email
           address. Every school page, search and comparison works without an account.
         </p>

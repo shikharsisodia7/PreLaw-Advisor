@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { STATES } from "@/lib/geo";
-import { DEFAULT_TIME_ZONE, todayIn } from "@/lib/deadlines";
+import { DEFAULT_TIME_ZONE, formatDateOnly, todayIn } from "@/lib/deadlines";
 import { getSessionUser } from "@/lib/session";
 import {
   activeFilterCount,
   filtersToQuery,
+  OPPORTUNITY_SORT_LABELS,
+  OPPORTUNITY_SORTS,
   parseOpportunityFilters,
+  type OpportunityFilters,
 } from "@/lib/opportunities/filters";
 import {
   CATEGORY_DESCRIPTIONS,
@@ -19,16 +23,36 @@ import {
   TERMS,
   TERM_LABELS,
 } from "@/lib/opportunities/labels";
+import { saveOpportunity } from "@/server/actions/opportunities";
+import { backWith } from "@/server/forms";
 import {
   listActivePracticeAreas,
   listPublishedOpportunities,
   publishedFacets,
+  savedOpportunityIds,
 } from "@/server/opportunities";
 import { Band, PageMasthead } from "@/components/editorial/layout";
-import { ButtonLink } from "@/components/ui/button";
-import { Checkbox, Field, Input, Select } from "@/components/ui/form";
+import { FilterGroup } from "@/components/editorial/data";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
+import { Checkbox, Input, Select } from "@/components/ui/form";
+import { FlashMessage } from "@/components/ui/flash";
 import { EmptyState } from "@/components/ui/states";
-import { ListingRow } from "@/components/opportunities/listing-row";
+import { FilterShell, LiveForm } from "@/components/schools/live-form";
+import {
+  ListingRow,
+  ListingTable,
+  type ListingSaveState,
+  type ListingSummary,
+} from "@/components/opportunities/listing-row";
+import {
+  AppliedFilters,
+  ExploreLayout,
+  MastheadSearch,
+  Pager,
+  ResultsHeader,
+  SortControl,
+  ViewToggle,
+} from "@/components/explore/explore";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -39,9 +63,60 @@ export const metadata: Metadata = {
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
+/** Save from the directory, then come back to the same results with a message. */
+async function saveFromList(opportunityId: string, back: string) {
+  "use server";
+  const safeBack = back.startsWith("/experience") ? back : "/experience";
+  backWith(safeBack, await saveOpportunity(opportunityId), "Saved to your opportunities.");
+}
+
+const MODE_LABELS = { in_person: "In person", remote: "Remote", hybrid: "Hybrid" } as const;
+
+/** Applied filters as chips; each links to the same results without that filter. */
+function chipsFor(
+  f: OpportunityFilters,
+  areas: { slug: string; name: string }[],
+  view: string | undefined,
+) {
+  const out: { label: string; href: string }[] = [];
+  const href = (next: Partial<OpportunityFilters>) => {
+    const q = filtersToQuery({ ...f, ...next, page: 1 });
+    const v = view ? `${q ? "&" : ""}view=${view}` : "";
+    return `/experience${q || v ? "?" : ""}${q}${v}`;
+  };
+  const add = (cond: unknown, label: string, next: Partial<OpportunityFilters>) => {
+    if (cond) out.push({ label, href: href(next) });
+  };
+  add(f.q, `Keywords: “${f.q}”`, { q: null });
+  add(f.category, CATEGORY_LABELS[f.category!] ?? "", { category: null });
+  add(f.area, `Area: ${areas.find((a) => a.slug === f.area)?.name ?? f.area}`, { area: null });
+  add(f.employer, EMPLOYER_TYPE_LABELS[f.employer!] ?? "", { employer: null });
+  add(f.state, f.state ? (STATES[f.state]?.name ?? f.state) : "", { state: null });
+  add(f.city, `City: ${f.city}`, { city: null });
+  add(f.mode, f.mode ? MODE_LABELS[f.mode] : "", { mode: null });
+  add(f.pay, f.pay === "paid" ? "Paid or stipend" : "Unpaid or credit only", { pay: null });
+  add(f.term, f.term ? TERM_LABELS[f.term] : "", { term: null });
+  add(f.commitment, f.commitment === "full_time" ? "Full time" : "Part time", {
+    commitment: null,
+  });
+  add(f.year, f.year ? CLASS_YEAR_LABELS[f.year] : "", { year: null });
+  add(f.majorReq, f.majorReq === "none" ? "No major requirement" : "Has a major requirement", {
+    majorReq: null,
+  });
+  add(f.expReq, f.expReq === "none" ? "No experience required" : "Experience required", {
+    expReq: null,
+  });
+  add(f.before, f.before ? `Deadline by ${formatDateOnly(f.before)}` : "", { before: null });
+  add(f.undergrad, "Open to undergraduates", { undergrad: false });
+  add(f.accepting, "Accepting applications", { accepting: false });
+  add(f.includeClosed, "Including closed listings", { includeClosed: false });
+  return out;
+}
+
 export default async function ExperiencePage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const f = parseOpportunityFilters(sp);
+  const view = (Array.isArray(sp.view) ? sp.view[0] : sp.view) === "table" ? "table" : "list";
   const today = todayIn(DEFAULT_TIME_ZONE);
   const [result, facets, areas, user] = await Promise.all([
     listPublishedOpportunities(f, today),
@@ -49,12 +124,41 @@ export default async function ExperiencePage({ searchParams }: { searchParams: S
     listActivePracticeAreas(),
     getSessionUser(),
   ]);
+  const saved =
+    user && result.rows.length
+      ? await savedOpportunityIds(
+          user.id,
+          result.rows.map((r) => r.id),
+        )
+      : new Set<string>();
   const filtered = activeFilterCount(f) > 0;
   // Listings matching the other filters that are hidden because they are closed or expired.
   const hiddenClosed = result.hiddenClosed;
   const withClosedHref = `/experience?${filtersToQuery({ ...f, includeClosed: true, page: 1 })}`;
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
   const suggestHref = user ? "/experience/suggest" : "/sign-in?next=%2Fexperience%2Fsuggest";
+  const viewParam = view === "table" ? "table" : undefined;
+  const withView = (q: string) =>
+    `/experience${q || viewParam ? "?" : ""}${q}${viewParam ? `${q ? "&" : ""}view=table` : ""}`;
+  const here = withView(filtersToQuery(f));
+  const chips = chipsFor(f, areas, viewParam);
+  const from = result.total === 0 ? 0 : (f.page - 1) * result.pageSize + 1;
+  const to = Math.min(result.total, f.page * result.pageSize);
+
+  const saveFor = (l: ListingSummary): ListingSaveState => {
+    if (!user)
+      return {
+        kind: "anonymous",
+        signInHref: `/sign-in?next=${encodeURIComponent(`/experience/${l.slug}`)}`,
+      };
+    if (l.id && saved.has(l.id)) return { kind: "saved" };
+    return { kind: "unsaved", action: saveFromList.bind(null, l.id!, here) };
+  };
+
+  // Every filter except the keywords, carried by the band search.
+  const carried: Record<string, string | undefined> = Object.fromEntries(
+    new URLSearchParams(filtersToQuery({ ...f, q: null, page: 1 })),
+  );
 
   return (
     <div className="pb-24">
@@ -63,175 +167,251 @@ export default async function ExperiencePage({ searchParams }: { searchParams: S
         eyebrow="Prepare"
         title="Experience Finder"
         lead="Internships, court and government programs, and other legal experiences open to undergraduates. A listing appears here only after a person has read the organization's own application page and checked the details."
+        actions={
+          <ButtonLink href={suggestHref} variant="secondary">
+            {user ? "Suggest an opportunity" : "Sign in to suggest an opportunity"}
+          </ButtonLink>
+        }
+        aside={
+          <MastheadSearch
+            action="/experience"
+            id="q"
+            label="Search listings by keyword"
+            defaultValue={f.q ?? ""}
+            maxLength={100}
+            placeholder="court, policy, defender…"
+            hidden={{ ...carried, view: viewParam }}
+          />
+        }
       />
 
-      <div className="page-x grid gap-10 pt-10 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <aside aria-labelledby="filters-h">
-          <h2 id="filters-h" className="t-h3">
-            Search and filter
-          </h2>
-          <form method="get" action="/experience" role="search" className="mt-4 space-y-4">
-            <Field label="Keywords" htmlFor="q">
-              <Input
-                id="q"
-                name="q"
-                maxLength={100}
-                defaultValue={f.q ?? ""}
-                placeholder="court, policy, defender…"
-              />
-            </Field>
-            <Field label="Category" htmlFor="category">
-              <Select id="category" name="category" defaultValue={f.category ?? ""}>
-                <option value="">Any category</option>
-                {OPPORTUNITY_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {CATEGORY_LABELS[c]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Area of law" htmlFor="area">
-              <Select id="area" name="area" defaultValue={f.area ?? ""}>
-                <option value="">Any area</option>
-                {areas.map((a) => (
-                  <option key={a.id} value={a.slug}>
-                    {a.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Employer type" htmlFor="employer">
-              <Select id="employer" name="employer" defaultValue={f.employer ?? ""}>
-                <option value="">Any employer</option>
-                {EMPLOYER_TYPES.map((e) => (
-                  <option key={e} value={e}>
-                    {EMPLOYER_TYPE_LABELS[e]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="State" htmlFor="state">
-                <Select id="state" name="state" defaultValue={f.state ?? ""}>
-                  <option value="">Any</option>
-                  {Object.entries(STATES).map(([code, s]) => (
-                    <option key={code} value={code}>
-                      {s.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="City" htmlFor="city">
-                <Input id="city" name="city" maxLength={80} defaultValue={f.city ?? ""} />
-              </Field>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Format" htmlFor="mode">
-                <Select id="mode" name="mode" defaultValue={f.mode ?? ""}>
-                  <option value="">Any</option>
-                  <option value="in_person">In person</option>
-                  <option value="remote">Remote</option>
-                  <option value="hybrid">Hybrid</option>
-                </Select>
-              </Field>
-              <Field label="Pay" htmlFor="pay">
-                <Select id="pay" name="pay" defaultValue={f.pay ?? ""}>
-                  <option value="">Any</option>
-                  <option value="paid">Paid or stipend</option>
-                  <option value="unpaid">Unpaid or credit only</option>
-                </Select>
-              </Field>
-              <Field label="Term" htmlFor="term">
-                <Select id="term" name="term" defaultValue={f.term ?? ""}>
-                  <option value="">Any</option>
-                  {TERMS.map((t) => (
-                    <option key={t} value={t}>
-                      {TERM_LABELS[t]}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Hours" htmlFor="commitment">
-                <Select id="commitment" name="commitment" defaultValue={f.commitment ?? ""}>
-                  <option value="">Any</option>
-                  <option value="full_time">Full time</option>
-                  <option value="part_time">Part time</option>
-                </Select>
-              </Field>
-            </div>
-            <Field label="Class year" htmlFor="year">
-              <Select id="year" name="year" defaultValue={f.year ?? ""}>
-                <option value="">Any year</option>
-                {CLASS_YEARS.map((y) => (
-                  <option key={y} value={y}>
-                    {CLASS_YEAR_LABELS[y]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Major requirement" htmlFor="majorReq">
-                <Select id="majorReq" name="majorReq" defaultValue={f.majorReq ?? ""}>
-                  <option value="">Either</option>
-                  <option value="none">None listed</option>
-                  <option value="has">Has one</option>
-                </Select>
-              </Field>
-              <Field label="Experience required" htmlFor="expReq">
-                <Select id="expReq" name="expReq" defaultValue={f.expReq ?? ""}>
-                  <option value="">Either</option>
-                  <option value="none">None listed</option>
-                  <option value="has">Has one</option>
-                </Select>
-              </Field>
-            </div>
-            <Field label="Deadline on or before" htmlFor="before">
-              <Input id="before" name="before" type="date" defaultValue={f.before ?? ""} />
-            </Field>
-            <div className="space-y-2">
-              <Checkbox
-                name="undergrad"
-                value="1"
-                defaultChecked={f.undergrad}
-                label="Open to undergraduates"
-              />
-              <Checkbox
-                name="accepting"
-                value="1"
-                defaultChecked={f.accepting}
-                label="Accepting applications (recently verified)"
-              />
-              <Checkbox
-                name="closed"
-                value="1"
-                defaultChecked={f.includeClosed}
-                label="Include closed listings (closed or deadline passed)"
-              />
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <button type="submit" className="pill-dark h-10 rounded-md px-5 text-sm font-bold">
-                Apply filters
-              </button>
-              {filtered ? (
-                <Link href="/experience" className="link self-center text-sm">
-                  Clear filters
-                </Link>
+      <ExploreLayout
+        sticky={false}
+        filters={
+          <FilterShell
+            defaultOpenNarrow={filtered && !f.q}
+            summary={
+              <span className="flex items-baseline gap-3">
+                <span className="t-h3">Filters</span>
+                <span className="text-fg-muted text-[0.8125rem]">
+                  {filtered ? `${activeFilterCount(f)} applied` : "Narrow the list"}
+                </span>
+              </span>
+            }
+          >
+            <LiveForm
+              method="get"
+              action="/experience"
+              aria-label="Filter listings"
+              className="px-4 pb-4 text-sm lg:px-0"
+            >
+              {f.q ? <input type="hidden" name="q" value={f.q} /> : null}
+              {f.sort && f.sort !== "deadline" ? (
+                <input type="hidden" name="sort" value={f.sort} />
               ) : null}
-            </div>
-          </form>
-        </aside>
+              {viewParam ? <input type="hidden" name="view" value={viewParam} /> : null}
+              <div className="grid gap-y-7">
+                <FilterGroup legend="Kind of experience">
+                  <SmallField label="Category" htmlFor="category">
+                    <Select id="category" name="category" defaultValue={f.category ?? ""}>
+                      <option value="">Any category</option>
+                      {OPPORTUNITY_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {CATEGORY_LABELS[c]}
+                        </option>
+                      ))}
+                    </Select>
+                  </SmallField>
+                  <SmallField label="Area of law" htmlFor="area">
+                    <Select id="area" name="area" defaultValue={f.area ?? ""}>
+                      <option value="">Any area</option>
+                      {areas.map((a) => (
+                        <option key={a.id} value={a.slug}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </SmallField>
+                  <SmallField label="Employer type" htmlFor="employer">
+                    <Select id="employer" name="employer" defaultValue={f.employer ?? ""}>
+                      <option value="">Any employer</option>
+                      {EMPLOYER_TYPES.map((e) => (
+                        <option key={e} value={e}>
+                          {EMPLOYER_TYPE_LABELS[e]}
+                        </option>
+                      ))}
+                    </Select>
+                  </SmallField>
+                </FilterGroup>
 
+                <FilterGroup legend="Location and format">
+                  <SmallField label="State" htmlFor="state">
+                    <Select id="state" name="state" defaultValue={f.state ?? ""}>
+                      <option value="">Any state</option>
+                      {Object.entries(STATES).map(([code, s]) => (
+                        <option key={code} value={code}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </SmallField>
+                  <SmallField label="City" htmlFor="city">
+                    <Input
+                      id="city"
+                      name="city"
+                      maxLength={80}
+                      defaultValue={f.city ?? ""}
+                      className="h-10"
+                    />
+                  </SmallField>
+                  <SmallField label="Format" htmlFor="mode">
+                    <Select id="mode" name="mode" defaultValue={f.mode ?? ""}>
+                      <option value="">Any format</option>
+                      <option value="in_person">In person</option>
+                      <option value="remote">Remote</option>
+                      <option value="hybrid">Hybrid</option>
+                    </Select>
+                  </SmallField>
+                </FilterGroup>
+
+                <FilterGroup legend="Timing and pay">
+                  <SmallField label="Term" htmlFor="term">
+                    <Select id="term" name="term" defaultValue={f.term ?? ""}>
+                      <option value="">Any term</option>
+                      {TERMS.map((t) => (
+                        <option key={t} value={t}>
+                          {TERM_LABELS[t]}
+                        </option>
+                      ))}
+                    </Select>
+                  </SmallField>
+                  <SmallField label="Hours" htmlFor="commitment">
+                    <Select id="commitment" name="commitment" defaultValue={f.commitment ?? ""}>
+                      <option value="">Any hours</option>
+                      <option value="full_time">Full time</option>
+                      <option value="part_time">Part time</option>
+                    </Select>
+                  </SmallField>
+                  <SmallField label="Pay" htmlFor="pay">
+                    <Select id="pay" name="pay" defaultValue={f.pay ?? ""}>
+                      <option value="">Any</option>
+                      <option value="paid">Paid or stipend</option>
+                      <option value="unpaid">Unpaid or credit only</option>
+                    </Select>
+                  </SmallField>
+                  <SmallField label="Deadline on or before" htmlFor="before">
+                    <Input
+                      id="before"
+                      name="before"
+                      type="date"
+                      defaultValue={f.before ?? ""}
+                      className="h-10"
+                    />
+                  </SmallField>
+                </FilterGroup>
+
+                <FilterGroup legend="Eligibility">
+                  <SmallField label="Class year" htmlFor="year">
+                    <Select id="year" name="year" defaultValue={f.year ?? ""}>
+                      <option value="">Any year</option>
+                      {CLASS_YEARS.map((y) => (
+                        <option key={y} value={y}>
+                          {CLASS_YEAR_LABELS[y]}
+                        </option>
+                      ))}
+                    </Select>
+                  </SmallField>
+                  <SmallField label="Major requirement" htmlFor="majorReq">
+                    <Select id="majorReq" name="majorReq" defaultValue={f.majorReq ?? ""}>
+                      <option value="">Either</option>
+                      <option value="none">None listed</option>
+                      <option value="has">Has one</option>
+                    </Select>
+                  </SmallField>
+                  <SmallField label="Experience required" htmlFor="expReq">
+                    <Select id="expReq" name="expReq" defaultValue={f.expReq ?? ""}>
+                      <option value="">Either</option>
+                      <option value="none">None listed</option>
+                      <option value="has">Has one</option>
+                    </Select>
+                  </SmallField>
+                  <Checkbox
+                    name="undergrad"
+                    value="1"
+                    defaultChecked={f.undergrad}
+                    label="Open to undergraduates"
+                  />
+                </FilterGroup>
+
+                <FilterGroup legend="Availability">
+                  <Checkbox
+                    name="accepting"
+                    value="1"
+                    defaultChecked={f.accepting}
+                    label="Accepting applications (recently verified)"
+                  />
+                  <Checkbox
+                    name="closed"
+                    value="1"
+                    defaultChecked={f.includeClosed}
+                    label="Include closed listings (closed or deadline passed)"
+                  />
+                </FilterGroup>
+              </div>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <button type="submit" className={buttonClass("primary", "sm", "h-9")}>
+                  Apply filters
+                </button>
+                {filtered ? (
+                  <Link href="/experience" className="link text-sm font-semibold">
+                    Clear filters
+                  </Link>
+                ) : null}
+              </div>
+            </LiveForm>
+          </FilterShell>
+        }
+      >
         <section aria-labelledby="results-h" className="min-w-0">
-          <div className="border-rule flex flex-wrap items-end justify-between gap-3 border-b pb-2.5">
-            <h2 id="results-h" className="t-h3">
-              {facets.total === 0
+          <FlashMessage sp={sp} />
+          <ResultsHeader
+            title={
+              facets.total === 0
                 ? "Listings"
-                : `${result.total.toLocaleString("en-US")} listing${result.total === 1 ? "" : "s"}${filtered ? " match" : ""}`}
-            </h2>
-            <Link href={suggestHref} className="link text-sm">
-              Suggest an opportunity
-            </Link>
-          </div>
+                : `${result.total.toLocaleString("en-US")} listing${result.total === 1 ? "" : "s"}${filtered ? " match" : ""}`
+            }
+            meta={
+              result.total > 0
+                ? `Showing ${from}–${to}. Open listings come first. The order is not a ranking.`
+                : undefined
+            }
+            controls={
+              result.rows.length ? (
+                <>
+                  <SortControl
+                    action="/experience"
+                    value={f.sort ?? "deadline"}
+                    options={OPPORTUNITY_SORTS.map((s) => ({
+                      value: s,
+                      label: OPPORTUNITY_SORT_LABELS[s],
+                    }))}
+                    hidden={{
+                      ...Object.fromEntries(
+                        new URLSearchParams(filtersToQuery({ ...f, sort: "deadline", page: 1 })),
+                      ),
+                      view: viewParam,
+                    }}
+                  />
+                  <ViewToggle
+                    current={view}
+                    listHref={`/experience${filtersToQuery(f) ? `?${filtersToQuery(f)}` : ""}`}
+                    tableHref={`/experience?${filtersToQuery(f)}${filtersToQuery(f) ? "&" : ""}view=table`}
+                  />
+                </>
+              ) : null
+            }
+          />
+          <AppliedFilters chips={chips} clearHref="/experience" />
           {hiddenClosed > 0 && result.rows.length > 0 ? (
             <p className="t-meta mt-3">
               {hiddenClosed.toLocaleString("en-US")} closed or expired listing
@@ -299,39 +479,21 @@ export default async function ExperiencePage({ searchParams }: { searchParams: S
                 </>
               ) : null}
             </EmptyState>
+          ) : view === "table" ? (
+            <ListingTable rows={result.rows} today={today} saves={saveFor} />
           ) : (
-            <>
-              <ul className="divide-border divide-y">
-                {result.rows.map((l) => (
-                  <ListingRow key={l.id} l={l} today={today} />
-                ))}
-              </ul>
-              {pages > 1 ? (
-                <nav aria-label="Pages" className="mt-6 flex flex-wrap items-center gap-4 text-sm">
-                  {f.page > 1 ? (
-                    <Link
-                      className="link"
-                      href={`/experience?${filtersToQuery(f, { page: f.page - 1 })}`}
-                    >
-                      ← Previous
-                    </Link>
-                  ) : null}
-                  <span className="t-meta">
-                    Page {f.page} of {pages}
-                  </span>
-                  {f.page < pages ? (
-                    <Link
-                      className="link"
-                      href={`/experience?${filtersToQuery(f, { page: f.page + 1 })}`}
-                    >
-                      Next →
-                    </Link>
-                  ) : null}
-                </nav>
-              ) : null}
-            </>
+            <ul className="divide-border divide-y">
+              {result.rows.map((l) => (
+                <ListingRow key={l.id} l={l} today={today} save={saveFor(l)} />
+              ))}
+            </ul>
           )}
-          <p className="t-meta mt-6 max-w-2xl">
+          <Pager
+            page={f.page}
+            pages={pages}
+            href={(p) => withView(filtersToQuery(f, { page: p }))}
+          />
+          <p className="t-meta border-border-strong mt-8 max-w-2xl border-l-2 pl-3">
             Availability changes often. &ldquo;Accepting applications&rdquo; is shown only when a
             reviewer confirmed it on the official page within that source&rsquo;s check window;
             otherwise you will see the date it was last verified. Listings that are closed or whose
@@ -339,9 +501,9 @@ export default async function ExperiencePage({ searchParams }: { searchParams: S
             the organization&rsquo;s own page before applying.
           </p>
         </section>
-      </div>
+      </ExploreLayout>
 
-      <Band tone="warm" labelledBy="browse-h" className="mt-16">
+      <Band tone="fog" labelledBy="browse-h" className="mt-16">
         <h2 id="browse-h" className="t-h2">
           Browse by kind of experience
         </h2>
@@ -349,29 +511,50 @@ export default async function ExperiencePage({ searchParams }: { searchParams: S
           What each category means on this site. Counts are verified, published listings that are
           still open (not closed and not past their deadline).
         </p>
-        <dl className="mt-6 grid gap-x-10 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-          {OPPORTUNITY_CATEGORIES.filter((c) => c !== "other").map((c) => {
-            const n = facets.byCategory[c] ?? 0;
-            return (
-              <div key={c}>
-                <dt className="font-bold">
-                  {n > 0 ? (
-                    <Link className="link" href={`/experience?category=${c}`}>
-                      {CATEGORY_LABELS[c]}
-                    </Link>
-                  ) : (
-                    CATEGORY_LABELS[c]
-                  )}{" "}
-                  <span className="t-meta font-normal">
-                    {n > 0 ? `${n} open listing${n === 1 ? "" : "s"}` : "No open listings"}
-                  </span>
-                </dt>
-                <dd className="text-fg-muted mt-0.5 text-sm">{CATEGORY_DESCRIPTIONS[c]}</dd>
-              </div>
-            );
-          })}
-        </dl>
+        <div className="border-border bg-surface mt-6 overflow-hidden rounded-lg border">
+          <dl className="divide-border grid divide-y sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3">
+            {OPPORTUNITY_CATEGORIES.filter((c) => c !== "other").map((c) => {
+              const n = facets.byCategory[c] ?? 0;
+              return (
+                <div key={c} className="border-border px-5 py-4 sm:border-b">
+                  <dt className="font-bold">
+                    {n > 0 ? (
+                      <Link className="link" href={`/experience?category=${c}`}>
+                        {CATEGORY_LABELS[c]}
+                      </Link>
+                    ) : (
+                      CATEGORY_LABELS[c]
+                    )}{" "}
+                    <span className="t-meta font-normal">
+                      {n > 0 ? `${n} open listing${n === 1 ? "" : "s"}` : "No open listings"}
+                    </span>
+                  </dt>
+                  <dd className="text-fg-muted mt-0.5 text-sm">{CATEGORY_DESCRIPTIONS[c]}</dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
       </Band>
+    </div>
+  );
+}
+
+function SmallField({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <label htmlFor={htmlFor} className="text-fg-muted mb-1 block text-xs">
+        {label}
+      </label>
+      {children}
     </div>
   );
 }

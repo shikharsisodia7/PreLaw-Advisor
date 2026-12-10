@@ -32,7 +32,7 @@ export function PrefillPanel({
 }) {
   const filled = prefill ? Object.entries(prefill.values) : [];
   return (
-    <div className="border-border space-y-4 rounded-md border px-4 py-4">
+    <div className="border-border bg-surface-muted space-y-4 rounded-lg border px-4 py-4 sm:px-5">
       <div>
         <h2 className="t-h3 text-lg">Prefill from a school</h2>
         <p className="t-meta mt-1">

@@ -7,9 +7,11 @@ import { compareScore, type ScoreVsSchool } from "@/lib/lsat/schools";
 import { signed, summarizeKind } from "@/lib/lsat/stats";
 import { loadAttempts, loadSavedSchoolPercentiles, toStat } from "@/server/lsat";
 import { WorkspaceHeader, WorkspaceSection } from "@/components/workspace/page-header";
+import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/states";
+import { KeyFigure, KeyFigures } from "@/components/lsat/bits";
 
 export const metadata: Metadata = { title: "LSAT and your saved schools" };
 export const dynamic = "force-dynamic";
@@ -52,26 +54,38 @@ export default async function LsatSchoolsPage() {
         description="Your official LSAT beside each saved school's published 25th percentile, median and 75th percentile LSAT."
       />
 
-      <p className="border-primary bg-primary-soft text-fg border-l-4 px-5 py-4 text-[0.9375rem]">
+      <p className="border-primary bg-primary-soft text-fg rounded-r-md border-l-4 px-5 py-4 text-[0.9375rem]">
         <strong className="font-semibold">Descriptive, not a prediction.</strong> Published
         percentiles describe the LSAT scores of a past entering class. They are not cutoffs, and
         where your score falls says nothing about your chance of admission. Only official, completed
         LSAT scores are used here; practice scores never are.
       </p>
 
-      <dl className="grid max-w-xl grid-cols-2 gap-4">
-        <div className="border-border bg-surface rounded-lg border p-4">
-          <dt className="text-fg-muted text-xs font-semibold uppercase">Highest official</dt>
-          <dd className="num mt-1 text-3xl font-bold">{highest ?? "—"}</dd>
-        </div>
-        <div className="border-border bg-surface rounded-lg border p-4">
-          <dt className="text-fg-muted text-xs font-semibold uppercase">Latest official</dt>
-          <dd className="num mt-1 text-3xl font-bold">{latest ?? "—"}</dd>
-          {official.latest ? (
-            <dd className="text-fg-muted text-xs">{shortDate(official.latest.date)}</dd>
-          ) : null}
-        </div>
-      </dl>
+      <KeyFigures label="Official scores used here">
+        <KeyFigure
+          label="Highest official"
+          source="official"
+          value={highest}
+          sub="Used for “where your highest falls”"
+        />
+        <KeyFigure
+          label="Latest official"
+          source="official"
+          value={latest}
+          sub={official.latest ? shortDate(official.latest.date) : "No dated official score"}
+        />
+        <KeyFigure
+          label="Saved schools"
+          value={schools.length}
+          sub={`${schools.filter((x) => x.p50 !== null).length} with a published median`}
+        />
+        <KeyFigure
+          label="Practice scores"
+          value="Not used"
+          className="[&_dd.num]:text-[1.25rem]"
+          sub="Only official, completed attempts count"
+        />
+      </KeyFigures>
 
       {highest === null ? (
         <EmptyState
@@ -140,7 +154,13 @@ export default async function LsatSchoolsPage() {
                     <Td>{reported ? <Diffs c={h} /> : NR}</Td>
                     <Td>{reported ? <Diffs c={l} /> : NR}</Td>
                     <Td className="text-sm">
-                      {h ? BAND_LABELS[h.band] : <span className="text-fg-muted">—</span>}
+                      {h && h.band !== "insufficient_data" ? (
+                        <Badge tone="neutral">{BAND_LABELS[h.band]}</Badge>
+                      ) : h ? (
+                        BAND_LABELS[h.band]
+                      ) : (
+                        <span className="text-fg-muted">—</span>
+                      )}
                     </Td>
                   </tr>
                 );

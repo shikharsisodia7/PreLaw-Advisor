@@ -40,7 +40,7 @@ test("filter schools by area of law and program type, then by tuition", async ({
 
 test("acceptance-rate and joint-degree filters apply from the URL", async ({ page }) => {
   await page.goto("/schools?acceptanceMax=20&sort=acceptance_asc");
-  await expect(page.getByText(/Acceptance % …–20/)).toBeVisible();
+  await expect(page.getByText(/Acceptance % ≤ 20/)).toBeVisible();
   await expect(page.locator("table tbody tr").first()).toBeVisible();
   await page.goto("/schools?pairing=J.D.%2FM.B.A.");
   await expect(page.getByText(/Joint degree: J\.D\.\/M\.B\.A\./).first()).toBeVisible();

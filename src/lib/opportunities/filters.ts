@@ -40,7 +40,17 @@ export type OpportunityFilters = {
   includeClosed: boolean;
   term: Term | null;
   commitment: Exclude<Commitment, "unknown" | "varies"> | null;
+  /** Result order. Open listings always come first; this orders within open and closed. */
+  sort?: OpportunitySort;
   page: number;
+};
+
+export const OPPORTUNITY_SORTS = ["deadline", "verified", "organization"] as const;
+export type OpportunitySort = (typeof OPPORTUNITY_SORTS)[number];
+export const OPPORTUNITY_SORT_LABELS: Record<OpportunitySort, string> = {
+  deadline: "Nearest deadline",
+  verified: "Most recently verified",
+  organization: "Organization (A–Z)",
 };
 
 type SP = Record<string, string | string[] | undefined>;
@@ -86,6 +96,7 @@ export function parseOpportunityFilters(sp: SP): OpportunityFilters {
       one(sp, "commitment"),
       COMMITMENTS.filter((c) => c === "full_time" || c === "part_time"),
     ),
+    sort: pick(one(sp, "sort"), OPPORTUNITY_SORTS) ?? "deadline",
     page: Number.isInteger(page) && page > 0 && page < 1000 ? page : 1,
   };
 }
@@ -116,7 +127,10 @@ export function activeFilterCount(f: OpportunityFilters): number {
 }
 
 /** Rebuild a query string from filters (used for pagination links). */
-export function filtersToQuery(f: OpportunityFilters, overrides: Partial<{ page: number }> = {}) {
+export function filtersToQuery(
+  f: OpportunityFilters,
+  overrides: Partial<{ page: number; sort: OpportunitySort }> = {},
+) {
   const p = new URLSearchParams();
   const set = (k: string, v: string | null | boolean | number) => {
     if (v === null || v === false || v === "") return;
@@ -139,6 +153,8 @@ export function filtersToQuery(f: OpportunityFilters, overrides: Partial<{ page:
   set("closed", f.includeClosed);
   set("term", f.term);
   set("commitment", f.commitment);
+  const sort = overrides.sort ?? f.sort;
+  if (sort && sort !== "deadline") set("sort", sort);
   const page = overrides.page ?? f.page;
   if (page > 1) set("page", page);
   return p.toString();

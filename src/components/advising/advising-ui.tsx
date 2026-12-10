@@ -1,70 +1,10 @@
-import Link from "next/link";
+import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
-import { cn } from "@/lib/cn";
 import { scopeLabel } from "@/lib/advising/scopes";
 import { cellText, SUPPRESSED_LABEL } from "@/lib/advising/suppression";
 import type { ReportSection } from "@/lib/advising/report";
-
-/** In-section navigation for the student Advisor Center and the Advisor Portal. */
-export function SubNav({
-  label,
-  items,
-  current,
-}: {
-  label: string;
-  items: ReadonlyArray<readonly [href: string, text: string]>;
-  current: string;
-}) {
-  return (
-    <nav
-      aria-label={label}
-      // The workspace sidebar already lists the student pages on wide screens.
-      className={cn("border-border mt-5 border-b", items === STUDENT_NAV && "lg:hidden")}
-    >
-      <ul className="-mb-px flex flex-wrap gap-x-1">
-        {items.map(([href, text]) => {
-          const active = current === href;
-          return (
-            <li key={href}>
-              <Link
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "inline-block border-b-2 px-3 py-2 text-sm font-semibold",
-                  active
-                    ? "border-primary text-primary"
-                    : "text-fg-muted hover:text-fg border-transparent",
-                )}
-              >
-                {text}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
-export const STUDENT_NAV = [
-  ["/advising", "My advisors"],
-  ["/advising/sharing", "Sharing"],
-  ["/advising/appointments", "Appointments"],
-  ["/advising/events", "Events"],
-  ["/advising/resources", "Resources"],
-] as const;
-
-export const PORTAL_NAV = [
-  ["/advisor-portal", "Dashboard"],
-  ["/advisor-portal/invitations", "Invitations"],
-  ["/advisor-portal/appointments", "Appointments"],
-  ["/advisor-portal/events", "Events"],
-  ["/advisor-portal/resources", "Resources"],
-  ["/advisor-portal/reports", "Reports"],
-  ["/advisor-portal/profile", "Profile"],
-] as const;
 
 export function StatusBadge({
   map,
@@ -102,12 +42,17 @@ export function ScopeChips({
   );
 }
 
-/** Placeholder for a section the student has not granted. */
+/** Placeholder for a section the student has not granted. Says so in words, with a lock. */
 export function NotShared({ what }: { what: string }) {
   return (
-    <p className="border-border bg-band-warm text-fg-muted rounded-md border px-4 py-3 text-sm">
-      Not shared by the student. {what} appears here only if the student chooses to share it.
-    </p>
+    <div className="border-border-strong/60 bg-surface-muted text-fg-muted flex items-start gap-3 rounded-md border border-dashed px-4 py-3 text-sm">
+      <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+      <p>
+        <strong className="text-fg font-semibold">Not shared by the student.</strong> You will see{" "}
+        {what.charAt(0).toLowerCase() + what.slice(1)} here only if they choose to share it with
+        you.
+      </p>
+    </div>
   );
 }
 
@@ -133,9 +78,9 @@ export function ReportTables({
   idPrefix: string;
 }) {
   return (
-    <div className="space-y-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-6 xl:grid-cols-2">
       {sections.map((s) => (
-        <DataTable key={s.metric} caption={s.title} className="max-w-3xl">
+        <DataTable key={s.metric} caption={s.title}>
           <thead>
             <tr>
               <Th>Category</Th>

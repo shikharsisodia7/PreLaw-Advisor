@@ -18,6 +18,7 @@ import { Field, Input, Select } from "@/components/ui/form";
 import { EmptyState } from "@/components/ui/states";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
 import { WorkspaceSection } from "@/components/workspace/page-header";
+import { AdminHeader } from "@/components/admin/admin-ui";
 
 export const metadata: Metadata = { title: "Advisors · Admin" };
 export const dynamic = "force-dynamic";
@@ -88,15 +89,11 @@ export default async function AdminAdvisorsPage({
 
   return (
     <div className="space-y-10">
-      <header>
-        <h2 className="t-h3">Advisors</h2>
-        <p className="text-fg-muted mt-1 max-w-3xl text-sm">
-          Grant an advisor role to an existing account, set the institution that groups advisors for
-          the faculty-administrator report, and deactivate advisors who leave. Every change is
-          written to the audit log. Administrators get no access to student records through this
-          feature.
-        </p>
-      </header>
+      <AdminHeader
+        section="Advisors"
+        title="Advisor roles"
+        description="Grant an advisor role to an existing account, set the institution that groups advisors for the faculty-administrator report, and deactivate advisors who leave. Every change is written to the audit log. Administrators get no access to student records through this feature."
+      />
       <FlashMessage sp={sp} />
 
       <WorkspaceSection
@@ -104,7 +101,10 @@ export default async function AdminAdvisorsPage({
         title="Grant an advisor role"
         description="The person must already have a PreLaw Advisor account. Granting again updates the role and reactivates the advisor."
       >
-        <form action={onGrant} className="grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <form
+          action={onGrant}
+          className="bg-surface-muted border-border grid gap-4 rounded-lg border px-4 py-5 sm:grid-cols-2 sm:px-5 lg:grid-cols-3"
+        >
           <Field label="Account email" htmlFor="g-email" required>
             <Input
               id="g-email"
@@ -139,9 +139,12 @@ export default async function AdminAdvisorsPage({
 
       <WorkspaceSection id="list" title="Advisor accounts" description={`${rows.length} total`}>
         {rows.length ? (
-          <ul className="divide-border border-border divide-y border-y">
+          <ul className="space-y-3">
             {rows.map(({ p, email }) => (
-              <li key={p.userId} className="space-y-3 py-4 text-sm">
+              <li
+                key={p.userId}
+                className="border-border space-y-3 rounded-lg border px-4 py-4 text-sm sm:px-5"
+              >
                 <div className="flex flex-wrap items-center gap-2">
                   <strong className="text-base font-semibold">{p.displayName}</strong>
                   <Badge tone={p.status === "active" ? "success" : "neutral"}>
@@ -154,7 +157,10 @@ export default async function AdminAdvisorsPage({
                   </span>
                 </div>
                 <p>
-                  Invite code: <span className="font-mono tracking-widest">{p.inviteCode}</span>
+                  <span className="text-fg-muted">Invite code:</span>{" "}
+                  <span className="bg-surface-muted rounded px-1.5 py-0.5 font-mono tracking-widest">
+                    {p.inviteCode}
+                  </span>
                 </p>
                 <div className="flex flex-wrap items-start gap-2">
                   <form action={onStatus}>
@@ -186,8 +192,8 @@ export default async function AdminAdvisorsPage({
                     </ConfirmSubmit>
                   </form>
                 </div>
-                <details>
-                  <summary className="cursor-pointer font-semibold">
+                <details className="border-border border-t pt-3">
+                  <summary className="text-primary cursor-pointer font-semibold">
                     Change role or institution
                   </summary>
                   <form

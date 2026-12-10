@@ -22,6 +22,7 @@ import { Field, Select, Textarea } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit";
 import { ReviewHistory } from "@/components/opportunities/history";
 import { ConfirmReadFields, ListingFields } from "@/components/opportunities/listing-form";
+import { AdminHeader } from "@/components/admin/admin-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -103,16 +104,19 @@ export default async function CandidatePage({
 
   return (
     <div className="space-y-10">
-      <FlashMessage sp={sp} />
-      <p className="text-sm">
-        <Link href="/admin/opportunities" className="link">
-          ← Review queues
-        </Link>
-      </p>
+      <div>
+        <AdminHeader
+          section="Experience Finder · Candidate"
+          title={c.title ?? "Untitled lead"}
+          description="A lead only. A listing is created when a reviewer reads the official application page and records the details."
+          back={{ href: "/admin/opportunities", label: "Review queues" }}
+        />
+        <FlashMessage sp={sp} />
+      </div>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section aria-labelledby="cand-h" className="min-w-0 space-y-4">
-          <h2 id="cand-h" className="t-h3">
-            Candidate: {c.title ?? "Untitled lead"}
+          <h2 id="cand-h" className="t-h3 border-border border-b pb-2.5">
+            Proposed details
           </h2>
           <p className="border-info/30 bg-info-soft rounded-md border px-3 py-2 text-sm">
             Proposed data below is unverified. Open the official page and check every field before
@@ -178,7 +182,7 @@ export default async function CandidatePage({
         </section>
 
         <section aria-labelledby="dup-h" className="min-w-0 space-y-3">
-          <h2 id="dup-h" className="t-h3">
+          <h2 id="dup-h" className="t-h3 border-border border-b pb-2.5">
             Possible duplicates
           </h2>
           {detail.dups.listings.length + detail.dups.candidates.length === 0 ? (
@@ -275,7 +279,7 @@ export default async function CandidatePage({
 
       {open ? (
         <section aria-labelledby="create-h" className="space-y-4">
-          <div className="border-rule border-b pb-2">
+          <div className="border-border border-b pb-2.5">
             <h2 id="create-h" className="t-h3">
               Create a listing from this candidate
             </h2>

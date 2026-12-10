@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit";
 import { DataTable, Td, Th } from "@/components/ui/table";
 import { SourceFields } from "@/components/opportunities/source-form";
+import { AdminHeader } from "@/components/admin/admin-ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Opportunity sources" };
@@ -38,17 +39,22 @@ export default async function OpportunitySourcesPage({
   const sources = await listSources();
   return (
     <div className="space-y-10">
-      <FlashMessage sp={sp} />
       <header>
-        <h2 className="t-h2">Opportunity source registry</h2>
-        <p className="text-fg-muted mt-2 max-w-3xl text-sm">
-          Official program pages that discovery may watch. Discovery fetches only active sources
-          marked &ldquo;Allowed&rdquo; (robots.txt is checked again on every fetch) and only creates
-          review candidates. Sources marked disallowed or unknown are manual review only.{" "}
-          <code>npm run data:opportunities -- discover</code>
-        </p>
+        <AdminHeader
+          section="Experience Finder"
+          title="Opportunity source registry"
+          description={
+            <>
+              Official program pages that discovery may watch. Discovery fetches only active sources
+              marked &ldquo;Allowed&rdquo; (robots.txt is checked again on every fetch) and only
+              creates review candidates. Sources marked disallowed or unknown are manual review
+              only. <code>npm run data:opportunities -- discover</code>
+            </>
+          }
+        />
+        <FlashMessage sp={sp} />
         {!isAdmin ? (
-          <p className="t-meta mt-2 max-w-3xl">
+          <p className="border-info/30 bg-info-soft text-info -mt-2 max-w-3xl rounded-md border px-3 py-2 text-sm">
             You have read-only access. Only administrators can add or edit sources, because a source
             marked &ldquo;Allowed&rdquo; is fetched automatically. Ask an administrator if a source
             needs to change.
@@ -57,7 +63,7 @@ export default async function OpportunitySourcesPage({
       </header>
 
       <section aria-labelledby="list-h" className="space-y-3">
-        <h2 id="list-h" className="t-h3">
+        <h2 id="list-h" className="t-h3 border-border border-b pb-2.5">
           Sources ({sources.length})
         </h2>
         {sources.length === 0 ? (
@@ -128,7 +134,7 @@ export default async function OpportunitySourcesPage({
 
       {isAdmin ? (
         <section aria-labelledby="add-h" className="max-w-3xl space-y-3">
-          <div className="border-rule border-b pb-2">
+          <div className="border-border border-b pb-2.5">
             <h2 id="add-h" className="t-h3">
               Add a source
             </h2>

@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { asc, desc, eq } from "drizzle-orm";
 import { admissionsCycles, applications, lawSchools, userDocuments } from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
+import { DEFAULT_TIME_ZONE } from "@/lib/deadlines";
 import { requireUser } from "@/lib/session";
 import { humanize } from "@/lib/status";
 import { ALLOWED_TYPES, MAX_DOCUMENT_BYTES } from "@/lib/storage";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Panel } from "@/components/ui/panel";
 import { EmptyState } from "@/components/ui/states";
+import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
 import { DocumentUploader, DeleteDocumentButton } from "@/components/workspace/document-uploader";
+import { WorkspaceHeader } from "@/components/workspace/page-header";
 
 export const metadata: Metadata = { title: "Documents" };
 export const dynamic = "force-dynamic";
@@ -35,78 +38,85 @@ export default async function DocumentsPage() {
       .orderBy(asc(lawSchools.name)),
   }));
   const types = [...new Set(Object.values(ALLOWED_TYPES).map((t) => t.label))].join(", ");
+  const totalBytes = docs.reduce((s, { d }) => s + d.byteSize, 0);
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="t-h2">Documents</h1>
-        <p className="text-fg-muted mt-1 text-sm">
-          Private storage for your planning copies — résumé, statements, unofficial transcripts,
-          award and decision letters. Only you can open these files; download links expire after one
-          minute.
-        </p>
-      </header>
-      <Card>
-        <CardHeader
-          title="Upload"
-          description={`${types}. Up to ${Math.floor(MAX_DOCUMENT_BYTES / 1024 / 1024)} MB.`}
-        />
-        <DocumentUploader
-          applications={apps.map((a) => ({ id: a.id, label: `${a.school} (${a.cycle})` }))}
-        />
-      </Card>
-      {docs.length ? (
-        <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
-          <table className="w-full min-w-[36rem] text-sm">
-            <caption className="sr-only">Your documents</caption>
-            <thead className="bg-surface-muted text-fg-muted text-left text-xs">
+    <div className="space-y-7">
+      <WorkspaceHeader
+        section="My Applications"
+        title="Documents"
+        description="Private storage for your planning copies: résumé, statements, unofficial transcripts, award and decision letters. Only you can open these files, and download links expire after one minute."
+      />
+
+      <section aria-labelledby="docs-h" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="docs-h" className="t-h3">
+            Uploaded documents
+          </h2>
+          {docs.length ? (
+            <p className="t-meta">
+              {docs.length} {docs.length === 1 ? "file" : "files"} · {size(totalBytes)} in total
+            </p>
+          ) : null}
+        </div>
+        {docs.length ? (
+          <DataTable caption="Your documents" captionHidden className="rounded-lg border">
+            <thead>
               <tr>
-                <th scope="col" className="px-4 py-2.5">
-                  Document
-                </th>
-                <th scope="col" className="px-3 py-2.5">
-                  Type
-                </th>
-                <th scope="col" className="px-3 py-2.5">
-                  Application
-                </th>
-                <th scope="col" className="px-3 py-2.5">
-                  Size
-                </th>
-                <th scope="col" className="px-4 py-2.5">
+                <Th>Document</Th>
+                <Th>Type</Th>
+                <Th>Application</Th>
+                <Th>Uploaded</Th>
+                <Th className="text-right">Size</Th>
+                <Th>
                   <span className="sr-only">Actions</span>
-                </th>
+                </Th>
               </tr>
             </thead>
-            <tbody className="divide-border divide-y">
+            <tbody>
               {docs.map(({ d, school }) => (
-                <tr key={d.id}>
-                  <td className="px-4 py-2.5">
+                <tr key={d.id} className="hover:bg-surface-muted">
+                  <Td className="min-w-48">
                     <a
                       href={`/api/documents/${d.id}/download`}
-                      className="text-primary font-medium hover:underline"
+                      className="text-primary font-semibold hover:underline"
                     >
                       {d.title}
                     </a>
-                    <div className="text-fg-muted text-xs">
-                      {d.originalFileName} · {new Date(d.createdAt).toLocaleDateString("en-US")}
-                    </div>
-                  </td>
-                  <td className="px-3 py-2.5">{humanize(d.kind)}</td>
-                  <td className="text-fg-muted px-3 py-2.5">{school ?? "—"}</td>
-                  <td className="num text-fg-muted px-3 py-2.5">{size(d.byteSize)}</td>
-                  <td className="px-4 py-2.5 text-right">
+                    <span className="t-meta block break-all">{d.originalFileName}</span>
+                  </Td>
+                  <Td>{humanize(d.kind)}</Td>
+                  <Td>{school ?? <span className="text-fg-muted">General</span>}</Td>
+                  <Td className="num whitespace-nowrap">
+                    {new Date(d.createdAt).toLocaleDateString("en-US", {
+                      dateStyle: "medium",
+                      timeZone: DEFAULT_TIME_ZONE,
+                    })}
+                  </Td>
+                  <TdNum className="text-fg-muted whitespace-nowrap">{size(d.byteSize)}</TdNum>
+                  <Td className="text-right">
                     <DeleteDocumentButton id={d.id} title={d.title} />
-                  </td>
+                  </Td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
-      ) : (
-        <EmptyState title="No documents yet">
-          Upload your résumé or a draft statement to keep everything in one place.
-        </EmptyState>
-      )}
+          </DataTable>
+        ) : (
+          <EmptyState title="No documents yet">
+            Upload your résumé or a draft statement with the form below to keep everything in one
+            place. You can link each file to the application it belongs to.
+          </EmptyState>
+        )}
+      </section>
+
+      <Panel
+        id="upload"
+        title="Upload a document"
+        description={`Accepted: ${types}. Up to ${Math.floor(MAX_DOCUMENT_BYTES / 1024 / 1024)} MB per file. Fields marked with an asterisk are required.`}
+      >
+        <DocumentUploader
+          applications={apps.map((a) => ({ id: a.id, label: `${a.school} (${a.cycle})` }))}
+        />
+      </Panel>
     </div>
   );
 }

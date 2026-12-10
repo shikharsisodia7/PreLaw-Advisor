@@ -38,6 +38,8 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 export const CHECKLIST_STATUSES = [
   "not_started",
   "in_progress",
+  // Waiting on someone else: a recommender, a registrar, a fee waiver decision (0028).
+  "waiting",
   "ready",
   "submitted",
   "complete",
@@ -66,9 +68,12 @@ export function humanize(s: string): string {
     not_applicable: "Not applicable",
     under_review: "Under review",
     ready_to_submit: "Ready to submit",
+    planning: "Not started",
+    waiting: "Waiting on someone else",
     interview: "Interview requested",
     interview_completed: "Interview completed",
-    submitted: "Submitted",
+    // PreLaw Advisor never submits anything: the student submits through LSAC or the school.
+    submitted: "Submitted externally",
     between_25_50: "25th–median",
   };
   if (special[s]) return special[s]!;
@@ -139,6 +144,7 @@ export function toneForStatus(
       "requested",
       "confirmed",
       "ready",
+      "waiting",
       "revising",
     ].includes(s)
   )

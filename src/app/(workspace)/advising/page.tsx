@@ -12,7 +12,7 @@ import {
 } from "@/server/actions/advising";
 import { getAdvisorDirectory, getStudentAdvisingOverview } from "@/server/advising";
 import { backWith, str } from "@/server/forms";
-import { ScopeChips, StatusBadge, STUDENT_NAV, SubNav } from "@/components/advising/advising-ui";
+import { ScopeChips, StatusBadge } from "@/components/advising/advising-ui";
 import { FlashMessage } from "@/components/ui/flash";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { EmptyState } from "@/components/ui/states";
@@ -81,14 +81,11 @@ export default async function AdvisingPage({
 
   return (
     <div className="space-y-10">
-      <div>
-        <WorkspaceHeader
-          section="Advisor Center"
-          title="My advisors"
-          description="Connect with a prelaw advisor at your school. Connecting shares nothing: you choose what each advisor can see, one category or item at a time, and you can stop sharing whenever you like."
-        />
-        <SubNav label="Advisor Center" items={STUDENT_NAV} current="/advising" />
-      </div>
+      <WorkspaceHeader
+        section="Advising"
+        title="My advisors"
+        description="Connect with a prelaw advisor at your school. Connecting shares nothing: you choose what each advisor can see, one category or item at a time, and you can stop sharing whenever you like."
+      />
       <FlashMessage sp={sp} />
 
       <WorkspaceSection

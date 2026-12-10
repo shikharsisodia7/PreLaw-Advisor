@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { listStateBarSchools, schoolsInCountry, STATE_BAR_LABELS } from "@/server/world";
 import { safeExternalUrl } from "@/components/data/source";
 import { Band, PageMasthead, SectionIntro } from "@/components/editorial/layout";
+import { ResultsHeader } from "@/components/explore/explore";
 import { DataFreshness } from "@/components/editorial/data";
 import { Badge } from "@/components/ui/badge";
 
@@ -54,7 +55,7 @@ export default async function CountryPage({
         title={found.country.country_name}
         lead={`${schools.length} ${schools.length === 1 ? "school is" : "schools are"} listed for this country, ${found.country.with_website} with an official website.`}
       />
-      <Band tone="plain">
+      <Band tone="plain" flush innerClassName="pt-8 pb-14">
         <DataFreshness className="max-w-3xl">
           {isUs
             ? "Schools marked “ABA list” are matched to a school on the ABA Council's current list and have a full profile in the directory. A school without the mark was not matched. It may be a school outside the ABA list, a closed school, or a school listed under a different name, and only the California schools listed below carry a State Bar classification. For any other state, this page does not say whether a state authority accredits a school."
@@ -75,21 +76,28 @@ export default async function CountryPage({
                 key={k as string}
                 href={k === "all" ? base : `${base}?list=${k}`}
                 aria-current={view === k ? "page" : undefined}
-                className="border-border-strong hover:border-fg aria-[current=page]:border-primary aria-[current=page]:bg-primary-soft rounded-md border px-3.5 py-1.5 text-sm font-semibold"
+                className="border-border-strong hover:border-fg aria-[current=page]:bg-fg aria-[current=page]:text-bg aria-[current=page]:border-fg rounded-full border px-3.5 py-1.5 text-sm font-semibold"
               >
-                {label} <span className="text-fg-muted num">{n as number}</span>
+                {label} <span className="num opacity-75">{n as number}</span>
               </Link>
             ))}
           </nav>
         ) : null}
-        <ul className="border-border bg-surface mt-8 divide-y overflow-hidden rounded-xl border">
+        <ResultsHeader
+          className="mt-8"
+          title={`${schools.length} ${schools.length === 1 ? "school" : "schools"}`}
+          meta="Alphabetical. Being listed is not a ranking and says nothing about accreditation."
+        />
+        <ul className="divide-border divide-y">
           {schools.map((s) => (
             <li key={s.id}>
               <Link
                 href={`/world/school/${s.wikidata_id}`}
-                className="hover:bg-band flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3.5"
+                className="hover:bg-surface-muted flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 py-3.5"
               >
-                <span className="font-bold">{s.name}</span>
+                <span className="text-primary font-bold underline-offset-4 hover:underline">
+                  {s.name}
+                </span>
                 <span className="flex flex-wrap items-center gap-2 text-sm">
                   {s.matched_slug ? <Badge tone="primary">ABA list</Badge> : null}
                   {s.state_bar_category ? (
@@ -127,7 +135,7 @@ export default async function CountryPage({
             return (
               <div key={cat} className="mt-8">
                 <h3 className="font-bold">{label.replace("California: ", "")}</h3>
-                <ul className="border-border bg-surface mt-3 divide-y overflow-hidden rounded-xl border">
+                <ul className="border-border bg-surface mt-3 divide-y overflow-hidden rounded-lg border">
                   {group.map((c) => {
                     const site = safeExternalUrl(c.website_url);
                     return (

@@ -52,7 +52,7 @@ import {
 import { backWith, bool, str } from "@/server/forms";
 import { fmt } from "@/components/data/value";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader } from "@/components/ui/card";
+import { CompletionMark, Panel, ProgressBar, type Completion } from "@/components/ui/panel";
 import { FlashMessage } from "@/components/ui/flash";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
@@ -308,21 +308,79 @@ export default async function ApplicationPage({
   const linked = new Set(data.links.map((l) => l.essayId));
   const assignedIds = new Set(data.assigned.map((x) => x.recommenderId));
   const d = data.decision;
+  const linkedEssays = data.essays.filter((e) => linked.has(e.id));
+  const assignedRecs = data.recs.filter((r) => assignedIds.has(r.id));
+  const requirementItems = data.items.filter((i) => i.source === "requirement").length;
+  const summary: { label: string; href: string; state: Completion; detail: string }[] = [
+    {
+      label: "Checklist",
+      href: "#checklist",
+      state: progress.label === "Complete" ? "complete" : progress.done > 0 ? "started" : "empty",
+      detail: progress.applicable
+        ? `${progress.done} of ${progress.applicable} done`
+        : "No items yet",
+    },
+    {
+      label: "Essays",
+      href: "#essays",
+      state: !linkedEssays.length
+        ? "empty"
+        : linkedEssays.every((e) => e.status === "final")
+          ? "complete"
+          : "started",
+      detail: linkedEssays.length
+        ? `${linkedEssays.length} linked, ${linkedEssays.filter((e) => e.status === "final").length} final`
+        : "None linked",
+    },
+    {
+      label: "Recommendations",
+      href: "#recommendations",
+      state: !assignedRecs.length
+        ? "empty"
+        : assignedRecs.every((r) => r.status === "submitted" || r.status === "complete")
+          ? "complete"
+          : "started",
+      detail: assignedRecs.length ? `${assignedRecs.length} assigned` : "None assigned",
+    },
+    {
+      label: "Deadlines",
+      href: "#status",
+      state: data.deadlines.length ? "complete" : "empty",
+      detail: data.deadlines.length
+        ? `Next ${formatDateOnly(data.deadlines[0]!.dueDate, { short: true })}`
+        : "None added",
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      <nav aria-label="Breadcrumb" className="text-fg-muted text-sm">
-        <Link href="/applications" className="hover:underline">
-          Applications
-        </Link>{" "}
-        / <span className="text-fg">{data.school.name}</span>
+      <nav aria-label="Breadcrumb" className="t-meta">
+        <ol className="flex flex-wrap items-center gap-2">
+          <li>
+            <Link href="/applications" className="hover:underline">
+              My Applications
+            </Link>
+          </li>
+          <li aria-hidden>/</li>
+          <li aria-current="page" className="text-fg font-semibold">
+            {data.school.name}
+          </li>
+        </ol>
       </nav>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="t-h2">{data.school.name}</h1>
-          <p className="text-fg-muted mt-1 flex flex-wrap items-center gap-2 text-sm">
-            {data.cycle} cycle · {a.track === "part_time" ? "Part-time" : "Full-time"} J.D.
+
+      <header className="border-border grid gap-6 border-b pb-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end">
+        <div className="min-w-0">
+          <p className="t-eyebrow text-primary text-[0.6875rem]">
+            Application · {data.cycle.replace("-", "–")} cycle
+          </p>
+          <h1 className="t-h2 mt-1.5">{data.school.name}</h1>
+          <p className="text-fg-muted mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.9375rem]">
             <Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge>
+            <span>{a.track === "part_time" ? "Part-time" : "Full-time"} J.D.</span>
+            {a.earlyDecision ? <span>Early Decision</span> : null}
+            <Link href={`/schools/${data.school.slug}`} className="link">
+              School profile
+            </Link>
             <Link
               href={`/schools/${data.school.slug}?tab=requirements&cycle=${data.cycle}`}
               className="link"
@@ -331,213 +389,137 @@ export default async function ApplicationPage({
             </Link>
           </p>
         </div>
-        <div className="w-56">
-          <div className="text-fg-muted mb-1 flex justify-between text-xs">
-            <span>{progress.label}</span>
-            <span>{progress.percent}%</span>
-          </div>
-          <div
-            className="bg-surface-muted h-2 rounded-sm"
-            role="progressbar"
-            aria-valuenow={progress.percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Checklist completion"
-          >
-            <div className="bg-primary h-2 rounded-sm" style={{ width: `${progress.percent}%` }} />
-          </div>
+        <div>
+          <p className="flex items-baseline justify-between text-sm">
+            <span className="font-semibold">{progress.label}</span>
+            <span className="num text-fg-muted">
+              {progress.applicable ? `${progress.done} of ${progress.applicable}` : "—"}
+            </span>
+          </p>
+          <ProgressBar
+            className="mt-2"
+            value={progress.percent}
+            label="Checklist completion"
+            tone={progress.label === "Complete" ? "success" : "primary"}
+          />
+          <p className="t-meta mt-2">
+            Tracking only. Submit through LSAC or the school; PreLaw Advisor submits nothing.
+          </p>
         </div>
       </header>
       <FlashMessage sp={sp} />
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
-        <div className="space-y-6">
-          <Card>
-            <CardHeader
-              title="Checklist"
-              description="Requirement items come only from requirements verified against official sources. Add your own items anytime."
-              action={
-                <form action={onRegenerate}>
-                  <SubmitButton variant="secondary" size="sm" pendingText="Checking…">
-                    Refresh from requirements
-                  </SubmitButton>
-                </form>
-              }
-            />
-            {data.items.length ? (
-              <ul className="divide-border border-border divide-y rounded-lg border">
-                {data.items.map((i) => (
-                  <li key={i.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={`text-sm font-medium ${i.status === "complete" || i.status === "not_applicable" ? "text-fg-muted line-through" : ""}`}
-                      >
-                        {i.title}
-                      </p>
-                      <p className="text-fg-muted text-xs">
-                        {i.source === "requirement" ? "From verified requirements" : "Your item"}
-                        {i.dueDate ? ` · due ${formatDateOnly(i.dueDate, { short: true })}` : ""}
-                        {i.description ? ` · ${i.description}` : ""}
-                      </p>
-                    </div>
-                    <form action={onItemStatus} className="flex items-center gap-2">
-                      <input type="hidden" name="itemId" value={i.id} />
-                      <label className="sr-only" htmlFor={`st-${i.id}`}>
-                        Status of {i.title}
-                      </label>
-                      <Select
-                        id={`st-${i.id}`}
-                        name="status"
-                        defaultValue={i.status}
-                        className="h-8 w-36 text-xs"
-                      >
-                        {CHECKLIST_STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {humanize(s)}
-                          </option>
-                        ))}
-                      </Select>
-                      <SubmitButton variant="secondary" size="sm" pendingText="…">
-                        Set
-                      </SubmitButton>
-                    </form>
-                    {i.source === "custom" ? (
-                      <form action={onDeleteItem}>
-                        <input type="hidden" name="itemId" value={i.id} />
-                        <button
-                          className="text-fg-muted hover:text-danger rounded p-1"
-                          aria-label={`Delete ${i.title}`}
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden />
-                        </button>
-                      </form>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-fg-muted text-sm">No checklist items yet.</p>
-            )}
-            <form
-              action={onAddItem}
-              className="mt-4 grid gap-2 sm:grid-cols-[1fr_10rem_auto] sm:items-end"
+      <ul className="border-border grid overflow-hidden rounded-lg border sm:grid-cols-2 xl:grid-cols-4">
+        {summary.map((x) => (
+          <li
+            key={x.label}
+            className="border-border border-b last:border-b-0 sm:border-r xl:border-b-0 xl:last:border-r-0"
+          >
+            <a
+              href={x.href}
+              className="group hover:bg-surface-muted flex items-center gap-3 px-4 py-3"
             >
-              <Field label="Add your own item" htmlFor="title">
+              <CompletionMark state={x.state} />
+              <span className="min-w-0">
+                <span className="group-hover:text-primary block font-semibold">{x.label}</span>
+                <span className="t-meta block">{x.detail}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <Panel
+        id="status"
+        title="Status & deadlines"
+        description="Your own record of where this application stands. Statuses are editable at any time."
+      >
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <form action={onUpdate} className="space-y-4">
+            <Field label="Application status" htmlFor="status-select" required>
+              <Select id="status-select" name="status" defaultValue={a.status}>
+                {APPLICATION_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {humanize(s)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Checkbox
+              name="earlyDecision"
+              label="Early Decision"
+              defaultChecked={a.earlyDecision}
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Submitted on" htmlFor="submittedOn">
                 <Input
-                  id="title"
-                  name="title"
-                  placeholder="e.g. Ask Prof. Lee to review my résumé"
-                  maxLength={200}
-                  required
+                  id="submittedOn"
+                  name="submittedOn"
+                  type="date"
+                  defaultValue={a.submittedOn ?? ""}
                 />
               </Field>
-              <Field label="Due date" htmlFor="dueDate">
-                <Input id="dueDate" name="dueDate" type="date" />
+              <Field label="Complete on" htmlFor="completedOn">
+                <Input
+                  id="completedOn"
+                  name="completedOn"
+                  type="date"
+                  defaultValue={a.completedOn ?? ""}
+                />
               </Field>
-              <SubmitButton variant="secondary">Add</SubmitButton>
-            </form>
-          </Card>
+            </div>
+            <Field label="Application fee ($)" htmlFor="applicationFee">
+              <Input
+                id="applicationFee"
+                name="applicationFee"
+                type="number"
+                min={0}
+                step="1"
+                defaultValue={a.applicationFee ?? ""}
+              />
+            </Field>
+            <div className="flex flex-wrap gap-5">
+              <Checkbox name="feeWaived" label="Fee waived" defaultChecked={a.feeWaived} />
+              <Checkbox name="feePaid" label="Fee paid" defaultChecked={a.feePaid} />
+            </div>
+            <Field label="Notes" htmlFor="notes">
+              <Textarea id="notes" name="notes" defaultValue={a.notes ?? ""} maxLength={10000} />
+            </Field>
+            <SubmitButton>Save</SubmitButton>
+            {data.history.length ? (
+              <details className="text-fg-muted text-sm">
+                <summary className="cursor-pointer font-semibold">
+                  Status history ({data.history.length})
+                </summary>
+                <ol className="border-border mt-2 space-y-1 border-l pl-3">
+                  {data.history.map((h) => (
+                    <li key={h.id}>
+                      <span className="num">
+                        {new Date(h.changedAt).toLocaleDateString("en-US")}
+                      </span>
+                      : {h.fromStatus ? `${humanize(h.fromStatus)} → ` : ""}
+                      {humanize(h.toStatus)}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            ) : null}
+          </form>
 
-          <Card>
-            <CardHeader
-              title="Essays for this application"
-              description="Link essays from your essay workspace — one essay can serve several schools without duplicating text."
-            />
-            {data.essays.length ? (
-              <ul className="divide-border border-border divide-y rounded-lg border text-sm">
-                {data.essays.map((e) => (
-                  <li key={e.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                    <span>
-                      <Link href={`/essays/${e.id}`} className="font-medium hover:underline">
-                        {e.title}
-                      </Link>{" "}
-                      <Badge className="ml-1" tone={toneForStatus(e.status)}>
-                        {humanize(e.status)}
-                      </Badge>
-                    </span>
-                    <form action={onEssayLink}>
-                      <input type="hidden" name="essayId" value={e.id} />
-                      <input type="hidden" name="link" value={linked.has(e.id) ? "0" : "1"} />
-                      <SubmitButton
-                        variant={linked.has(e.id) ? "ghost" : "secondary"}
-                        size="sm"
-                        pendingText="…"
-                      >
-                        {linked.has(e.id) ? "Unlink" : "Use for this school"}
-                      </SubmitButton>
-                    </form>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-fg-muted text-sm">
-                <Link href="/essays" className="link">
-                  Create an essay
-                </Link>{" "}
-                to link it here.
-              </p>
-            )}
-          </Card>
-
-          <Card>
-            <CardHeader
-              title="Recommendations"
-              description="Private tracker — PreLaw Advisor has no connection to LSAC and cannot see letter status there."
-            />
-            {data.recs.length ? (
-              <ul className="divide-border border-border divide-y rounded-lg border text-sm">
-                {data.recs.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                    <span>
-                      {r.name}{" "}
-                      <Badge className="ml-1" tone={toneForStatus(r.status)}>
-                        {humanize(r.status)}
-                      </Badge>
-                    </span>
-                    <form action={onAssign}>
-                      <input type="hidden" name="recommenderId" value={r.id} />
-                      <input
-                        type="hidden"
-                        name="assigned"
-                        value={assignedIds.has(r.id) ? "0" : "1"}
-                      />
-                      <SubmitButton
-                        variant={assignedIds.has(r.id) ? "ghost" : "secondary"}
-                        size="sm"
-                        pendingText="…"
-                      >
-                        {assignedIds.has(r.id) ? "Unassign" : "Assign to this school"}
-                      </SubmitButton>
-                    </form>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-fg-muted text-sm">
-                <Link href="/recommenders" className="link">
-                  Add recommenders
-                </Link>{" "}
-                to assign letters.
-              </p>
-            )}
-          </Card>
-
-          <Card>
-            <CardHeader
-              title="Deadlines"
-              action={
-                <form action={onImportDeadlines}>
-                  <SubmitButton variant="secondary" size="sm" pendingText="Importing…">
-                    Import official deadlines
-                  </SubmitButton>
-                </form>
-              }
-            />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-bold">Deadlines</h3>
+              <form action={onImportDeadlines}>
+                <SubmitButton variant="secondary" size="sm" pendingText="Importing…">
+                  Import official deadlines
+                </SubmitButton>
+              </form>
+            </div>
             {data.deadlines.length ? (
-              <ul className="divide-border divide-y text-sm">
+              <ul className="divide-border border-border mt-3 divide-y border-y text-[0.9375rem]">
                 {data.deadlines.map((x) => (
-                  <li key={x.id} className="flex justify-between py-2">
-                    <span>
+                  <li key={x.id} className="flex items-baseline justify-between gap-3 py-2.5">
+                    <span className="min-w-0">
                       {x.title}{" "}
                       {x.source === "official" ? (
                         <Badge className="ml-1" tone="info">
@@ -545,12 +527,14 @@ export default async function ApplicationPage({
                         </Badge>
                       ) : null}
                     </span>
-                    <span className="num">{formatDateOnly(x.dueDate, { short: true })}</span>
+                    <span className="num shrink-0 font-semibold">
+                      {formatDateOnly(x.dueDate, { short: true })}
+                    </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-fg-muted text-sm">
+              <p className="text-fg-muted mt-3 text-[0.9375rem]">
                 No deadlines yet. Import verified official deadlines or add your own on the{" "}
                 <Link href="/deadlines" className="link">
                   Deadlines
@@ -558,242 +542,357 @@ export default async function ApplicationPage({
                 page.
               </p>
             )}
-          </Card>
+            {data.docs.length ? (
+              <>
+                <h3 className="mt-6 font-bold">Linked documents</h3>
+                <ul className="divide-border border-border mt-3 divide-y border-y text-[0.9375rem]">
+                  {data.docs.map((x) => (
+                    <li key={x.id} className="flex items-baseline justify-between gap-3 py-2.5">
+                      <Link href="/documents" className="hover:text-primary hover:underline">
+                        {x.title}
+                      </Link>
+                      <span className="t-meta">{humanize(x.kind)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </div>
+        </div>
+      </Panel>
 
-          <Card>
-            <CardHeader title="Notes" />
-            <form action={onNote} className="mb-3 flex gap-2">
-              <label htmlFor="body" className="sr-only">
-                New note
-              </label>
-              <Textarea
-                id="body"
-                name="body"
-                required
-                maxLength={10000}
-                className="min-h-10"
-                placeholder="Interview impressions, questions for admissions…"
-              />
-              <SubmitButton variant="secondary">Add</SubmitButton>
-            </form>
-            <ul className="space-y-2">
-              {data.notes.map((n) => (
+      <Panel
+        id="checklist"
+        title="Application checklist"
+        description={`${requirementItems} item${requirementItems === 1 ? "" : "s"} from requirements verified against official sources; add your own at any time.`}
+        action={
+          <form action={onRegenerate}>
+            <SubmitButton variant="secondary" size="sm" pendingText="Checking…">
+              Refresh from requirements
+            </SubmitButton>
+          </form>
+        }
+        flush
+      >
+        {data.items.length ? (
+          <ul className="divide-border divide-y">
+            {data.items.map((i) => {
+              const done = i.status === "complete" || i.status === "submitted";
+              const mark: Completion = done
+                ? "complete"
+                : i.status === "not_started"
+                  ? "empty"
+                  : "started";
+              return (
                 <li
-                  key={n.id}
-                  className="border-border flex items-start justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
+                  key={i.id}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 sm:px-6"
                 >
-                  <p className="whitespace-pre-line">{n.body}</p>
-                  <form action={onDeleteNote}>
-                    <input type="hidden" name="noteId" value={n.id} />
-                    <button
-                      className="text-fg-muted hover:text-danger rounded p-1"
-                      aria-label="Delete note"
+                  {i.status === "not_applicable" ? (
+                    <span className="text-fg-muted inline-flex h-5 w-5 shrink-0 items-center justify-center text-xs font-bold">
+                      N/A
+                    </span>
+                  ) : (
+                    <CompletionMark state={mark} />
+                  )}
+                  <div className="min-w-0 flex-1 basis-60">
+                    <p
+                      className={`font-semibold ${i.status === "not_applicable" ? "text-fg-muted line-through" : ""}`}
                     >
-                      <Trash2 className="h-4 w-4" aria-hidden />
-                    </button>
+                      {i.title}
+                    </p>
+                    <p className="t-meta">
+                      {i.source === "requirement" ? "From verified requirements" : "Your item"}
+                      {i.dueDate ? ` · due ${formatDateOnly(i.dueDate, { short: true })}` : ""}
+                      {i.description ? ` · ${i.description}` : ""}
+                    </p>
+                  </div>
+                  <form action={onItemStatus} className="flex items-center gap-2">
+                    <input type="hidden" name="itemId" value={i.id} />
+                    <label className="sr-only" htmlFor={`st-${i.id}`}>
+                      Status of {i.title}
+                    </label>
+                    <Select
+                      id={`st-${i.id}`}
+                      name="status"
+                      defaultValue={i.status}
+                      className="h-9 w-48 text-sm"
+                    >
+                      {CHECKLIST_STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {humanize(s)}
+                        </option>
+                      ))}
+                    </Select>
+                    <SubmitButton variant="secondary" size="sm" pendingText="…">
+                      Set
+                    </SubmitButton>
+                  </form>
+                  {i.source === "custom" ? (
+                    <form action={onDeleteItem}>
+                      <input type="hidden" name="itemId" value={i.id} />
+                      <button
+                        className="text-fg-muted hover:text-danger rounded-full p-1.5"
+                        aria-label={`Delete ${i.title}`}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden />
+                      </button>
+                    </form>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-fg-muted px-5 py-4 text-[0.9375rem] sm:px-6">
+            No checklist items yet. Use &ldquo;Refresh from requirements&rdquo; once the
+            school&rsquo;s requirements are verified, or add your own below.
+          </p>
+        )}
+        <form
+          action={onAddItem}
+          className="border-border bg-surface-muted grid gap-3 rounded-b-lg border-t px-5 py-4 sm:grid-cols-[1fr_11rem_auto] sm:items-end sm:px-6"
+        >
+          <Field label="Add your own item" htmlFor="title">
+            <Input
+              id="title"
+              name="title"
+              placeholder="e.g. Ask Prof. Lee to review my résumé"
+              maxLength={200}
+              required
+            />
+          </Field>
+          <Field label="Due date" htmlFor="dueDate">
+            <Input id="dueDate" name="dueDate" type="date" />
+          </Field>
+          <SubmitButton variant="secondary">Add</SubmitButton>
+        </form>
+      </Panel>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Panel
+          id="essays"
+          title="Essays"
+          description="Link essays from your essay workspace; one essay can serve several schools."
+          flush
+        >
+          {data.essays.length ? (
+            <ul className="divide-border divide-y text-[0.9375rem]">
+              {data.essays.map((e) => (
+                <li
+                  key={e.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-6"
+                >
+                  <span className="min-w-0">
+                    <Link
+                      href={`/essays/${e.id}`}
+                      className="hover:text-primary font-semibold hover:underline"
+                    >
+                      {e.title}
+                    </Link>
+                    <span className="mt-0.5 flex items-center gap-2">
+                      <Badge tone={toneForStatus(e.status)}>{humanize(e.status)}</Badge>
+                      {linked.has(e.id) ? (
+                        <span className="t-meta">Used for this school</span>
+                      ) : null}
+                    </span>
+                  </span>
+                  <form action={onEssayLink}>
+                    <input type="hidden" name="essayId" value={e.id} />
+                    <input type="hidden" name="link" value={linked.has(e.id) ? "0" : "1"} />
+                    <SubmitButton
+                      variant={linked.has(e.id) ? "ghost" : "secondary"}
+                      size="sm"
+                      pendingText="…"
+                    >
+                      {linked.has(e.id) ? "Unlink" : "Use for this school"}
+                    </SubmitButton>
                   </form>
                 </li>
               ))}
             </ul>
-          </Card>
-        </div>
+          ) : (
+            <p className="text-fg-muted px-5 py-4 text-[0.9375rem] sm:px-6">
+              <Link href="/essays" className="link">
+                Create an essay
+              </Link>{" "}
+              to link it here.
+            </p>
+          )}
+        </Panel>
 
-        <aside className="space-y-6">
-          <Card>
-            <CardHeader title="Status & fees" as="h2" />
-            <form action={onUpdate} className="space-y-3">
-              <Field label="Status" htmlFor="status">
-                <Select id="status" name="status" defaultValue={a.status}>
-                  {APPLICATION_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {humanize(s)}
+        <Panel
+          id="recommendations"
+          title="Recommendations"
+          description="Private tracker. PreLaw Advisor has no connection to LSAC and cannot see letter status there."
+          flush
+        >
+          {data.recs.length ? (
+            <ul className="divide-border divide-y text-[0.9375rem]">
+              {data.recs.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-6"
+                >
+                  <span className="min-w-0">
+                    <span className="font-semibold">{r.name}</span>
+                    <span className="mt-0.5 flex items-center gap-2">
+                      <Badge tone={toneForStatus(r.status)}>{humanize(r.status)}</Badge>
+                      {assignedIds.has(r.id) ? <span className="t-meta">Assigned</span> : null}
+                    </span>
+                  </span>
+                  <form action={onAssign}>
+                    <input type="hidden" name="recommenderId" value={r.id} />
+                    <input
+                      type="hidden"
+                      name="assigned"
+                      value={assignedIds.has(r.id) ? "0" : "1"}
+                    />
+                    <SubmitButton
+                      variant={assignedIds.has(r.id) ? "ghost" : "secondary"}
+                      size="sm"
+                      pendingText="…"
+                    >
+                      {assignedIds.has(r.id) ? "Unassign" : "Assign to this school"}
+                    </SubmitButton>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-fg-muted px-5 py-4 text-[0.9375rem] sm:px-6">
+              <Link href="/recommenders" className="link">
+                Add recommenders
+              </Link>{" "}
+              to assign letters.
+            </p>
+          )}
+        </Panel>
+      </div>
+
+      <Panel
+        id="decision"
+        title="Decision & scholarships"
+        description="Record the school's decision and any award exactly as written in its letter."
+      >
+        <div className="grid gap-8 lg:grid-cols-2">
+          <form action={onDecision} className="space-y-4">
+            <h3 className="font-bold">Decision</h3>
+            <Field label="Outcome" htmlFor="outcome" required>
+              <Select id="outcome" name="outcome" defaultValue={d?.outcome ?? ""} required>
+                <option value="" disabled>
+                  Select an outcome
+                </option>
+                {["admitted", "rejected", "waitlisted", "deferred", "held", "withdrawn"].map(
+                  (o) => (
+                    <option key={o} value={o}>
+                      {humanize(o)}
                     </option>
-                  ))}
-                </Select>
-              </Field>
-              <Checkbox
-                name="earlyDecision"
-                label="Early Decision"
-                defaultChecked={a.earlyDecision}
+                  ),
+                )}
+              </Select>
+            </Field>
+            <Field label="Decision date" htmlFor="decisionDate">
+              <Input
+                id="decisionDate"
+                name="decisionDate"
+                type="date"
+                defaultValue={d?.decisionDate ?? ""}
               />
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="Submitted on" htmlFor="submittedOn">
-                  <Input
-                    id="submittedOn"
-                    name="submittedOn"
-                    type="date"
-                    defaultValue={a.submittedOn ?? ""}
-                  />
-                </Field>
-                <Field label="Complete on" htmlFor="completedOn">
-                  <Input
-                    id="completedOn"
-                    name="completedOn"
-                    type="date"
-                    defaultValue={a.completedOn ?? ""}
-                  />
-                </Field>
-              </div>
-              <Field label="Application fee ($)" htmlFor="applicationFee">
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Deposit due" htmlFor="depositDeadline">
                 <Input
-                  id="applicationFee"
-                  name="applicationFee"
+                  id="depositDeadline"
+                  name="depositDeadline"
+                  type="date"
+                  defaultValue={d?.depositDeadline ?? ""}
+                />
+              </Field>
+              <Field label="Deposit ($)" htmlFor="depositAmount">
+                <Input
+                  id="depositAmount"
+                  name="depositAmount"
                   type="number"
                   min={0}
-                  step="1"
-                  defaultValue={a.applicationFee ?? ""}
+                  defaultValue={d?.depositAmount ?? ""}
                 />
               </Field>
-              <div className="flex gap-4">
-                <Checkbox name="feeWaived" label="Fee waived" defaultChecked={a.feeWaived} />
-                <Checkbox name="feePaid" label="Fee paid" defaultChecked={a.feePaid} />
-              </div>
-              <Field label="Notes" htmlFor="notes">
-                <Textarea id="notes" name="notes" defaultValue={a.notes ?? ""} maxLength={10000} />
-              </Field>
-              <SubmitButton className="w-full">Save</SubmitButton>
-            </form>
-            {data.history.length ? (
-              <details className="text-fg-muted mt-3 text-xs">
-                <summary className="cursor-pointer">Status history</summary>
-                <ol className="mt-2 space-y-1">
-                  {data.history.map((h) => (
-                    <li key={h.id}>
-                      {new Date(h.changedAt).toLocaleDateString("en-US")}:{" "}
-                      {h.fromStatus ? `${humanize(h.fromStatus)} → ` : ""}
-                      {humanize(h.toStatus)}
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            ) : null}
-          </Card>
-
-          <Card>
-            <CardHeader title="Decision" as="h2" />
-            <form action={onDecision} className="space-y-3">
-              <Field label="Outcome" htmlFor="outcome">
-                <Select id="outcome" name="outcome" defaultValue={d?.outcome ?? "admitted"}>
-                  {["admitted", "rejected", "waitlisted", "deferred", "held", "withdrawn"].map(
-                    (o) => (
-                      <option key={o} value={o}>
-                        {humanize(o)}
-                      </option>
-                    ),
-                  )}
-                </Select>
-              </Field>
-              <Field label="Decision date" htmlFor="decisionDate">
+              <Field label="2nd deposit due" htmlFor="secondDepositDeadline">
                 <Input
-                  id="decisionDate"
-                  name="decisionDate"
+                  id="secondDepositDeadline"
+                  name="secondDepositDeadline"
                   type="date"
-                  defaultValue={d?.decisionDate ?? ""}
+                  defaultValue={d?.secondDepositDeadline ?? ""}
                 />
               </Field>
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="Deposit due" htmlFor="depositDeadline">
-                  <Input
-                    id="depositDeadline"
-                    name="depositDeadline"
-                    type="date"
-                    defaultValue={d?.depositDeadline ?? ""}
-                  />
-                </Field>
-                <Field label="Deposit ($)" htmlFor="depositAmount">
-                  <Input
-                    id="depositAmount"
-                    name="depositAmount"
-                    type="number"
-                    min={0}
-                    defaultValue={d?.depositAmount ?? ""}
-                  />
-                </Field>
-                <Field label="2nd deposit due" htmlFor="secondDepositDeadline">
-                  <Input
-                    id="secondDepositDeadline"
-                    name="secondDepositDeadline"
-                    type="date"
-                    defaultValue={d?.secondDepositDeadline ?? ""}
-                  />
-                </Field>
-                <Field label="2nd deposit ($)" htmlFor="secondDepositAmount">
-                  <Input
-                    id="secondDepositAmount"
-                    name="secondDepositAmount"
-                    type="number"
-                    min={0}
-                    defaultValue={d?.secondDepositAmount ?? ""}
-                  />
-                </Field>
-              </div>
-              <Checkbox
-                name="depositPaid"
-                label="Deposit paid"
-                defaultChecked={d?.depositPaid ?? false}
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="Paid on" htmlFor="depositPaidOn">
-                  <Input
-                    id="depositPaidOn"
-                    name="depositPaidOn"
-                    type="date"
-                    defaultValue={d?.depositPaidOn ?? ""}
-                  />
-                </Field>
-                <Field label="Withdrew on" htmlFor="withdrawalDate">
-                  <Input
-                    id="withdrawalDate"
-                    name="withdrawalDate"
-                    type="date"
-                    defaultValue={d?.withdrawalDate ?? ""}
-                  />
-                </Field>
-              </div>
-              <Field label="Private notes" htmlFor="decisionNotes">
-                <Textarea
-                  id="decisionNotes"
-                  name="decisionNotes"
-                  defaultValue={d?.notes ?? ""}
-                  maxLength={5000}
+              <Field label="2nd deposit ($)" htmlFor="secondDepositAmount">
+                <Input
+                  id="secondDepositAmount"
+                  name="secondDepositAmount"
+                  type="number"
+                  min={0}
+                  defaultValue={d?.secondDepositAmount ?? ""}
                 />
               </Field>
-              <SubmitButton className="w-full" variant="secondary">
-                Save decision
-              </SubmitButton>
-            </form>
-          </Card>
-
-          <Card>
-            <CardHeader
-              title="Scholarship offers"
-              as="h2"
-              description="Enter offers exactly as written in your award letter."
+            </div>
+            <Checkbox
+              name="depositPaid"
+              label="Deposit paid"
+              defaultChecked={d?.depositPaid ?? false}
             />
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Paid on" htmlFor="depositPaidOn">
+                <Input
+                  id="depositPaidOn"
+                  name="depositPaidOn"
+                  type="date"
+                  defaultValue={d?.depositPaidOn ?? ""}
+                />
+              </Field>
+              <Field label="Withdrew on" htmlFor="withdrawalDate">
+                <Input
+                  id="withdrawalDate"
+                  name="withdrawalDate"
+                  type="date"
+                  defaultValue={d?.withdrawalDate ?? ""}
+                />
+              </Field>
+            </div>
+            <Field label="Private notes" htmlFor="decisionNotes">
+              <Textarea
+                id="decisionNotes"
+                name="decisionNotes"
+                defaultValue={d?.notes ?? ""}
+                maxLength={5000}
+              />
+            </Field>
+            <SubmitButton variant="secondary">Save decision</SubmitButton>
+          </form>
+
+          <div className="min-w-0 space-y-4">
+            <h3 className="font-bold">Scholarship offers</h3>
             {data.offers.length ? (
-              <ul className="mb-3 space-y-2 text-sm">
+              <ul className="divide-border border-border divide-y border-y text-[0.9375rem]">
                 {data.offers.map((o) => (
-                  <li
-                    key={o.id}
-                    className="border-border flex items-start justify-between gap-2 rounded-lg border px-3 py-2"
-                  >
+                  <li key={o.id} className="flex items-start justify-between gap-3 py-2.5">
                     <div>
-                      <p className="font-medium">
+                      <p className="font-semibold">
                         {o.name || humanize(o.type)}: {fmt.usd(o.annualAmount)}/yr × {o.years}
                       </p>
                       {o.isConditional ? (
-                        <p className="text-warning text-xs">
+                        <p className="text-warning text-sm">
                           Conditional{o.conditionDetails ? `: ${o.conditionDetails}` : ""}
                         </p>
                       ) : null}
                       {o.renewalConditions ? (
-                        <p className="text-fg-muted text-xs">Renewal: {o.renewalConditions}</p>
+                        <p className="t-meta">Renewal: {o.renewalConditions}</p>
                       ) : null}
                     </div>
                     <form action={onDeleteOffer}>
                       <input type="hidden" name="offerId" value={o.id} />
                       <button
-                        className="text-fg-muted hover:text-danger rounded p-1"
+                        className="text-fg-muted hover:text-danger rounded-full p-1.5"
                         aria-label="Delete offer"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden />
@@ -802,12 +901,17 @@ export default async function ApplicationPage({
                   </li>
                 ))}
               </ul>
-            ) : null}
-            <form action={onOffer} className="space-y-3">
+            ) : (
+              <p className="text-fg-muted text-[0.9375rem]">No offers recorded.</p>
+            )}
+            <form
+              action={onOffer}
+              className="bg-surface-muted border-border space-y-4 rounded-lg border p-4"
+            >
               <Field label="Name (optional)" htmlFor="oname">
                 <Input id="oname" name="name" maxLength={200} />
               </Field>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-3">
                 <Field label="Type" htmlFor="type">
                   <Select id="type" name="type">
                     {["merit", "need_based", "named", "conditional_merit", "other"].map((t) => (
@@ -817,7 +921,7 @@ export default async function ApplicationPage({
                     ))}
                   </Select>
                 </Field>
-                <Field label="Per year ($)" htmlFor="annualAmount">
+                <Field label="Per year ($)" htmlFor="annualAmount" required>
                   <Input id="annualAmount" name="annualAmount" type="number" min={0} required />
                 </Field>
                 <Field label="Years" htmlFor="years">
@@ -839,34 +943,63 @@ export default async function ApplicationPage({
               <Field label="Renewal terms" htmlFor="renewalConditions">
                 <Input id="renewalConditions" name="renewalConditions" maxLength={2000} />
               </Field>
-              <SubmitButton className="w-full" variant="secondary">
-                Add offer
-              </SubmitButton>
+              <SubmitButton variant="secondary">Add offer</SubmitButton>
             </form>
-          </Card>
+          </div>
+        </div>
+      </Panel>
 
-          {data.docs.length ? (
-            <Card>
-              <CardHeader title="Linked documents" as="h2" />
-              <ul className="text-sm">
-                {data.docs.map((x) => (
-                  <li key={x.id}>
-                    <Link href="/documents" className="hover:underline">
-                      {x.title}
-                    </Link>{" "}
-                    <span className="text-fg-muted">· {humanize(x.kind)}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ) : null}
+      <Panel
+        id="notes"
+        title="Notes"
+        description="Private to you unless you share this application with an advisor."
+      >
+        <form action={onNote} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <Field label="New note" htmlFor="body" className="flex-1">
+            <Textarea
+              id="body"
+              name="body"
+              required
+              maxLength={10000}
+              className="min-h-20"
+              placeholder="Interview impressions, questions for admissions…"
+            />
+          </Field>
+          <SubmitButton variant="secondary">Add</SubmitButton>
+        </form>
+        {data.notes.length ? (
+          <ul className="divide-border border-border mt-4 divide-y border-y">
+            {data.notes.map((n) => (
+              <li
+                key={n.id}
+                className="flex items-start justify-between gap-3 py-3 text-[0.9375rem]"
+              >
+                <p className="whitespace-pre-line">{n.body}</p>
+                <form action={onDeleteNote}>
+                  <input type="hidden" name="noteId" value={n.id} />
+                  <button
+                    className="text-fg-muted hover:text-danger rounded-full p-1.5"
+                    aria-label="Delete note"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden />
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </Panel>
 
-          <form action={onDelete}>
-            <ConfirmSubmit message="Delete this application and its checklist, notes, decision and offers? This cannot be undone.">
-              Delete application
-            </ConfirmSubmit>
-          </form>
-        </aside>
+      <div className="border-danger/30 bg-danger-soft flex flex-wrap items-center justify-between gap-3 rounded-lg border px-5 py-4">
+        <p className="text-[0.9375rem]">
+          <span className="font-bold">Delete this application.</span>{" "}
+          <span className="text-fg-muted">Removes its checklist, notes, decision and offers.</span>
+        </p>
+        <form action={onDelete}>
+          <ConfirmSubmit message="Delete this application and its checklist, notes, decision and offers? This cannot be undone.">
+            Delete application
+          </ConfirmSubmit>
+        </form>
       </div>
     </div>
   );

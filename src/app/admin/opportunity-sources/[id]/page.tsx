@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireReviewerPage } from "@/lib/opportunities/auth";
 import { sourceFromForm } from "@/lib/opportunities/form";
@@ -15,6 +14,7 @@ import { safeExternalUrl } from "@/components/data/source";
 import { FlashMessage } from "@/components/ui/flash";
 import { SubmitButton } from "@/components/ui/submit";
 import { SourceFields } from "@/components/opportunities/source-form";
+import { AdminHeader } from "@/components/admin/admin-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -56,17 +56,16 @@ export default async function SourceEditPage({
   }
 
   return (
-    <div className="max-w-3xl space-y-8">
-      <FlashMessage sp={sp} />
-      <p className="text-sm">
-        <Link href="/admin/opportunity-sources" className="link">
-          ← All sources
-        </Link>
-      </p>
+    <div className="max-w-4xl space-y-8">
       <header>
-        <h2 className="t-h2">{s.organization}</h2>
-        <p className="text-fg-muted">{s.name}</p>
-        <dl className="t-meta mt-3 grid gap-1 sm:grid-cols-[10rem_minmax(0,1fr)]">
+        <AdminHeader
+          section="Experience Finder · Source"
+          title={s.organization}
+          description={s.name}
+          back={{ href: "/admin/opportunity-sources", label: "All sources" }}
+        />
+        <FlashMessage sp={sp} />
+        <dl className="bg-surface-muted border-border [&_dt]:text-fg-muted grid gap-x-4 gap-y-1.5 rounded-lg border px-5 py-4 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
           <dt>Last checked</dt>
           <dd>{when(s.lastCheckedAt)}</dd>
           <dt>Last success</dt>

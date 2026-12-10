@@ -41,7 +41,6 @@ export default async function AdvisorProfilePage({
       <PortalHeader
         title="Profile"
         description="What students see about you. Your role and institution are set by a PreLaw Advisor administrator."
-        current={PATH}
       />
       <FlashMessage sp={sp} />
 

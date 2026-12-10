@@ -42,7 +42,6 @@ export default async function AdvisorResourcesPage({
       <PortalHeader
         title="Resources"
         description="Guides, worksheets and links for students. Unpublished resources are visible only to you."
-        current={PATH}
       />
       <FlashMessage sp={sp} />
 

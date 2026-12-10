@@ -15,7 +15,7 @@ export type Stat = {
   note?: ReactNode;
 };
 
-/** A row of figures under a heavy rule, divided by hairlines instead of boxed. */
+/** A row of figures in one bordered strip, divided by hairlines (no card per figure). */
 export function StatStrip({
   stats,
   className,
@@ -34,13 +34,13 @@ export function StatStrip({
   return (
     <dl
       className={cn(
-        "border-border bg-band-warm grid grid-cols-2 overflow-hidden rounded-lg border",
+        "border-border bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border",
         cols,
         className,
       )}
     >
       {stats.map((s, i) => (
-        <div key={i} className="border-border bg-surface rounded-xl border px-5 py-5">
+        <div key={i} className="bg-surface px-5 py-5">
           <dt className="t-eyebrow text-fg-muted">{s.label}</dt>
           <dd className="t-data mt-1.5">{s.value}</dd>
           {s.note ? <dd className="t-meta mt-1.5">{s.note}</dd> : null}
@@ -127,7 +127,7 @@ export function PracticeAreaLink({
       )}
     >
       <span className="flex items-baseline justify-between gap-4">
-        <span className="group-hover:text-primary font-serif text-[1.1875rem] leading-snug">
+        <span className="group-hover:text-primary text-[1.0625rem] leading-snug font-bold">
           {name}
         </span>
         {count ? (

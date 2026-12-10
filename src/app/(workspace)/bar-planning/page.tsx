@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { and, desc, eq } from "drizzle-orm";
 import { applicantProfiles, applicantTestScores } from "@/db/schema";
-import { BAR_JURISDICTIONS, MPRE_LABELS, NCBE_URLS, ncbeJurisdictionUrl } from "@/lib/bar/catalog";
+import {
+  BAR_JURISDICTIONS,
+  BAR_RETRIEVED_ON,
+  MPRE_LABELS,
+  NCBE_URLS,
+  ncbeJurisdictionUrl,
+} from "@/lib/bar/catalog";
 import { withUserScope } from "@/lib/db/user-scope";
 import { formatDateOnly } from "@/lib/deadlines";
 import { requireUser } from "@/lib/session";
@@ -17,6 +23,10 @@ import { EmptyState } from "@/components/ui/states";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
 import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
 import { WorkspaceHeader, WorkspaceSection } from "@/components/workspace/page-header";
+import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
+import { KeyFigure, KeyFigures } from "@/components/lsat/bits";
+import { ProvenanceBadge } from "@/components/finance/provenance";
 
 export const metadata: Metadata = { title: "Bar planning" };
 export const dynamic = "force-dynamic";
@@ -98,20 +108,76 @@ export default async function BarPlanningPage({
   const completed = attempts.filter((a) => a.attemptStatus === "completed" && a.mpreScore !== null);
   const highest = completed.length ? Math.max(...completed.map((a) => a.mpreScore!)) : null;
   const back = `/bar-planning${chosen.length ? `?j=${chosen.join(",")}` : ""}`;
+  const scheduled = attempts
+    .filter((a) => a.attemptStatus === "scheduled" && a.testDate)
+    .map((a) => a.testDate!)
+    .sort()[0];
+  const minimums = targets.map((j) => j.mpreMinimumScore).filter((n): n is number => n !== null);
+  const verifiedDates = targets
+    .map((j) => j.retrievedOn)
+    .filter((d): d is string => !!d)
+    .sort();
+  const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
   return (
     <div className="space-y-10">
       <WorkspaceHeader
         section="Planning"
-        title="Bar planning"
-        description="Keep your MPRE results beside the published minimums of the jurisdictions you are considering, and a checklist of what to confirm with each admitting authority."
+        title="Bar & MPRE planning"
+        description="Keep your MPRE results beside the published minimums of the jurisdictions you are considering, compare those jurisdictions side by side, and track what to confirm with each admitting authority."
         actions={
-          <Link href="/bar-admission" className="link text-sm">
+          <ButtonLink href="/bar-admission" variant="secondary">
             Bar admission directory
-          </Link>
+          </ButtonLink>
         }
       />
       <FlashMessage sp={sp as Record<string, string | undefined>} />
+
+      <KeyFigures label="Bar planning summary">
+        <KeyFigure
+          label="Highest MPRE score"
+          value={highest}
+          sub={
+            completed.length
+              ? `${completed.length} completed attempt${completed.length === 1 ? "" : "s"} · scale 50–150`
+              : "Self-reported, 50–150"
+          }
+        />
+        <KeyFigure
+          label="Next MPRE"
+          value={scheduled ? formatDateOnly(scheduled, { short: true }) : null}
+          className="[&_dd.num]:text-[1.375rem]"
+          sub={scheduled ? "Scheduled by you" : "Add a scheduled date below"}
+        />
+        <KeyFigure
+          label="Target jurisdictions"
+          value={targets.length}
+          sub={
+            source === "saved"
+              ? "Saved as your targets"
+              : source === "profile"
+                ? "From your profile"
+                : targets.length
+                  ? "Selected, not saved"
+                  : "Choose below"
+          }
+        />
+        <KeyFigure
+          label="Published MPRE minimums"
+          value={
+            minimums.length
+              ? Math.min(...minimums) === Math.max(...minimums)
+                ? String(minimums[0])
+                : `${Math.min(...minimums)}–${Math.max(...minimums)}`
+              : null
+          }
+          sub={
+            verifiedDates.length
+              ? `NCBE, read ${formatDateOnly(verifiedDates[verifiedDates.length - 1]!, { short: true })}`
+              : "For your target jurisdictions"
+          }
+        />
+      </KeyFigures>
 
       <WorkspaceSection
         id="mpre"
@@ -135,7 +201,11 @@ export default async function BarPlanningPage({
               {attempts.map((a) => (
                 <tr key={a.id}>
                   <Td className="whitespace-nowrap">{formatDateOnly(a.testDate)}</Td>
-                  <Td>{a.attemptStatus === "scheduled" ? "Scheduled" : "Completed"}</Td>
+                  <Td>
+                    <Badge tone={a.attemptStatus === "scheduled" ? "info" : "neutral"}>
+                      {a.attemptStatus === "scheduled" ? "Scheduled" : "Completed"}
+                    </Badge>
+                  </Td>
                   <TdNum>
                     {a.mpreScore ?? <span className="text-fg-muted italic">No score yet</span>}
                   </TdNum>
@@ -159,7 +229,11 @@ export default async function BarPlanningPage({
           </EmptyState>
         )}
 
-        <form action={onAdd} className="mt-6 grid gap-4 sm:grid-cols-4 sm:items-end">
+        <form
+          action={onAdd}
+          aria-label="Add an MPRE attempt"
+          className="bg-surface-muted border-border mt-6 grid gap-4 rounded-lg border p-4 sm:grid-cols-4 sm:items-end sm:p-5"
+        >
           <input type="hidden" name="back" value={back} />
           <Field label="Status" htmlFor="status">
             <Select id="status" name="status" defaultValue="completed">
@@ -199,7 +273,10 @@ export default async function BarPlanningPage({
             </form>
           </div>
         )}
-        <details className="border-border rounded-md border px-4 py-3" open={!chosen.length}>
+        <details
+          className="bg-surface-muted border-border rounded-lg border px-4 py-3 sm:px-5"
+          open={!chosen.length}
+        >
           <summary className="cursor-pointer text-sm font-semibold">Choose jurisdictions</summary>
           <form method="get" action="/bar-planning" className="mt-3 space-y-3">
             <fieldset>
@@ -234,70 +311,131 @@ export default async function BarPlanningPage({
 
         {targets.length ? (
           <div className="mt-6 space-y-8">
-            <DataTable caption="Published MPRE minimums for your target jurisdictions (NCBE)">
-              <thead>
-                <tr>
-                  <Th>Jurisdiction</Th>
-                  <Th>MPRE</Th>
-                  <Th className="text-right">Published minimum</Th>
-                  <Th>Your highest recorded score</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {targets.map((j) => (
-                  <tr key={j.code}>
-                    <Td>
-                      <Link
-                        href={`/bar-admission/${j.code.toLowerCase()}`}
-                        className="font-semibold hover:underline"
-                      >
-                        {j.name}
-                      </Link>
-                    </Td>
-                    <Td>{MPRE_LABELS[j.mpreRequired]}</Td>
-                    <TdNum>
-                      {j.mpreMinimumScore ?? (
-                        <span className="text-fg-muted italic">
-                          {j.mpreRequired === "no" ? "Not applicable" : "Not verified"}
-                        </span>
-                      )}
-                    </TdNum>
-                    <Td className="text-sm">
-                      {highest === null
-                        ? "No completed attempt recorded"
-                        : j.mpreMinimumScore === null
-                          ? `${highest}`
-                          : `${highest}, ${highest >= j.mpreMinimumScore ? "at or above" : "below"} the published minimum`}
-                    </Td>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="t-h3">Jurisdiction comparison</h3>
+                <span className="flex flex-wrap gap-1.5">
+                  <ProvenanceBadge kind="published">Published by NCBE</ProvenanceBadge>
+                  <ProvenanceBadge kind="assumption">Your score</ProvenanceBadge>
+                </span>
+              </div>
+              <DataTable caption="Published MPRE minimums and NextGen bar exam timing for your target jurisdictions (NCBE), beside your highest recorded MPRE">
+                <thead>
+                  <tr>
+                    <Th>Jurisdiction</Th>
+                    <Th>MPRE</Th>
+                    <Th className="text-right">Published minimum</Th>
+                    <Th>Your highest recorded score</Th>
+                    <Th>First NextGen UBE</Th>
+                    <Th>Last verified</Th>
+                    <Th>Official sources</Th>
                   </tr>
-                ))}
-              </tbody>
-            </DataTable>
-            <p className="t-meta">
-              Descriptive only. Each jurisdiction decides whether it accepts a score, from which
-              date and for how long; confirm with its admitting authority. Minimums from{" "}
-              <a
-                href={NCBE_URLS.jurisdictions}
-                className="link"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                NCBE jurisdiction pages
-              </a>
-              .
-            </p>
-
+                </thead>
+                <tbody>
+                  {targets.map((j) => {
+                    const href = safeExternalUrl(j.authorityUrl);
+                    return (
+                      <tr key={j.code} className="hover:bg-surface-muted">
+                        <Td>
+                          <Link
+                            href={`/bar-admission/${j.code.toLowerCase()}`}
+                            className="hover:text-primary font-semibold hover:underline"
+                          >
+                            {j.name}
+                          </Link>
+                          <span className="t-meta block">{j.code}</span>
+                        </Td>
+                        <Td>{MPRE_LABELS[j.mpreRequired]}</Td>
+                        <TdNum className="font-semibold">
+                          {j.mpreMinimumScore ?? (
+                            <span className="text-fg-muted font-normal italic">
+                              {j.mpreRequired === "no" ? "Not applicable" : "Not verified"}
+                            </span>
+                          )}
+                        </TdNum>
+                        <Td className="text-sm">
+                          {highest === null ? (
+                            <span className="text-fg-muted">No completed attempt recorded</span>
+                          ) : j.mpreMinimumScore === null ? (
+                            `${highest}`
+                          ) : (
+                            <>
+                              <span className="num font-semibold">{highest}</span>,{" "}
+                              {highest >= j.mpreMinimumScore ? "at or above" : "below"} the
+                              published minimum
+                            </>
+                          )}
+                        </Td>
+                        <Td className="whitespace-nowrap">
+                          {j.nextgenFirst ??
+                            (j.nextgenStatus === "not_adopted" ? (
+                              "Not adopted (NCBE)"
+                            ) : (
+                              <span className="text-fg-muted italic">Not verified</span>
+                            ))}
+                        </Td>
+                        <Td className="whitespace-nowrap">
+                          {j.retrievedOn ? (
+                            formatDateOnly(j.retrievedOn, { short: true })
+                          ) : (
+                            <span className="text-fg-muted">Not recorded</span>
+                          )}
+                        </Td>
+                        <Td className="text-sm">
+                          <span className="flex flex-col gap-0.5 whitespace-nowrap">
+                            {href ? (
+                              <a href={href} className="link" {...ext}>
+                                Authority site
+                                <span className="sr-only">
+                                  {" "}
+                                  for {j.name}: {j.authorityName} (opens in a new tab)
+                                </span>
+                              </a>
+                            ) : null}
+                            <a href={ncbeJurisdictionUrl(j.code)} className="link" {...ext}>
+                              NCBE page
+                              <span className="sr-only"> for {j.name} (opens in a new tab)</span>
+                            </a>
+                          </span>
+                        </Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </DataTable>
+              <p className="t-meta">
+                Descriptive only. Each jurisdiction decides whether it accepts a score, from which
+                date and for how long; confirm with its admitting authority. Figures from{" "}
+                <a href={NCBE_URLS.jurisdictions} className="link" {...ext}>
+                  NCBE jurisdiction pages
+                </a>
+                , read on {formatDateOnly(BAR_RETRIEVED_ON)}.
+              </p>
+            </div>
             <section aria-labelledby="checklist-h" className="space-y-4">
-              <h3 id="checklist-h" className="t-h3">
-                What to confirm with each authority
-              </h3>
-              <ul className="space-y-5">
+              <div>
+                <h3 id="checklist-h" className="t-h3">
+                  What to confirm with each authority
+                </h3>
+                <p className="t-meta mt-1">
+                  PreLaw Advisor shows only what NCBE publishes. Everything else comes from the
+                  admitting authority.
+                </p>
+              </div>
+              <ul className="grid gap-4 lg:grid-cols-2">
                 {targets.map((j) => {
                   const href = safeExternalUrl(j.authorityUrl);
                   return (
-                    <li key={j.code} className="border-border border-t pt-3">
-                      <p className="font-semibold">{j.name}</p>
-                      <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+                    <li key={j.code} className="border-border rounded-lg border">
+                      <div className="border-border flex items-baseline justify-between gap-3 border-b px-4 py-3">
+                        <p className="font-semibold">{j.name}</p>
+                        <span className="t-meta">
+                          {j.retrievedOn
+                            ? `Verified ${formatDateOnly(j.retrievedOn, { short: true })}`
+                            : null}
+                        </span>
+                      </div>
+                      <ul className="list-disc space-y-1.5 px-4 py-3 pl-9 text-sm">
                         <li>
                           MPRE: {MPRE_LABELS[j.mpreRequired].toLowerCase()}
                           {j.mpreMinimumScore ? `, minimum ${j.mpreMinimumScore}` : ""}. Confirm how
@@ -314,20 +452,15 @@ export default async function BarPlanningPage({
                         <li>Character and fitness application: process and timing.</li>
                         <li>Education requirements, application deadlines and fees.</li>
                       </ul>
-                      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                      <p className="border-border flex flex-wrap gap-x-4 gap-y-1 border-t px-4 py-2.5 text-sm">
                         {href ? (
-                          <a href={href} className="link" target="_blank" rel="noopener noreferrer">
+                          <a href={href} className="link" {...ext}>
                             {j.authorityName}
                             <span className="sr-only"> (opens in a new tab)</span>
                           </a>
                         ) : null}
-                        <a
-                          href={ncbeJurisdictionUrl(j.code)}
-                          className="link"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          NCBE page
+                        <a href={ncbeJurisdictionUrl(j.code)} className="link" {...ext}>
+                          NCBE page<span className="sr-only"> (opens in a new tab)</span>
                         </a>
                       </p>
                     </li>

@@ -59,7 +59,7 @@ export function MobileNav({
       <Link
         href={n.href}
         aria-current={pathname === n.href ? "page" : undefined}
-        className="text-fg aria-[current=page]:text-primary border-border block border-b py-3.5 font-serif text-xl font-semibold"
+        className="text-fg aria-[current=page]:text-primary border-border block border-b py-3 text-[1.0625rem] font-semibold"
       >
         {n.label}
       </Link>
@@ -74,7 +74,7 @@ export function MobileNav({
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
         onClick={() => setOpen((v) => !v)}
-        className="pill-outline inline-flex h-10 w-10 items-center justify-center rounded-md"
+        className="pill-outline inline-flex h-10 w-10 items-center justify-center rounded-full"
       >
         {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
         <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
@@ -86,14 +86,6 @@ export function MobileNav({
           className="bg-bg fixed inset-x-0 top-[var(--header-h,6.5rem)] bottom-0 z-40 overflow-y-auto px-5 pt-2 pb-12"
         >
           <nav aria-label="Mobile">
-            {groups.map((g) => (
-              <section key={g.key} aria-labelledby={`m-${g.key}`} className="mt-6">
-                <h2 id={`m-${g.key}`} className="t-eyebrow text-primary">
-                  {g.label}
-                </h2>
-                <ul className="mt-1">{g.links.map(link)}</ul>
-              </section>
-            ))}
             {signedIn ? (
               <section aria-labelledby="m-workspace" className="mt-6">
                 <h2 id="m-workspace" className="t-eyebrow text-primary">
@@ -104,17 +96,26 @@ export function MobileNav({
                   {admin ? link({ href: "/admin", label: "Admin" }) : null}
                 </ul>
               </section>
-            ) : (
+            ) : null}
+            {groups.map((g) => (
+              <section key={g.key} aria-labelledby={`m-${g.key}`} className="mt-6">
+                <h2 id={`m-${g.key}`} className="t-eyebrow text-primary">
+                  {g.label}
+                </h2>
+                <ul className="mt-1">{g.links.map(link)}</ul>
+              </section>
+            ))}
+            {signedIn ? null : (
               <div className="mt-8 grid gap-3">
                 <Link
                   href="/sign-up"
-                  className="pill-dark rounded-md px-4 py-3 text-center font-bold"
+                  className="pill-dark rounded-full px-4 py-3 text-center font-bold"
                 >
-                  Create account
+                  Create an account
                 </Link>
                 <Link
                   href="/sign-in"
-                  className="pill-outline rounded-md px-4 py-3 text-center font-bold"
+                  className="pill-outline rounded-full px-4 py-3 text-center font-bold"
                 >
                   Sign in
                 </Link>

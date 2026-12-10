@@ -97,7 +97,6 @@ export default async function AdvisorAppointmentsPage({
       <PortalHeader
         title="Appointments"
         description="Confirm a requested appointment with a time and place, or decline it with a short response. Each appointment is shown, to you and to the student, in the time zone you schedule it in."
-        current={PATH}
       />
       <FlashMessage sp={sp} />
 

@@ -52,7 +52,8 @@ import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
 import { buttonClass, ButtonLink } from "@/components/ui/button";
 import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/states";
-import { SessionBadge, Stat } from "@/components/lsat/bits";
+import { KeyFigure, KeyFigures, SessionBadge } from "@/components/lsat/bits";
+import { ProgressBar } from "@/components/ui/panel";
 import { attemptOptionLabel } from "@/components/lsat/journal-fields";
 
 export const metadata: Metadata = { title: "LSAT study plan" };
@@ -290,6 +291,7 @@ export default async function StudyPage({ searchParams }: { searchParams: Promis
   const consistency = sessionConsistency(sessions, today);
   const periodConsistency = sessionConsistency(sessions, today, { from: periodFrom, to: periodTo });
   const streak = goal ? goalStreak(sessions, goal, today, 8) : null;
+  const weekMinutes = streak?.weeks.find((w) => w.week === weekStart(today))?.minutes ?? 0;
   const sessionCount = new Map<string, number>();
   for (const s of sessions)
     if (s.planId) sessionCount.set(s.planId, (sessionCount.get(s.planId) ?? 0) + 1);
@@ -317,9 +319,9 @@ export default async function StudyPage({ searchParams }: { searchParams: Promis
         title="Consistency"
         description="Sessions whose date has arrived, not counting ones you moved to another date."
       >
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-          <Stat
-            label="Completed (all time)"
+        <KeyFigures label="Study consistency">
+          <KeyFigure
+            label="Completed, all time"
             value={`${consistency.completed} of ${consistency.due}`}
             sub={
               consistency.completionRate === null
@@ -327,53 +329,77 @@ export default async function StudyPage({ searchParams }: { searchParams: Promis
                 : `${Math.round(consistency.completionRate)}% of sessions due`
             }
           />
-          <Stat
+          <KeyFigure
             label={view === "week" ? "This week shown" : "This month shown"}
             value={`${periodConsistency.completed} of ${periodConsistency.due}`}
             sub={`${inPeriod.length} session${inPeriod.length === 1 ? "" : "s"} in the period`}
           />
-          <Stat
+          <KeyFigure
             label="Missed or skipped"
             value={consistency.missed + consistency.skipped}
             sub={`${consistency.overdue} planned, past date`}
           />
-          <Stat
+          <KeyFigure
             label="Weeks meeting goal"
-            value={streak ? streak.streak : "—"}
+            value={streak ? streak.streak : null}
             sub={
               streak
-                ? `In a row, goal ${minutesLabel(goal)} a week from ${goalSource}${streak.includesCurrentWeek ? ", including this week" : ""}`
+                ? `In a row${streak.includesCurrentWeek ? ", including this week" : ""}`
                 : "Set a weekly goal on a plan or your target"
             }
           />
-        </dl>
+        </KeyFigures>
+        {goal ? (
+          <div className="bg-surface-muted border-border mt-5 rounded-lg border px-4 py-3.5 sm:px-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className="font-semibold">Weekly goal: {minutesLabel(goal)}</p>
+              <p className="num text-[0.9375rem]">
+                <span className="font-bold">{minutesLabel(weekMinutes)}</span>
+                <span className="text-fg-muted"> recorded this week</span>
+              </p>
+            </div>
+            <ProgressBar
+              className="mt-2"
+              value={(weekMinutes / goal) * 100}
+              label="Study minutes this week against your weekly goal"
+              tone={weekMinutes >= goal ? "success" : "primary"}
+            />
+            <p className="t-meta mt-1.5">
+              Goal from {goalSource}. Counted from minutes recorded on completed sessions.
+            </p>
+          </div>
+        ) : null}
         {streak ? (
-          <DataTable
-            caption="Recorded minutes in the last 8 weeks against the weekly goal"
-            className="mt-5"
-          >
-            <thead>
-              <tr>
-                <Th>Week of</Th>
-                <Th className="text-right">Minutes recorded</Th>
-                <Th>Goal met</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {streak.weeks.map((w) => (
-                <tr key={w.week}>
-                  <Td>
-                    {shortDate(w.week)}
-                    {w.week === weekStart(today) ? (
-                      <span className="text-fg-muted"> (this week)</span>
-                    ) : null}
-                  </Td>
-                  <TdNum>{w.minutes}</TdNum>
-                  <Td>{w.met ? "Yes" : w.week === weekStart(today) ? "Not yet" : "No"}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </DataTable>
+          <details className="mt-4 text-sm">
+            <summary className="text-primary cursor-pointer font-semibold">
+              Minutes recorded in the last 8 weeks
+            </summary>
+            <div className="mt-2">
+              <DataTable caption="Recorded minutes in the last 8 weeks against the weekly goal">
+                <thead>
+                  <tr>
+                    <Th>Week of</Th>
+                    <Th className="text-right">Minutes recorded</Th>
+                    <Th>Goal met</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {streak.weeks.map((w) => (
+                    <tr key={w.week}>
+                      <Td>
+                        {shortDate(w.week)}
+                        {w.week === weekStart(today) ? (
+                          <span className="text-fg-muted"> (this week)</span>
+                        ) : null}
+                      </Td>
+                      <TdNum>{w.minutes}</TdNum>
+                      <Td>{w.met ? "Yes" : w.week === weekStart(today) ? "Not yet" : "No"}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+            </div>
+          </details>
         ) : null}
         <p className="text-fg-muted mt-3 text-xs">
           These numbers describe your routine. Study time alone does not guarantee a higher score.
@@ -388,7 +414,7 @@ export default async function StudyPage({ searchParams }: { searchParams: Promis
                 key={v}
                 href={nav(anchor === today ? "" : anchor, v)}
                 aria-current={view === v ? "true" : undefined}
-                className="border-border aria-[current=true]:border-primary aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-md border px-3 py-1.5 text-xs font-semibold"
+                className="border-border-strong bg-surface hover:border-fg aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary rounded-full border px-3.5 py-1.5 text-xs font-semibold"
               >
                 {v === "week" ? "Week" : "Month"}
               </Link>
@@ -522,7 +548,7 @@ export default async function StudyPage({ searchParams }: { searchParams: Promis
         description="Record each session as completed, missed or skipped, or move it to another date."
       >
         {inPeriod.length ? (
-          <ul className="divide-border border-border divide-y border-y">
+          <ul className="divide-border border-border divide-y rounded-lg border px-4 sm:px-5">
             {inPeriod.map((s) => (
               <SessionItem key={s.id} s={s} ctx={ctx} />
             ))}
@@ -541,7 +567,7 @@ export default async function StudyPage({ searchParams }: { searchParams: Promis
           title="Earlier sessions still marked as planned"
           description="Record what happened so your consistency numbers stay accurate."
         >
-          <ul className="divide-border border-border divide-y border-y">
+          <ul className="divide-border border-warning/40 divide-y rounded-lg border px-4 sm:px-5">
             {overdue.slice(0, 20).map((s) => (
               <SessionItem key={s.id} s={s} ctx={ctx} />
             ))}
@@ -550,7 +576,10 @@ export default async function StudyPage({ searchParams }: { searchParams: Promis
       ) : null}
 
       <WorkspaceSection id="add-session" title="Add a session">
-        <form action={onAddSession} className="space-y-3">
+        <form
+          action={onAddSession}
+          className="bg-surface-muted border-border space-y-3 rounded-lg border p-4 sm:p-5"
+        >
           <input type="hidden" name="return" value={ret} />
           <SessionFields
             prefix="new-session"
@@ -626,7 +655,7 @@ export default async function StudyPage({ searchParams }: { searchParams: Promis
         ) : (
           <p className="text-fg-muted text-sm">No plans yet. Sessions work without a plan too.</p>
         )}
-        <div className="mt-6">
+        <div className="bg-surface-muted border-border mt-6 rounded-lg border p-4 sm:p-5">
           <h3 className="font-sans text-sm font-bold">New plan</h3>
           <PlanForm ret={ret} today={today} />
         </div>

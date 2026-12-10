@@ -51,13 +51,13 @@ export default async function SavedOpportunitiesPage({
   const today = todayIn(DEFAULT_TIME_ZONE);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       <WorkspaceHeader
-        section="Experiences"
+        section="Preparation"
         title="Saved opportunities"
         description="Private to you. Track where you are with each internship or program you saved from the Experience Finder."
         actions={
-          <ButtonLink href="/experience" variant="secondary" size="sm">
+          <ButtonLink href="/experience" variant="secondary">
             Browse the Experience Finder
           </ButtonLink>
         }
@@ -73,19 +73,23 @@ export default async function SavedOpportunitiesPage({
               </ButtonLink>
             }
           >
-            Open a listing in the Experience Finder and choose &ldquo;Save opportunity&rdquo;.
+            Open a listing in the Experience Finder and choose &ldquo;Save opportunity&rdquo;. It
+            will be listed here, where you can track your status and keep private notes.
           </EmptyState>
         ) : (
-          <ul className="divide-border border-border divide-y border-y">
+          <ul className="divide-border border-border divide-y rounded-lg border">
             {rows.map((r) => {
               const gone = !r.listing;
               const title = r.listing?.title ?? r.gone?.title ?? "Listing removed";
               const org = r.listing?.organization ?? r.gone?.organization ?? "";
               const closure = r.listing ? listingClosure(r.listing, today) : null;
               return (
-                <li key={r.id} className="grid gap-4 py-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <li
+                  key={r.id}
+                  className="grid gap-x-6 gap-y-4 px-4 py-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_20rem]"
+                >
                   <div className="min-w-0">
-                    <h3 className="text-lg leading-snug font-bold">
+                    <h3 className="text-[1.0625rem] leading-snug font-bold">
                       {r.listing ? (
                         <Link
                           className="hover:text-primary underline-offset-4 hover:underline"

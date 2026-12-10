@@ -5,8 +5,9 @@ import { withUserScope } from "@/lib/db/user-scope";
 import { requireUser } from "@/lib/session";
 import { advisorConfigured } from "@/server/advisor-config";
 import { AdvisorChat } from "@/components/workspace/advisor-chat";
+import { WorkspaceHeader } from "@/components/workspace/page-header";
 
-export const metadata: Metadata = { title: "Advisor" };
+export const metadata: Metadata = { title: "AI advisor" };
 export const dynamic = "force-dynamic";
 
 export default async function AdvisorPage() {
@@ -20,17 +21,20 @@ export default async function AdvisorPage() {
   );
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="t-h2">Advisor</h1>
-        <p className="text-fg-muted mt-1 max-w-3xl text-sm">
-          Ask about published statistics, differences between schools, or what&rsquo;s left on your
-          checklist. Answers use only verified PreLaw Advisor records and cite them. The advisor
-          never estimates your chances and never invents school policies.
-          {advisorConfigured()
-            ? " Your question and the listed records are sent to the AI provider to generate an explanation."
-            : " AI explanations are not enabled on this deployment; you'll see the verified records directly."}
-        </p>
-      </header>
+      <WorkspaceHeader
+        section="Advising"
+        title="AI advisor"
+        description={
+          <>
+            Ask about published statistics, differences between schools, or what&rsquo;s left on
+            your checklist. Answers use only verified PreLaw Advisor records and cite them. The
+            advisor never estimates your chances and never invents school policies.
+            {advisorConfigured()
+              ? " Your question and the listed records are sent to the AI provider to generate an explanation."
+              : " AI explanations are not enabled on this deployment; you'll see the verified records directly."}
+          </>
+        }
+      />
       <AdvisorChat schools={saved} />
     </div>
   );

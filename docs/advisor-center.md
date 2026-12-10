@@ -187,8 +187,10 @@ generic 404 otherwise), `/advising/sharing` (what each advisor sees, full histor
 `/advising/events`, `/advising/resources` (published resources and notes shared with the student).
 
 Advisor (`src/app/advisor-portal`, own layout; every page calls `requireAdvisorPage`):
-`/advisor-portal` (requests, roster with scope chips, upcoming appointments, recent sharing
-changes), `/advisor-portal/students/[id]` (404 without an active relationship),
+`/advisor-portal` (requests, the most recent connected students with scope chips, upcoming
+appointments, recent sharing changes), `/advisor-portal/students` (every connected student and
+what each shares), `/advisor-portal/students/[id]` (404 without an active relationship; each
+section says "Shared since" or "Not shared"),
 `/advisor-portal/invitations`, `/advisor-portal/appointments`, `/advisor-portal/events`, `/advisor-portal/events/[id]`,
 `/advisor-portal/resources`, `/advisor-portal/profile`, `/advisor-portal/reports`.
 

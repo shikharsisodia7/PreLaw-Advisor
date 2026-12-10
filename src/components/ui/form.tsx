@@ -1,8 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-const control =
-  "block w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted/80 focus:border-slate focus:outline-none focus:ring-2 focus:ring-slate/30 disabled:opacity-60 aria-[invalid=true]:border-danger";
+/** One control shape everywhere: 1px border, 6px radius, a red focus ring, 44px tall. */
+export const controlClass =
+  "block w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-[0.9375rem] text-fg placeholder:text-fg-muted/80 hover:border-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-60 aria-[invalid=true]:border-danger";
+const control = controlClass;
 
 export function Field({
   label,
@@ -23,7 +25,8 @@ export function Field({
 }) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={htmlFor} className="text-fg block text-sm font-medium">
+      {/* Required fields are marked with an asterisk, as the portal does. */}
+      <label htmlFor={htmlFor} className="text-fg block text-sm font-semibold">
         {label}
         {required ? (
           <span className="text-danger" aria-hidden>
@@ -48,12 +51,12 @@ export function Field({
 }
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cn(control, "h-10", className)} {...props} />;
+  return <input className={cn(control, "h-11", className)} {...props} />;
 }
 
 export function Select({ className, children, ...props }: ComponentProps<"select">) {
   return (
-    <select className={cn(control, "h-10 pr-8", className)} {...props}>
+    <select className={cn(control, "h-11 pr-8", className)} {...props}>
       {children}
     </select>
   );

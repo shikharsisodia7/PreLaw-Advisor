@@ -49,7 +49,7 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
         title="Report an issue"
         lead="Seen a figure that looks wrong, a deadline that has changed, a missing clinic or a page that does not work? Tell us. A person checks every report against the official source before anything changes."
       />
-      <div className="page-x grid gap-10 pt-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="page-x grid gap-x-16 gap-y-10 pt-10 sm:pt-14 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section aria-labelledby="report-form-heading" className="max-w-2xl">
           <h2 id="report-form-heading" className="sr-only">
             Report form
@@ -77,6 +77,13 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
           ) : (
             <>
               <FlashMessage sp={sp} />
+              <p className="text-fg-muted mb-5 text-sm">
+                Fields marked{" "}
+                <span className="text-danger font-bold" aria-hidden>
+                  *
+                </span>
+                <span className="sr-only">with an asterisk</span> are required.
+              </p>
               <form action={submitIssueReport} className="space-y-5" noValidate={false}>
                 <input type="hidden" name="startedAt" value={formStartedAt()} />
                 <input type="hidden" name="pagePath" value={pagePath} />
@@ -167,9 +174,9 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
             </>
           )}
         </section>
-        <aside className="text-fg-muted space-y-4 text-sm leading-relaxed">
-          <h2 className="t-h3 text-fg text-lg">What happens next</h2>
-          <ol className="list-decimal space-y-2 pl-5">
+        <aside className="text-fg-muted border-border space-y-4 text-[0.9375rem] leading-relaxed lg:border-l lg:pl-10">
+          <h2 className="t-h3 text-fg">What happens next</h2>
+          <ol className="marker:text-primary list-decimal space-y-2 pl-5 marker:font-bold">
             <li>
               Your report enters the admin review queue with the page and section it is about.
             </li>

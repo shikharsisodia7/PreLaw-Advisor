@@ -152,6 +152,26 @@ function filterConditions(f: OpportunityFilters, today: string): SQL[] {
   return c;
 }
 
+/** Open listings always first; then the reader's chosen order (nearest deadline by default). */
+function orderFor(f: OpportunityFilters, today: string): SQL[] {
+  const openFirst = sql`case when ${openOn(today)} then 0 else 1 end`;
+  if (f.sort === "verified")
+    return [
+      openFirst,
+      sql`${lo.lastVerifiedAt} desc nulls last`,
+      asc(lo.organization),
+      asc(lo.title),
+    ];
+  if (f.sort === "organization") return [openFirst, asc(lo.organization), asc(lo.title)];
+  return [
+    openFirst,
+    sql`case when ${lo.deadlineKind} = 'fixed' and ${lo.deadline} >= ${today}::date then 0 else 1 end`,
+    asc(lo.deadline),
+    asc(lo.organization),
+    asc(lo.title),
+  ];
+}
+
 /**
  * Published listings only, filtered and paginated. Open listings come first (closed and expired
  * ones appear only with `includeClosed`), then upcoming fixed deadlines.
@@ -175,13 +195,7 @@ export async function listPublishedOpportunities(
       .from(lo)
       .leftJoin(opportunitySources, eq(opportunitySources.id, lo.sourceId))
       .where(where)
-      .orderBy(
-        sql`case when ${openOn(today)} then 0 else 1 end`,
-        sql`case when ${lo.deadlineKind} = 'fixed' and ${lo.deadline} >= ${today}::date then 0 else 1 end`,
-        asc(lo.deadline),
-        asc(lo.organization),
-        asc(lo.title),
-      )
+      .orderBy(...orderFor(f, today))
       .limit(pageSize)
       .offset((f.page - 1) * pageSize),
     countWhere(where),
@@ -330,6 +344,18 @@ export async function listSavedOpportunities(userId: string): Promise<SavedRow[]
             },
     };
   });
+}
+
+/** Which of these published listings the user has saved (private, through RLS). */
+export async function savedOpportunityIds(userId: string, ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const rows = await withUserScope(userId, (tx) =>
+    tx
+      .select({ id: savedOpportunities.opportunityId })
+      .from(savedOpportunities)
+      .where(inArray(savedOpportunities.opportunityId, ids)),
+  );
+  return new Set(rows.map((r) => r.id));
 }
 
 export async function savedEntryFor(userId: string, opportunityId: string) {

@@ -62,7 +62,7 @@ export default async function InvitationPage({ params }: Props) {
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Advisor Center"
+        section="Advising"
         title="Invitation from an advisor"
         description="Accepting connects you with this advisor. Connecting shares nothing: you choose what they can see afterwards, one category or item at a time. Declining is private; the advisor is not told."
       />

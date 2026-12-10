@@ -39,6 +39,7 @@ import {
   ListingFields,
   type ListingDefaults,
 } from "@/components/opportunities/listing-form";
+import { AdminHeader } from "@/components/admin/admin-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -159,15 +160,14 @@ export default async function ListingAdminPage({
   return (
     <div className="space-y-10">
       <FlashMessage sp={sp} />
-      <p className="text-sm">
-        <Link href="/admin/opportunities" className="link">
-          ← Review queues
-        </Link>
-      </p>
-      <header className="space-y-2">
-        <h2 className="t-h2">{o.title}</h2>
-        <p className="text-fg-muted">{o.organization}</p>
-        <div className="flex flex-wrap gap-2">
+      <header className="space-y-3">
+        <AdminHeader
+          section="Experience Finder · Listing"
+          title={o.title}
+          description={o.organization}
+          back={{ href: "/admin/opportunities", label: "Review queues" }}
+        />
+        <div className="-mt-3 flex flex-wrap gap-2">
           <Badge tone={published ? "success" : "neutral"}>
             {labelOf(PUBLICATION_LABELS, o.publicationStatus)}
           </Badge>
@@ -411,7 +411,7 @@ export default async function ListingAdminPage({
       </div>
 
       <section aria-labelledby="edit-h" className="space-y-4">
-        <div className="border-rule border-b pb-2">
+        <div className="border-border border-b pb-2.5">
           <h2 id="edit-h" className="t-h3">
             Edit listing
           </h2>

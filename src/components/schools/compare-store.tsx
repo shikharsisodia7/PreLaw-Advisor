@@ -100,7 +100,7 @@ export function CompareToggle({
             : undefined
       }
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center gap-1.5 rounded-full text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50",
         compact ? "h-9 w-9 justify-center" : "h-10 px-5",
         selected ? "pill-dark" : "pill-outline hover:opacity-70",
       )}
@@ -124,22 +124,22 @@ export function CompareTray() {
     <div
       role="region"
       aria-label="Schools selected for comparison"
-      className="border-rule bg-bg fixed inset-x-0 bottom-0 z-30 border-t"
+      className="border-primary bg-surface shadow-card fixed inset-x-0 bottom-0 z-30 border-t-2"
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
+      <div className="page-x flex flex-wrap items-center gap-2 py-3">
         <Columns3 className="text-fg-muted h-5 w-5" aria-hidden />
-        <span className="text-sm font-medium">
+        <span className="text-sm font-bold">
           Compare ({items.length}/{MAX_COMPARE}):
         </span>
         <ul className="flex flex-1 flex-wrap gap-1.5">
           {items.map((i) => (
             <li key={i.slug}>
-              <span className="border-border-strong inline-flex items-center gap-1 border py-0.5 pr-1 pl-2.5 text-xs">
+              <span className="border-border-strong bg-surface inline-flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-2.5 text-xs font-semibold">
                 <span className="max-w-[12rem] truncate">{i.name}</span>
                 <button
                   type="button"
                   onClick={() => toggle(i)}
-                  className="hover:bg-border p-0.5"
+                  className="hover:bg-border rounded-full p-0.5"
                   aria-label={`Remove ${i.name} from comparison`}
                 >
                   <X className="h-3 w-3" aria-hidden />
@@ -155,10 +155,10 @@ export function CompareTray() {
           href={href}
           aria-disabled={items.length < 2}
           className={cn(
-            "rounded-md px-5 py-2 text-sm font-bold",
+            "rounded-full px-5 py-2 text-sm font-bold",
             items.length < 2
               ? "bg-surface-muted text-fg-muted pointer-events-none"
-              : "pill-dark hover:opacity-85",
+              : "pill-dark hover:bg-primary-strong hover:border-primary-strong",
           )}
         >
           {items.length < 2 ? "Add one more" : "Compare now"}

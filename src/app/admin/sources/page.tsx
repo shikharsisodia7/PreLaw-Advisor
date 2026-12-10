@@ -4,6 +4,10 @@ import { desc, ilike, max } from "drizzle-orm";
 import { dataSources, sourceSnapshots } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { DataTable, Td, Th } from "@/components/ui/table";
+import { AdminHeader, FilterBar, FilterField } from "@/components/admin/admin-ui";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/form";
+import { WorkspaceSection } from "@/components/workspace/page-header";
 import { authorityLabel, FRESHNESS_LABELS, sourceFreshness } from "@/lib/data-registry";
 
 export const dynamic = "force-dynamic";
@@ -51,21 +55,22 @@ export default async function SourcesPage({
   const lastBy = new Map(last.map((r) => [r.id, r.at ? new Date(r.at) : null]));
   return (
     <div className="space-y-10">
-      <section aria-labelledby="registry">
-        <h2 id="registry" className="t-h3">
-          Source registry
-        </h2>
-        <p className="text-fg-muted mt-1 max-w-3xl text-sm">
-          Sources are ordered by authority. A value from a lower-authority source never replaces one
-          from a higher-authority source automatically; it goes to the review queue. A source whose
-          automated access is not allowed or not confirmed is only entered by hand.
-        </p>
+      <AdminHeader
+        section="Pipeline"
+        title="Sources"
+        description="Registered data sources and the snapshots stored from them (hash, size, retrieval time)."
+      />
+      <WorkspaceSection
+        id="registry"
+        title="Source registry"
+        description="Sources are ordered by authority. A value from a lower-authority source never replaces one from a higher-authority source automatically; it goes to the review queue. A source whose automated access is not allowed or not confirmed is only entered by hand."
+      >
         {sources.length === 0 ? (
-          <p className="text-fg-muted mt-4">
+          <p className="text-fg-muted">
             No sources registered yet. Run any <code>npm run data:*</code> job.
           </p>
         ) : (
-          <DataTable caption="Registered data sources" captionHidden className="mt-4">
+          <DataTable caption="Registered data sources" captionHidden>
             <thead>
               <tr>
                 <Th>Source</Th>
@@ -81,7 +86,7 @@ export default async function SourcesPage({
                 const at = lastBy.get(s.id) ?? null;
                 const f = sourceFreshness(at, s.verificationFrequencyDays);
                 return (
-                  <tr key={s.id}>
+                  <tr key={s.id} className="hover:bg-surface-muted">
                     <Td>
                       <a
                         href={s.homepageUrl}
@@ -105,7 +110,19 @@ export default async function SourcesPage({
                     <Td>{ACCESS[s.automatedAccess] ?? s.automatedAccess}</Td>
                     <Td>{at ? at.toLocaleDateString("en-US") : "Never"}</Td>
                     <Td>
-                      {FRESHNESS_LABELS[f.state]}
+                      <Badge
+                        tone={
+                          f.state === "current"
+                            ? "success"
+                            : f.state === "overdue"
+                              ? "danger"
+                              : f.state === "due"
+                                ? "warning"
+                                : "neutral"
+                        }
+                      >
+                        {FRESHNESS_LABELS[f.state]}
+                      </Badge>
                       {s.verificationFrequencyDays ? (
                         <div className="text-fg-muted text-xs">
                           every {s.verificationFrequencyDays} days
@@ -118,36 +135,35 @@ export default async function SourcesPage({
             </tbody>
           </DataTable>
         )}
-      </section>
-      <section aria-labelledby="snapshots">
-        <h2 id="snapshots" className="t-h3">
-          Retrieved snapshots
-        </h2>
-        <form method="get" className="mt-3 mb-3 flex flex-wrap gap-2 text-sm">
-          <label htmlFor="snap-q" className="sr-only">
-            Filter snapshots by title
-          </label>
-          <input
-            id="snap-q"
-            name="q"
-            defaultValue={q ?? ""}
-            placeholder="Filter snapshots by title"
-            className="border-border-strong bg-surface h-9 w-72 max-w-full rounded-md border px-3"
-          />
-          <button className="border-border-strong hover:bg-surface-muted h-9 rounded-md border px-3 font-medium">
-            Filter
-          </button>
-        </form>
+      </WorkspaceSection>
+      <WorkspaceSection
+        id="snapshots"
+        title="Retrieved snapshots"
+        description="The 100 most recent, newest first."
+      >
+        <FilterBar reset="/admin/sources" className="mb-4">
+          <FilterField label="Title contains">
+            <Input
+              name="q"
+              defaultValue={q ?? ""}
+              placeholder="Filter snapshots by title"
+              className="h-9 w-72 max-w-full"
+            />
+          </FilterField>
+        </FilterBar>
         {snaps.length === 0 ? (
           <p className="text-fg-muted">No snapshots{q ? " match that filter" : " yet"}.</p>
         ) : (
-          <ul className="divide-border border-border bg-surface divide-y rounded-md border text-sm">
+          <ul className="divide-border border-border divide-y rounded-lg border text-sm">
             {snaps.map((s) => (
               <li
                 key={s.id}
                 className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
               >
-                <Link href={`/admin/sources/${s.id}`} className="font-medium hover:underline">
+                <Link
+                  href={`/admin/sources/${s.id}`}
+                  className="hover:text-primary font-semibold hover:underline"
+                >
                   {s.title}
                 </Link>
                 <span className="text-fg-muted text-xs">
@@ -158,7 +174,7 @@ export default async function SourcesPage({
             ))}
           </ul>
         )}
-      </section>
+      </WorkspaceSection>
     </div>
   );
 }

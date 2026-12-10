@@ -116,16 +116,22 @@ export function CompareCharts({ schools }: { schools: D[] }) {
                 return (
                   <li
                     key={s.name}
-                    className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-x-3 text-sm"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto]"
                   >
-                    <span className="leading-tight font-medium">{s.name}</span>
+                    <span className="order-1 leading-tight font-medium">{s.name}</span>
                     {r ? (
                       <>
-                        <span className="min-w-0">{r.bar}</span>
-                        <span className="num text-fg-muted whitespace-nowrap">{r.label}</span>
+                        <span className="order-3 col-span-2 min-w-0 sm:order-2 sm:col-span-1">
+                          {r.bar}
+                        </span>
+                        <span className="num text-fg-muted order-2 whitespace-nowrap sm:order-3">
+                          {r.label}
+                        </span>
                       </>
                     ) : (
-                      <span className="text-fg-muted col-span-2 italic">Not published</span>
+                      <span className="text-fg-muted order-2 italic sm:col-span-2">
+                        Not reported
+                      </span>
                     )}
                   </li>
                 );

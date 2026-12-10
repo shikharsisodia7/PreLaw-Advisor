@@ -10,6 +10,7 @@ import {
   EstimateDisclaimer,
   FederalLoanNotice,
 } from "@/components/finance/notices";
+import { ProvenanceBadge, ProvenanceLegend } from "@/components/finance/provenance";
 import { ButtonLink } from "@/components/ui/button";
 import { FlashMessage } from "@/components/ui/flash";
 import { EmptyState } from "@/components/ui/states";
@@ -33,13 +34,14 @@ export default async function FinancesPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Planning"
+        section="Finances"
         title="Financial planning"
         description="Build cost scenarios from your own numbers or a school's published figures, see an estimate of borrowing and repayment, and compare up to four side by side."
         actions={<ButtonLink href="/finances/new">New scenario</ButtonLink>}
       />
       <FlashMessage sp={sp} />
       <EstimateDisclaimer />
+      <ProvenanceLegend />
 
       <WorkspaceSection
         id="scenarios"
@@ -47,20 +49,35 @@ export default async function FinancesPage({
         description={`Select two to ${MAX_COMPARE} to compare.`}
         action={
           <Link href="/costs" className="link">
-            Admitted-school cost table
+            Offers &amp; cost calculator
           </Link>
         }
       >
         {rows.length ? (
-          <form method="get" action="/finances/compare" className="space-y-4">
+          <form
+            method="get"
+            action="/finances/compare"
+            className="space-y-4"
+            aria-label="Choose scenarios to compare"
+          >
             <DataTable caption="Your saved cost scenarios (estimates)" captionHidden>
               <thead>
                 <tr>
                   <Th>
                     <span className="sr-only">Compare</span>
                   </Th>
-                  <Th>Scenario</Th>
-                  <Th className="text-right">Gross cost</Th>
+                  <Th>
+                    Scenario
+                    <ProvenanceBadge kind="assumption" className="ml-2">
+                      Your inputs
+                    </ProvenanceBadge>
+                  </Th>
+                  <Th className="text-right">
+                    Gross cost
+                    <ProvenanceBadge kind="estimate" className="ml-2">
+                      Estimates
+                    </ProvenanceBadge>
+                  </Th>
                   <Th className="text-right">Net after aid</Th>
                   <Th className="text-right">Est. borrowing</Th>
                   <Th className="text-right">Est. monthly</Th>

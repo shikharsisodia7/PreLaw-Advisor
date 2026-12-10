@@ -5,6 +5,7 @@ import type { ApplicationOption, SchoolOption } from "@/server/finance";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit";
 import { ApplyFederalRates } from "./apply-federal-rates";
+import { ProvenanceBadge } from "./provenance";
 
 export type ScenarioDefaults = {
   id?: string;
@@ -204,7 +205,13 @@ export function ScenarioForm({
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <legend className="t-h3 mb-1 text-lg">Annual costs (first year)</legend>
+        <legend className="t-h3 mb-1 flex flex-wrap items-center gap-2 text-lg">
+          Annual costs (first year)
+          {defaults.prefillSource ? (
+            <ProvenanceBadge kind="published">Prefilled from published figures</ProvenanceBadge>
+          ) : null}
+          <ProvenanceBadge kind="assumption" />
+        </legend>
         <p className="t-meta sm:col-span-2 lg:col-span-4">
           Whole dollars per year. Leave a line blank if you do not know it yet; blank counts as $0.
         </p>
@@ -228,7 +235,10 @@ export function ScenarioForm({
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="t-h3 mb-1 text-lg">Scholarships and grants</legend>
+        <legend className="t-h3 mb-1 flex flex-wrap items-center gap-2 text-lg">
+          Scholarships and grants
+          <ProvenanceBadge kind="assumption" />
+        </legend>
         <p className="t-meta sm:col-span-2">
           Enter only offers you actually have. Nothing is assumed.
         </p>
@@ -255,12 +265,18 @@ export function ScenarioForm({
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-3">
-        <legend className="t-h3 mb-1 text-lg">Other resources</legend>
+        <legend className="t-h3 mb-1 flex flex-wrap items-center gap-2 text-lg">
+          Other resources
+          <ProvenanceBadge kind="assumption" />
+        </legend>
         {support.map(money)}
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-3">
-        <legend className="t-h3 mb-1 text-lg">Loan assumptions</legend>
+        <legend className="t-h3 mb-1 flex flex-wrap items-center gap-2 text-lg">
+          Loan assumptions
+          <ProvenanceBadge kind="assumption" />
+        </legend>
         <div className="border-border bg-surface-muted rounded-md border px-4 py-3 text-sm sm:col-span-3">
           <p>
             Suggestion: the 2026–27 federal Direct Unsubsidized Loan for graduate or professional

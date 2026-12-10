@@ -19,6 +19,7 @@ import { FlashMessage } from "@/components/ui/flash";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit";
 import { DataTable, Td, Th } from "@/components/ui/table";
+import { AdminHeader } from "@/components/admin/admin-ui";
 import { Badge } from "@/components/ui/badge";
 
 export const dynamic = "force-dynamic";
@@ -172,9 +173,13 @@ function Queue({
 }) {
   return (
     <section aria-labelledby={`${id}-h`} className="space-y-3">
-      <div className="border-rule border-b pb-2">
-        <h2 id={`${id}-h`} className="t-h3">
-          {title} <span className="t-meta font-normal">({count})</span>
+      <div className="border-border border-b pb-2.5">
+        <h2 id={`${id}-h`} className="t-h3 flex flex-wrap items-center gap-2">
+          {title}{" "}
+          <Badge tone={count ? "warning" : "neutral"}>
+            <span className="num">{count}</span>
+            <span className="sr-only"> waiting</span>
+          </Badge>
         </h2>
         <p className="t-meta mt-1">{description}</p>
       </div>
@@ -195,21 +200,26 @@ export default async function OpportunitiesAdminPage({
 
   return (
     <div className="space-y-10">
-      <FlashMessage sp={sp} />
-      <header>
-        <h2 className="t-h2">Experience Finder review</h2>
-        <p className="text-fg-muted mt-2 max-w-3xl text-sm">
-          Candidates are leads only. A listing is created when a reviewer reads the official
-          application page and records the details, and it becomes public only when an administrator
-          publishes it.{" "}
-          {isAdmin
-            ? "You can publish and unpublish."
-            : "You can review and verify; an administrator publishes."}{" "}
-          <Link className="link" href="/admin/opportunity-sources">
+      <AdminHeader
+        section="Experience Finder"
+        title="Experience Finder review"
+        description={
+          <>
+            Candidates are leads only. A listing is created when a reviewer reads the official
+            application page and records the details, and it becomes public only when an
+            administrator publishes it.{" "}
+            {isAdmin
+              ? "You can publish and unpublish."
+              : "You can review and verify; an administrator publishes."}
+          </>
+        }
+        actions={
+          <Link className="link text-sm" href="/admin/opportunity-sources">
             Source registry
           </Link>
-        </p>
-      </header>
+        }
+      />
+      <FlashMessage sp={sp} />
 
       <Queue
         id="edits"
@@ -333,7 +343,7 @@ export default async function OpportunitiesAdminPage({
       </Queue>
 
       <section aria-labelledby="lead-h" className="max-w-2xl space-y-3">
-        <div className="border-rule border-b pb-2">
+        <div className="border-border border-b pb-2.5">
           <h2 id="lead-h" className="t-h3">
             Add a lead
           </h2>

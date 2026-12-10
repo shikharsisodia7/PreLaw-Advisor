@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { Trash2 } from "lucide-react";
 import { applications, lawSchools, recommenders, recommendationTracking } from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
-import { formatDateOnly } from "@/lib/deadlines";
+import { formatDateOnly, relativeLabel, todayIn, urgency } from "@/lib/deadlines";
 import { requireUser } from "@/lib/session";
 import { humanize, RECOMMENDATION_STATUSES, toneForStatus } from "@/lib/status";
 import { deleteRecommender, saveRecommender } from "@/server/actions/workspace";
 import { backWith, str } from "@/server/forms";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader } from "@/components/ui/card";
 import { FlashMessage } from "@/components/ui/flash";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { Panel } from "@/components/ui/panel";
 import { EmptyState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit";
+import { DataTable, Td, Th } from "@/components/ui/table";
+import { StatGrid } from "@/components/workspace/filter-tabs";
+import { WorkspaceHeader } from "@/components/workspace/page-header";
+import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Recommenders" };
 export const dynamic = "force-dynamic";
@@ -25,6 +30,7 @@ const STATUS_HELP: Record<string, string> = {
   submitted: "Submitted to LSAC CAS (as you confirmed)",
   complete: "Done",
 };
+const DONE = new Set(["submitted", "complete"]);
 
 type Rec = typeof recommenders.$inferSelect;
 
@@ -44,10 +50,18 @@ function toInput(fd: FormData) {
   };
 }
 
-function RecForm({ rec, action }: { rec?: Rec; action: (fd: FormData) => Promise<void> }) {
+function RecForm({
+  rec,
+  action,
+  cancelHref,
+}: {
+  rec?: Rec;
+  action: (fd: FormData) => Promise<void>;
+  cancelHref?: string;
+}) {
   const p = rec?.id ?? "new";
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2">
+    <form action={action} className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
       {rec ? <input type="hidden" name="id" value={rec.id} /> : null}
       <Field label="Name" htmlFor={`name-${p}`} required>
         <Input
@@ -56,6 +70,7 @@ function RecForm({ rec, action }: { rec?: Rec; action: (fd: FormData) => Promise
           defaultValue={rec?.name ?? ""}
           required
           maxLength={120}
+          autoComplete="off"
         />
       </Field>
       <Field label="Relationship" htmlFor={`rel-${p}`}>
@@ -84,7 +99,7 @@ function RecForm({ rec, action }: { rec?: Rec; action: (fd: FormData) => Promise
           maxLength={254}
         />
       </Field>
-      <Field label="Status" htmlFor={`status-${p}`}>
+      <Field label="Status" htmlFor={`status-${p}`} className="sm:col-span-2">
         <Select id={`status-${p}`} name="status" defaultValue={rec?.status ?? "planned"}>
           {RECOMMENDATION_STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -93,8 +108,8 @@ function RecForm({ rec, action }: { rec?: Rec; action: (fd: FormData) => Promise
           ))}
         </Select>
       </Field>
-      <div className="grid grid-cols-3 gap-2">
-        <Field label="Requested" htmlFor={`req-${p}`}>
+      <div className="grid gap-x-5 gap-y-4 sm:col-span-2 sm:grid-cols-3">
+        <Field label="Requested" htmlFor={`req-${p}`} hint="When you asked">
           <Input
             id={`req-${p}`}
             name="requestedOn"
@@ -102,7 +117,7 @@ function RecForm({ rec, action }: { rec?: Rec; action: (fd: FormData) => Promise
             defaultValue={rec?.requestedOn ?? ""}
           />
         </Field>
-        <Field label="Target" htmlFor={`tgt-${p}`}>
+        <Field label="Target" htmlFor={`tgt-${p}`} hint="When you need the letter">
           <Input
             id={`tgt-${p}`}
             name="targetDate"
@@ -110,7 +125,7 @@ function RecForm({ rec, action }: { rec?: Rec; action: (fd: FormData) => Promise
             defaultValue={rec?.targetDate ?? ""}
           />
         </Field>
-        <Field label="Completed" htmlFor={`done-${p}`}>
+        <Field label="Completed" htmlFor={`done-${p}`} hint="When it was submitted">
           <Input
             id={`done-${p}`}
             name="completedOn"
@@ -125,15 +140,33 @@ function RecForm({ rec, action }: { rec?: Rec; action: (fd: FormData) => Promise
           name="notes"
           defaultValue={rec?.notes ?? ""}
           maxLength={5000}
-          className="min-h-16"
+          className="min-h-20"
+          placeholder="Follow-up reminders, what you sent them, what they will cover…"
         />
       </Field>
-      <div className="sm:col-span-2">
+      <div className="border-border flex flex-wrap items-center gap-4 border-t pt-4 sm:col-span-2">
         <SubmitButton variant={rec ? "secondary" : "primary"}>
           {rec ? "Save changes" : "Add recommender"}
         </SubmitButton>
+        {cancelHref ? (
+          <Link href={cancelHref} className="link text-sm font-semibold">
+            Cancel
+          </Link>
+        ) : null}
       </div>
     </form>
+  );
+}
+
+/** A date cell: the date, or a dash in words for screen readers. */
+function DateCell({ value, note }: { value: string | null; note?: React.ReactNode }) {
+  return value ? (
+    <>
+      <span className="num whitespace-nowrap">{formatDateOnly(value, { short: true })}</span>
+      {note}
+    </>
+  ) : (
+    <span className="text-fg-muted">Not set</span>
   );
 }
 
@@ -144,6 +177,7 @@ export default async function RecommendersPage({
 }) {
   const sp = await searchParams;
   const user = await requireUser("/recommenders");
+  const today = todayIn();
   const { recs, assignments } = await withUserScope(user.id, async (tx) => ({
     recs: await tx.select().from(recommenders).orderBy(asc(recommenders.name)),
     assignments: await tx
@@ -154,8 +188,10 @@ export default async function RecommendersPage({
       })
       .from(recommendationTracking)
       .innerJoin(applications, eq(applications.id, recommendationTracking.applicationId))
-      .innerJoin(lawSchools, eq(lawSchools.id, applications.lawSchoolId)),
+      .innerJoin(lawSchools, eq(lawSchools.id, applications.lawSchoolId))
+      .orderBy(asc(lawSchools.name)),
   }));
+  const editing = sp.edit ? (recs.find((r) => r.id === sp.edit) ?? null) : null;
 
   async function onSave(fd: FormData) {
     "use server";
@@ -166,74 +202,174 @@ export default async function RecommendersPage({
     backWith("/recommenders", await deleteRecommender(str(fd, "id")), "Recommender removed.");
   }
 
+  const count = (s: string) => recs.filter((r) => r.status === s).length;
+
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="t-h2">Recommenders</h1>
-        <p className="text-fg-muted mt-1 text-sm">
-          A private planning tracker. PreLaw Advisor is not connected to LSAC and cannot see whether
-          a letter has arrived — update the status yourself.
-        </p>
-      </header>
+    <div className="space-y-7">
+      <WorkspaceHeader
+        section="My Applications"
+        title="Recommenders"
+        description="A private planning tracker for your letters of recommendation. PreLaw Advisor is not connected to LSAC and cannot see whether a letter has arrived, so update each status yourself."
+      />
       <FlashMessage sp={sp} />
+
+      {editing ? (
+        <Panel
+          id="edit"
+          title={`Edit ${editing.name}`}
+          description="Changes are saved to your private tracker only."
+          className="ring-primary/30 ring-2"
+        >
+          <RecForm rec={editing} action={onSave} cancelHref="/recommenders" />
+        </Panel>
+      ) : null}
+
       {recs.length ? (
-        <ul className="space-y-4">
-          {recs.map((r) => {
-            const schools = assignments.filter((a) => a.rec === r.id);
-            return (
-              <li key={r.id}>
-                <Card>
-                  <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <h2 className="font-serif text-lg font-semibold">{r.name}</h2>
-                      <p className="text-fg-muted text-xs">
-                        {[r.relationship, r.organization].filter(Boolean).join(" · ") ||
-                          "No details"}
-                        {r.targetDate
-                          ? ` · target ${formatDateOnly(r.targetDate, { short: true })}`
-                          : ""}
-                      </p>
-                      <p className="text-fg-muted mt-1 text-xs">
-                        {schools.length
-                          ? `Assigned to: ${schools.map((s) => s.school).join(", ")}`
-                          : "Not assigned to any application yet (assign from an application workspace)."}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge tone={toneForStatus(r.status)}>{humanize(r.status)}</Badge>
-                      <form action={onDelete}>
-                        <input type="hidden" name="id" value={r.id} />
-                        <button
-                          className="text-fg-muted hover:text-danger rounded p-1"
-                          aria-label={`Delete ${r.name}`}
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden />
-                        </button>
-                      </form>
-                    </div>
-                  </div>
-                  <details>
-                    <summary className="text-primary cursor-pointer text-sm font-medium">
-                      Edit
-                    </summary>
-                    <div className="mt-3">
-                      <RecForm rec={r} action={onSave} />
-                    </div>
-                  </details>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <StatGrid
+            items={RECOMMENDATION_STATUSES.map((s) => ({ label: humanize(s), value: count(s) }))}
+          />
+          <section aria-labelledby="recs-h" className="space-y-3">
+            <h2 id="recs-h" className="t-h3">
+              Your recommenders
+            </h2>
+            <DataTable
+              caption="Your recommenders"
+              captionHidden
+              className="rounded-lg border [&_table]:min-w-[48rem]"
+            >
+              <thead>
+                <tr>
+                  <Th>Recommender</Th>
+                  <Th>Status</Th>
+                  <Th>Requested</Th>
+                  <Th>Target</Th>
+                  <Th>Completed</Th>
+                  <Th>Assigned schools</Th>
+                  <Th>
+                    <span className="sr-only">Actions</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {recs.map((r) => {
+                  const schools = assignments.filter((a) => a.rec === r.id);
+                  const open = !DONE.has(r.status);
+                  const u = r.targetDate && open ? urgency(r.targetDate, today) : null;
+                  return (
+                    <tr
+                      key={r.id}
+                      className={cn(
+                        "hover:bg-surface-muted",
+                        editing?.id === r.id && "bg-primary-soft/40",
+                      )}
+                    >
+                      <Td className="min-w-44">
+                        <span className="font-semibold">{r.name}</span>
+                        <span className="t-meta block">
+                          {[r.relationship, r.organization].filter(Boolean).join(" · ") ||
+                            "No details"}
+                        </span>
+                        {r.email ? (
+                          <a href={`mailto:${r.email}`} className="link block text-xs">
+                            {r.email}
+                          </a>
+                        ) : null}
+                      </Td>
+                      <Td>
+                        <Badge tone={toneForStatus(r.status)}>{humanize(r.status)}</Badge>
+                        <span className="t-meta mt-1 block">{STATUS_HELP[r.status]}</span>
+                      </Td>
+                      <Td>
+                        <DateCell value={r.requestedOn} />
+                      </Td>
+                      <Td>
+                        <DateCell
+                          value={r.targetDate}
+                          note={
+                            u ? (
+                              <span
+                                className={cn(
+                                  "block text-xs",
+                                  u === "past"
+                                    ? "text-danger font-semibold"
+                                    : u === "today" || u === "this_week"
+                                      ? "text-warning font-semibold"
+                                      : "text-fg-muted",
+                                )}
+                              >
+                                {u === "past" ? "Past target · " : ""}
+                                {relativeLabel(r.targetDate!, today)}
+                              </span>
+                            ) : null
+                          }
+                        />
+                      </Td>
+                      <Td>
+                        <DateCell value={r.completedOn} />
+                      </Td>
+                      <Td className="min-w-40">
+                        {schools.length ? (
+                          <ul className="space-y-0.5">
+                            {schools.map((s) => (
+                              <li key={s.app}>
+                                <Link
+                                  href={`/applications/${s.app}`}
+                                  className="hover:text-primary hover:underline"
+                                >
+                                  {s.school}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <span className="text-fg-muted">None yet</span>
+                        )}
+                      </Td>
+                      <Td className="whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
+                          <Link
+                            href={`/recommenders?edit=${r.id}#edit`}
+                            className="text-primary rounded px-2 py-1 text-sm font-semibold hover:underline"
+                          >
+                            Edit<span className="sr-only"> {r.name}</span>
+                          </Link>
+                          <form action={onDelete}>
+                            <input type="hidden" name="id" value={r.id} />
+                            <button
+                              className="text-fg-muted hover:text-danger hover:bg-danger-soft rounded p-1.5"
+                              aria-label={`Delete ${r.name}`}
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden />
+                            </button>
+                          </form>
+                        </div>
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </DataTable>
+            <p className="t-meta">
+              Assign a recommender to a school from that school&rsquo;s application record. Keep
+              follow-up reminders in each recommender&rsquo;s notes.
+            </p>
+          </section>
+        </>
       ) : (
         <EmptyState title="No recommenders yet">
-          Add the people you plan to ask for letters of recommendation.
+          Add the people you plan to ask for letters with the form below. Then assign each one to
+          the schools that will receive their letter from that school&rsquo;s application record.
         </EmptyState>
       )}
-      <Card>
-        <CardHeader title="Add a recommender" />
+
+      <Panel
+        id="add-recommender"
+        title="Add a recommender"
+        description="Fields marked with an asterisk are required."
+      >
         <RecForm action={onSave} />
-      </Card>
+      </Panel>
     </div>
   );
 }

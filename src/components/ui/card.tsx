@@ -28,7 +28,7 @@ export function CardHeader({
       <div className="min-w-0">
         <As
           id={id}
-          className={As === "h2" ? "text-xl font-bold tracking-tight" : "text-lg font-bold"}
+          className={As === "h2" ? "text-lg font-bold tracking-tight" : "text-base font-bold"}
         >
           {title}
         </As>

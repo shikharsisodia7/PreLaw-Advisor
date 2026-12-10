@@ -67,9 +67,10 @@ const PAGES: Item[] = [
  * Quick search: press Ctrl+K (or ⌘K, or "/") anywhere to jump to a school, an area of law or a
  * page. It uses the platform's modal dialog, so focus is trapped and Escape closes it.
  */
-export function CommandPalette() {
+export function CommandPalette({ variant = "icon" }: { variant?: "icon" | "utility" }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Item[]>([]);
@@ -84,6 +85,8 @@ export function CommandPalette() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Two triggers are mounted (utility bar and narrow header); only the visible one answers.
+      if (!trigger.current || trigger.current.offsetParent === null) return;
       const typing =
         /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? "") ||
         (e.target as HTMLElement)?.isContentEditable;
@@ -152,23 +155,30 @@ export function CommandPalette() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={open}
-        className="border-border-strong bg-surface text-fg-muted hover:border-fg hidden h-10 w-44 items-center gap-2 rounded-md border px-3 text-left text-sm xl:flex 2xl:w-56"
-      >
-        <Search className="h-4 w-4 shrink-0" aria-hidden />
-        <span className="flex-1 truncate">Search schools, areas…</span>
-        <kbd className="border-border rounded border px-1.5 py-0.5 text-[0.6875rem]">Ctrl K</kbd>
-      </button>
-      <button
-        type="button"
-        onClick={open}
-        className="hover:bg-band inline-flex h-10 w-10 items-center justify-center rounded-md xl:hidden"
-      >
-        <Search className="h-5 w-5" aria-hidden />
-        <span className="sr-only">Search</span>
-      </button>
+      {variant === "utility" ? (
+        <button
+          ref={trigger}
+          type="button"
+          onClick={open}
+          className="text-fg flex h-7 w-72 items-center gap-2 rounded-full bg-white px-3 text-left text-[0.8125rem] hover:ring-2 hover:ring-white/40"
+        >
+          <Search className="h-4 w-4 shrink-0 text-[#55585e]" aria-hidden />
+          <span className="flex-1 truncate text-[#55585e]">Search schools, areas, pages</span>
+          <kbd className="rounded border border-[#dcdcde] px-1.5 text-[0.6875rem] text-[#55585e]">
+            Ctrl K
+          </kbd>
+        </button>
+      ) : (
+        <button
+          ref={trigger}
+          type="button"
+          onClick={open}
+          className="hover:bg-band inline-flex h-10 w-10 items-center justify-center rounded-full"
+        >
+          <Search className="h-5 w-5" aria-hidden />
+          <span className="sr-only">Search</span>
+        </button>
+      )}
       <dialog
         ref={dialog}
         aria-label="Quick search"

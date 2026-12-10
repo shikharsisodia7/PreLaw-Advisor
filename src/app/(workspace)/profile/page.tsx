@@ -24,6 +24,9 @@ import { groupAreas, listAreas } from "@/server/taxonomy";
 import { FlashMessage } from "@/components/ui/flash";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit";
+import { Button } from "@/components/ui/button";
+import { CompletionMark, ProgressBar, type Completion } from "@/components/ui/panel";
+import { WorkspaceHeader } from "@/components/workspace/page-header";
 import { MajorCombobox } from "@/components/workspace/major-combobox";
 
 export const metadata: Metadata = { title: "Applicant profile" };
@@ -36,29 +39,38 @@ const MAJOR_FIELDS: { name: string; kind: MajorKind; position: number; label: st
   { name: "minor2", kind: "minor", position: 1, label: "Second minor" },
 ];
 
+/** One portal section of the profile: a bordered panel with a completion mark and a header. */
 function Section({
   id,
   title,
   description,
+  state,
   children,
 }: {
   id: string;
   title: string;
   description?: React.ReactNode;
+  state?: Completion;
   children: React.ReactNode;
 }) {
   return (
     <section
+      id={id}
       aria-labelledby={`${id}-h`}
-      className="border-rule grid gap-x-12 gap-y-5 border-t pt-7 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
+      className="border-border bg-surface scroll-mt-44 rounded-lg border"
     >
-      <div>
-        <h2 id={`${id}-h`} className="t-h3 text-[1.375rem]">
-          {title}
-        </h2>
-        {description ? <div className="text-fg-muted mt-2 text-sm">{description}</div> : null}
+      <div className="border-border flex items-start gap-3 border-b px-5 py-4 sm:px-6">
+        {state ? <CompletionMark state={state} className="mt-0.5" /> : null}
+        <div className="min-w-0">
+          <h2 id={`${id}-h`} className="text-[1.125rem] leading-snug font-bold">
+            {title}
+          </h2>
+          {description ? (
+            <div className="text-fg-muted mt-1 max-w-3xl text-sm">{description}</div>
+          ) : null}
+        </div>
       </div>
-      <div className="min-w-0">{children}</div>
+      <div className="px-5 py-5 sm:px-6">{children}</div>
     </section>
   );
 }
@@ -175,139 +187,142 @@ export default async function ProfilePage({
   const major = (kind: MajorKind, position: number) =>
     majors.find((m) => m.kind === kind && m.position === position);
 
+  // Completion is counted only from what the student entered.
+  const gpa = profile?.casGpa ?? profile?.selfReportedGpa ?? null;
+  const st = (all: boolean, any: boolean): Completion =>
+    all ? "complete" : any ? "started" : "empty";
+  const sections: { id: string; label: string; state: Completion; detail: string }[] = [
+    {
+      id: "personal",
+      label: "Personal information",
+      state: st(
+        !!profile?.fullName && !!profile?.cycleId && !!profile?.desiredStartYear,
+        !!profile?.fullName || !!profile?.desiredStartYear,
+      ),
+      detail: profile?.desiredStartYear
+        ? `Starting fall ${profile.desiredStartYear}`
+        : "Name, cycle and start year",
+    },
+    {
+      id: "academic",
+      label: "Academic record",
+      state: st(
+        !!profile?.undergraduateInstitution && gpa !== null && !!profile?.graduationYear,
+        !!profile?.undergraduateInstitution ||
+          gpa !== null ||
+          !!profile?.graduationYear ||
+          majors.length > 0,
+      ),
+      detail: gpa !== null ? `GPA ${gpa}` : "School, field of study, graduation year, GPA",
+    },
+    {
+      id: "testing",
+      label: "Test scores",
+      state: st(
+        officialScores.some((s) => s.attemptStatus === "completed" && !s.isPlanned),
+        scores.length > 0,
+      ),
+      detail: officialScores.length
+        ? `${officialScores.length} official ${officialScores.length === 1 ? "entry" : "entries"}`
+        : "LSAT or GRE, completed or planned",
+    },
+    {
+      id: "prefs",
+      label: "School preferences",
+      state: st(
+        !!profile?.formatPreferences?.length &&
+          (!!profile?.preferredRegions?.length || !!profile?.preferredStates?.length),
+        !!profile?.formatPreferences?.length ||
+          !!profile?.preferredRegions?.length ||
+          !!profile?.preferredStates?.length ||
+          profile?.annualBudget != null,
+      ),
+      detail: "Format, regions, states and budget",
+    },
+    {
+      id: "areas",
+      label: "Areas of legal interest",
+      state: interests.length ? "complete" : "empty",
+      detail: interests.length
+        ? `${interests.length} ${interests.length === 1 ? "area" : "areas"} chosen`
+        : "Optional; none chosen",
+    },
+    {
+      id: "settings",
+      label: "Career setting interests",
+      state: profile?.careerSettings?.length ? "complete" : "empty",
+      detail: profile?.careerSettings?.length
+        ? `${profile.careerSettings.length} chosen`
+        : "Optional; none chosen",
+    },
+  ];
+  const complete = sections.filter((x) => x.state === "complete").length;
+
   return (
-    <div className="space-y-10">
-      <header>
-        <p className="t-eyebrow text-primary">My workspace</p>
-        <h1 className="t-h2 mt-2">Applicant profile</h1>
-        <p className="text-fg-muted mt-2 max-w-2xl">
-          Private to you. Your scores and GPA are used only to show where your numbers fall beside
-          each school&rsquo;s published percentiles.
-        </p>
-      </header>
+    <div className="space-y-7">
+      <WorkspaceHeader
+        section="Preparation"
+        title="Applicant profile"
+        description="Your academic record and plans, private to you. Scores and GPA are used only to show where your numbers fall beside each school's published percentiles. Every field is optional; fill in what you know."
+      />
       {sp.welcome ? (
-        <p className="border-slate bg-slate-soft border-l-4 px-5 py-4 text-[0.9375rem]">
+        <p
+          role="status"
+          className="border-info/30 bg-info-soft text-fg rounded-lg border px-5 py-4 text-[0.9375rem]"
+        >
           Welcome. Add your details to personalize school pages and your dashboard.
         </p>
       ) : null}
       <FlashMessage sp={sp} />
 
-      <Section
-        id="testing"
-        title="Testing"
-        description={
-          <>
-            <p>
-              Your highest official, completed LSAT is used for school comparisons. Practice scores
-              never are. GRE scores are never converted to LSAT equivalents.
-            </p>
-            <p className="mt-2">
-              <Link href="/lsat" className="link">
-                Open the LSAT Center
-              </Link>{" "}
-              for practice tests, section results, analytics and a study plan.
-            </p>
-          </>
-        }
+      <section
+        aria-labelledby="overview-h"
+        className="bg-band grid gap-5 rounded-lg px-5 py-4 sm:px-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start"
       >
-        {otherLsat ? (
-          <p className="text-fg-muted mb-3 text-sm">
-            {otherLsat} practice, diagnostic or simulated LSAT attempt
-            {otherLsat === 1 ? " is" : "s are"} kept in the{" "}
-            <Link href="/lsat/scores" className="link">
-              LSAT Center
-            </Link>{" "}
-            and not listed here.
+        <div>
+          <h2 id="overview-h" className="text-sm font-semibold">
+            Profile sections
+          </h2>
+          <p className="mt-1 text-[0.9375rem]">
+            <span className="num text-[1.75rem] leading-none font-bold">{complete}</span>
+            <span className="text-fg-muted"> of {sections.length} complete</span>
           </p>
-        ) : null}
-        {officialScores.length ? (
-          <ul className="divide-border border-border mb-5 divide-y border-y">
-            {officialScores.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                <span>
-                  <strong className="font-semibold">{s.test.toUpperCase()}</strong>{" "}
-                  {s.isPlanned || s.attemptStatus === "scheduled"
-                    ? "planned"
-                    : s.test === "lsat" && s.attemptStatus !== "completed"
-                      ? s.attemptStatus === "cancelled"
-                        ? "score cancelled"
-                        : s.attemptStatus
-                      : s.test === "lsat"
-                        ? (s.lsatScore ?? "—")
-                        : `V ${s.greVerbal ?? "—"} · Q ${s.greQuant ?? "—"} · AW ${s.greWriting ?? "—"}`}
-                  {s.testDate ? (
-                    <span className="text-fg-muted">
-                      {" "}
-                      · {formatDateOnly(s.testDate, { short: true })}
-                    </span>
-                  ) : null}
+          <ProgressBar
+            className="mt-3"
+            value={(complete / sections.length) * 100}
+            label="Profile sections complete"
+            tone="success"
+          />
+        </div>
+        <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+          {sections.map((x) => (
+            <li key={x.id}>
+              <a
+                href={`#${x.id}`}
+                className="group hover:bg-surface flex items-start gap-2.5 rounded-md px-2 py-1.5"
+              >
+                <CompletionMark state={x.state} className="mt-0.5" />
+                <span className="min-w-0">
+                  <span className="group-hover:text-primary block text-[0.9375rem] font-semibold">
+                    {x.label}
+                  </span>
+                  <span className="t-meta block">{x.detail}</span>
                 </span>
-                <form action={onDeleteScore}>
-                  <input type="hidden" name="id" value={s.id} />
-                  <button
-                    className="text-fg-muted hover:text-danger p-1"
-                    aria-label={`Remove ${s.test.toUpperCase()} score`}
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden />
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-fg-muted mb-5 text-sm">No scores or planned tests yet.</p>
-        )}
-        <form action={onAddScore} className="grid grid-cols-2 gap-3 sm:grid-cols-6">
-          <Field label="Test" htmlFor="test">
-            <Select id="test" name="test">
-              <option value="lsat">LSAT</option>
-              <option value="gre">GRE</option>
-            </Select>
-          </Field>
-          <Field label="LSAT" htmlFor="lsatScore">
-            <Input id="lsatScore" name="lsatScore" type="number" min={120} max={180} />
-          </Field>
-          <Field label="GRE V" htmlFor="greVerbal">
-            <Input id="greVerbal" name="greVerbal" type="number" min={130} max={170} />
-          </Field>
-          <Field label="GRE Q" htmlFor="greQuant">
-            <Input id="greQuant" name="greQuant" type="number" min={130} max={170} />
-          </Field>
-          <Field label="GRE AW" htmlFor="greWriting">
-            <Input id="greWriting" name="greWriting" type="number" min={0} max={6} step={0.5} />
-          </Field>
-          <Field label="Test date" htmlFor="testDate">
-            <Input id="testDate" name="testDate" type="date" />
-          </Field>
-          <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 sm:col-span-6">
-            <Checkbox name="isPlanned" label="This is a planned test (no score yet)" />
-            <SubmitButton variant="secondary">Add score</SubmitButton>
-          </div>
-        </form>
-      </Section>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <form action={onSave} className="space-y-10">
+      <form id="profile-form" action={onSave} className="space-y-6">
         <Section
-          id="background"
-          title="Undergraduate background"
-          description={
-            <>
-              <p>
-                Law schools do not require a specific undergraduate major. Choose the field that
-                best matches your actual degree.
-              </p>
-              <p className="mt-2">
-                Your major is a record of what you studied. It is not used to assess or predict
-                anything.{" "}
-                <Link href="/undergraduate-majors" className="link">
-                  About undergraduate majors
-                </Link>
-              </p>
-            </>
-          }
+          id="personal"
+          title="Personal information"
+          state={sections[0]!.state}
+          description="The name you want shown in your workspace and the cycle you are applying in."
         >
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Name" htmlFor="fullName">
+          <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+            <Field label="Name" htmlFor="fullName" className="sm:col-span-2">
               <Input
                 id="fullName"
                 name="fullName"
@@ -316,31 +331,62 @@ export default async function ProfilePage({
                 autoComplete="name"
               />
             </Field>
+            <Field
+              label="Application cycle"
+              htmlFor="cycle"
+              required
+              hint="The admission cycle you will apply in."
+            >
+              <Select id="cycle" name="cycle" defaultValue={cycleLabel ?? cur.label} required>
+                {cycleOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field
+              label="Desired start year"
+              htmlFor="desiredStartYear"
+              hint="The fall you hope to begin law school."
+            >
+              <Input
+                id="desiredStartYear"
+                name="desiredStartYear"
+                type="number"
+                min={2000}
+                max={2100}
+                defaultValue={profile?.desiredStartYear ?? ""}
+              />
+            </Field>
+          </div>
+        </Section>
+
+        <Section
+          id="academic"
+          title="Academic record"
+          state={sections[1]!.state}
+          description={
+            <>
+              Law schools do not require a specific undergraduate major. Choose the field that best
+              matches your actual degree. Your major is a record of what you studied; it is not used
+              to assess or predict anything.{" "}
+              <Link href="/undergraduate-majors" className="link">
+                About undergraduate majors
+              </Link>
+            </>
+          }
+        >
+          <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
             <Field label="Undergraduate institution" htmlFor="undergraduateInstitution">
               <Input
                 id="undergraduateInstitution"
                 name="undergraduateInstitution"
                 defaultValue={profile?.undergraduateInstitution ?? ""}
                 maxLength={200}
+                autoComplete="organization"
               />
             </Field>
-            {MAJOR_FIELDS.map((f) => {
-              const m = major(f.kind, f.position);
-              return (
-                <MajorCombobox
-                  key={f.name}
-                  name={f.name}
-                  label={f.label}
-                  defaultText={m?.customName ?? m?.cipTitle ?? m?.originalText ?? ""}
-                  defaultCode={m?.cipCode ?? ""}
-                  hint={
-                    m?.originalText && m.originalText !== (m.customName ?? m.cipTitle)
-                      ? `You originally entered “${m.originalText}”.`
-                      : undefined
-                  }
-                />
-              );
-            })}
             <Field label="Graduation year" htmlFor="graduationYear">
               <Input
                 id="graduationYear"
@@ -351,58 +397,224 @@ export default async function ProfilePage({
                 defaultValue={profile?.graduationYear ?? ""}
               />
             </Field>
-            <div className="hidden sm:block" />
-            <Field
-              label="LSAC CAS GPA (if known)"
-              htmlFor="casGpa"
-              hint="Used in comparisons when present."
-            >
-              <Input
-                id="casGpa"
-                name="casGpa"
-                type="number"
-                step="0.01"
-                min={0}
-                max={4.33}
-                defaultValue={profile?.casGpa ?? ""}
+          </div>
+          <fieldset className="border-border mt-6 border-t pt-5">
+            <legend className="t-eyebrow text-fg-muted float-left mb-3 w-full text-[0.6875rem]">
+              Field of study
+            </legend>
+            <div className="clear-left grid gap-x-5 gap-y-4 sm:grid-cols-2">
+              {MAJOR_FIELDS.map((f) => {
+                const m = major(f.kind, f.position);
+                return (
+                  <MajorCombobox
+                    key={f.name}
+                    name={f.name}
+                    label={f.label}
+                    defaultText={m?.customName ?? m?.cipTitle ?? m?.originalText ?? ""}
+                    defaultCode={m?.cipCode ?? ""}
+                    hint={
+                      m?.originalText && m.originalText !== (m.customName ?? m.cipTitle)
+                        ? `You originally entered “${m.originalText}”.`
+                        : undefined
+                    }
+                  />
+                );
+              })}
+            </div>
+          </fieldset>
+          <fieldset className="border-border mt-6 border-t pt-5">
+            <legend className="t-eyebrow text-fg-muted float-left mb-3 w-full text-[0.6875rem]">
+              Grade point average
+            </legend>
+            <div className="clear-left grid gap-x-5 gap-y-4 sm:grid-cols-2">
+              <Field
+                label="LSAC CAS GPA (if known)"
+                htmlFor="casGpa"
+                hint="Used in comparisons when present."
+              >
+                <Input
+                  id="casGpa"
+                  name="casGpa"
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  max={4.33}
+                  defaultValue={profile?.casGpa ?? ""}
+                />
+              </Field>
+              <Field
+                label="Self-reported GPA"
+                htmlFor="selfReportedGpa"
+                hint="From your transcript, on a 4.0 or 4.33 scale."
+              >
+                <Input
+                  id="selfReportedGpa"
+                  name="selfReportedGpa"
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  max={4.33}
+                  defaultValue={profile?.selfReportedGpa ?? ""}
+                />
+              </Field>
+            </div>
+          </fieldset>
+        </Section>
+
+        {/*
+          Test scores are saved by their own form ("score-form", rendered after this one). Their
+          controls sit here for reading order and join that form through the `form` attribute, so
+          pressing Enter in a profile field never adds or removes a score.
+        */}
+        <Section
+          id="testing"
+          title="Test scores"
+          state={sections[2]!.state}
+          description={
+            <>
+              Your highest official, completed LSAT is used for school comparisons; practice scores
+              never are. GRE scores are never converted to LSAT equivalents. Scores are saved as
+              soon as you add them.{" "}
+              <Link href="/lsat" className="link">
+                Open the LSAT Center
+              </Link>{" "}
+              for practice tests, analytics and a study plan.
+            </>
+          }
+        >
+          {otherLsat ? (
+            <p className="text-fg-muted mb-3 text-sm">
+              {otherLsat} practice, diagnostic or simulated LSAT attempt
+              {otherLsat === 1 ? " is" : "s are"} kept in the{" "}
+              <Link href="/lsat/scores" className="link">
+                LSAT Center
+              </Link>{" "}
+              and not listed here.
+            </p>
+          ) : null}
+          {officialScores.length ? (
+            <ul className="divide-border border-border mb-5 divide-y rounded-lg border">
+              {officialScores.map((s) => (
+                <li
+                  key={s.id}
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
+                >
+                  <span>
+                    <strong className="font-semibold">{s.test.toUpperCase()}</strong>{" "}
+                    <span className="num">
+                      {s.isPlanned || s.attemptStatus === "scheduled"
+                        ? "planned"
+                        : s.test === "lsat" && s.attemptStatus !== "completed"
+                          ? s.attemptStatus === "cancelled"
+                            ? "score cancelled"
+                            : s.attemptStatus
+                          : s.test === "lsat"
+                            ? (s.lsatScore ?? "—")
+                            : s.test === "mpre"
+                              ? (s.mpreScore ?? "—")
+                              : `V ${s.greVerbal ?? "—"} · Q ${s.greQuant ?? "—"} · AW ${s.greWriting ?? "—"}`}
+                    </span>
+                    {s.testDate ? (
+                      <span className="text-fg-muted">
+                        {" "}
+                        · {formatDateOnly(s.testDate, { short: true })}
+                      </span>
+                    ) : null}
+                  </span>
+                  <button
+                    type="submit"
+                    form={`del-score-${s.id}`}
+                    formNoValidate
+                    className="text-fg-muted hover:text-danger hover:bg-danger-soft rounded p-1.5"
+                    aria-label={`Remove ${s.test.toUpperCase()} score`}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-fg-muted mb-5 text-sm">No official scores or planned tests yet.</p>
+          )}
+          <div className="bg-surface-muted border-border rounded-lg border p-4">
+            <p className="mb-3 text-sm font-semibold">Add a score or planned test</p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+              <Field label="Test" htmlFor="test">
+                <Select id="test" name="test" form="score-form">
+                  <option value="lsat">LSAT</option>
+                  <option value="gre">GRE</option>
+                </Select>
+              </Field>
+              <Field label="LSAT" htmlFor="lsatScore">
+                <Input
+                  id="lsatScore"
+                  name="lsatScore"
+                  type="number"
+                  min={120}
+                  max={180}
+                  form="score-form"
+                />
+              </Field>
+              <Field label="GRE V" htmlFor="greVerbal">
+                <Input
+                  id="greVerbal"
+                  name="greVerbal"
+                  type="number"
+                  min={130}
+                  max={170}
+                  form="score-form"
+                />
+              </Field>
+              <Field label="GRE Q" htmlFor="greQuant">
+                <Input
+                  id="greQuant"
+                  name="greQuant"
+                  type="number"
+                  min={130}
+                  max={170}
+                  form="score-form"
+                />
+              </Field>
+              <Field label="GRE AW" htmlFor="greWriting">
+                <Input
+                  id="greWriting"
+                  name="greWriting"
+                  type="number"
+                  min={0}
+                  max={6}
+                  step={0.5}
+                  form="score-form"
+                />
+              </Field>
+              <Field label="Test date" htmlFor="testDate">
+                <Input id="testDate" name="testDate" type="date" form="score-form" />
+              </Field>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <Checkbox
+                name="isPlanned"
+                form="score-form"
+                label="This is a planned test (no score yet)"
               />
-            </Field>
-            <Field label="Self-reported GPA" htmlFor="selfReportedGpa">
-              <Input
-                id="selfReportedGpa"
-                name="selfReportedGpa"
-                type="number"
-                step="0.01"
-                min={0}
-                max={4.33}
-                defaultValue={profile?.selfReportedGpa ?? ""}
-              />
-            </Field>
+              <Button type="submit" form="score-form" variant="secondary" size="sm">
+                Add score
+              </Button>
+            </div>
           </div>
         </Section>
 
-        <Section id="prefs" title="Law school preferences">
-          <div className="grid gap-5 sm:grid-cols-3">
-            <Field label="Application cycle" htmlFor="cycle">
-              <Select id="cycle" name="cycle" defaultValue={cycleLabel ?? cur.label}>
-                {cycleOptions.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Desired start year" htmlFor="desiredStartYear">
-              <Input
-                id="desiredStartYear"
-                name="desiredStartYear"
-                type="number"
-                min={2000}
-                max={2100}
-                defaultValue={profile?.desiredStartYear ?? ""}
-              />
-            </Field>
-            <Field label="Estimated annual budget ($)" htmlFor="annualBudget">
+        <Section
+          id="prefs"
+          title="School preferences"
+          state={sections[3]!.state}
+          description="Used to filter and describe schools for you. Nothing here is shared with a school."
+        >
+          <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+            <Field
+              label="Estimated annual budget ($)"
+              htmlFor="annualBudget"
+              hint="Tuition and living costs you expect to manage per year."
+            >
               <Input
                 id="annualBudget"
                 name="annualBudget"
@@ -412,24 +624,46 @@ export default async function ProfilePage({
                 defaultValue={profile?.annualBudget ?? ""}
               />
             </Field>
+            <Field
+              label="Preferred states"
+              htmlFor="preferredStates"
+              hint="Hold Ctrl or ⌘ to select several."
+              className="sm:row-span-2"
+            >
+              <Select
+                id="preferredStates"
+                name="preferredStates"
+                multiple
+                className="h-40"
+                defaultValue={profile?.preferredStates ?? []}
+              >
+                {Object.entries(STATES).map(([code, s]) => (
+                  <option key={code} value={code}>
+                    {s.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <fieldset>
+              <legend className="mb-2 text-sm font-semibold">Program format</legend>
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                {FORMAT_PREFERENCES.map((f) => (
+                  <Checkbox
+                    key={f.key}
+                    name="formatPreferences"
+                    value={f.key}
+                    label={f.label}
+                    defaultChecked={has(profile?.formatPreferences, f.key)}
+                  />
+                ))}
+              </div>
+            </fieldset>
           </div>
-          <fieldset className="mt-6">
-            <legend className="mb-2 text-sm font-medium">Program format</legend>
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
-              {FORMAT_PREFERENCES.map((f) => (
-                <Checkbox
-                  key={f.key}
-                  name="formatPreferences"
-                  value={f.key}
-                  label={f.label}
-                  defaultChecked={has(profile?.formatPreferences, f.key)}
-                />
-              ))}
-            </div>
-          </fieldset>
-          <fieldset className="mt-6">
-            <legend className="mb-2 text-sm font-medium">Preferred regions</legend>
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <fieldset className="border-border mt-5 border-t pt-5">
+            <legend className="float-left mb-2 w-full text-sm font-semibold">
+              Preferred regions
+            </legend>
+            <div className="clear-left flex flex-wrap gap-x-6 gap-y-2">
               {REGIONS.map((r) => (
                 <Checkbox
                   key={r}
@@ -441,42 +675,19 @@ export default async function ProfilePage({
               ))}
             </div>
           </fieldset>
-          <Field
-            label="Preferred states"
-            htmlFor="preferredStates"
-            hint="Hold Ctrl or ⌘ to select several."
-            className="mt-6 max-w-sm"
-          >
-            <Select
-              id="preferredStates"
-              name="preferredStates"
-              multiple
-              className="h-40"
-              defaultValue={profile?.preferredStates ?? []}
-            >
-              {Object.entries(STATES).map(([code, s]) => (
-                <option key={code} value={code}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
         </Section>
 
         <Section
           id="areas"
           title="Areas of legal interest"
+          state={sections[4]!.state}
           description={
             <>
-              <p>
-                What kind of legal work interests you. Choose up to twelve, or none. Most students
-                change their minds in law school, and schools do not ask you to commit.
-              </p>
-              <p className="mt-2">
-                <Link href="/areas-of-law" className="link">
-                  Read about each area
-                </Link>
-              </p>
+              What kind of legal work interests you. Choose up to twelve, or none. Most students
+              change their minds in law school, and schools do not ask you to commit.{" "}
+              <Link href="/areas-of-law" className="link">
+                Read about each area
+              </Link>
             </>
           }
         >
@@ -486,14 +697,14 @@ export default async function ProfilePage({
               {chosenAreas.map((a) => a.name).join(" · ")}
             </p>
           ) : null}
-          <div className="border-border relative max-h-[26rem] overflow-y-auto border-y">
+          <div className="border-border relative max-h-[26rem] overflow-y-auto rounded-lg border px-4">
             {groups.map((g) => (
               <fieldset key={g.slug} className="border-border border-b py-3 last:border-b-0">
                 <legend className="sr-only">{g.name}</legend>
                 <Checkbox
                   name="practiceAreas"
                   value={g.slug}
-                  label={<span className="font-medium">{g.name}</span>}
+                  label={<span className="font-semibold">{g.name}</span>}
                   defaultChecked={chosen.has(g.id)}
                 />
                 {g.children.length ? (
@@ -517,6 +728,7 @@ export default async function ProfilePage({
         <Section
           id="settings"
           title="Career setting interests"
+          state={sections[5]!.state}
           description="Where you might want to work. This is separate from the area of law: corporate law is an area, a large firm is a setting."
         >
           <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
@@ -532,21 +744,37 @@ export default async function ProfilePage({
           </div>
         </Section>
 
-        <Section id="notes" title="Notes">
-          <Field label="Anything you want to remember" htmlFor="notes">
+        <Section
+          id="notes"
+          title="Goals and notes"
+          description="Private notes for yourself: what you want from law school, questions to raise with an advisor, anything to remember."
+        >
+          <Field label="Goals and notes" htmlFor="notes">
             <Textarea
               id="notes"
               name="notes"
               defaultValue={profile?.notes ?? ""}
               maxLength={5000}
+              className="min-h-32"
             />
           </Field>
         </Section>
 
-        <div className="border-rule border-t pt-6">
+        <div className="border-border bg-surface sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:-mx-7 sm:px-7 lg:-mx-9 lg:px-9">
+          <p className="t-meta hidden sm:block">
+            Saves every section except test scores, which save as you add them.
+          </p>
           <SubmitButton size="lg">Save profile</SubmitButton>
         </div>
       </form>
+
+      {/* Score forms: their controls live in the Test scores section above (see `form=`). */}
+      <form id="score-form" action={onAddScore} hidden />
+      {officialScores.map((s) => (
+        <form key={s.id} id={`del-score-${s.id}`} action={onDeleteScore} hidden>
+          <input type="hidden" name="id" value={s.id} />
+        </form>
+      ))}
     </div>
   );
 }

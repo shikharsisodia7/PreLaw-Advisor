@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { formatDateOnly } from "@/lib/deadlines";
 import { KIND_LABELS, MPRE_LABELS, NCBE_URLS, ncbeJurisdictionUrl } from "@/lib/bar/catalog";
 import { getJurisdiction } from "@/server/bar";
-import { Band, PageMasthead } from "@/components/editorial/layout";
+import { PageMasthead } from "@/components/editorial/layout";
+import { KeyFacts } from "@/components/explore/explore";
+import { Panel } from "@/components/ui/panel";
 import { safeExternalUrl } from "@/components/data/source";
 import { Badge } from "@/components/ui/badge";
 
@@ -42,8 +44,14 @@ export default async function JurisdictionPage({ params }: { params: Promise<{ c
   const href = safeExternalUrl(j.authorityUrl);
   const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
+  const mpreMin =
+    j.mpreMinimumScore ?? (j.mpreRequired === "no" ? "Not applicable" : "Not verified");
+  const nextgen =
+    j.nextgenFirst ??
+    (j.nextgenStatus === "not_adopted" ? "Not adopted (per NCBE map)" : "Not verified / TBA");
+
   return (
-    <>
+    <div className="bg-band pb-20">
       <PageMasthead
         eyebrow={KIND_LABELS[j.kind]}
         title={`Bar admission in ${j.name}`}
@@ -53,107 +61,136 @@ export default async function JurisdictionPage({ params }: { params: Promise<{ c
           { href: "/bar-admission", label: "Bar admission" },
           { label: j.name },
         ]}
+        aside={
+          <KeyFacts
+            title="What NCBE lists"
+            items={[
+              { label: "MPRE", value: MPRE_LABELS[j.mpreRequired] },
+              {
+                label: "MPRE minimum passing score",
+                value: mpreMin,
+                note: j.mpreMinimumScore ? "Scaled score, 50–150 scale" : undefined,
+              },
+              { label: "First NextGen UBE", value: nextgen },
+              {
+                label: "Last verified",
+                value:
+                  j.verificationStatus === "verified" && j.retrievedOn
+                    ? formatDateOnly(j.retrievedOn)
+                    : "Not verified",
+              },
+            ]}
+            footer={
+              <span className="flex flex-wrap gap-x-4 gap-y-1">
+                <Link
+                  href={`/bar-admission?compare=${j.code}#directory`}
+                  className="text-primary hover:text-primary-strong font-semibold underline underline-offset-4"
+                >
+                  Compare with other jurisdictions
+                </Link>
+              </span>
+            }
+          />
+        }
       />
-      <Band>
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <section aria-labelledby="facts-h" className="space-y-5">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 id="facts-h" className="t-h2">
-                What NCBE lists
-              </h2>
+      <div className="page-x grid gap-6 pt-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
+        <Panel
+          id="facts"
+          title={
+            <span className="flex flex-wrap items-center gap-3">
+              Details and source
               {j.verificationStatus === "verified" ? (
                 <Badge tone="success">Verified {formatDateOnly(j.retrievedOn)}</Badge>
               ) : (
                 <Badge>Not verified</Badge>
               )}
+            </span>
+          }
+        >
+          <dl className="divide-border divide-y text-[0.9375rem]">
+            <div className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr]">
+              <dt className="text-fg-muted">Admitting authority</dt>
+              <dd>
+                {href ? (
+                  <a href={href} className="link" {...ext}>
+                    {authority}
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                ) : (
+                  authority
+                )}
+              </dd>
             </div>
-            <dl className="divide-border border-border divide-y border-y text-[0.9375rem]">
-              <div className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr]">
-                <dt className="text-fg-muted">Admitting authority</dt>
-                <dd>
-                  {href ? (
-                    <a href={href} className="link" {...ext}>
-                      {authority}
-                      <span className="sr-only"> (opens in a new tab)</span>
-                    </a>
+            <div className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr]">
+              <dt className="text-fg-muted">MPRE</dt>
+              <dd>{MPRE_LABELS[j.mpreRequired]}</dd>
+            </div>
+            <div className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr]">
+              <dt className="text-fg-muted">MPRE minimum passing score</dt>
+              <dd className="num">
+                {j.mpreMinimumScore ?? (
+                  <span className="text-fg-muted italic">
+                    {j.mpreRequired === "no" ? "Not applicable" : "Not verified"}
+                  </span>
+                )}
+                {j.mpreMinimumScore ? (
+                  <span className="t-meta"> (scaled score, 50–150 scale)</span>
+                ) : null}
+              </dd>
+            </div>
+            <div className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr]">
+              <dt className="text-fg-muted">First NextGen UBE administration</dt>
+              <dd>
+                {j.nextgenFirst ??
+                  (j.nextgenStatus === "not_adopted" ? (
+                    "Not adopted (per NCBE map)"
                   ) : (
-                    authority
-                  )}
-                </dd>
-              </div>
-              <div className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr]">
-                <dt className="text-fg-muted">MPRE</dt>
-                <dd>{MPRE_LABELS[j.mpreRequired]}</dd>
-              </div>
-              <div className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr]">
-                <dt className="text-fg-muted">MPRE minimum passing score</dt>
-                <dd className="num">
-                  {j.mpreMinimumScore ?? (
-                    <span className="text-fg-muted italic">
-                      {j.mpreRequired === "no" ? "Not applicable" : "Not verified"}
-                    </span>
-                  )}
-                  {j.mpreMinimumScore ? (
-                    <span className="t-meta"> (scaled score, 50–150 scale)</span>
-                  ) : null}
-                </dd>
-              </div>
-              <div className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr]">
-                <dt className="text-fg-muted">First NextGen UBE administration</dt>
-                <dd>
-                  {j.nextgenFirst ??
-                    (j.nextgenStatus === "not_adopted" ? (
-                      "Not adopted (per NCBE map)"
-                    ) : (
-                      <span className="text-fg-muted italic">Not verified / TBA</span>
-                    ))}
-                </dd>
-              </div>
-            </dl>
-            {j.notes ? <p className="text-[0.9375rem]">{j.notes}</p> : null}
-            <p className="t-meta">
-              Source:{" "}
-              <a href={j.sourceUrl ?? ncbeJurisdictionUrl(j.code)} className="link" {...ext}>
-                NCBE&rsquo;s {j.name} page
-              </a>{" "}
-              and{" "}
-              <a href={NCBE_URLS.nextgenDecisions} className="link" {...ext}>
-                NextGen UBE decisions table
-              </a>
-              , read {formatDateOnly(j.retrievedOn)}.
-            </p>
-          </section>
-
-          <section aria-labelledby="check-h" className="space-y-4">
-            <h2 id="check-h" className="t-h3">
-              Check with {authority}
-            </h2>
-            <p className="text-fg-muted text-sm">
-              PreLaw Advisor has not verified these for {j.name}, and rules differ between
-              jurisdictions, so one jurisdiction&rsquo;s rule never applies to another.
-            </p>
-            <ul className="list-disc space-y-2 pl-5 text-sm">
-              {CHECK_TOPICS.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-            <div className="flex flex-col gap-2 text-sm">
-              {href ? (
-                <a href={href} className="link" {...ext}>
-                  Visit {authority}
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              ) : null}
-              <a href={ncbeJurisdictionUrl(j.code)} className="link" {...ext}>
-                NCBE summary and contact details for {j.name}
-              </a>
-              <Link href="/bar-planning" className="link">
-                Track your MPRE scores and target jurisdictions
-              </Link>
+                    <span className="text-fg-muted italic">Not verified / TBA</span>
+                  ))}
+              </dd>
             </div>
-          </section>
-        </div>
-      </Band>
-    </>
+          </dl>
+          {j.notes ? <p className="mt-4 text-[0.9375rem]">{j.notes}</p> : null}
+          <p className="t-meta mt-4">
+            Source:{" "}
+            <a href={j.sourceUrl ?? ncbeJurisdictionUrl(j.code)} className="link" {...ext}>
+              NCBE&rsquo;s {j.name} page
+            </a>{" "}
+            and{" "}
+            <a href={NCBE_URLS.nextgenDecisions} className="link" {...ext}>
+              NextGen UBE decisions table
+            </a>
+            , read {formatDateOnly(j.retrievedOn)}.
+          </p>
+        </Panel>
+
+        <Panel
+          id="check"
+          title={`Check with ${authority}`}
+          description={`PreLaw Advisor has not verified these for ${j.name}, and rules differ between jurisdictions, so one jurisdiction’s rule never applies to another.`}
+          className="lg:self-start"
+        >
+          <ul className="list-disc space-y-2 pl-5 text-sm">
+            {CHECK_TOPICS.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+          <div className="border-border mt-5 flex flex-col gap-2 border-t pt-4 text-sm">
+            {href ? (
+              <a href={href} className="link font-semibold" {...ext}>
+                Visit {authority}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ) : null}
+            <a href={ncbeJurisdictionUrl(j.code)} className="link" {...ext}>
+              NCBE summary and contact details for {j.name}
+            </a>
+            <Link href="/bar-planning" className="link">
+              Track your MPRE scores and target jurisdictions
+            </Link>
+          </div>
+        </Panel>
+      </div>
+    </div>
   );
 }

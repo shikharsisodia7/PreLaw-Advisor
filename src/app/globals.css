@@ -3,19 +3,20 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * PreLaw Advisor design system.
+ * PreLaw Advisor design system — the application-portal edition.
  *
- * Character: a serious university advising system. A white navigation bar under a thin red rule,
- * warm-white pages, charcoal type, and Santa Clara-inspired red used sparingly: for the one
- * primary action on a view, current-location markers, links and the home hero. Inner pages open
- * with a warm masthead closed by a red rule, not a field of color. Serif headlines over a
- * humanist sans; tables and structured lists over cards; no gradients and no soft shadows.
+ * Character: an established university application portal. The structure follows the patterns
+ * applicants already know from shared college application portals (a utility bar over a white
+ * navigation bar, a portal tab bar, a section sidebar whose items carry completion marks, white
+ * panels on a light gray field, pill-shaped buttons, a colored band opening each research page),
+ * expressed in an original Santa Clara-inspired identity. One geometric sans family throughout;
+ * tables and structured lists over cards; no gradients, no glass, no decorative icons.
  *
  * Palette (verified 2026-12-05 against https://www.scu.edu/umc/brand/colors/):
  *   Santa Clara Red #A32035 · Bronco Red #862633 · Stone #758592 · Fog Light #EFECE9 ·
- *   Sunrise #FFB600 (accent rules only, never text on white) · charcoal #252525 ·
- *   warm white #FAF9F7. Stone and Sunrise fail AA as text on white, so they are used only for
- *   rules, chart marks and focus/selection accents. Every text pair meets WCAG AA in both themes.
+ *   Sunrise #FFB600 (accent rules only, never text on white) · charcoal #252525.
+ *   Stone and Sunrise fail AA as text on white, so they are used only for rules, chart marks and
+ *   focus/selection accents. Every text pair meets WCAG AA in both themes.
  *   No SCU seal, wordmark or typography is used.
  */
 :root {
@@ -43,15 +44,15 @@
   --gold: #ffb600;
   --charcoal: #252525;
   /* Roles */
-  --bg: #faf9f7;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-muted: #f5f3f0;
-  --band: var(--fog-light);
-  --band-warm: #f6f3ee;
+  --surface-muted: #f6f6f7;
+  --band: #f2f2f3;
+  --band-warm: #f7f6f5;
   --fg: #252525;
-  --fg-muted: #555a5f;
-  --border: #e0dad3;
-  --border-strong: #857c71;
+  --fg-muted: #55585e;
+  --border: #dcdcde;
+  --border-strong: #84848a;
   --rule: #252525;
   --success: #1b6a40;
   --success-soft: #e5f1ea;
@@ -62,7 +63,10 @@
   --info: #35505f;
   --info-soft: #e6ebef;
   --focus: #862633;
-  --shadow: 0 1px 2px rgb(31 31 31 / 0.08), 0 6px 20px rgb(31 31 31 / 0.08);
+  --shadow: 0 1px 2px rgb(31 31 31 / 0.06), 0 4px 14px rgb(31 31 31 / 0.07);
+  /* Utility bar above the navigation bar. */
+  --utility: #862633;
+  --on-utility: #ffffff;
   /* Tile-map and chart shades, from few to many. Each has its own text color. */
   --tile-0: #f5f3f0;
   --tile-0-fg: #565656;
@@ -119,6 +123,9 @@
   --info-soft: #1c252c;
   --focus: #a9bccb;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 20px rgb(0 0 0 / 0.4);
+  --utility: #3b1b21;
+  --on-utility: #ffffff;
+  --band: #121010;
   --tile-0: #231f1f;
   --tile-0-fg: #b8b0aa;
   --tile-1: #3a3222;
@@ -140,6 +147,8 @@
   --color-surface-muted: var(--surface-muted);
   --color-band: var(--band);
   --color-band-warm: var(--band-warm);
+  --color-utility: var(--utility);
+  --color-on-utility: var(--on-utility);
   --color-ink: var(--ink);
   --color-fog: var(--fog);
   --color-adobe: var(--adobe);
@@ -171,19 +180,19 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: var(--font-display), ui-serif, Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --shadow-card: var(--shadow);
 
   --radius-xs: 2px;
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
-  --radius-3xl: 12px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 14px;
 
   /* Page measure */
-  --container-page: 78rem;
+  --container-page: 84rem;
   --container-prose: 44rem;
 }
 
@@ -199,15 +208,15 @@
     font-family: var(--font-sans);
     font-feature-settings: "kern", "liga";
     font-size: 1rem;
-    line-height: 1.6;
+    line-height: 1.55;
   }
   h1,
   h2,
   h3 {
     font-family: var(--font-serif);
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    line-height: 1.12;
+    font-weight: 700;
+    letter-spacing: -0.012em;
+    line-height: 1.18;
     text-wrap: balance;
   }
   p {
@@ -230,48 +239,48 @@
   }
 }
 
-/* Type scale. Headlines are the serif face at semibold weight; text is the humanist sans. */
+/* Type scale. One sans family; weight and size carry the hierarchy. */
 @utility t-display {
   font-family: var(--font-serif);
-  font-weight: 600;
-  font-size: clamp(2.5rem, 1.5rem + 4.4vw, 4.5rem);
-  line-height: 1.04;
-  letter-spacing: -0.024em;
+  font-weight: 700;
+  font-size: clamp(2.375rem, 1.6rem + 3.4vw, 4rem);
+  line-height: 1.06;
+  letter-spacing: -0.022em;
   text-wrap: balance;
 }
 @utility t-h1 {
   font-family: var(--font-serif);
-  font-weight: 600;
-  font-size: clamp(2.125rem, 1.6rem + 2.4vw, 3.375rem);
-  line-height: 1.08;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  font-size: clamp(1.875rem, 1.5rem + 1.6vw, 2.625rem);
+  line-height: 1.12;
+  letter-spacing: -0.018em;
   text-wrap: balance;
 }
 @utility t-h2 {
   font-family: var(--font-serif);
-  font-weight: 600;
-  font-size: clamp(1.625rem, 1.35rem + 1.3vw, 2.375rem);
-  line-height: 1.14;
-  letter-spacing: -0.016em;
+  font-weight: 700;
+  font-size: clamp(1.5rem, 1.32rem + 0.8vw, 1.875rem);
+  line-height: 1.18;
+  letter-spacing: -0.014em;
   text-wrap: balance;
 }
 @utility t-h3 {
   font-family: var(--font-serif);
-  font-weight: 600;
-  font-size: 1.3125rem;
-  line-height: 1.25;
-  letter-spacing: -0.008em;
+  font-weight: 700;
+  font-size: 1.1875rem;
+  line-height: 1.3;
+  letter-spacing: -0.006em;
 }
 @utility t-eyebrow {
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 0.75rem;
   line-height: 1.2;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 @utility t-lead {
-  font-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
+  font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
   line-height: 1.55;
 }
 @utility t-meta {
@@ -281,30 +290,34 @@
 }
 @utility t-data {
   font-family: var(--font-serif);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
-  font-size: 2.125rem;
+  font-size: 2rem;
   line-height: 1.08;
   letter-spacing: -0.015em;
 }
 
-/* Buttons. The names are kept from earlier versions; the shapes are rectangular. */
+/* Buttons. Pill-shaped, as in the portal; the names are kept from earlier versions. */
 @utility pill-dark {
+  border-radius: 9999px;
   background: var(--pill);
   color: var(--on-pill);
   border: 2px solid var(--pill);
 }
 @utility pill-light {
+  border-radius: 9999px;
   background: #ffffff;
   color: #1f1f1f;
   border: 2px solid #ffffff;
 }
 @utility pill-outline {
+  border-radius: 9999px;
   background: transparent;
   color: var(--fg);
   border: 2px solid var(--fg);
 }
 @utility pill-fill {
+  border-radius: 9999px;
   background: var(--primary);
   color: var(--on-primary);
   border: 2px solid var(--primary);
@@ -501,52 +514,80 @@
 }
 
 /*
- * Inner-page masthead: a warm band closed by a red rule, charcoal type and a red eyebrow. It
- * keeps the `field-hero` class for older markup, so these rules restore the normal (non-field)
- * colors inside it.
+ * Inner-page masthead: the colored band that opens every research page, in the portal manner.
+ * It is the red field with white type; panels placed on it (bg-surface) keep their own colors.
  */
 .field-hero.masthead {
-  background: var(--band-warm);
-  color: var(--fg);
-  border-bottom: 3px solid var(--primary);
+  border-bottom: 1px solid var(--primary-deep);
 }
 .field-hero.masthead .text-field-accent {
-  color: var(--primary);
+  color: #ffffff;
+  opacity: 0.9;
 }
-.field-hero.masthead [class*="text-white"] {
-  color: var(--fg-muted);
+.field-hero .badge-on-field {
+  background: rgb(255 255 255 / 0.14);
+  border-color: rgb(255 255 255 / 0.5);
+  color: #ffffff;
 }
-.field-hero.masthead .t-meta,
-.field-hero.masthead .text-fg-muted {
-  color: var(--fg-muted);
-}
-.field-hero.masthead .link {
-  color: var(--primary);
-}
-.field-hero.masthead .pill-dark,
-.field-hero.masthead .pill-fill {
-  background: var(--pill);
-  color: var(--on-pill);
-  border-color: var(--pill);
-}
-.field-hero.masthead .pill-outline {
-  color: var(--fg);
-  border-color: var(--fg);
-}
-.field-hero.masthead .pill-outline:hover {
-  background: var(--fg);
-  color: var(--bg);
-}
-.field-hero.masthead .pill-light {
+.field-hero input:not([type="checkbox"]):not([type="radio"]),
+.field-hero select {
   background: var(--surface);
   color: var(--fg);
-  border-color: var(--border-strong);
 }
 
-/* Workspace sidebar link: current page carries a red edge, never color alone (bold + edge). */
-.ws-link[aria-current="page"] {
+/* Section sidebar link: the current page carries a red edge, never color alone (bold + edge). */
+.ws-link[aria-current="page"],
+.ws-link[aria-current="location"] {
   box-shadow: inset 3px 0 0 var(--primary);
-  background: var(--surface);
+  background: var(--primary-soft);
   font-weight: 700;
   color: var(--fg);
+}
+.dark .ws-link[aria-current="page"],
+.dark .ws-link[aria-current="location"] {
+  background: var(--surface-muted);
+}
+
+/* Portal tab bar: the current section is underlined in red and set bold. */
+.portal-tab[aria-current="page"] {
+  color: var(--fg);
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--primary);
+}
+.portal-tabs::-webkit-scrollbar {
+  display: none;
+}
+.portal-tabs {
+  scrollbar-width: none;
+}
+
+/* Form controls share one shape: 1px border, 6px radius, a red focus ring. */
+.control {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--fg);
+}
+.control:hover {
+  border-color: var(--fg);
+}
+
+/* Print: only the page content, on white, without the portal chrome. */
+@media print {
+  body > header,
+  body > footer,
+  nav[aria-label="Portal sections"],
+  nav[aria-label="Workspace"],
+  .no-print {
+    display: none !important;
+  }
+  body,
+  .bg-band {
+    background: #ffffff !important;
+  }
+  .print-plain {
+    border: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
 }

@@ -6,6 +6,7 @@ import { dataSources, sourceSnapshots } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { htmlToText } from "@/ingest/admissions/extract";
 import { safeExternalUrl } from "@/components/data/source";
+import { AdminHeader } from "@/components/admin/admin-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -55,9 +56,14 @@ export default async function SnapshotPage({ params }: { params: Promise<{ id: s
     union all select 'candidate_changes', count(*)::int from candidate_changes where snapshot_id = ${id}`);
   const href = safeExternalUrl(s.url);
   return (
-    <div className="space-y-4">
-      <h2 className="text-xl font-semibold">{s.title}</h2>
-      <dl className="border-border bg-surface grid gap-x-6 gap-y-1 rounded-xl border p-4 text-sm sm:grid-cols-2">
+    <div className="space-y-5">
+      <AdminHeader
+        section="Pipeline · Snapshot"
+        title={s.title}
+        description="A stored copy of an official source, as retrieved. Records cite it as their evidence."
+        back={{ href: "/admin/sources", label: "Sources" }}
+      />
+      <dl className="border-border bg-surface-muted grid gap-x-6 gap-y-1.5 rounded-lg border px-5 py-4 text-sm sm:grid-cols-2">
         <div>
           <dt className="text-fg-muted inline">Organization: </dt>
           <dd className="inline">{row.org}</dd>
@@ -108,7 +114,8 @@ export default async function SnapshotPage({ params }: { params: Promise<{ id: s
           .map((u) => `${u.t} (${u.n})`)
           .join(", ") || "none"}
       </p>
-      <pre className="border-border bg-surface relative max-h-[60vh] overflow-auto rounded-xl border p-4 text-xs whitespace-pre-wrap">
+      <h2 className="t-h3 border-border border-b pb-2.5">Content preview</h2>
+      <pre className="border-border bg-surface-muted relative max-h-[60vh] overflow-auto rounded-lg border p-4 text-xs whitespace-pre-wrap">
         {preview}
       </pre>
     </div>

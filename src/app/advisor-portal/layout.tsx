@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { requireUser } from "@/lib/session";
 import { getActiveAdvisor } from "@/server/advising";
+import { ROLE_LABELS, labelOf } from "@/lib/advising/labels";
+import { AdvisorPortalFrame } from "@/components/advising/portal-shell";
 import { PermissionDenied } from "@/components/ui/states";
 
 export const metadata: Metadata = {
@@ -23,12 +25,12 @@ export default async function AdvisorPortalLayout({ children }: { children: Reac
     return (
       <PermissionDenied>
         The Advisor Portal is for advisors approved by a PreLaw Advisor administrator. If you are a
-        student, your advisors are under My workspace → Advisor Center.
+        student, your advisors are under My workspace → Advising.
       </PermissionDenied>
     );
   return (
-    <div className="bg-band-warm">
-      <div className="page-x min-w-0 pt-8 pb-24 lg:pt-10">{children}</div>
-    </div>
+    <AdvisorPortalFrame identity={`${profile.displayName} · ${labelOf(ROLE_LABELS, profile.role)}`}>
+      {children}
+    </AdvisorPortalFrame>
   );
 }

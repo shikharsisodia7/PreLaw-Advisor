@@ -230,6 +230,15 @@ export function loadSavedSchoolPercentiles(userId: string): Promise<SchoolCompar
 export function loadOverview(userId: string, today: string) {
   return withUserScope(userId, async (tx) => ({
     attempts: await attemptsTx(tx),
+    sections: await tx
+      .select()
+      .from(lsatSectionResults)
+      .orderBy(asc(lsatSectionResults.testScoreId), asc(lsatSectionResults.position)),
+    sessions: await tx.select().from(lsatStudySessions).orderBy(asc(lsatStudySessions.scheduledOn)),
+    plans: await tx
+      .select()
+      .from(lsatStudyPlans)
+      .orderBy(asc(lsatStudyPlans.status), desc(lsatStudyPlans.startsOn)),
     target: (await tx.select().from(lsatTargets).limit(1))[0] ?? null,
     upcoming: await tx
       .select()

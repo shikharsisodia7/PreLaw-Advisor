@@ -4,9 +4,9 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /*
- * Layout primitives. Pages are composed from full-width panes: a white content pane, a blue
- * source-list pane, a graphite pane and a blue call-to-action pane. Boxes are used only where a
- * box is the right structure for the information.
+ * Layout primitives for public pages. Pages are composed from full-width bands: white, light
+ * gray, charcoal and the red field (mastheads and the closing call to action). Boxes are used
+ * only where a box is the right structure for the information.
  */
 
 type Tone = "plain" | "fog" | "warm" | "ink" | "red";
@@ -15,7 +15,7 @@ const BAND: Record<Tone, string> = {
   plain: "bg-bg text-fg",
   fog: "bg-band text-fg",
   warm: "bg-band-warm text-fg",
-  ink: "bg-[#1f1f1f] text-white",
+  ink: "bg-fg text-bg",
   red: "field-hero",
 };
 
@@ -74,8 +74,8 @@ export function Breadcrumbs({ items }: { items: { href?: string; label: string }
 }
 
 /**
- * The opening of a page: eyebrow, large serif title, a lead paragraph and optional actions,
- * on a warm band closed by a heavy rule.
+ * The opening of a research page: the red band (as portals open their explore pages with a
+ * colored band), carrying breadcrumbs, eyebrow, title, a lead paragraph and optional actions.
  */
 export function PageMasthead({
   eyebrow,
@@ -95,7 +95,7 @@ export function PageMasthead({
 }) {
   return (
     <header className="field-hero masthead">
-      <div className="page-x pt-5 pb-7 sm:pt-6 sm:pb-8">
+      <div className="page-x pt-6 pb-9 sm:pt-7 sm:pb-11">
         {breadcrumbs ? <Breadcrumbs items={breadcrumbs} /> : null}
         <div
           className={cn(
@@ -106,7 +106,7 @@ export function PageMasthead({
         >
           <div className="min-w-0">
             {eyebrow ? <p className="t-eyebrow text-field-accent">{eyebrow}</p> : null}
-            <h1 className={cn("t-h2", !!eyebrow && "mt-3")}>{title}</h1>
+            <h1 className={cn("t-h1", !!eyebrow && "mt-3")}>{title}</h1>
             {lead ? (
               <p className="mt-3 max-w-3xl text-[1.0625rem] leading-relaxed text-white/95">
                 {lead}
@@ -121,7 +121,7 @@ export function PageMasthead({
   );
 }
 
-/** Section heading block: optional eyebrow, serif heading, supporting line. */
+/** Section heading block: optional eyebrow, bold heading, supporting line. */
 export function SectionIntro({
   eyebrow,
   title,
@@ -167,7 +167,7 @@ export function ArrowLink({
     <Link
       href={href}
       className={cn(
-        "group inline-flex items-center gap-2 text-[0.9375rem] font-bold underline decoration-2 underline-offset-4",
+        "group inline-flex items-center gap-1.5 text-[0.9375rem] font-bold underline-offset-4 hover:underline",
         invert ? "text-white" : "text-primary hover:text-primary-strong",
         className,
       )}
@@ -207,7 +207,7 @@ export function SplitFeature({
   );
 }
 
-/** Closing call to action: a blue pane, one sentence and one or two actions. */
+/** Closing call to action: the red field, one sentence and one or two actions. */
 export function CTASection({
   title,
   children,

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { controlClass } from "@/components/ui/form";
+import { cn } from "@/lib/cn";
 
 type Major = { code: string; title: string; level: number; series: string };
 
@@ -102,7 +104,7 @@ export function MajorCombobox({
   const showList = open && text.trim().length >= 2;
   return (
     <div ref={box} className="relative space-y-1.5">
-      <label htmlFor={id} className="text-fg block text-sm font-medium">
+      <label htmlFor={id} className="text-fg block text-sm font-semibold">
         {label}
       </label>
       <input type="hidden" name={`${name}Code`} value={code} />
@@ -131,7 +133,7 @@ export function MajorCombobox({
         }}
         onFocus={() => results.length > 0 && setOpen(true)}
         onKeyDown={onKeyDown}
-        className="border-border-strong bg-surface text-fg placeholder:text-fg-muted/80 focus:border-slate focus:ring-slate/30 block h-10 w-full rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
+        className={cn(controlClass, "h-11")}
         placeholder="Start typing, e.g. political science"
       />
       <ul
@@ -139,7 +141,7 @@ export function MajorCombobox({
         role="listbox"
         aria-label={`${label} suggestions`}
         hidden={!showList}
-        className="border-rule bg-bg shadow-card absolute top-full right-0 left-0 z-30 mt-1 max-h-72 overflow-y-auto border-t"
+        className="border-border-strong bg-surface shadow-card absolute top-full right-0 left-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-md border"
       >
         {results.map((m, i) => (
           <li
@@ -152,7 +154,7 @@ export function MajorCombobox({
               choose(m);
             }}
             onMouseEnter={() => setActive(i)}
-            className="border-border aria-selected:bg-band-warm cursor-pointer border-b px-3 py-2"
+            className="border-border aria-selected:bg-band cursor-pointer border-b px-3 py-2 last:border-b-0"
           >
             <span className="block text-sm">{m.title}</span>
             <span className="t-meta block text-xs">

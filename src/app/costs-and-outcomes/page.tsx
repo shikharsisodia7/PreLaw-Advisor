@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { ScholarshipResources } from "@/components/data/scholarship-resources";
-import { ArrowLink, Band, PageMasthead, SectionIntro } from "@/components/editorial/layout";
-import { DataFreshness, SourceBlock, StatStrip } from "@/components/editorial/data";
+import { ArrowLink, Band, PageMasthead } from "@/components/editorial/layout";
+import { DataFreshness, SourceBlock } from "@/components/editorial/data";
+import { Panel } from "@/components/ui/panel";
+import { DataTable, Td, Th } from "@/components/ui/table";
+import { KeyFacts, OnThisPage } from "@/components/explore/explore";
 
 /** The ABA site that publishes every school's required disclosures. */
 const ABA_DISCLOSURES_SITE = "https://www.abarequireddisclosures.org";
@@ -113,110 +116,132 @@ const TERMS: {
 
 export default async function CostsOutcomesPage() {
   const y = await years();
+  const NR = "Not reported";
   return (
-    <div>
+    <div className="pb-0">
       <PageMasthead
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Costs & outcomes" }]}
         eyebrow="Plan"
         title="Costs & outcomes"
         lead="Every ABA-approved school must publish what it charges and what happens to its graduates. These are the most useful figures for comparing schools, provided you know what each one counts."
-      />
-
-      <Band flush innerClassName="py-10 sm:py-12">
-        <h2 className="sr-only">Latest years available</h2>
-        <StatStrip
-          columns={4}
-          stats={[
-            { label: "Tuition and costs", value: y.ay ?? "—", note: "Academic year" },
-            {
-              label: "Grants and scholarships",
-              value: y.y509 ?? "—",
-              note: y.y509 ? `Awarded in ${y.y509 - 1}–${String(y.y509).slice(2)}` : undefined,
-            },
-            {
-              label: "Employment outcomes",
-              value: y.emp ? `Class of ${y.emp}` : "—",
-              note: "About ten months after graduation",
-            },
-            {
-              label: "First-time bar passage",
-              value: y.bar ? `${y.bar - 1} graduates` : "—",
-              note: y.bar ? `Published in the ${y.bar} report` : undefined,
-            },
-          ]}
-        />
-        <DataFreshness className="mt-6 max-w-3xl">
-          These datasets are published on different schedules and describe different classes. A
-          school&rsquo;s profile labels each figure with the class or year it belongs to, and keeps
-          earlier years available.
-        </DataFreshness>
-      </Band>
-
-      {TERMS.map((t, i) => (
-        <Band
-          key={t.id}
-          id={t.id}
-          tone={i % 2 === 0 ? "fog" : "plain"}
-          labelledBy={`${t.id}-h`}
-          flush
-          innerClassName="py-12 sm:py-16"
-        >
-          <div className="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
-            <div>
-              <h2 id={`${t.id}-h`} className="t-h2">
-                {t.group}
-              </h2>
-              <p className="text-fg-muted mt-4 text-[1.0625rem]">{t.intro}</p>
-              <ul className="mt-6 space-y-3">
-                {t.links.map(([label, href]) => (
-                  <li key={href}>
-                    <ArrowLink href={href}>{label}</ArrowLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <dl className="rule-top">
-              {t.items.map(([term, def]) => (
-                <div key={term} className="border-border border-b py-5">
-                  <dt className="font-serif text-[1.25rem]">{term}</dt>
-                  <dd className="mt-1.5 text-[1.0625rem]">{def}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </Band>
-      ))}
-
-      <Band flush innerClassName="py-12">
-        <SectionIntro title="Reading these figures fairly">
-          <p>
-            A sorted list is not a ranking. Schools differ in size, location and the careers their
-            students want, and a single figure describes one past class. PreLaw Advisor shows the
-            published numbers and leaves the judgment to you.
-          </p>
-        </SectionIntro>
-        <div className="mt-8 max-w-3xl">
-          <SourceBlock
-            sources={[
+        aside={
+          <KeyFacts
+            title="Latest years available"
+            items={[
               {
-                organization: "American Bar Association",
-                title: "Standard 509 Information Reports",
-                url: `${ABA_DISCLOSURES_SITE}/requiredDisclosure`,
+                label: "Tuition and costs",
+                value: y.ay ?? NR,
+                note: y.ay ? "Academic year" : undefined,
               },
               {
-                organization: "American Bar Association",
-                title: "Employment Outcomes",
-                url: `${ABA_DISCLOSURES_SITE}/employmentOutcomes`,
+                label: "Grants and scholarships",
+                value: y.y509 ?? NR,
+                note: y.y509 ? `Awarded in ${y.y509 - 1}–${String(y.y509).slice(2)}` : undefined,
               },
               {
-                organization: "American Bar Association",
-                title: "Bar Passage Outcomes",
-                url: `${ABA_DISCLOSURES_SITE}/barPassageOutcomes`,
+                label: "Employment outcomes",
+                value: y.emp ? `Class of ${y.emp}` : NR,
+                note: y.emp ? "About ten months after graduation" : undefined,
+              },
+              {
+                label: "First-time bar passage",
+                value: y.bar ? `${y.bar - 1} graduates` : NR,
+                note: y.bar ? `Published in the ${y.bar} report` : undefined,
               },
             ]}
+            footer={
+              <span className="text-fg-muted">
+                Each dataset has its own schedule and describes a different class.
+              </span>
+            }
           />
+        }
+      />
+
+      <section aria-label="What each figure counts" className="bg-band py-12 sm:py-16">
+        <div className="page-x grid gap-x-10 gap-y-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+          <OnThisPage
+            sections={[
+              ...TERMS.map((t) => ({ id: t.id, label: t.group })),
+              { id: "fair", label: "Reading figures fairly" },
+              { id: "sources", label: "Sources" },
+            ]}
+          />
+          <div className="min-w-0 space-y-6">
+            <DataFreshness className="max-w-3xl">
+              These datasets are published on different schedules and describe different classes. A
+              school&rsquo;s profile labels each figure with the class or year it belongs to, and
+              keeps earlier years available.
+            </DataFreshness>
+            {TERMS.map((t) => (
+              <Panel key={t.id} id={t.id} title={t.group} description={t.intro} flush>
+                <DataTable
+                  caption={`${t.group}: what each term counts.`}
+                  captionHidden
+                  className="border-y-0!"
+                >
+                  <thead>
+                    <tr>
+                      <Th className="w-[28%]">Term</Th>
+                      <Th>What it counts</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {t.items.map(([term, def]) => (
+                      <tr key={term}>
+                        <th
+                          scope="row"
+                          className="border-border border-b px-3 py-3 text-left align-top font-semibold"
+                        >
+                          {term}
+                        </th>
+                        <Td>{def}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </DataTable>
+                <ul className="flex flex-wrap gap-x-6 gap-y-2 px-5 py-4 sm:px-6">
+                  {t.links.map(([label, href]) => (
+                    <li key={href}>
+                      <ArrowLink href={href}>{label}</ArrowLink>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            ))}
+
+            <Panel id="fair" title="Reading these figures fairly">
+              <p className="max-w-3xl text-[1.0625rem] leading-[1.7]">
+                A sorted list is not a ranking. Schools differ in size, location and the careers
+                their students want, and a single figure describes one past class. PreLaw Advisor
+                shows the published numbers and leaves the judgment to you.
+              </p>
+            </Panel>
+
+            <div id="sources" className="max-w-3xl scroll-mt-44 pt-4">
+              <SourceBlock
+                sources={[
+                  {
+                    organization: "American Bar Association",
+                    title: "Standard 509 Information Reports",
+                    url: `${ABA_DISCLOSURES_SITE}/requiredDisclosure`,
+                  },
+                  {
+                    organization: "American Bar Association",
+                    title: "Employment Outcomes",
+                    url: `${ABA_DISCLOSURES_SITE}/employmentOutcomes`,
+                  },
+                  {
+                    organization: "American Bar Association",
+                    title: "Bar Passage Outcomes",
+                    url: `${ABA_DISCLOSURES_SITE}/barPassageOutcomes`,
+                  },
+                ]}
+              />
+            </div>
+          </div>
         </div>
-      </Band>
+      </section>
       <Band flush innerClassName="py-12">
         <ScholarshipResources />
       </Band>

@@ -6,10 +6,10 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "link" | "inverse"
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-md font-bold tracking-[0.005em] transition-[filter,background-color,color] disabled:cursor-not-allowed disabled:opacity-55 select-none whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-full font-bold tracking-[0.005em] transition-[filter,background-color,color] disabled:cursor-not-allowed disabled:opacity-55 select-none whitespace-nowrap";
 const variants: Record<Variant, string> = {
-  /** The main action: a near-black pill. */
-  primary: "pill-dark hover:opacity-85",
+  /** The main action: a solid red pill. */
+  primary: "pill-dark hover:bg-primary-strong hover:border-primary-strong",
   /** A quieter action: an outlined pill. */
   secondary: "pill-outline hover:bg-fg hover:text-bg",
   ghost: "text-fg hover:bg-band",
@@ -21,7 +21,7 @@ const variants: Record<Variant, string> = {
 const sizes: Record<Size, string> = {
   sm: "h-8 px-4 text-[0.8125rem]",
   md: "h-10 px-5 text-[0.9375rem]",
-  lg: "h-12 px-8 text-[1.0625rem]",
+  lg: "h-12 px-7 text-base",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {

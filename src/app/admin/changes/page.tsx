@@ -18,6 +18,13 @@ import { FlashMessage } from "@/components/ui/flash";
 import { Input, Select } from "@/components/ui/form";
 import { EmptyState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit";
+import {
+  AdminHeader,
+  FilterBar,
+  FilterField,
+  Pager,
+  ResultCount,
+} from "@/components/admin/admin-ui";
 
 export const dynamic = "force-dynamic";
 const PAGE = 25;
@@ -113,10 +120,14 @@ export default async function ChangesPage({
 
   return (
     <div className="space-y-5">
+      <AdminHeader
+        section="Review"
+        title="Review queue"
+        description="Candidate changes from ingestion and crawling. Nothing here is published until you approve it; rejecting leaves the published value unchanged."
+      />
       <FlashMessage sp={sp} />
-      <form method="get" className="flex flex-wrap items-end gap-2 text-sm">
-        <label className="flex flex-col gap-1">
-          Status
+      <FilterBar reset="/admin/changes">
+        <FilterField label="Status">
           <Select name="status" defaultValue={status} className="h-9 w-40">
             {["pending", "approved", "rejected", "auto_approved"].map((s) => (
               <option key={s} value={s}>
@@ -124,10 +135,9 @@ export default async function ChangesPage({
               </option>
             ))}
           </Select>
-        </label>
-        <label className="flex flex-col gap-1">
-          Record type
-          <Select name="table" defaultValue={table ?? ""} className="h-9 w-64">
+        </FilterField>
+        <FilterField label="Record type">
+          <Select name="table" defaultValue={table ?? ""} className="h-9 w-64 max-w-full">
             <option value="">All ({tables.rows.reduce((a, b) => a + b.n, 0)})</option>
             {tables.rows.map((t) => (
               <option key={t.t} value={t.t}>
@@ -135,24 +145,21 @@ export default async function ChangesPage({
               </option>
             ))}
           </Select>
-        </label>
-        <label className="flex flex-col gap-1">
-          School
+        </FilterField>
+        <FilterField label="School">
           <Input
             name="school"
             defaultValue={school}
             placeholder="Name contains…"
-            className="h-9 w-56"
+            className="h-9 w-56 max-w-full"
           />
-        </label>
-        <button className="border-fg hover:bg-fg hover:text-bg h-9 border px-3 font-semibold">
-          Filter
-        </button>
-      </form>
-      <p className="text-fg-muted text-sm">
-        {total?.n ?? 0} {humanize(status).toLowerCase()} change(s). Approving applies the value,
-        records a revision and marks the record verified by admin review.
-      </p>
+        </FilterField>
+      </FilterBar>
+      <ResultCount>
+        <strong className="text-fg num">{(total?.n ?? 0).toLocaleString()}</strong>{" "}
+        {humanize(status).toLowerCase()} change(s). Approving applies the value, records a revision
+        and marks the record verified by admin review.
+      </ResultCount>
       {rows.length === 0 ? (
         <EmptyState title="Nothing here">No changes match these filters.</EmptyState>
       ) : (
@@ -167,7 +174,7 @@ export default async function ChangesPage({
                   ? `${key.name} (${humanize(key.kind ?? "program")})`
                   : null;
             return (
-              <li key={c.id} className="border-rule border-t pt-4 pb-2">
+              <li key={c.id} className="border-border rounded-lg border px-4 py-4 sm:px-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold">
@@ -183,7 +190,7 @@ export default async function ChangesPage({
                         {c.field === "__record__" ? "new record" : c.field}
                       </span>
                     </p>
-                    {subject ? <p className="mt-0.5 font-serif text-lg">{subject}</p> : null}
+                    {subject ? <p className="mt-0.5 text-lg font-semibold">{subject}</p> : null}
                     <dl className="text-fg-muted mt-1 grid gap-x-6 gap-y-0.5 text-xs sm:grid-cols-2">
                       <div>
                         <dt className="inline">Retrieved: </dt>
@@ -262,25 +269,27 @@ export default async function ChangesPage({
                   ) : null}
                 </p>
                 {c.status === "pending" ? (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <form action={onApprove} className="flex gap-2">
+                  <div className="border-border mt-4 flex flex-wrap gap-x-6 gap-y-3 border-t pt-4">
+                    <form action={onApprove} className="flex w-full items-center gap-2 sm:w-auto">
                       <input type="hidden" name="id" value={c.id} />
                       <Input
                         name="note"
                         placeholder="Note (optional)"
-                        className="h-9 w-56"
+                        aria-label="Approval note (optional)"
+                        className="min-w-0 flex-1 sm:w-60 sm:flex-none"
                         maxLength={2000}
                       />
                       <SubmitButton size="sm" pendingText="Applying…">
                         Approve &amp; apply
                       </SubmitButton>
                     </form>
-                    <form action={onReject} className="flex gap-2">
+                    <form action={onReject} className="flex w-full items-center gap-2 sm:w-auto">
                       <input type="hidden" name="id" value={c.id} />
                       <Input
                         name="note"
                         placeholder="Reason (required)"
-                        className="h-9 w-56"
+                        aria-label="Reason for rejecting (required)"
+                        className="min-w-0 flex-1 sm:w-60 sm:flex-none"
                         required
                         maxLength={2000}
                       />
@@ -302,22 +311,10 @@ export default async function ChangesPage({
           })}
         </ul>
       )}
-      <nav aria-label="Pagination" className="flex justify-between text-sm">
-        {page > 1 ? (
-          <Link className="link" href={`/admin/changes?${qs}&page=${page - 1}`}>
-            ← Newer
-          </Link>
-        ) : (
-          <span />
-        )}
-        {(total?.n ?? 0) > page * PAGE ? (
-          <Link className="link" href={`/admin/changes?${qs}&page=${page + 1}`}>
-            Older →
-          </Link>
-        ) : (
-          <span />
-        )}
-      </nav>
+      <Pager
+        prev={page > 1 ? `/admin/changes?${qs}&page=${page - 1}` : null}
+        next={(total?.n ?? 0) > page * PAGE ? `/admin/changes?${qs}&page=${page + 1}` : null}
+      />
     </div>
   );
 }

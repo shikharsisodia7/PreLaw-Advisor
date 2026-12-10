@@ -2,74 +2,102 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { todayIn } from "@/lib/deadlines";
-import { daysBetween, shortDate } from "@/lib/lsat/dates";
+import { daysBetween, shortDate, weekStart } from "@/lib/lsat/dates";
 import { minutesLabel } from "@/lib/lsat/form";
-import { recurringCategories, signed, summarizeKind, targetGap } from "@/lib/lsat/stats";
+import { goalStreak, sessionConsistency } from "@/lib/lsat/study";
+import {
+  recurringCategories,
+  sectionAccuracy,
+  signed,
+  summarizeKind,
+  targetGap,
+} from "@/lib/lsat/stats";
 import {
   ATTEMPT_KIND_LABELS,
+  ATTEMPT_KINDS,
   categoryLabel,
   mistakeLabel,
+  SECTION_LABELS,
   SECTION_SHORT,
+  SECTION_TYPES,
   STUDY_ACTIVITY_LABELS,
 } from "@/lib/lsat/taxonomy";
 import { loadOverview, toStat } from "@/server/lsat";
-import { WorkspaceHeader, WorkspaceSection } from "@/components/workspace/page-header";
+import { WorkspaceHeader } from "@/components/workspace/page-header";
 import { ButtonLink } from "@/components/ui/button";
+import { FactList, Panel, ProgressBar } from "@/components/ui/panel";
 import { EmptyState } from "@/components/ui/states";
-import { ArrowLink } from "@/components/editorial/layout";
-import { KindSummaryBlock } from "@/components/lsat/bits";
+import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
+import { KeyFigure, KeyFigures, KindBadge } from "@/components/lsat/bits";
+import { ScoreTrendChart } from "@/components/lsat/score-trend";
 
 export const metadata: Metadata = { title: "LSAT Center" };
 export const dynamic = "force-dynamic";
 
-const LINKS = [
-  { href: "/lsat/scores", title: "Score history", text: "Every attempt, with section results." },
-  {
-    href: "/lsat/analytics",
-    title: "Analytics",
-    text: "Trends by kind, sections, timing, study time.",
-  },
-  { href: "/lsat/target", title: "Target", text: "Goal score, test date and weekly routine." },
-  { href: "/lsat/study", title: "Study plan", text: "Week and month calendar of sessions." },
-  {
-    href: "/lsat/journal",
-    title: "Wrong-answer journal",
-    text: "Patterns in the questions you miss.",
-  },
-  {
-    href: "/lsat/schools",
-    title: "Saved schools",
-    text: "Your official score beside published figures.",
-  },
-  { href: "/lsat/report", title: "Report", text: "Print or save your history; download CSV." },
-  { href: "/lsat-guide", title: "LSAT guide", text: "Format, scoring and policies, from LSAC." },
-];
+function Muted({ children }: { children: React.ReactNode }) {
+  return <p className="text-fg-muted text-[0.9375rem]">{children}</p>;
+}
+
+function gapText(gap: number | null) {
+  if (gap === null) return <span className="text-fg-muted font-normal">No score yet</span>;
+  return gap <= 0 ? "At or above target" : `${signed(gap)} points`;
+}
+
+function relDays(today: string, date: string) {
+  const d = daysBetween(today, date);
+  return d > 0 ? `in ${d} day${d === 1 ? "" : "s"}` : d === 0 ? "today" : `${-d} days ago`;
+}
 
 export default async function LsatOverviewPage() {
   const user = await requireUser("/lsat");
   const today = todayIn();
-  const { attempts: rows, target, upcoming, overdue, journal } = await loadOverview(user.id, today);
+  const {
+    attempts: rows,
+    sections,
+    sessions,
+    plans,
+    target,
+    upcoming,
+    overdue,
+    journal,
+  } = await loadOverview(user.id, today);
   const attempts = rows.map(toStat);
-  const official = summarizeKind(attempts, "official");
-  const practice = summarizeKind(attempts, "practice");
-  const diagnostic = summarizeKind(attempts, "diagnostic");
-  const simulated = summarizeKind(attempts, "simulated");
+  const summaries = ATTEMPT_KINDS.map((k) => summarizeKind(attempts, k));
+  const official = summaries.find((s) => s.kind === "official")!;
+  const practice = summaries.find((s) => s.kind === "practice")!;
   const scheduledTests = rows.filter(
     (a) => a.attemptStatus === "scheduled" && a.testDate && a.testDate >= today,
   );
+  const nextOfficial = scheduledTests.find((a) => a.attemptKind === "official") ?? null;
   const recurring = recurringCategories(journal);
   const dueReviews = journal.filter((e) => !e.reviewed && e.reviewOn && e.reviewOn <= today).length;
   const tScore = target?.targetScore ?? null;
-  const gapOfficial = targetGap(tScore, official.latest?.score);
-  const gapPractice = targetGap(tScore, practice.latest?.score);
-  const empty = rows.length === 0 && !target && !upcoming.length && !journal.length;
+  const testDate = nextOfficial?.testDate ?? target?.targetTestDate ?? null;
+  const accuracy = sectionAccuracy(attempts, sections);
+  const accuracyTypes = SECTION_TYPES.filter((t) => accuracy.totals[t].questions > 0);
+  const consistency = sessionConsistency(sessions, today);
+  const activePlan = plans.find((p) => p.status === "active" && p.weeklyMinutesGoal);
+  const goal =
+    activePlan?.weeklyMinutesGoal ??
+    (target?.weeklyHours ? Math.round(target.weeklyHours * 60) : null);
+  const streak = goal ? goalStreak(sessions, goal, today, 1) : null;
+  const thisWeek = weekStart(today);
+  const weekMinutes = sessions
+    .filter(
+      (s) =>
+        s.status === "completed" &&
+        s.actualMinutes !== null &&
+        weekStart(s.scheduledOn) === thisWeek,
+    )
+    .reduce((n, s) => n + (s.actualMinutes ?? 0), 0);
+  const empty = rows.length === 0 && !target && !sessions.length && !journal.length;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <WorkspaceHeader
-        section="My workspace"
-        title="LSAT Center"
-        description="Record official and practice attempts, see your trends, plan study time and learn from missed questions. Every score here is one you entered."
+        section="LSAT Center"
+        title="LSAT overview"
+        description="Your official and practice scores, kept apart, with your target, study routine and the patterns in questions you missed. Every number here is one you entered; nothing is imported or predicted."
         actions={
           <>
             <ButtonLink href="/lsat/scores#add">Add an attempt</ButtonLink>
@@ -91,183 +119,393 @@ export default async function LsatOverviewPage() {
         </EmptyState>
       ) : null}
 
-      <WorkspaceSection
-        id="scores"
-        title="Scores by kind"
-        description="Each kind is shown on its own. Practice scores never stand in for official ones."
-        action={<ArrowLink href="/lsat/analytics">Full analytics</ArrowLink>}
-      >
-        <div className="grid gap-4 md:grid-cols-2">
-          <KindSummaryBlock summary={official} />
-          <KindSummaryBlock summary={practice} />
-          <KindSummaryBlock summary={diagnostic} />
-          <KindSummaryBlock summary={simulated} />
-        </div>
-      </WorkspaceSection>
+      <KeyFigures label="Key LSAT figures">
+        <KeyFigure
+          label="Target score"
+          source="goal"
+          value={tScore}
+          sub={
+            tScore === null ? (
+              <Link href="/lsat/target" className="link">
+                Set a target
+              </Link>
+            ) : target?.baselineScore ? (
+              `Baseline ${target.baselineScore}`
+            ) : (
+              "Your planning goal"
+            )
+          }
+        />
+        <KeyFigure
+          label="Highest official"
+          source="official"
+          value={official.highest}
+          sub={
+            official.count
+              ? `${official.count} official attempt${official.count === 1 ? "" : "s"}${official.latest ? ` · latest ${shortDate(official.latest.date)}` : ""}`
+              : "From your LSAC score report"
+          }
+        />
+        <KeyFigure
+          label="Latest practice"
+          source="practice"
+          value={practice.latest?.score ?? null}
+          sub={
+            practice.latest
+              ? `${shortDate(practice.latest.date)} · ${practice.count} practice test${practice.count === 1 ? "" : "s"}`
+              : "Never counted as official"
+          }
+        />
+        <KeyFigure
+          label={nextOfficial ? "Next official test" : "Planned test date"}
+          value={testDate ? shortDate(testDate) : null}
+          className="[&_dd.num]:text-[1.375rem]"
+          sub={
+            testDate ? (
+              relDays(today, testDate)
+            ) : (
+              <Link href="/lsat/target" className="link">
+                Add a test date
+              </Link>
+            )
+          }
+        />
+      </KeyFigures>
 
-      <div className="grid gap-10 lg:grid-cols-2">
-        <WorkspaceSection
-          id="target"
-          title="Target"
-          action={<ArrowLink href="/lsat/target">{tScore ? "Edit" : "Set a target"}</ArrowLink>}
-        >
-          {tScore === null && !target?.targetTestDate ? (
-            <p className="text-fg-muted text-sm">No target set.</p>
-          ) : (
-            <dl className="divide-border border-border divide-y border-y text-sm">
-              <div className="flex justify-between gap-4 py-2">
-                <dt className="text-fg-muted">Target score</dt>
-                <dd className="num font-semibold">{tScore ?? "Not set"}</dd>
-              </div>
-              {target?.targetTestDate ? (
-                <div className="flex justify-between gap-4 py-2">
-                  <dt className="text-fg-muted">Planned test date</dt>
-                  <dd>
-                    {shortDate(target.targetTestDate)}{" "}
-                    <span className="text-fg-muted">
-                      (
-                      {(() => {
-                        const d = daysBetween(today, target.targetTestDate);
-                        return d > 0 ? `${d} days away` : d === 0 ? "today" : `${-d} days ago`;
-                      })()}
-                      )
-                    </span>
-                  </dd>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0 space-y-6">
+          <Panel
+            id="trend"
+            title="Score trend"
+            description="One series per kind; kinds are never averaged together."
+            action={{ href: "/lsat/analytics", label: "Full analytics" }}
+          >
+            <ScoreTrendChart
+              attempts={attempts}
+              target={tScore}
+              height={230}
+              title="Scaled score by test date"
+            />
+            {!summaries.some((s) => s.latest) ? (
+              <Muted>
+                The chart appears once you record a completed attempt with a test date and score.
+              </Muted>
+            ) : null}
+          </Panel>
+
+          <Panel
+            id="kinds"
+            title="Scores by kind"
+            description="Practice scores never stand in for official ones."
+            action={{ href: "/lsat/scores", label: "Score history" }}
+            flush
+          >
+            <DataTable
+              caption="Latest and highest score for each kind of attempt"
+              captionHidden
+              className="border-y-0"
+            >
+              <thead>
+                <tr>
+                  <Th className="pl-5 sm:pl-6">Kind</Th>
+                  <Th className="text-right">Scored</Th>
+                  <Th className="text-right">Latest</Th>
+                  <Th>Date</Th>
+                  <Th className="text-right">Highest</Th>
+                  <Th className="pr-5 text-right sm:pr-6">Latest vs. target</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {summaries.map((s) => {
+                  const gap = targetGap(tScore, s.latest?.score);
+                  return (
+                    <tr key={s.kind} className={s.count ? "" : "text-fg-muted"}>
+                      <Td className="pl-5 sm:pl-6">
+                        <KindBadge kind={s.kind} />
+                      </Td>
+                      <TdNum>{s.count}</TdNum>
+                      <TdNum className="font-semibold">{s.latest?.score ?? "—"}</TdNum>
+                      <Td className="whitespace-nowrap">
+                        {s.latest ? shortDate(s.latest.date) : "—"}
+                      </Td>
+                      <TdNum>{s.highest ?? "—"}</TdNum>
+                      <TdNum className="pr-5 sm:pr-6">
+                        {gap === null ? "—" : gap <= 0 ? "At or above" : `${signed(gap)}`}
+                      </TdNum>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </DataTable>
+            {summaries.some((s) => s.undated) ? (
+              <p className="t-meta px-5 py-3 sm:px-6">
+                Attempts without a test date are counted but not used for &ldquo;latest&rdquo;.
+              </p>
+            ) : null}
+          </Panel>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Panel
+              id="sections"
+              title="Section accuracy"
+              description="Sections with question counts."
+              action={{ href: "/lsat/analytics#sections-h", label: "Over time" }}
+            >
+              {accuracyTypes.length ? (
+                <ul className="space-y-4">
+                  {accuracyTypes.map((t) => {
+                    const x = accuracy.totals[t];
+                    const pct = (x.correct / x.questions) * 100;
+                    const last = accuracy.series[t][accuracy.series[t].length - 1];
+                    return (
+                      <li key={t}>
+                        <div className="flex items-baseline justify-between gap-3 text-[0.9375rem]">
+                          <span className="font-semibold">{SECTION_LABELS[t]}</span>
+                          <span className="num font-bold">{pct.toFixed(0)}%</span>
+                        </div>
+                        <ProgressBar
+                          className="mt-1.5"
+                          value={pct}
+                          label={`${SECTION_LABELS[t]} accuracy`}
+                        />
+                        <p className="t-meta mt-1">
+                          {x.correct} of {x.questions} correct across {x.sections} section
+                          {x.sections === 1 ? "" : "s"}
+                          {last
+                            ? ` · latest ${Math.round(last.accuracy)}% on ${shortDate(last.date)}`
+                            : ""}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <Muted>
+                  Add section results (questions and number correct) from an attempt&rsquo;s page to
+                  see accuracy by section.
+                </Muted>
+              )}
+            </Panel>
+
+            <Panel
+              id="patterns"
+              title="Recurring errors"
+              description="Logged at least twice."
+              action={{ href: "/lsat/journal", label: "Journal" }}
+            >
+              {recurring.categories.length || recurring.mistakes.length ? (
+                <div className="space-y-4">
+                  {recurring.categories.length ? (
+                    <div>
+                      <h3 className="t-eyebrow text-fg-muted text-[0.6875rem]">Question types</h3>
+                      <ol className="divide-border mt-1 divide-y text-[0.9375rem]">
+                        {recurring.categories.slice(0, 4).map((r) => (
+                          <li
+                            key={`${r.section}-${r.key}`}
+                            className="flex justify-between gap-3 py-1.5"
+                          >
+                            <span>
+                              {categoryLabel(r.key)}{" "}
+                              <span className="text-fg-muted text-xs">
+                                ({SECTION_SHORT[r.section!]})
+                              </span>
+                            </span>
+                            <span className="num font-semibold">{r.count}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  ) : null}
+                  {recurring.mistakes.length ? (
+                    <div>
+                      <h3 className="t-eyebrow text-fg-muted text-[0.6875rem]">Reasons</h3>
+                      <ol className="divide-border mt-1 divide-y text-[0.9375rem]">
+                        {recurring.mistakes.slice(0, 4).map((r) => (
+                          <li key={r.key} className="flex justify-between gap-3 py-1.5">
+                            <span>{mistakeLabel(r.key)}</span>
+                            <span className="num font-semibold">{r.count}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
-              <div className="flex justify-between gap-4 py-2">
-                <dt className="text-fg-muted">Gap to latest official</dt>
-                <dd className="num">
-                  {gapOfficial === null
-                    ? "—"
-                    : gapOfficial <= 0
-                      ? "At or above target"
-                      : `${signed(gapOfficial)} points`}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-4 py-2">
-                <dt className="text-fg-muted">Gap to latest practice</dt>
-                <dd className="num">
-                  {gapPractice === null
-                    ? "—"
-                    : gapPractice <= 0
-                      ? "At or above target"
-                      : `${signed(gapPractice)} points`}
-                </dd>
-              </div>
-            </dl>
-          )}
-          {scheduledTests.length ? (
-            <p className="mt-3 text-sm">
-              Scheduled:{" "}
-              {scheduledTests.map((a, i) => (
-                <span key={a.id}>
-                  {i ? ", " : ""}
-                  <Link href={`/lsat/scores/${a.id}`} className="link">
-                    {shortDate(a.testDate)} ({ATTEMPT_KIND_LABELS[a.attemptKind].toLowerCase()})
+              ) : (
+                <Muted>
+                  {journal.length
+                    ? "No question type or reason has been logged twice yet."
+                    : "No journal entries yet. Log missed questions in your own words after each practice test."}
+                </Muted>
+              )}
+              {dueReviews ? (
+                <p className="mt-3 text-sm">
+                  <Link href="/lsat/journal?due=1&reviewed=no" className="link font-semibold">
+                    {dueReviews} entr{dueReviews === 1 ? "y is" : "ies are"} due for review
                   </Link>
-                </span>
-              ))}
-            </p>
-          ) : null}
-        </WorkspaceSection>
-
-        <WorkspaceSection
-          id="upcoming"
-          title="Next study sessions"
-          action={<ArrowLink href="/lsat/study">Calendar</ArrowLink>}
-        >
-          {upcoming.length ? (
-            <ul className="divide-border border-border divide-y border-y text-sm">
-              {upcoming.map((s) => (
-                <li key={s.id} className="flex justify-between gap-4 py-2">
-                  <span>
-                    {STUDY_ACTIVITY_LABELS[s.activity]}
-                    {s.sectionType ? ` (${SECTION_SHORT[s.sectionType]})` : ""}
-                  </span>
-                  <span className="text-fg-muted whitespace-nowrap">
-                    {s.scheduledOn === today ? "Today" : shortDate(s.scheduledOn)} ·{" "}
-                    {minutesLabel(s.plannedMinutes)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-fg-muted text-sm">No upcoming sessions planned.</p>
-          )}
-          {overdue ? (
-            <p className="text-warning mt-3 text-sm font-medium">
-              {overdue} earlier session{overdue === 1 ? " is" : "s are"} still marked as planned.{" "}
-              <Link href="/lsat/study#overdue" className="link">
-                Update {overdue === 1 ? "it" : "them"}
-              </Link>
-            </p>
-          ) : null}
-        </WorkspaceSection>
-      </div>
-
-      <WorkspaceSection
-        id="patterns"
-        title="Recurring errors in your journal"
-        description="Question categories and mistake types logged at least twice."
-        action={<ArrowLink href="/lsat/journal">Journal</ArrowLink>}
-      >
-        {recurring.categories.length || recurring.mistakes.length ? (
-          <div className="grid gap-6 sm:grid-cols-2">
-            <ol className="space-y-1.5 text-sm">
-              {recurring.categories.slice(0, 5).map((r) => (
-                <li key={`${r.section}-${r.key}`} className="flex justify-between gap-3">
-                  <span>
-                    {categoryLabel(r.key)}{" "}
-                    <span className="text-fg-muted text-xs">({SECTION_SHORT[r.section!]})</span>
-                  </span>
-                  <span className="num font-semibold">{r.count}</span>
-                </li>
-              ))}
-              {!recurring.categories.length ? (
-                <li className="text-fg-muted">No repeated categories yet.</li>
+                </p>
               ) : null}
-            </ol>
-            <ol className="space-y-1.5 text-sm">
-              {recurring.mistakes.slice(0, 5).map((r) => (
-                <li key={r.key} className="flex justify-between gap-3">
-                  <span>{mistakeLabel(r.key)}</span>
-                  <span className="num font-semibold">{r.count}</span>
-                </li>
-              ))}
-              {!recurring.mistakes.length ? (
-                <li className="text-fg-muted">No repeated mistake types yet.</li>
-              ) : null}
-            </ol>
+            </Panel>
           </div>
-        ) : (
-          <p className="text-fg-muted text-sm">
-            {journal.length
-              ? "No category or mistake type has been logged twice yet."
-              : "No journal entries yet."}
-          </p>
-        )}
-        {dueReviews ? (
-          <p className="mt-3 text-sm">
-            <Link href="/lsat/journal?due=1&reviewed=no" className="link font-semibold">
-              {dueReviews} entr{dueReviews === 1 ? "y is" : "ies are"} due for review
-            </Link>
-          </p>
-        ) : null}
-      </WorkspaceSection>
+        </div>
 
-      <WorkspaceSection id="links" title="In the LSAT Center">
-        <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
-          {LINKS.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} className="link font-semibold">
-                {l.title}
-              </Link>
-              <p className="text-fg-muted text-sm">{l.text}</p>
-            </li>
-          ))}
-        </ul>
-      </WorkspaceSection>
+        <div className="min-w-0 space-y-6">
+          <Panel
+            id="target"
+            title="Target"
+            action={{ href: "/lsat/target", label: tScore === null ? "Set" : "Edit" }}
+          >
+            {tScore === null && !target?.targetTestDate ? (
+              <Muted>No target set. A target lets you see the gap to your recorded scores.</Muted>
+            ) : (
+              <FactList
+                items={[
+                  {
+                    label: "Target score",
+                    value: <span className="num">{tScore ?? "Not set"}</span>,
+                  },
+                  {
+                    label: "Gap to latest official",
+                    value: (
+                      <span className="num">
+                        {gapText(targetGap(tScore, official.latest?.score))}
+                      </span>
+                    ),
+                  },
+                  {
+                    label: "Gap to latest practice",
+                    value: (
+                      <span className="num">
+                        {gapText(targetGap(tScore, practice.latest?.score))}
+                      </span>
+                    ),
+                  },
+                ]}
+              />
+            )}
+            {scheduledTests.length ? (
+              <p className="t-meta mt-2">
+                Scheduled:{" "}
+                {scheduledTests.map((a, i) => (
+                  <span key={a.id}>
+                    {i ? ", " : ""}
+                    <Link href={`/lsat/scores/${a.id}`} className="link">
+                      {shortDate(a.testDate)} ({ATTEMPT_KIND_LABELS[a.attemptKind].toLowerCase()})
+                    </Link>
+                  </span>
+                ))}
+              </p>
+            ) : null}
+          </Panel>
+
+          <Panel
+            id="consistency"
+            title="Study consistency"
+            action={{ href: "/lsat/study#consistency-h", label: "Details" }}
+          >
+            <div className="space-y-4">
+              <div>
+                <div className="flex items-baseline justify-between gap-3 text-[0.9375rem]">
+                  <span className="font-semibold">Sessions completed</span>
+                  <span className="num font-bold">
+                    {consistency.completed} of {consistency.due}
+                  </span>
+                </div>
+                <ProgressBar
+                  className="mt-1.5"
+                  tone="success"
+                  value={consistency.completionRate ?? 0}
+                  label="Study sessions completed"
+                />
+                <p className="t-meta mt-1">
+                  {consistency.completionRate === null
+                    ? "Nothing due yet"
+                    : `${Math.round(consistency.completionRate)}% of sessions due · ${consistency.missed + consistency.skipped} missed or skipped`}
+                </p>
+              </div>
+              <div>
+                <div className="flex items-baseline justify-between gap-3 text-[0.9375rem]">
+                  <span className="font-semibold">This week</span>
+                  <span className="num font-bold">
+                    {minutesLabel(weekMinutes)}
+                    {goal ? (
+                      <span className="text-fg-muted font-normal"> / {minutesLabel(goal)}</span>
+                    ) : null}
+                  </span>
+                </div>
+                {goal ? (
+                  <ProgressBar
+                    className="mt-1.5"
+                    value={(weekMinutes / goal) * 100}
+                    label="Study minutes this week against your weekly goal"
+                  />
+                ) : null}
+                <p className="t-meta mt-1">
+                  {goal
+                    ? `${streak?.streak ?? 0} week${streak?.streak === 1 ? "" : "s"} in a row meeting the goal`
+                    : "Set a weekly goal on a study plan or your target."}
+                </p>
+              </div>
+            </div>
+          </Panel>
+
+          <Panel
+            id="upcoming"
+            title="Upcoming sessions"
+            action={{ href: "/lsat/study", label: "Planner" }}
+            flush
+          >
+            {upcoming.length ? (
+              <ul className="divide-border divide-y">
+                {upcoming.map((s) => (
+                  <li key={s.id} className="flex items-start gap-3 px-5 py-2.5 sm:px-6">
+                    <span className="bg-band num w-12 shrink-0 rounded-md py-1 text-center text-xs leading-tight font-bold">
+                      {s.scheduledOn === today
+                        ? "Today"
+                        : shortDate(s.scheduledOn).replace(/, \d{4}$/, "")}
+                    </span>
+                    <span className="min-w-0 text-[0.9375rem]">
+                      <span className="block font-semibold">
+                        {STUDY_ACTIVITY_LABELS[s.activity]}
+                        {s.sectionType ? ` (${SECTION_SHORT[s.sectionType]})` : ""}
+                      </span>
+                      <span className="t-meta block">
+                        {s.plannedMinutes === null
+                          ? "No length set"
+                          : minutesLabel(s.plannedMinutes)}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="px-5 py-4 sm:px-6">
+                <Muted>No upcoming sessions planned.</Muted>
+              </div>
+            )}
+            {overdue ? (
+              <p className="border-border text-warning border-t px-5 py-3 text-sm font-medium sm:px-6">
+                {overdue} earlier session{overdue === 1 ? " is" : "s are"} still marked as planned.{" "}
+                <Link href="/lsat/study#overdue" className="link">
+                  Update {overdue === 1 ? "it" : "them"}
+                </Link>
+              </p>
+            ) : null}
+          </Panel>
+
+          <p className="t-meta">
+            Need the rules? The{" "}
+            <Link href="/lsat-guide" className="link">
+              LSAT guide
+            </Link>{" "}
+            summarizes LSAC&rsquo;s published format, scoring and policies. Print or download your
+            history from the{" "}
+            <Link href="/lsat/report" className="link">
+              printable report
+            </Link>
+            .
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

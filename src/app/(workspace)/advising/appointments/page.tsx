@@ -22,7 +22,7 @@ import {
 import { cancelAppointment, requestAppointment } from "@/server/actions/advising";
 import { getStudentAppointments } from "@/server/advising";
 import { backWith, str } from "@/server/forms";
-import { StatusBadge, STUDENT_NAV, SubNav } from "@/components/advising/advising-ui";
+import { StatusBadge } from "@/components/advising/advising-ui";
 import { FlashMessage } from "@/components/ui/flash";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { EmptyState } from "@/components/ui/states";
@@ -69,14 +69,11 @@ export default async function StudentAppointmentsPage({
 
   return (
     <div className="space-y-10">
-      <div>
-        <WorkspaceHeader
-          section="Advisor Center"
-          title="Appointments"
-          description="Request a meeting with an advisor you are connected with. Your advisor confirms a time and place."
-        />
-        <SubNav label="Advisor Center" items={STUDENT_NAV} current="/advising/appointments" />
-      </div>
+      <WorkspaceHeader
+        section="Advising"
+        title="Appointments"
+        description="Request a meeting with an advisor you are connected with. Your advisor confirms a time and place."
+      />
       <FlashMessage sp={sp} />
 
       <WorkspaceSection id="request" title="Request an appointment">

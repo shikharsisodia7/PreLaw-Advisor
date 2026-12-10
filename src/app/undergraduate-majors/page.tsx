@@ -7,6 +7,8 @@ import { listMajorSeries, majorsInSeries, searchMajors, taxonomyCounts } from "@
 import { ButtonLink } from "@/components/ui/button";
 import { Band, PageMasthead, SectionIntro, SplitFeature } from "@/components/editorial/layout";
 import { DataFreshness, SourceBlock } from "@/components/editorial/data";
+import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
+import { MastheadSearch } from "@/components/explore/explore";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -37,6 +39,15 @@ export default async function MajorsPage({ searchParams }: { searchParams: SP })
         eyebrow="Explore"
         title="There is no pre-law major"
         lead="Law schools do not require a specific undergraduate major, and they do not prefer one. Applicants are admitted from the sciences, the humanities, the social sciences, business, engineering and the arts."
+        aside={
+          <MastheadSearch
+            action="/undergraduate-majors#browse"
+            id="major-q"
+            label="Search fields of study"
+            defaultValue={q}
+            placeholder="political science, nursing, computer science…"
+          />
+        }
       />
 
       <Band labelledBy="fit-h">
@@ -130,29 +141,6 @@ export default async function MajorsPage({ searchParams }: { searchParams: SP })
           </p>
         </SectionIntro>
 
-        <form
-          method="get"
-          action="/undergraduate-majors#browse"
-          role="search"
-          className="mt-8 max-w-2xl"
-        >
-          <label htmlFor="major-q" className="t-eyebrow text-fg-muted block">
-            Search fields of study
-          </label>
-          <div className="mt-2 flex gap-2">
-            <input
-              id="major-q"
-              name="q"
-              defaultValue={q}
-              placeholder="political science, nursing, computer science…"
-              className="border-fg bg-bg text-fg placeholder:text-fg-muted/80 h-11 min-w-0 flex-1 border px-3 text-[0.9375rem]"
-            />
-            <button className="bg-primary text-on-primary hover:bg-primary-strong h-11 px-5 text-[0.9375rem] font-semibold">
-              Search
-            </button>
-          </div>
-        </form>
-
         {q ? (
           <section aria-labelledby="results-h" className="mt-10">
             <h3 id="results-h" className="t-h3">
@@ -161,18 +149,28 @@ export default async function MajorsPage({ searchParams }: { searchParams: SP })
                 : `No field matches “${q}”`}
             </h3>
             {results.length ? (
-              <ul className="rule-top mt-4">
-                {results.map((r) => (
-                  <li
-                    key={r.code}
-                    className="border-border grid gap-x-8 gap-y-0.5 border-b py-3 sm:grid-cols-[minmax(0,7fr)_minmax(0,5fr)_5rem]"
-                  >
-                    <span className="text-[1.0625rem]">{r.title}</span>
-                    <span className="text-fg-muted text-sm">{r.series}</span>
-                    <span className="t-meta num sm:text-right">CIP {r.code}</span>
-                  </li>
-                ))}
-              </ul>
+              <DataTable
+                className="mt-4"
+                caption={`Fields of study matching “${q}”.`}
+                captionHidden
+              >
+                <thead>
+                  <tr>
+                    <Th>Field of study</Th>
+                    <Th>Group</Th>
+                    <Th className="text-right">CIP code</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {results.map((r) => (
+                    <tr key={r.code}>
+                      <Td className="font-semibold">{r.title}</Td>
+                      <Td className="text-fg-muted">{r.series}</Td>
+                      <TdNum>{r.code}</TdNum>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
             ) : (
               <p className="text-fg-muted mt-3 max-w-2xl">
                 Try a broader word, or browse the groups below. Your profile also accepts a major in

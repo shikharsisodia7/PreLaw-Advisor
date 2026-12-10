@@ -12,3 +12,4 @@ export * from "./careers";
 export * from "./opportunities";
 export * from "./advising";
 export * from "./planning";
+export * from "./activities";

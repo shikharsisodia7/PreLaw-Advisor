@@ -11,8 +11,8 @@ export default async function VerifyEmailPage({
   const { email } = await searchParams;
   return (
     <>
-      <h1 className="text-2xl font-semibold">Check your email</h1>
-      <p className="text-fg-muted mt-2 text-sm">
+      <h1 className="text-[1.625rem] leading-tight font-bold">Check your email</h1>
+      <p className="text-fg-muted mt-2 text-[0.9375rem]">
         We sent a confirmation link
         {email ? (
           <>

@@ -197,6 +197,20 @@
       "when": 1790620021000,
       "tag": "0027_invitation_token",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1790620022000,
+      "tag": "0028_checklist_waiting",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1790620023000,
+      "tag": "0029_applicant_activities",
+      "breakpoints": true
     }
   ]
 }

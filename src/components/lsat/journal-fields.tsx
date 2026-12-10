@@ -113,12 +113,12 @@ export function JournalFields({
       >
         <Input id={id("test")} name="testName" maxLength={120} defaultValue={e?.testName ?? ""} />
       </Field>
-      <Field label="Question category" htmlFor={id("cat")}>
+      <Field label="Question type" htmlFor={id("cat")}>
         <Select id={id("cat")} name="questionCategory" defaultValue={e?.questionCategory ?? ""}>
           <CategoryOptions />
         </Select>
       </Field>
-      <Field label="Mistake type" htmlFor={id("mistake")}>
+      <Field label="Reason for the miss" htmlFor={id("mistake")}>
         <Select id={id("mistake")} name="mistakeType" defaultValue={e?.mistakeType ?? ""}>
           <option value="">Not recorded</option>
           {MISTAKE_TYPES.map((m) => (

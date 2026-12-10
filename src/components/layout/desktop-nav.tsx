@@ -42,8 +42,12 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
     };
   }, [open]);
 
+  // The directory has its own top-level link, so it does not also mark the Explore menu.
   const isCurrent = (g: NavGroup) =>
-    g.links.some((l) => pathname === l.href || pathname.startsWith(`${l.href}/`));
+    g.links.some(
+      (l) =>
+        l.href !== "/schools" && (pathname === l.href || pathname.startsWith(`${l.href}/`)),
+    );
 
   return (
     <nav
@@ -59,7 +63,7 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
         aria-current={
           pathname === "/schools" || pathname.startsWith("/schools/") ? "page" : undefined
         }
-        className="hover:text-primary aria-[current=page]:text-primary relative inline-flex items-center px-3 text-[0.9375rem] font-semibold whitespace-nowrap"
+        className="hover:text-primary relative mr-2 inline-flex items-center px-3 text-[0.875rem] font-bold tracking-[0.1em] whitespace-nowrap uppercase aria-[current=page]:shadow-[inset_0_-3px_0_var(--primary)]"
       >
         Law Schools
       </Link>
@@ -74,18 +78,18 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
               aria-controls={`nav-panel-${g.key}`}
               onClick={() => setOpen(expanded ? null : g.key)}
               data-current={isCurrent(g) || undefined}
-              className="hover:bg-band aria-expanded:bg-band relative my-auto inline-flex h-10 items-center gap-1 rounded-full px-3 text-[0.9375rem] font-medium whitespace-nowrap data-[current]:font-bold"
+              className="hover:text-primary aria-expanded:text-primary relative inline-flex items-center gap-1 px-3 text-[0.9375rem] font-medium whitespace-nowrap data-[current]:font-bold data-[current]:shadow-[inset_0_-3px_0_var(--primary)]"
             >
               {g.label}
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`}
+                className={`h-4 w-4 fill-current transition-transform ${expanded ? "rotate-180" : ""}`}
                 aria-hidden
               />
             </button>
             <div
               id={`nav-panel-${g.key}`}
               hidden={!expanded}
-              className="border-rule bg-bg shadow-card absolute top-full left-0 z-50 w-[22rem] border-t-2"
+              className="border-border bg-surface shadow-card absolute top-full left-0 z-50 w-[22rem] rounded-b-lg border border-t-[3px] border-t-primary"
             >
               <ul className="divide-border divide-y">
                 {g.links.map((l) => (
@@ -96,7 +100,7 @@ export function DesktopNav({ groups }: { groups: NavGroup[] }) {
                       onClick={() => setOpen(null)}
                       className="group hover:bg-band-warm block px-5 py-3.5"
                     >
-                      <span className="group-hover:text-primary block font-serif text-[1.0625rem] font-semibold">
+                      <span className="group-hover:text-primary block text-[0.9375rem] font-bold">
                         {l.label}
                       </span>
                       <span className="text-fg-muted mt-0.5 block text-[0.8125rem] leading-snug">

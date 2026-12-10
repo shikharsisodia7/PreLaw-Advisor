@@ -8,9 +8,16 @@ import { formatDateOnly } from "@/lib/deadlines";
 import { BAND_SHORT, positionAgainst } from "@/lib/positioning";
 import { getSessionUser } from "@/lib/session";
 import { userContextForSchool } from "@/server/school";
-import { accreditationText } from "@/components/schools/accreditation-badge";
+import { stateName } from "@/lib/geo";
+import { AccreditationBadge } from "@/components/schools/accreditation-badge";
 import { CompareTray } from "@/components/schools/compare-store";
+import {
+  CompareTable,
+  type CompareColumn,
+  type CompareSection,
+} from "@/components/schools/compare-table";
 import { fmt } from "@/components/data/value";
+import { MiniRange } from "@/components/data/mini-range";
 import { EmptyState } from "@/components/ui/states";
 import { ButtonLink } from "@/components/ui/button";
 import { PageMasthead } from "@/components/editorial/layout";
@@ -27,6 +34,7 @@ type Row = Record<string, string | number | boolean | null>;
 const CATEGORIES = [
   { key: "basics", label: "Location & program" },
   { key: "admissions", label: "Admissions statistics" },
+  { key: "enrollment", label: "Enrollment" },
   { key: "deadlines", label: "Deadlines & fees" },
   { key: "costs", label: "Costs & aid" },
   { key: "outcomes", label: "Employment" },
@@ -118,7 +126,7 @@ export default async function ComparePage({
     ordered.map((o) => sql`${o.id}::uuid`),
     sql`, `,
   );
-  const [programCounts, areaRows, condRows] = ordered.length
+  const [programCounts, areaRows, condRows, enrollRows] = ordered.length
     ? await Promise.all([
         db.execute<{ law_school_id: string; kind: string; n: number }>(sql`
           select law_school_id, kind, count(*)::int as n from programs
@@ -137,8 +145,13 @@ export default async function ComparePage({
           from conditional_scholarship_statistics
           where verification_status = 'verified' and law_school_id in (${idList})
           order by law_school_id, report_year desc, academic_year desc`),
+        db.execute<{ law_school_id: string; total_jd: number | null; report_year: number }>(sql`
+          select distinct on (law_school_id) law_school_id, total_jd, report_year
+          from enrollment_statistics
+          where verification_status = 'verified' and law_school_id in (${idList})
+          order by law_school_id, report_year desc`),
       ]).then((r) => r.map((x) => x.rows))
-    : [[], [], []];
+    : [[], [], [], []];
   const kindCount = (id: unknown, kinds: string[]) =>
     (programCounts as { law_school_id: string; kind: string; n: number }[])
       .filter((p) => p.law_school_id === id && kinds.includes(p.kind))
@@ -152,15 +165,18 @@ export default async function ComparePage({
     .filter((c) => c.d);
 
   const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
-  const dash = <span className="text-fg-muted italic">Not published</span>;
+  const dash = <span className="text-fg-muted italic">Not reported</span>;
+  const undetermined = <span className="text-fg-muted italic">Not yet determined</span>;
+  const yesNo = (v: unknown) => (v === null || v === undefined ? undetermined : v ? "Yes" : "No");
   // Zero verified programs is not evidence that a school has none: the crawl may be incomplete.
   const noneVerified = <span className="text-fg-muted italic">None verified yet</span>;
   const pct = (v: unknown) => (num(v) === null ? dash : fmt.pct(num(v)!));
   const usd = (v: unknown) => (num(v) === null ? dash : fmt.usd(num(v)!));
 
+  type Col = (typeof cols)[number];
   type Line = {
     label: string;
-    render: (c: (typeof cols)[number]) => React.ReactNode;
+    render: (c: Col) => React.ReactNode;
     note?: string;
   };
   const sections: Record<(typeof CATEGORIES)[number]["key"], Line[]> = {
@@ -176,9 +192,20 @@ export default async function ComparePage({
             ? String(c.d.institution_type).replace(/^\w/, (m) => m.toUpperCase())
             : dash,
       },
-      { label: "ABA status", render: (c) => accreditationText(String(c.d.accreditation_status)) },
-      { label: "Part-time J.D.", render: (c) => (c.d.offers_part_time ? "Yes" : "No") },
-      { label: "Distance-education J.D.", render: (c) => (c.d.offers_distance_jd ? "Yes" : "No") },
+      {
+        label: "ABA status",
+        render: (c) => (
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <AccreditationBadge status={String(c.d.accreditation_status)} />
+            {c.d.approval_year ? (
+              <span className="t-meta">since {String(c.d.approval_year)}</span>
+            ) : null}
+          </span>
+        ),
+      },
+      { label: "Full-time J.D.", render: (c) => yesNo(c.d.offers_full_time) },
+      { label: "Part-time J.D.", render: (c) => yesNo(c.d.offers_part_time) },
+      { label: "Distance-education J.D.", render: (c) => yesNo(c.d.offers_distance_jd) },
     ],
     admissions: [
       {
@@ -187,25 +214,86 @@ export default async function ComparePage({
       },
       {
         label: "LSAT 25 / 50 / 75",
+        note: "Median in bold; band on a 140–180 scale",
         render: (c) =>
-          num(c.d.lsat_50) === null ? dash : `${c.d.lsat_25} / ${c.d.lsat_50} / ${c.d.lsat_75}`,
+          num(c.d.lsat_50) === null ? (
+            dash
+          ) : (
+            <Percentiles
+              p25={num(c.d.lsat_25)}
+              p50={num(c.d.lsat_50)!}
+              p75={num(c.d.lsat_75)}
+              fmt={String}
+              scale={{ min: 140, max: 180 }}
+            />
+          ),
       },
       {
         label: "GPA 25 / 50 / 75",
+        note: "Median in bold; band on a 2.80–4.10 scale",
         render: (c) =>
-          num(c.d.gpa_50) === null
-            ? dash
-            : `${num(c.d.gpa_25)?.toFixed(2)} / ${num(c.d.gpa_50)?.toFixed(2)} / ${num(c.d.gpa_75)?.toFixed(2)}`,
+          num(c.d.gpa_50) === null ? (
+            dash
+          ) : (
+            <Percentiles
+              p25={num(c.d.gpa_25)}
+              p50={num(c.d.gpa_50)!}
+              p75={num(c.d.gpa_75)}
+              fmt={(n) => n.toFixed(2)}
+              scale={{ min: 2.8, max: 4.1 }}
+            />
+          ),
       },
       { label: "Acceptance rate", render: (c) => pct(c.d.acceptance_rate) },
       {
         label: "Applications",
         render: (c) => (num(c.d.applications) === null ? dash : fmt.int(num(c.d.applications)!)),
       },
+    ],
+    enrollment: [
       {
         label: "First-year class",
         render: (c) =>
-          num(c.d.first_year_enrollment) === null ? dash : fmt.int(num(c.d.first_year_enrollment)!),
+          num(c.d.first_year_enrollment) === null ? (
+            dash
+          ) : (
+            <>
+              {fmt.int(num(c.d.first_year_enrollment)!)}
+              {c.d.stats_year ? (
+                <span className="t-meta block">Fall {String(c.d.stats_year)}</span>
+              ) : null}
+            </>
+          ),
+      },
+      {
+        label: "Part-time first-year students",
+        render: (c) =>
+          num(c.d.pt_first_year) === null ? (
+            dash
+          ) : (
+            <>
+              {fmt.int(num(c.d.pt_first_year)!)}
+              {c.d.pt_year ? (
+                <span className="t-meta block">Fall {String(c.d.pt_year)}</span>
+              ) : null}
+            </>
+          ),
+      },
+      {
+        label: "Total J.D. enrollment",
+        render: (c) => {
+          const e = (
+            enrollRows as { law_school_id: string; total_jd: number | null; report_year: number }[]
+          ).find((x) => x.law_school_id === c.d.id);
+          return !e || e.total_jd === null ? (
+            dash
+          ) : (
+            <>
+              {fmt.int(e.total_jd)}
+              <span className="t-meta block">{e.report_year} ABA report</span>
+            </>
+          );
+        },
       },
     ],
     deadlines: [
@@ -257,7 +345,20 @@ export default async function ComparePage({
         label: "Living off campus (estimate)",
         render: (c) => usd(living.find((l) => l.law_school_id === c.d.id)?.amount),
       },
-      { label: "Students receiving grants", render: (c) => pct(c.d.receiving_grants_pct) },
+      {
+        label: "Students receiving grants",
+        render: (c) =>
+          num(c.d.receiving_grants_pct) === null ? (
+            dash
+          ) : (
+            <>
+              {fmt.pct(num(c.d.receiving_grants_pct)!)}
+              {c.d.grants_year ? (
+                <span className="t-meta block">{String(c.d.grants_year)} ABA report</span>
+              ) : null}
+            </>
+          ),
+      },
       { label: "Median grant (FT)", render: (c) => usd(c.d.ft_grant_median) },
       {
         label: "Conditional scholarships kept in full",
@@ -387,142 +488,125 @@ export default async function ComparePage({
     ],
   };
   const baseHref = `/compare?schools=${ordered.map((o) => o.slug).join(",")}`;
+  const hideParam = hidden.size ? `&hide=${[...hidden].join(",")}` : "";
   const toggleHref = (k: string) => {
     const next = new Set(hidden);
     if (next.has(k)) next.delete(k);
     else next.add(k);
     return next.size ? `${baseHref}&hide=${[...next].join(",")}` : baseHref;
   };
+  const withoutHref = (slug: string) => {
+    const rest = ordered.filter((o) => o.slug !== slug).map((o) => o.slug);
+    return rest.length ? `/compare?schools=${rest.join(",")}${hideParam}` : "/compare";
+  };
+  const columns: CompareColumn[] = cols.map((c) => ({
+    id: String(c.d.id),
+    name: String(c.d.name),
+    href: `/schools/${c.d.slug}`,
+    place: [c.d.city, stateName(c.d.state ? String(c.d.state) : null)].filter(Boolean).join(", "),
+    removeHref: withoutHref(String(c.d.slug)),
+  }));
+  const tableSections: CompareSection[] = CATEGORIES.filter((cat) => !hidden.has(cat.key)).map(
+    (cat) => ({
+      key: cat.key,
+      label: cat.label,
+      lines: sections[cat.key].map((line) => ({
+        label: line.label,
+        note: line.note,
+        cells: cols.map((c) => line.render(c)),
+      })),
+    }),
+  );
 
   return (
     <>
       <PageMasthead
-        tone="fog"
         eyebrow="Plan"
         title="Compare schools"
         lead="The latest verified figures for each school, side by side, each from the year shown. The comparison describes the schools. It does not pick a winner."
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Compare schools" }]}
+        actions={
+          ordered.length < 4 ? (
+            <ButtonLink href="/schools" variant="inverse">
+              Add a school from the directory
+            </ButtonLink>
+          ) : null
+        }
       />
-      <div className="page-x py-10 sm:py-14">
-        {cols.length >= 2 ? (
-          <div className="mb-10">
-            <CompareCharts
-              schools={cols.map((c) => ({
-                name: String(c.d.name),
-                lsat_25: num(c.d.lsat_25),
-                lsat_50: num(c.d.lsat_50),
-                lsat_75: num(c.d.lsat_75),
-                gpa_25: num(c.d.gpa_25),
-                gpa_50: num(c.d.gpa_50),
-                gpa_75: num(c.d.gpa_75),
-                ft_resident_tuition: num(c.d.ft_resident_tuition),
-                first_time_pass_pct: num(c.d.first_time_pass_pct),
-                acceptance_rate: num(c.d.acceptance_rate),
-              }))}
-            />
-          </div>
-        ) : null}
-        <nav aria-label="Categories" className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <span className="t-eyebrow text-fg-muted">Sections</span>
-          {CATEGORIES.map((c) => (
-            <Link
-              key={c.key}
-              href={toggleHref(c.key)}
-              data-shown={!hidden.has(c.key)}
-              className="text-fg-muted data-[shown=true]:text-fg data-[shown=true]:border-primary hover:text-fg border-b border-transparent pb-1 text-sm font-medium"
-            >
-              <span className="sr-only">{hidden.has(c.key) ? "Show" : "Hide"} </span>
-              {c.label}
-            </Link>
-          ))}
-        </nav>
+      <div className="bg-band pb-24">
+        <div className="page-x pt-8 sm:pt-10">
+          {cols.length >= 2 ? (
+            <div className="mb-8">
+              <CompareCharts
+                schools={cols.map((c) => ({
+                  name: String(c.d.name),
+                  lsat_25: num(c.d.lsat_25),
+                  lsat_50: num(c.d.lsat_50),
+                  lsat_75: num(c.d.lsat_75),
+                  gpa_25: num(c.d.gpa_25),
+                  gpa_50: num(c.d.gpa_50),
+                  gpa_75: num(c.d.gpa_75),
+                  ft_resident_tuition: num(c.d.ft_resident_tuition),
+                  first_time_pass_pct: num(c.d.first_time_pass_pct),
+                  acceptance_rate: num(c.d.acceptance_rate),
+                }))}
+              />
+            </div>
+          ) : null}
 
-        <div className="border-rule relative mt-8 hidden overflow-x-auto border-t md:block">
-          <table className="w-full table-fixed text-[0.9375rem]">
-            <caption className="sr-only">Side-by-side comparison of {cols.length} schools</caption>
-            <thead>
-              <tr className="border-border border-b">
-                <th scope="col" className="t-eyebrow text-fg-muted w-56 py-4 pr-4 text-left">
-                  Measure
-                </th>
-                {cols.map((c) => (
-                  <th key={String(c.d.id)} scope="col" className="px-4 py-4 text-left align-bottom">
-                    <Link
-                      href={`/schools/${c.d.slug}`}
-                      className="hover:text-primary font-serif text-lg leading-snug font-normal underline-offset-4 hover:underline"
-                    >
-                      {String(c.d.name)}
-                    </Link>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            {CATEGORIES.filter((cat) => !hidden.has(cat.key)).map((cat) => (
-              <tbody key={cat.key}>
-                <tr>
-                  <th
-                    scope="colgroup"
-                    colSpan={cols.length + 1}
-                    className="border-rule border-b pt-10 pb-3 text-left font-serif text-xl font-normal"
-                  >
-                    {cat.label}
-                  </th>
-                </tr>
-                {sections[cat.key].map((line) => (
-                  <tr key={line.label} className="border-border border-b">
-                    <th
-                      scope="row"
-                      className="text-fg-muted py-3 pr-4 text-left align-top text-sm font-normal"
-                    >
-                      {line.label}
-                      {line.note ? <span className="mt-1 block text-xs">{line.note}</span> : null}
-                    </th>
-                    {cols.map((c) => (
-                      <td key={String(c.d.id)} className="num px-4 py-3 align-top">
-                        {line.render(c)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            ))}
-          </table>
-        </div>
-
-        <div className="mt-8 space-y-12 md:hidden">
-          {cols.map((c) => (
-            <section
-              key={String(c.d.id)}
-              className="border-rule border-t pt-5"
-              aria-label={String(c.d.name)}
-            >
+          <nav aria-label="Categories" className="flex flex-wrap items-center gap-2">
+            <span className="t-eyebrow text-fg-muted mr-2">Sections shown</span>
+            {CATEGORIES.map((c) => (
               <Link
-                href={`/schools/${c.d.slug}`}
-                className="hover:text-primary font-serif text-2xl leading-tight"
+                key={c.key}
+                href={toggleHref(c.key)}
+                data-shown={!hidden.has(c.key)}
+                className="border-border-strong text-fg-muted hover:border-fg data-[shown=true]:border-primary/40 data-[shown=true]:bg-primary-soft data-[shown=true]:text-primary-strong inline-flex h-8 items-center rounded-full border px-3.5 text-[0.8125rem] font-semibold"
               >
-                {String(c.d.name)}
+                <span className="sr-only">{hidden.has(c.key) ? "Show" : "Hide"} </span>
+                {c.label}
               </Link>
-              {CATEGORIES.filter((cat) => !hidden.has(cat.key)).map((cat) => (
-                <div key={cat.key} className="mt-6">
-                  <h2 className="t-eyebrow text-fg-muted">{cat.label}</h2>
-                  <dl className="divide-border border-border mt-2 divide-y border-t text-sm">
-                    {sections[cat.key].map((line) => (
-                      <div key={line.label} className="flex justify-between gap-4 py-2.5">
-                        <dt className="text-fg-muted">{line.label}</dt>
-                        <dd className="num text-right">{line.render(c)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              ))}
-            </section>
-          ))}
+            ))}
+          </nav>
+
+          {cols.length ? <CompareTable columns={columns} sections={tableSections} /> : null}
+          {cols.length < ordered.length || ordered.length < slugs.length ? (
+            <p className="text-warning mt-3 text-sm">Some requested schools were not found.</p>
+          ) : null}
+          <p className="t-meta mt-4 max-w-3xl">
+            Each figure is the latest verified value from the school&rsquo;s ABA required
+            disclosures or its own site, labelled with the year or class it describes; open a
+            school&rsquo;s profile for the source of every figure. Columns follow the order you
+            chose and are not a ranking.
+          </p>
         </div>
-        {cols.length < ordered.length || ordered.length < slugs.length ? (
-          <p className="text-warning mt-3 text-sm">Some requested schools were not found.</p>
-        ) : null}
         <CompareTray />
       </div>
     </>
+  );
+}
+
+/** A median with its 25th and 75th percentiles and a small band drawn on a fixed scale. */
+function Percentiles({
+  p25,
+  p50,
+  p75,
+  fmt: f,
+  scale,
+}: {
+  p25: number | null;
+  p50: number;
+  p75: number | null;
+  fmt: (n: number) => string;
+  scale: { min: number; max: number };
+}) {
+  return (
+    <span className="block max-w-[12rem]">
+      <span>
+        {p25 !== null ? f(p25) : "—"} / <strong className="font-bold">{f(p50)}</strong> /{" "}
+        {p75 !== null ? f(p75) : "—"}
+      </span>
+      <MiniRange p25={p25} p50={p50} p75={p75} scale={scale} />
+    </span>
   );
 }

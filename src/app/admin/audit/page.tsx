@@ -3,6 +3,9 @@ import { desc, eq } from "drizzle-orm";
 import { adminAuditLog, authUser } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { humanize } from "@/lib/status";
+import { AdminHeader } from "@/components/admin/admin-ui";
+import { EmptyState } from "@/components/ui/states";
+import { DataTable, Td, Th } from "@/components/ui/table";
 
 export const dynamic = "force-dynamic";
 
@@ -15,55 +18,59 @@ export default async function AuditPage() {
     .orderBy(desc(adminAuditLog.createdAt))
     .limit(300);
   return (
-    <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
-      <table className="w-full min-w-[40rem] text-sm">
-        <caption className="sr-only">Administrator audit log</caption>
-        <thead className="bg-surface-muted text-fg-muted text-left text-xs">
-          <tr>
-            <th scope="col" className="px-3 py-2">
-              When
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Admin
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Action
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Record
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Details
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-border divide-y">
-          {rows.map(({ a, email }) => (
-            <tr key={a.id} className="align-top">
-              <td className="px-3 py-2 whitespace-nowrap">
-                {new Date(a.createdAt).toLocaleString("en-US")}
-              </td>
-              <td className="px-3 py-2">{email ?? "—"}</td>
-              <td className="px-3 py-2">{humanize(a.action)}</td>
-              <td className="px-3 py-2 text-xs">
-                {a.entityTable ? `${humanize(a.entityTable)} ${a.entityId ?? ""}` : "—"}
-              </td>
-              <td className="px-3 py-2">
-                <pre className="relative max-w-md overflow-auto text-xs whitespace-pre-wrap">
-                  {JSON.stringify(a.details)}
-                </pre>
-              </td>
-            </tr>
-          ))}
-          {rows.length === 0 ? (
+    <div className="space-y-5">
+      <AdminHeader
+        section="Audit"
+        title="Audit log"
+        description="Every administrator action with who, when and what, newest first (latest 300). The log is append-only: entries cannot be edited or removed from here."
+      />
+      {rows.length ? (
+        <DataTable caption="Administrator audit log" captionHidden>
+          <thead>
             <tr>
-              <td colSpan={5} className="text-fg-muted px-3 py-4">
-                No administrator actions yet.
-              </td>
+              <Th>When</Th>
+              <Th>Admin</Th>
+              <Th>Action</Th>
+              <Th>Record</Th>
+              <Th>Details</Th>
             </tr>
-          ) : null}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map(({ a, email }) => (
+              <tr key={a.id} className="hover:bg-surface-muted">
+                <Td className="text-fg-muted whitespace-nowrap">
+                  {new Date(a.createdAt).toLocaleString("en-US")}
+                </Td>
+                <Td>{email ?? <span className="text-fg-muted">Command line</span>}</Td>
+                <Td className="font-semibold">{humanize(a.action)}</Td>
+                <Td className="text-xs">
+                  {a.entityTable ? (
+                    <>
+                      {humanize(a.entityTable)}
+                      {a.entityId ? (
+                        <span className="text-fg-muted block font-mono break-all">
+                          {a.entityId}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </Td>
+                <Td>
+                  <pre className="bg-surface-muted relative max-w-md overflow-auto rounded-md px-2 py-1 text-xs whitespace-pre-wrap">
+                    {JSON.stringify(a.details)}
+                  </pre>
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      ) : (
+        <EmptyState title="No administrator actions yet">
+          Actions taken in this console and from the command line are recorded here.
+        </EmptyState>
+      )}
     </div>
   );
 }
