@@ -1,5 +1,7 @@
 # PreLaw Advisor
 
+[![CI](https://github.com/shikharsisodia7/PreLaw-Advisor/actions/workflows/ci.yml/badge.svg)](https://github.com/shikharsisodia7/PreLaw-Advisor/actions/workflows/ci.yml) [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=shikharsisodia7_PreLaw-Advisor&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=shikharsisodia7_PreLaw-Advisor)
+
 **A free website that helps pre-law students research law schools and legal careers, prepare for the LSAT, find verified legal experience, plan costs and organize their applications, using only official data.**
 
 Live site: **https://prelaw-advisor.vercel.app**
