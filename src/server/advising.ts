@@ -89,7 +89,7 @@ async function ownProfile(tx: UserTx, userId: string): Promise<AdvisorProfile | 
 
 export async function getActiveAdvisor(userId: string): Promise<AdvisorProfile | null> {
   const p = await getOwnAdvisorProfile(userId);
-  return p && p.status === "active" ? p : null;
+  return p?.status === "active" ? p : null;
 }
 
 /**
@@ -346,7 +346,7 @@ export async function getStudentEvents(userId: string, now: Date = new Date()) {
       .where(
         and(
           inArray(advisingEvents.status, ["published", "cancelled"]),
-          gte(advisingEvents.startsAt, new Date(now.getTime() - 6 * 3600_000)),
+          gte(advisingEvents.startsAt, new Date(now.getTime() - 6 * 3_600_000)),
         ),
       )
       .orderBy(asc(advisingEvents.startsAt))
@@ -444,7 +444,7 @@ export async function getAdvisorDashboard(advisorId: string, now: Date = new Dat
             eq(advisingAppointments.status, "requested"),
             and(
               eq(advisingAppointments.status, "confirmed"),
-              gte(advisingAppointments.scheduledStart, new Date(now.getTime() - 3600_000)),
+              gte(advisingAppointments.scheduledStart, new Date(now.getTime() - 3_600_000)),
             ),
           ),
         ),

@@ -38,7 +38,7 @@ const money = z
   .optional()
   .transform((v) => (v === "" || v === undefined ? null : v));
 
-async function user() {
+function user() {
   return getSessionUser();
 }
 

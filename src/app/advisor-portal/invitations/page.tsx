@@ -33,9 +33,9 @@ async function onWithdraw(fd: FormData) {
 
 export default async function AdvisorInvitationsPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const { user } = await requireAdvisorPage(PATH);
   const invitations = await getAdvisorInvitations(user.id);

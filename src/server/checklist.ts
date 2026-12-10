@@ -19,6 +19,34 @@ export type GeneratedItem = {
   sortOrder: number;
 };
 
+type EssayRow = typeof essayPrompts.$inferSelect;
+
+function essayTitle(e: EssayRow): string {
+  const optional = e.requirement === "optional" ? " (optional)" : "";
+  return `${e.title}${optional}`;
+}
+
+function essayDescription(e: EssayRow): string | null {
+  return (
+    [
+      e.pageLimit ? `${e.pageLimit} page limit` : null,
+      e.wordLimit ? `${e.wordLimit} words` : null,
+      e.formattingNotes,
+    ]
+      .filter(Boolean)
+      .join(" · ") || null
+  );
+}
+
+function recommendationTitle(count: number | null): string {
+  const plural = count === 1 ? "" : "s";
+  return `${count} letter${plural} of recommendation`;
+}
+
+function feeTitle(fee: number): string {
+  return fee === 0 ? "Application fee (none charged)" : `Application fee ($${fee}) or fee waiver`;
+}
+
 /**
  * Build checklist items for an application from VERIFIED requirement data only. Nothing is
  * generated from unverified or guessed requirements; when a school has no verified data the
@@ -118,15 +146,8 @@ export async function buildRequirementItems(
   for (const e of essays) {
     items.push({
       requirementKey: `essay:${e.id}`,
-      title: `${e.title}${e.requirement === "optional" ? " (optional)" : ""}`,
-      description:
-        [
-          e.pageLimit ? `${e.pageLimit} page limit` : null,
-          e.wordLimit ? `${e.wordLimit} words` : null,
-          e.formattingNotes,
-        ]
-          .filter(Boolean)
-          .join(" · ") || null,
+      title: essayTitle(e),
+      description: essayDescription(e),
       dueDate: due,
       sortOrder: order++,
     });
@@ -135,7 +156,7 @@ export async function buildRequirementItems(
   if (r && (r.requiredCount ?? r.minimumCount)) {
     items.push({
       requirementKey: "recommendations",
-      title: `${r.requiredCount ?? r.minimumCount} letter${(r.requiredCount ?? r.minimumCount) === 1 ? "" : "s"} of recommendation`,
+      title: recommendationTitle(r.requiredCount ?? r.minimumCount),
       description: r.maximumCount ? `Up to ${r.maximumCount} accepted.` : null,
       dueDate: due,
       sortOrder: order++,
@@ -152,10 +173,7 @@ export async function buildRequirementItems(
   if (req?.applicationFee !== null && req?.applicationFee !== undefined) {
     items.push({
       requirementKey: "fee",
-      title:
-        req.applicationFee === 0
-          ? "Application fee (none charged)"
-          : `Application fee ($${req.applicationFee}) or fee waiver`,
+      title: feeTitle(req.applicationFee),
       description: req.feeWaiverInfo ?? null,
       dueDate: due,
       sortOrder: order++,

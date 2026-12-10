@@ -21,12 +21,12 @@ const optText = (max: number) =>
     .max(max, `Must be at most ${max} characters`)
     .optional()
     .nullable()
-    .transform((s) => (s && s.trim() ? s.trim() : null));
+    .transform((s) => (s?.trim() ? s.trim() : null));
 const optUuid = z
   .string()
   .optional()
   .nullable()
-  .transform((s) => (s && s.trim() ? s.trim() : null))
+  .transform((s) => (s?.trim() ? s.trim() : null))
   .refine((s) => s === null || uuid.safeParse(s).success, "Invalid id");
 const STATUSES = ["not_started", "drafting", "practiced", "confident"] as const;
 
@@ -68,6 +68,51 @@ async function questionExists(id: string) {
   return !!q;
 }
 
+type AnswerData = z.output<typeof answerSchema>;
+type AnswerFields = {
+  applicationId: string | null;
+  answer: string | null;
+  notes: string | null;
+  status: (typeof STATUSES)[number];
+  updatedAt: Date;
+};
+
+function answerApplicationFilter(applicationId: string | null) {
+  return applicationId
+    ? eq(userInterviewAnswers.applicationId, applicationId)
+    : isNull(userInterviewAnswers.applicationId);
+}
+
+async function updateAnswer(tx: UserTx, answerId: string, d: AnswerData, fields: AnswerFields) {
+  const [current] = await tx
+    .select({ questionId: userInterviewAnswers.questionId })
+    .from(userInterviewAnswers)
+    .where(eq(userInterviewAnswers.id, answerId))
+    .limit(1);
+  if (!current) return { error: "Answer not found." };
+  if (current.questionId) {
+    const [clash] = await tx
+      .select({ id: userInterviewAnswers.id })
+      .from(userInterviewAnswers)
+      .where(
+        and(
+          eq(userInterviewAnswers.questionId, current.questionId),
+          answerApplicationFilter(d.applicationId),
+          sql`${userInterviewAnswers.id} <> ${answerId}`,
+        ),
+      )
+      .limit(1);
+    if (clash)
+      return { error: "You already have an answer to this question for that application." };
+  }
+  const [row] = await tx
+    .update(userInterviewAnswers)
+    .set(d.customQuestion ? { ...fields, customQuestion: d.customQuestion } : fields)
+    .where(eq(userInterviewAnswers.id, answerId))
+    .returning({ id: userInterviewAnswers.id });
+  return row ? { id: row.id } : { error: "Answer not found." };
+}
+
 /**
  * Save an answer. With `answerId`, that answer is updated. Otherwise one answer is kept per
  * bank question and application (the general answer has no application); a custom question
@@ -93,37 +138,7 @@ export async function saveInterviewAnswer(
       status: d.status,
       updatedAt: new Date(),
     };
-    if (d.answerId) {
-      const [current] = await tx
-        .select({ questionId: userInterviewAnswers.questionId })
-        .from(userInterviewAnswers)
-        .where(eq(userInterviewAnswers.id, d.answerId))
-        .limit(1);
-      if (!current) return { error: "Answer not found." };
-      if (current.questionId) {
-        const [clash] = await tx
-          .select({ id: userInterviewAnswers.id })
-          .from(userInterviewAnswers)
-          .where(
-            and(
-              eq(userInterviewAnswers.questionId, current.questionId),
-              d.applicationId
-                ? eq(userInterviewAnswers.applicationId, d.applicationId)
-                : isNull(userInterviewAnswers.applicationId),
-              sql`${userInterviewAnswers.id} <> ${d.answerId}`,
-            ),
-          )
-          .limit(1);
-        if (clash)
-          return { error: "You already have an answer to this question for that application." };
-      }
-      const [row] = await tx
-        .update(userInterviewAnswers)
-        .set(d.customQuestion ? { ...fields, customQuestion: d.customQuestion } : fields)
-        .where(eq(userInterviewAnswers.id, d.answerId))
-        .returning({ id: userInterviewAnswers.id });
-      return row ? { id: row.id } : { error: "Answer not found." };
-    }
+    if (d.answerId) return updateAnswer(tx, d.answerId, d, fields);
     if (d.questionId) {
       const [existing] = await tx
         .select({ id: userInterviewAnswers.id })
@@ -131,9 +146,7 @@ export async function saveInterviewAnswer(
         .where(
           and(
             eq(userInterviewAnswers.questionId, d.questionId),
-            d.applicationId
-              ? eq(userInterviewAnswers.applicationId, d.applicationId)
-              : isNull(userInterviewAnswers.applicationId),
+            answerApplicationFilter(d.applicationId),
           ),
         )
         .limit(1);

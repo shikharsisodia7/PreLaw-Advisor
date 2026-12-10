@@ -31,9 +31,9 @@ async function onCreate(fd: FormData) {
 
 export default async function AdvisorEventsPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const { user } = await requireAdvisorPage(PATH);
   const events = await getAdvisorEvents(user.id);

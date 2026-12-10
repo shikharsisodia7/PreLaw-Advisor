@@ -22,7 +22,7 @@ const optText = (max: number) =>
     .max(max)
     .optional()
     .nullable()
-    .transform((s) => (s && s.trim() ? s.trim() : null));
+    .transform((s) => (s?.trim() ? s.trim() : null));
 /** Whole dollars; blank means 0 (the column default). */
 const money = (max: number) =>
   z
@@ -59,13 +59,13 @@ const scenarioSchema = z.object({
     .string()
     .optional()
     .nullable()
-    .transform((s) => (s && s.trim() ? s.trim() : null))
+    .transform((s) => (s?.trim() ? s.trim() : null))
     .refine((s) => s === null || uuid.safeParse(s).success, "Invalid school"),
   applicationId: z
     .string()
     .optional()
     .nullable()
-    .transform((s) => (s && s.trim() ? s.trim() : null))
+    .transform((s) => (s?.trim() ? s.trim() : null))
     .refine((s) => s === null || uuid.safeParse(s).success, "Invalid application"),
   years: int(1, 6, 3),
   tuitionAnnual: money(500_000),

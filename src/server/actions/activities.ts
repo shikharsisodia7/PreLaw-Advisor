@@ -15,7 +15,7 @@ const optText = (max: number) =>
     .max(max, `Must be ${max} characters or fewer.`)
     .optional()
     .nullable()
-    .transform((s) => (s && s.trim() ? s.trim() : null));
+    .transform((s) => (s?.trim() ? s.trim() : null));
 const optDate = z
   .string()
   .optional()

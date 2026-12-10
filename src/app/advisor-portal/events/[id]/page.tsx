@@ -58,13 +58,121 @@ async function onDelete(fd: FormData) {
   redirect(`/advisor-portal/events?ok=${encodeURIComponent("Draft deleted.")}`);
 }
 
+type AdvisorEventData = NonNullable<Awaited<ReturnType<typeof getAdvisorEvent>>>;
+type AdvisorEvent = AdvisorEventData["event"];
+
+function registrationsSummary(
+  activeCount: number,
+  capacity: AdvisorEvent["capacity"],
+  attendedCount: number,
+): string {
+  const places = capacity !== null ? ` of ${capacity} places` : "";
+  const attended = attendedCount ? ` · ${attendedCount} marked attended` : "";
+  return `${activeCount} registered${places}${attended}`;
+}
+
+function EventStatusControls({ e }: Readonly<{ e: AdvisorEvent }>) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <StatusBadge map={EVENT_STATUS} value={e.status} />
+      {eventTransition(e.status, "published").ok ? (
+        <form action={onStatus}>
+          <input type="hidden" name="id" value={e.id} />
+          <input type="hidden" name="status" value="published" />
+          <SubmitButton size="sm" pendingText="Publishing…">
+            Publish
+          </SubmitButton>
+        </form>
+      ) : null}
+      {eventTransition(e.status, "cancelled").ok ? (
+        <form action={onStatus}>
+          <input type="hidden" name="id" value={e.id} />
+          <input type="hidden" name="status" value="cancelled" />
+          <ConfirmSubmit message="Cancel this event? Registered students will see it as cancelled. This cannot be undone.">
+            Cancel event
+          </ConfirmSubmit>
+        </form>
+      ) : null}
+      {canDeleteEvent(e.status) ? (
+        <form action={onDelete}>
+          <input type="hidden" name="id" value={e.id} />
+          <ConfirmSubmit variant="ghost" message="Delete this draft?">
+            Delete draft
+          </ConfirmSubmit>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+function RegistrationsTable({
+  e,
+  named,
+  names,
+  attendanceOk,
+}: Readonly<{
+  e: AdvisorEvent;
+  named: AdvisorEventData["registrations"];
+  names: AdvisorEventData["names"];
+  attendanceOk: boolean;
+}>) {
+  return (
+    <DataTable caption="Registered students connected to you">
+      <thead>
+        <tr>
+          <Th>Student</Th>
+          <Th>Email</Th>
+          <Th>Status</Th>
+          <Th>Registered</Th>
+          {attendanceOk ? (
+            <Th>
+              <span className="sr-only">Attendance</span>
+            </Th>
+          ) : null}
+        </tr>
+      </thead>
+      <tbody>
+        {named.map((r) => (
+          <tr key={r.id}>
+            <Td>{names.get(r.userId)!.name}</Td>
+            <Td>{names.get(r.userId)!.email}</Td>
+            <Td>{r.status === "attended" ? "Attended" : "Registered"}</Td>
+            <Td className="whitespace-nowrap">{formatInZone(r.createdAt, DEFAULT_TIME_ZONE)}</Td>
+            {attendanceOk ? (
+              <Td>
+                <form action={onAttendance}>
+                  <input type="hidden" name="id" value={e.id} />
+                  <input type="hidden" name="registrationId" value={r.id} />
+                  <input
+                    type="hidden"
+                    name="attended"
+                    value={r.status === "attended" ? "no" : "yes"}
+                  />
+                  <SubmitButton
+                    variant={r.status === "attended" ? "ghost" : "secondary"}
+                    size="sm"
+                    pendingText="Saving…"
+                  >
+                    {r.status === "attended" ? "Undo" : "Mark attended"}
+                    <span className="sr-only"> for {names.get(r.userId)!.name}</span>
+                  </SubmitButton>
+                </form>
+              </Td>
+            ) : null}
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
+  );
+}
+
 export default async function AdvisorEventPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   if (!UUID.test(id)) notFound();
   const { user } = await requireAdvisorPage(`/advisor-portal/events/${id}`);
@@ -97,41 +205,13 @@ export default async function AdvisorEventPage({
       <FlashMessage sp={sp} />
 
       <WorkspaceSection id="status" title="Status">
-        <div className="flex flex-wrap items-center gap-3">
-          <StatusBadge map={EVENT_STATUS} value={e.status} />
-          {eventTransition(e.status, "published").ok ? (
-            <form action={onStatus}>
-              <input type="hidden" name="id" value={e.id} />
-              <input type="hidden" name="status" value="published" />
-              <SubmitButton size="sm" pendingText="Publishing…">
-                Publish
-              </SubmitButton>
-            </form>
-          ) : null}
-          {eventTransition(e.status, "cancelled").ok ? (
-            <form action={onStatus}>
-              <input type="hidden" name="id" value={e.id} />
-              <input type="hidden" name="status" value="cancelled" />
-              <ConfirmSubmit message="Cancel this event? Registered students will see it as cancelled. This cannot be undone.">
-                Cancel event
-              </ConfirmSubmit>
-            </form>
-          ) : null}
-          {canDeleteEvent(e.status) ? (
-            <form action={onDelete}>
-              <input type="hidden" name="id" value={e.id} />
-              <ConfirmSubmit variant="ghost" message="Delete this draft?">
-                Delete draft
-              </ConfirmSubmit>
-            </form>
-          ) : null}
-        </div>
+        <EventStatusControls e={e} />
       </WorkspaceSection>
 
       <WorkspaceSection
         id="registrations"
         title="Registrations"
-        description={`${active.length} registered${e.capacity !== null ? ` of ${e.capacity} places` : ""}${attendedCount ? ` · ${attendedCount} marked attended` : ""}`}
+        description={registrationsSummary(active.length, e.capacity, attendedCount)}
       >
         {active.length && !attendance.ok ? (
           <p className="t-meta mb-3">{attendance.reason}</p>
@@ -139,54 +219,7 @@ export default async function AdvisorEventPage({
         {active.length ? (
           <>
             {named.length ? (
-              <DataTable caption="Registered students connected to you">
-                <thead>
-                  <tr>
-                    <Th>Student</Th>
-                    <Th>Email</Th>
-                    <Th>Status</Th>
-                    <Th>Registered</Th>
-                    {attendance.ok ? (
-                      <Th>
-                        <span className="sr-only">Attendance</span>
-                      </Th>
-                    ) : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {named.map((r) => (
-                    <tr key={r.id}>
-                      <Td>{names.get(r.userId)!.name}</Td>
-                      <Td>{names.get(r.userId)!.email}</Td>
-                      <Td>{r.status === "attended" ? "Attended" : "Registered"}</Td>
-                      <Td className="whitespace-nowrap">
-                        {formatInZone(r.createdAt, DEFAULT_TIME_ZONE)}
-                      </Td>
-                      {attendance.ok ? (
-                        <Td>
-                          <form action={onAttendance}>
-                            <input type="hidden" name="id" value={e.id} />
-                            <input type="hidden" name="registrationId" value={r.id} />
-                            <input
-                              type="hidden"
-                              name="attended"
-                              value={r.status === "attended" ? "no" : "yes"}
-                            />
-                            <SubmitButton
-                              variant={r.status === "attended" ? "ghost" : "secondary"}
-                              size="sm"
-                              pendingText="Saving…"
-                            >
-                              {r.status === "attended" ? "Undo" : "Mark attended"}
-                              <span className="sr-only"> for {names.get(r.userId)!.name}</span>
-                            </SubmitButton>
-                          </form>
-                        </Td>
-                      ) : null}
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
+              <RegistrationsTable e={e} named={named} names={names} attendanceOk={attendance.ok} />
             ) : null}
             {unnamed > 0 ? (
               <p className="t-meta mt-3">

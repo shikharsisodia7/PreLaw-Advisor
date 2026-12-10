@@ -36,9 +36,9 @@ async function onRespond(fd: FormData) {
  */
 export default async function AdvisorStudentsPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const { user } = await requireAdvisorPage(PATH);
   const d = await getAdvisorDashboard(user.id);

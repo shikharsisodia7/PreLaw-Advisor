@@ -6,6 +6,12 @@ import { notificationsFor } from "@/server/notifications";
 import { listApplications } from "@/server/workspace-queries";
 import type { SidebarState } from "@/components/layout/nav-data";
 
+function profileMark(c: { profile_complete: boolean; profile_exists: boolean }) {
+  if (c.profile_complete) return "complete" as const;
+  if (c.profile_exists) return "started" as const;
+  return "empty" as const;
+}
+
 /**
  * Counts and completion marks for the workspace section sidebar, read under the student's own
  * RLS scope. Everything shown comes from what the student has entered; nothing is estimated.
@@ -60,7 +66,7 @@ export async function workspaceProgress(userId: string): Promise<SidebarState> {
   return {
     alerts: notices.filter((n) => n.kind !== "status_change").length,
     marks: {
-      "/profile": c.profile_complete ? "complete" : c.profile_exists ? "started" : "empty",
+      "/profile": profileMark(c),
       "/lsat/target": c.lsat_target ? "complete" : "empty",
     },
     counts: {
