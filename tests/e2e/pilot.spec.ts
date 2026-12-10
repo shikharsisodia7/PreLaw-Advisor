@@ -96,6 +96,7 @@ test("every school section offers a prefilled issue report", async ({ page }) =>
 });
 
 test("submit an issue report without an account", async ({ page }) => {
+  // Skipped against a deployed site (E2E_BASE_URL) so no real report is filed there.
   test.skip(!!process.env.E2E_BASE_URL, "does not file real reports on a deployed site");
   await page.goto(`/report?school=${SCHOOL}&section=admissions&field=Median%20LSAT`);
   await expect(page.locator("#school")).toHaveValue(SCHOOL);
@@ -110,6 +111,7 @@ test("submit an issue report without an account", async ({ page }) => {
 });
 
 test("the report form rejects a script link as the source", async ({ page }) => {
+  // Skipped against a deployed site (E2E_BASE_URL) so no real report is filed there.
   test.skip(!!process.env.E2E_BASE_URL, "does not file real reports on a deployed site");
   await page.goto("/report");
   await page.locator("#category").selectOption("broken_source_link");

@@ -394,7 +394,7 @@ describe("profile taxonomy selections", () => {
 
   it("lets a signed-in applicant read the public catalog but not change it", async () => {
     await withUserScope(B.id, async (tx) => {
-      expect((await tx.select().from(practiceAreas)).length).toBe(PRACTICE_AREAS.length);
+      expect(await tx.select().from(practiceAreas)).toHaveLength(PRACTICE_AREAS.length);
       expect((await tx.select().from(cipFields)).length).toBeGreaterThan(0);
     });
     let err: unknown = null;

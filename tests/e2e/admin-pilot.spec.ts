@@ -8,6 +8,7 @@ import { SCHOOL, signUp } from "./helpers";
  * Needs direct database access to grant the admin role, so it runs locally only.
  */
 test.describe.configure({ mode: "serial" });
+// Skipped against a deployed site (E2E_BASE_URL): the test grants roles directly in the database.
 test.skip(!!process.env.E2E_BASE_URL, "grants roles directly in the database");
 
 test("admin reviews a student report, queues a data job and exports coverage", async ({

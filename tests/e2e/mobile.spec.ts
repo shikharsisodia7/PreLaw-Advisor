@@ -63,6 +63,7 @@ test("school page and filters are usable on phones", async ({ page }) => {
 });
 
 test("a student can file an issue report on a phone", async ({ page }) => {
+  // Skipped against a deployed site (E2E_BASE_URL) so no real report is filed there.
   test.skip(!!process.env.E2E_BASE_URL, "does not file real reports on a deployed site");
   await page.goto(`/schools/${SCHOOL}?tab=bar`);
   await page.getByRole("link", { name: "Report an issue with this section" }).click();
