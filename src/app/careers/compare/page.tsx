@@ -74,7 +74,7 @@ const ROWS: RowDef[] = [
   {
     label: "Median annual wage (verified)",
     cell: (x) =>
-      x.labor && x.labor.median_annual_wage ? (
+      x.labor?.median_annual_wage ? (
         <>
           <span className="num font-semibold">{formatWage(x.labor.median_annual_wage)}</span>
           <span className="t-meta block">
@@ -108,7 +108,7 @@ const ROWS: RowDef[] = [
   },
 ];
 
-export default async function CompareCareersPage({ searchParams }: { searchParams: SP }) {
+export default async function CompareCareersPage({ searchParams }: Readonly<{ searchParams: SP }>) {
   const sp = await searchParams;
   const { slugs, dropped } = parseCompareSlugs(sp.c);
   const [items, all] = await Promise.all([getCareersForCompare(slugs), listCareers()]);
@@ -135,15 +135,15 @@ export default async function CompareCareersPage({ searchParams }: { searchParam
 
       <Band flush innerClassName="py-10 sm:py-14">
         {dropped > 0 ? (
-          <p role="status" className="border-border bg-band-warm mb-6 rounded-lg border px-4 py-3">
+          <output className="border-border bg-band-warm mb-6 block rounded-lg border px-4 py-3">
             Only {MAX_COMPARE} careers can be compared at once, so {dropped}{" "}
             {dropped === 1 ? "was" : "were"} left out.
-          </p>
+          </output>
         ) : null}
         {unknown.length ? (
-          <p role="status" className="border-border bg-band-warm mb-6 rounded-lg border px-4 py-3">
+          <output className="border-border bg-band-warm mb-6 block rounded-lg border px-4 py-3">
             Not found: {unknown.join(", ")}.
-          </p>
+          </output>
         ) : null}
 
         {items.length ? (

@@ -38,7 +38,7 @@ const SRC = {
   cas: "https://www.lsac.org/applying-law-school/jd-application-process/credential-assembly-service-cas",
 };
 
-function Ext({ href, children }: { href: string; children: ReactNode }) {
+function Ext({ href, children }: Readonly<{ href: string; children: ReactNode }>) {
   return (
     <a href={href} className="link" target="_blank" rel="noopener noreferrer">
       {children}
@@ -47,7 +47,7 @@ function Ext({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function Sources({ links }: { links: [string, string][] }) {
+function Sources({ links }: Readonly<{ links: [string, string][] }>) {
   return (
     <p className="t-meta mt-4">
       Source{links.length > 1 ? "s" : ""}:{" "}

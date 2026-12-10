@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     "Which legal careers need a J.D. and a law license, which do not, and why an LL.M. or a master's in legal studies does not by itself qualify anyone to practise law.",
 };
 
-function CareerList({ items, caption }: { items: CareerListItem[]; caption: string }) {
+function CareerList({ items, caption }: Readonly<{ items: CareerListItem[]; caption: string }>) {
   if (!items.length)
     return (
       <EmptyState title="Nothing to list yet">

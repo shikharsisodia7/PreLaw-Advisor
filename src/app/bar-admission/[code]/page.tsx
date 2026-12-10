@@ -36,7 +36,9 @@ const CHECK_TOPICS = [
   "Score transfer, admission on motion and any jurisdiction-specific course or exam",
 ];
 
-export default async function JurisdictionPage({ params }: { params: Promise<{ code: string }> }) {
+export default async function JurisdictionPage({
+  params,
+}: Readonly<{ params: Promise<{ code: string }> }>) {
   const { code } = await params;
   const j = await getJurisdiction(code);
   if (!j) notFound();
