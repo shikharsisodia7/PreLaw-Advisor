@@ -4,7 +4,7 @@ import { DEFAULT_TIME_ZONE } from "@/lib/deadlines";
 import { AUDIENCES, RESOURCE_KINDS, labelOf } from "@/lib/advising/labels";
 import { formatDayInZone } from "@/lib/advising/time";
 import { getStudentResources } from "@/server/advising";
-import { STUDENT_NAV, SubNav } from "@/components/advising/advising-ui";
+
 import { Badge } from "@/components/ui/badge";
 import { FlashMessage } from "@/components/ui/flash";
 import { EmptyState } from "@/components/ui/states";
@@ -34,14 +34,11 @@ export default async function StudentResourcesPage({
 
   return (
     <div className="space-y-10">
-      <div>
-        <WorkspaceHeader
-          section="Advisor Center"
-          title="Resources"
-          description="Guides and links advisors have published, and notes your advisors chose to share with you."
-        />
-        <SubNav label="Advisor Center" items={STUDENT_NAV} current="/advising/resources" />
-      </div>
+      <WorkspaceHeader
+        section="Advising"
+        title="Resources"
+        description="Guides and links advisors have published, and notes your advisors chose to share with you."
+      />
       <FlashMessage sp={sp} />
 
       <WorkspaceSection

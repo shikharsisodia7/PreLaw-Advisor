@@ -104,7 +104,7 @@ test("an applicant can run a full application workflow", async ({ page }) => {
   // Dashboard summarizes it all
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Upcoming deadlines" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Applications in progress" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My applications" })).toBeVisible();
   await expect(page.getByText("Scholarship essay due").first()).toBeVisible();
 });
 

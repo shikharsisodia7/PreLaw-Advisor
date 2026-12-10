@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { formatDateOnly } from "@/lib/deadlines";
 import {
   BAR_RETRIEVED_ON,
@@ -7,16 +8,29 @@ import {
   MPRE_LABELS,
   NCBE_URLS,
   NEXTGEN_WAVES,
+  ncbeJurisdictionUrl,
   type JurisdictionKind,
 } from "@/lib/bar/catalog";
 import { listJurisdictions, type JurisdictionRow } from "@/server/bar";
-import { Band, PageMasthead, SectionIntro } from "@/components/editorial/layout";
+import { Band, PageMasthead } from "@/components/editorial/layout";
+import { FilterGroup } from "@/components/editorial/data";
 import { MpreFacts, NextgenFacts } from "@/components/planning/bar-facts";
-import { Field, Select } from "@/components/ui/form";
+import { Panel } from "@/components/ui/panel";
+import { Select } from "@/components/ui/form";
+import { Badge } from "@/components/ui/badge";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/states";
-import { SubmitButton } from "@/components/ui/submit";
 import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
 import { safeExternalUrl } from "@/components/data/source";
+import { FilterShell, LiveForm } from "@/components/schools/live-form";
+import {
+  AppliedFilters,
+  ExploreLayout,
+  MastheadSearch,
+  qs,
+  ResultsHeader,
+  SortControl,
+} from "@/components/explore/explore";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -31,7 +45,17 @@ const NEXTGEN_FILTERS: Record<string, string> = {
   not_verified: "Not verified / TBA",
 };
 
-function matches(r: JurisdictionRow, kind: string, nextgen: string, mpre: string) {
+const SORTS = {
+  name: "Jurisdiction (A–Z)",
+  code: "Postal code (A–Z)",
+  nextgen: "First NextGen UBE date",
+} as const;
+type Sort = keyof typeof SORTS;
+
+const MAX_COMPARE = 4;
+const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+function matches(r: JurisdictionRow, kind: string, nextgen: string, mpre: string, q: string) {
   if (kind && r.kind !== kind) return false;
   if (mpre && r.mpreRequired !== mpre) return false;
   if (nextgen) {
@@ -39,25 +63,131 @@ function matches(r: JurisdictionRow, kind: string, nextgen: string, mpre: string
       if (r.nextgenStatus !== nextgen) return false;
     } else if (r.nextgenFirst !== NEXTGEN_FILTERS[nextgen]) return false;
   }
+  if (q) {
+    const n = q.toLowerCase();
+    if (
+      !r.name.toLowerCase().includes(n) &&
+      r.code.toLowerCase() !== n &&
+      !(r.authorityName ?? "").toLowerCase().includes(n)
+    )
+      return false;
+  }
   return true;
+}
+
+/** Wave order for the NextGen sort; jurisdictions without a date go last. */
+const waveRank = (r: JurisdictionRow) => {
+  const i = r.nextgenFirst ? NEXTGEN_WAVES.indexOf(r.nextgenFirst as never) : -1;
+  return i === -1 ? 99 : i;
+};
+
+function NextgenCell({ r }: { r: JurisdictionRow }) {
+  return (
+    <>
+      {r.nextgenFirst ??
+        (r.nextgenStatus === "not_adopted" ? (
+          "Not adopted (per NCBE map)"
+        ) : (
+          <span className="text-fg-muted italic">Not verified / TBA</span>
+        ))}
+    </>
+  );
+}
+
+function MpreMinimum({ r }: { r: JurisdictionRow }) {
+  return (
+    <>
+      {r.mpreMinimumScore ?? (
+        <span className="text-fg-muted italic">
+          {r.mpreRequired === "no" ? "Not applicable" : "Not verified"}
+        </span>
+      )}
+    </>
+  );
+}
+
+function Authority({ r }: { r: JurisdictionRow }) {
+  const href = safeExternalUrl(r.authorityUrl);
+  return href ? (
+    <a href={href} className="link" {...ext}>
+      {r.authorityName ?? "Official site"}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  ) : (
+    <>{r.authorityName ?? "Not verified"}</>
+  );
+}
+
+function Verified({ r }: { r: JurisdictionRow }) {
+  return r.verificationStatus === "verified" && r.retrievedOn ? (
+    <>{formatDateOnly(r.retrievedOn)}</>
+  ) : (
+    <span className="text-fg-muted italic">Not verified</span>
+  );
 }
 
 export default async function BarAdmissionPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const sp = await searchParams;
+  const raw = await searchParams;
+  const sp = Object.fromEntries(
+    Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]),
+  ) as Record<string, string | undefined>;
+  // Ticked boxes arrive as repeated `pick`; links carry `compare=CA,NY`.
+  const picks = raw.pick === undefined ? null : [raw.pick].flat().join(",");
   const kind = sp.kind && sp.kind in KIND_LABELS ? sp.kind : "";
   const nextgen = sp.nextgen && sp.nextgen in NEXTGEN_FILTERS ? sp.nextgen : "";
   const mpre = sp.mpre === "yes" || sp.mpre === "no" ? sp.mpre : "";
+  const q = (sp.q ?? "").trim().slice(0, 60);
+  const sort: Sort = sp.sort && sp.sort in SORTS ? (sp.sort as Sort) : "name";
+  const compareCodes = [
+    ...new Set(
+      (picks ?? sp.compare ?? "")
+        .split(",")
+        .map((c) => c.trim().toUpperCase())
+        .filter((c) => /^[A-Z]{2}$/.test(c)),
+    ),
+  ];
   let rows: JurisdictionRow[] | null = null;
   try {
     rows = await listJurisdictions();
   } catch {
     rows = null;
   }
-  const shown = rows?.filter((r) => matches(r, kind, nextgen, mpre)) ?? [];
+  const shown = (rows?.filter((r) => matches(r, kind, nextgen, mpre, q)) ?? []).sort((a, b) =>
+    sort === "code"
+      ? a.code.localeCompare(b.code)
+      : sort === "nextgen"
+        ? waveRank(a) - waveRank(b) || a.name.localeCompare(b.name)
+        : a.name.localeCompare(b.name),
+  );
+  const compared = compareCodes
+    .map((c) => rows?.find((r) => r.code === c))
+    .filter((r): r is JurisdictionRow => !!r)
+    .slice(0, MAX_COMPARE);
+  const droppedCompare = Math.max(0, compareCodes.length - MAX_COMPARE);
+
+  const state = { q, kind, nextgen, mpre, sort: sort === "name" ? undefined : sort };
+  const href = (over: Partial<typeof state> & { compare?: string }) =>
+    `/bar-admission${qs({ ...state, compare: compared.map((c) => c.code).join(",") || undefined, ...over })}#directory`;
+  const filtered = !!(q || kind || nextgen || mpre);
+  const chips = [
+    ...(q ? [{ label: `Search: “${q}”`, href: href({ q: "" }) }] : []),
+    ...(kind ? [{ label: KIND_LABELS[kind as JurisdictionKind], href: href({ kind: "" }) }] : []),
+    ...(mpre
+      ? [
+          {
+            label: mpre === "yes" ? "MPRE required" : "MPRE not required",
+            href: href({ mpre: "" }),
+          },
+        ]
+      : []),
+    ...(nextgen
+      ? [{ label: `NextGen: ${NEXTGEN_FILTERS[nextgen]}`, href: href({ nextgen: "" }) }]
+      : []),
+  ];
 
   return (
     <>
@@ -66,166 +196,436 @@ export default async function BarAdmissionPage({
         title="Bar admission & the MPRE"
         lead="Every U.S. jurisdiction sets its own rules for admission to practice. This page gathers what the National Conference of Bar Examiners (NCBE) publishes about the MPRE and the NextGen bar exam, and links each jurisdiction's official admitting authority."
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Bar admission" }]}
+        actions={
+          <>
+            <ButtonLink href="#mpre" variant="secondary">
+              About the MPRE
+            </ButtonLink>
+            <ButtonLink href="#nextgen" variant="secondary">
+              The NextGen bar exam
+            </ButtonLink>
+          </>
+        }
+        aside={
+          <MastheadSearch
+            action="/bar-admission#directory"
+            id="bar-q"
+            label="Find a jurisdiction or admitting authority"
+            defaultValue={q}
+            maxLength={60}
+            placeholder="California, NY, Board of Law Examiners…"
+            hidden={{ kind, nextgen, mpre, sort: state.sort }}
+          />
+        }
       />
 
-      <Band>
-        <div className="grid gap-12 lg:grid-cols-2">
-          <section aria-labelledby="mpre-h" className="space-y-4">
-            <h2 id="mpre-h" className="t-h2">
-              The MPRE
-            </h2>
-            <MpreFacts />
-          </section>
-          <section aria-labelledby="nextgen-h" className="space-y-4">
-            <h2 id="nextgen-h" className="t-h2">
-              The NextGen bar exam transition
-            </h2>
-            <NextgenFacts />
-          </section>
-        </div>
-      </Band>
-
-      <Band tone="fog" id="directory" labelledBy="dir-h">
-        <SectionIntro id="dir-h" title="Jurisdiction directory">
-          All 56 jurisdictions NCBE lists. MPRE minimums and NextGen dates come from NCBE&rsquo;s
-          pages, read {formatDateOnly(BAR_RETRIEVED_ON)}. NCBE &ldquo;strongly advises consulting
-          the jurisdiction&rsquo;s bar admission agency directly for the most current
-          information.&rdquo;
-        </SectionIntro>
-
-        <form
-          method="get"
-          action="/bar-admission#directory"
-          className="mt-8 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
+      <div id="directory" className="scroll-mt-28">
+        <ExploreLayout
+          filters={
+            <FilterShell
+              defaultOpenNarrow={!!(kind || nextgen || mpre)}
+              summary={
+                <span className="flex items-baseline gap-3">
+                  <span className="t-h3">Filters</span>
+                  <span className="text-fg-muted text-[0.8125rem]">
+                    {chips.length - (q ? 1 : 0) > 0
+                      ? `${chips.length - (q ? 1 : 0)} applied`
+                      : "Narrow the list"}
+                  </span>
+                </span>
+              }
+            >
+              <LiveForm
+                method="get"
+                action="/bar-admission#directory"
+                aria-label="Filter jurisdictions"
+                className="px-4 pb-4 text-sm lg:px-0"
+              >
+                {q ? <input type="hidden" name="q" value={q} /> : null}
+                {state.sort ? <input type="hidden" name="sort" value={state.sort} /> : null}
+                {compared.length ? (
+                  <input
+                    type="hidden"
+                    name="compare"
+                    value={compared.map((c) => c.code).join(",")}
+                  />
+                ) : null}
+                <div className="grid gap-y-7">
+                  <FilterGroup legend="Jurisdiction">
+                    <Small label="Kind" htmlFor="kind">
+                      <Select id="kind" name="kind" defaultValue={kind}>
+                        <option value="">All</option>
+                        {(Object.keys(KIND_LABELS) as JurisdictionKind[]).map((k) => (
+                          <option key={k} value={k}>
+                            {KIND_LABELS[k]}
+                          </option>
+                        ))}
+                      </Select>
+                    </Small>
+                  </FilterGroup>
+                  <FilterGroup legend="Exams">
+                    <Small label="MPRE" htmlFor="mpre">
+                      <Select id="mpre" name="mpre" defaultValue={mpre}>
+                        <option value="">Any</option>
+                        <option value="yes">Required</option>
+                        <option value="no">Not required</option>
+                      </Select>
+                    </Small>
+                    <Small label="First NextGen UBE" htmlFor="nextgen">
+                      <Select id="nextgen" name="nextgen" defaultValue={nextgen}>
+                        <option value="">Any</option>
+                        {Object.entries(NEXTGEN_FILTERS).map(([k, label]) => (
+                          <option key={k} value={k}>
+                            {label}
+                          </option>
+                        ))}
+                      </Select>
+                    </Small>
+                  </FilterGroup>
+                </div>
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <noscript>
+                    <button type="submit" className={buttonClass("secondary", "sm")}>
+                      Filter
+                    </button>
+                  </noscript>
+                  {filtered ? (
+                    <Link href="/bar-admission#directory" className="link text-sm font-semibold">
+                      Clear filters
+                    </Link>
+                  ) : null}
+                </div>
+                <p className="t-meta mt-6">
+                  MPRE minimums and NextGen dates come from NCBE&rsquo;s pages, read{" "}
+                  {formatDateOnly(BAR_RETRIEVED_ON)}. NCBE &ldquo;strongly advises consulting the
+                  jurisdiction&rsquo;s bar admission agency directly for the most current
+                  information.&rdquo;
+                </p>
+              </LiveForm>
+            </FilterShell>
+          }
         >
-          <Field label="Kind" htmlFor="kind">
-            <Select id="kind" name="kind" defaultValue={kind}>
-              <option value="">All</option>
-              {(Object.keys(KIND_LABELS) as JurisdictionKind[]).map((k) => (
-                <option key={k} value={k}>
-                  {KIND_LABELS[k]}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="First NextGen UBE" htmlFor="nextgen">
-            <Select id="nextgen" name="nextgen" defaultValue={nextgen}>
-              <option value="">Any</option>
-              {Object.entries(NEXTGEN_FILTERS).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="MPRE" htmlFor="mpre">
-            <Select id="mpre" name="mpre" defaultValue={mpre}>
-              <option value="">Any</option>
-              <option value="yes">Required</option>
-              <option value="no">Not required</option>
-            </Select>
-          </Field>
-          <SubmitButton variant="secondary" pendingText="Filtering…">
-            Filter
-          </SubmitButton>
-        </form>
+          {compared.length ? (
+            <CompareTable
+              rows={compared}
+              dropped={droppedCompare}
+              removeHref={(code) =>
+                href({
+                  compare:
+                    compared
+                      .filter((c) => c.code !== code)
+                      .map((c) => c.code)
+                      .join(",") || undefined,
+                })
+              }
+              clearHref={href({ compare: undefined })}
+            />
+          ) : null}
 
-        <div className="mt-6">
-          {rows === null ? (
-            <ErrorState title="The directory could not be loaded">
-              Please try again later, or use{" "}
-              <a href={NCBE_URLS.jurisdictions} className="link">
-                NCBE&rsquo;s jurisdiction directory
-              </a>
-              .
-            </ErrorState>
-          ) : rows.length === 0 ? (
-            <EmptyState title="The directory has not been published yet">
-              Until it is, use{" "}
-              <a href={NCBE_URLS.jurisdictions} className="link">
-                NCBE&rsquo;s jurisdiction directory
-              </a>
-              .
-            </EmptyState>
-          ) : shown.length === 0 ? (
-            <EmptyState
-              title="No jurisdictions match these filters"
-              action={
-                <Link href="/bar-admission#directory" className="link">
-                  Clear filters
-                </Link>
+          <section aria-labelledby="results-h" className="min-w-0">
+            <ResultsHeader
+              title={
+                rows === null || rows.length === 0
+                  ? "Jurisdiction directory"
+                  : filtered
+                    ? `${shown.length} of ${rows.length} jurisdictions`
+                    : `All ${rows.length} jurisdictions`
+              }
+              meta="Source: NCBE jurisdiction pages and NextGen decisions table. Sorting is not a ranking."
+              controls={
+                shown.length ? (
+                  <>
+                    <SortControl
+                      action="/bar-admission#directory"
+                      value={sort}
+                      options={Object.entries(SORTS).map(([value, label]) => ({ value, label }))}
+                      hidden={{
+                        q,
+                        kind,
+                        nextgen,
+                        mpre,
+                        compare: compared.map((c) => c.code).join(","),
+                      }}
+                    />
+                    <span className="hidden sm:block">
+                      <button
+                        type="submit"
+                        form="bar-compare"
+                        className={buttonClass("secondary", "sm", "h-9")}
+                      >
+                        Compare selected
+                      </button>
+                    </span>
+                  </>
+                ) : null
               }
             />
-          ) : (
-            <DataTable
-              caption={`${shown.length} of ${rows.length} jurisdictions. Source: NCBE jurisdiction pages and NextGen decisions table.`}
-            >
-              <thead>
-                <tr>
-                  <Th>Jurisdiction</Th>
-                  <Th>Official admitting authority</Th>
-                  <Th>MPRE</Th>
-                  <Th className="text-right">MPRE minimum</Th>
-                  <Th>First NextGen UBE</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((r) => {
-                  const href = safeExternalUrl(r.authorityUrl);
-                  return (
-                    <tr key={r.code}>
-                      <Td>
-                        <Link
-                          href={`/bar-admission/${r.code.toLowerCase()}`}
-                          className="font-semibold hover:underline"
-                        >
-                          {r.name}
-                        </Link>
-                        <div className="t-meta">{r.code}</div>
-                      </Td>
-                      <Td>
-                        {href ? (
-                          <a href={href} className="link" target="_blank" rel="noopener noreferrer">
-                            {r.authorityName ?? "Official site"}
-                            <span className="sr-only"> (opens in a new tab)</span>
-                          </a>
-                        ) : (
-                          (r.authorityName ?? "Not verified")
-                        )}
-                      </Td>
-                      <Td>{MPRE_LABELS[r.mpreRequired]}</Td>
-                      <TdNum>
-                        {r.mpreMinimumScore ?? (
-                          <span className="text-fg-muted italic">
-                            {r.mpreRequired === "no" ? "Not applicable" : "Not verified"}
-                          </span>
-                        )}
-                      </TdNum>
-                      <Td>
-                        {r.nextgenFirst ??
-                          (r.nextgenStatus === "not_adopted" ? (
-                            "Not adopted (per NCBE map)"
-                          ) : (
-                            <span className="text-fg-muted italic">Not verified / TBA</span>
-                          ))}
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </DataTable>
-          )}
+            <AppliedFilters chips={chips} clearHref="/bar-admission#directory" />
+
+            <div className="mt-4">
+              {rows === null ? (
+                <ErrorState title="The directory could not be loaded">
+                  Please try again later, or use{" "}
+                  <a href={NCBE_URLS.jurisdictions} className="link">
+                    NCBE&rsquo;s jurisdiction directory
+                  </a>
+                  .
+                </ErrorState>
+              ) : rows.length === 0 ? (
+                <EmptyState title="The directory has not been published yet">
+                  Until it is, use{" "}
+                  <a href={NCBE_URLS.jurisdictions} className="link">
+                    NCBE&rsquo;s jurisdiction directory
+                  </a>
+                  .
+                </EmptyState>
+              ) : shown.length === 0 ? (
+                <EmptyState
+                  title="No jurisdictions match these filters"
+                  action={
+                    <Link href="/bar-admission#directory" className="link">
+                      Clear filters
+                    </Link>
+                  }
+                />
+              ) : (
+                <form id="bar-compare" method="get" action="/bar-admission#compare">
+                  {q ? <input type="hidden" name="q" value={q} /> : null}
+                  {kind ? <input type="hidden" name="kind" value={kind} /> : null}
+                  {nextgen ? <input type="hidden" name="nextgen" value={nextgen} /> : null}
+                  {mpre ? <input type="hidden" name="mpre" value={mpre} /> : null}
+                  {state.sort ? <input type="hidden" name="sort" value={state.sort} /> : null}
+                  {compared
+                    .filter((c) => !shown.some((r) => r.code === c.code))
+                    .map((c) => (
+                      <input key={c.code} type="hidden" name="pick" value={c.code} />
+                    ))}
+                  <p className="t-meta mb-3">
+                    Tick up to {MAX_COMPARE} jurisdictions and choose Compare selected to see them
+                    side by side.
+                  </p>
+                  <DataTable
+                    caption={`${shown.length} of ${rows.length} jurisdictions. Source: NCBE jurisdiction pages and NextGen decisions table.`}
+                    captionHidden
+                  >
+                    <thead>
+                      <tr>
+                        <Th className="w-20">Compare</Th>
+                        <Th>Jurisdiction</Th>
+                        <Th>Official admitting authority</Th>
+                        <Th>MPRE</Th>
+                        <Th className="text-right">MPRE minimum</Th>
+                        <Th>First NextGen UBE</Th>
+                        <Th>Last verified</Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {shown.map((r) => (
+                        <tr key={r.code} className="hover:bg-surface-muted">
+                          <Td>
+                            <label className="inline-flex items-center">
+                              <input
+                                type="checkbox"
+                                name="pick"
+                                value={r.code}
+                                defaultChecked={compared.some((c) => c.code === r.code)}
+                                className="accent-primary h-4 w-4"
+                              />
+                              <span className="sr-only">Compare {r.name}</span>
+                            </label>
+                          </Td>
+                          <Td>
+                            <Link
+                              href={`/bar-admission/${r.code.toLowerCase()}`}
+                              className="link font-semibold"
+                            >
+                              {r.name}
+                            </Link>
+                            <div className="t-meta">{r.code}</div>
+                          </Td>
+                          <Td>
+                            <Authority r={r} />
+                          </Td>
+                          <Td>{MPRE_LABELS[r.mpreRequired]}</Td>
+                          <TdNum>
+                            <MpreMinimum r={r} />
+                          </TdNum>
+                          <Td>
+                            <NextgenCell r={r} />
+                          </Td>
+                          <Td className="whitespace-nowrap">
+                            <Verified r={r} />
+                          </Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </DataTable>
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    <button type="submit" className={buttonClass("primary", "sm", "h-9")}>
+                      Compare selected (up to {MAX_COMPARE})
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+            <p className="t-meta border-border-strong mt-6 max-w-3xl border-l-2 pl-3">
+              Character and fitness, education requirements, application deadlines, fees and exam
+              components are not listed here because they differ by jurisdiction. Open a
+              jurisdiction for links, or see NCBE&rsquo;s{" "}
+              <a href={NCBE_URLS.compGuide} className="link" {...ext}>
+                Comprehensive Guide to Bar Admission Requirements
+              </a>
+              .
+            </p>
+          </section>
+        </ExploreLayout>
+      </div>
+
+      <Band tone="fog" className="mt-16">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Panel id="mpre" title="The MPRE" className="scroll-mt-28">
+            <div className="space-y-4">
+              <MpreFacts />
+            </div>
+          </Panel>
+          <Panel id="nextgen" title="The NextGen bar exam transition" className="scroll-mt-28">
+            <div className="space-y-4">
+              <NextgenFacts />
+            </div>
+          </Panel>
         </div>
-        <p className="t-meta mt-4">
-          Character and fitness, education requirements, application deadlines, fees and exam
-          components are not listed here because they differ by jurisdiction. Open a jurisdiction
-          for links, or see NCBE&rsquo;s{" "}
-          <a href={NCBE_URLS.compGuide} className="link" target="_blank" rel="noopener noreferrer">
-            Comprehensive Guide to Bar Admission Requirements
-          </a>
-          .
-        </p>
       </Band>
     </>
+  );
+}
+
+function Small({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <label htmlFor={htmlFor} className="text-fg-muted mb-1 block text-xs">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function CompareTable({
+  rows,
+  dropped,
+  removeHref,
+  clearHref,
+}: {
+  rows: JurisdictionRow[];
+  dropped: number;
+  removeHref: (code: string) => string;
+  clearHref: string;
+}) {
+  const ROWS: { label: string; cell: (r: JurisdictionRow) => ReactNode }[] = [
+    { label: "Kind", cell: (r) => KIND_LABELS[r.kind] },
+    { label: "Official admitting authority", cell: (r) => <Authority r={r} /> },
+    { label: "MPRE", cell: (r) => MPRE_LABELS[r.mpreRequired] },
+    {
+      label: "MPRE minimum passing score",
+      cell: (r) => (
+        <span className="num">
+          <MpreMinimum r={r} />
+        </span>
+      ),
+    },
+    { label: "First NextGen UBE administration", cell: (r) => <NextgenCell r={r} /> },
+    {
+      label: "NCBE note",
+      cell: (r) => r.notes ?? <span className="text-fg-muted">None recorded</span>,
+    },
+    {
+      label: "Source",
+      cell: (r) => (
+        <a href={r.sourceUrl ?? ncbeJurisdictionUrl(r.code)} className="link" {...ext}>
+          NCBE&rsquo;s {r.name} page<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      ),
+    },
+    {
+      label: "Last verified",
+      cell: (r) =>
+        r.verificationStatus === "verified" ? (
+          <Badge tone="success">
+            Verified {r.retrievedOn ? formatDateOnly(r.retrievedOn) : ""}
+          </Badge>
+        ) : (
+          <Badge>Not verified</Badge>
+        ),
+    },
+  ];
+  return (
+    <section id="compare" aria-labelledby="compare-h" className="mb-10 scroll-mt-28">
+      <div className="border-rule flex flex-wrap items-end justify-between gap-3 border-b pb-3">
+        <div>
+          <h2 id="compare-h" className="t-h3">
+            Comparing {rows.length} {rows.length === 1 ? "jurisdiction" : "jurisdictions"}
+          </h2>
+          <p className="t-meta mt-1">
+            Only what NCBE publishes. Every other rule is for each admitting authority to answer.
+          </p>
+        </div>
+        <Link href={clearHref} className="link text-sm font-semibold">
+          Clear comparison
+        </Link>
+      </div>
+      {dropped > 0 ? (
+        <p role="status" className="t-meta mt-3">
+          Only {MAX_COMPARE} jurisdictions can be compared at once, so {dropped}{" "}
+          {dropped === 1 ? "was" : "were"} left out.
+        </p>
+      ) : null}
+      <DataTable className="mt-4" caption="Selected jurisdictions side by side." captionHidden>
+        <thead>
+          <tr>
+            <Th className="w-52">
+              <span className="sr-only">Attribute</span>
+            </Th>
+            {rows.map((r) => (
+              <Th key={r.code}>
+                <Link
+                  href={`/bar-admission/${r.code.toLowerCase()}`}
+                  className="link text-fg font-bold"
+                >
+                  {r.name}
+                </Link>
+                <Link href={removeHref(r.code)} className="link ml-2 text-xs font-normal">
+                  Remove<span className="sr-only"> {r.name}</span>
+                </Link>
+              </Th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {ROWS.map((row) => (
+            <tr key={row.label}>
+              <th
+                scope="row"
+                className="border-border bg-surface-muted border-b px-3 py-3 text-left align-top text-sm font-semibold"
+              >
+                {row.label}
+              </th>
+              {rows.map((r) => (
+                <Td key={r.code} className="min-w-[12rem]">
+                  {row.cell(r)}
+                </Td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
+    </section>
   );
 }

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { estimateCost } from "@/lib/costs";
 import { Field, Input, Select } from "@/components/ui/form";
+import { ProvenanceBadge, type Provenance } from "@/components/finance/provenance";
 
 type SchoolCost = {
   id: string;
@@ -30,6 +31,14 @@ export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
   const [scholarship, setScholarship] = useState("");
   const [years, setYears] = useState("3");
   const [source, setSource] = useState<string | null>(null);
+  // Which cost lines still hold the school's published figure (editing one makes it yours).
+  const [origin, setOrigin] = useState<Record<"t" | "f" | "l", Provenance | null>>({
+    t: null,
+    f: null,
+    l: null,
+  });
+  const mark = (k: "t" | "f" | "l", v: string) =>
+    setOrigin((o) => ({ ...o, [k]: v.trim() === "" ? null : "assumption" }));
 
   function pick(id: string, residency: "resident" | "nonresident") {
     const s = schools.find((x) => x.id === id);
@@ -39,10 +48,15 @@ export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
     setTuition(t !== null ? String(t) : "");
     setFees(f !== null ? String(f) : "");
     setLiving(s.living !== null ? String(s.living) : "");
+    setOrigin({
+      t: t !== null ? "published" : null,
+      f: f !== null ? "published" : null,
+      l: s.living !== null ? "published" : null,
+    });
     setSource(
       s.academicYear
-        ? `${s.name} — ${s.academicYear} school-reported figures (${residency})`
-        : `${s.name} — no verified figures available`,
+        ? `${s.name}, ${s.academicYear} figures reported in the ABA Standard 509 disclosure (${residency === "resident" ? "in-state" : "out-of-state"} tuition, off-campus living). Blank lines were not reported.`
+        : `${s.name}: no verified published figures are on file, so nothing was filled in.`,
     );
   }
 
@@ -62,8 +76,15 @@ export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
     }
   }, [tuition, fees, living, other, scholarship, years]);
 
+  const label = (text: string, kind: Provenance | null) => (
+    <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+      <span>{text}</span>
+      {kind ? <ProvenanceBadge kind={kind} /> : null}
+    </span>
+  );
+
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
       <div className="space-y-3">
         {schools.length ? (
           <div className="grid grid-cols-[1fr_auto] gap-2">
@@ -102,36 +123,53 @@ export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
             </Field>
           </div>
         ) : null}
-        {source ? <p className="text-fg-muted text-xs">{source}</p> : null}
+        {source ? (
+          <p className="t-meta border-success/40 bg-success-soft/60 rounded-md border-l-4 px-3 py-2">
+            {source}
+          </p>
+        ) : null}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Tuition / yr" htmlFor="c-t">
+          <Field label={label("Tuition / yr", origin.t)} htmlFor="c-t">
             <Input
               id="c-t"
               type="number"
               min={0}
               value={tuition}
-              onChange={(e) => setTuition(e.target.value)}
+              onChange={(e) => {
+                setTuition(e.target.value);
+                mark("t", e.target.value);
+              }}
             />
           </Field>
-          <Field label="Mandatory fees / yr" htmlFor="c-f">
+          <Field label={label("Mandatory fees / yr", origin.f)} htmlFor="c-f">
             <Input
               id="c-f"
               type="number"
               min={0}
               value={fees}
-              onChange={(e) => setFees(e.target.value)}
+              onChange={(e) => {
+                setFees(e.target.value);
+                mark("f", e.target.value);
+              }}
             />
           </Field>
-          <Field label="Living expenses / yr" htmlFor="c-l">
+          <Field label={label("Living expenses / yr", origin.l)} htmlFor="c-l">
             <Input
               id="c-l"
               type="number"
               min={0}
               value={living}
-              onChange={(e) => setLiving(e.target.value)}
+              onChange={(e) => {
+                setLiving(e.target.value);
+                mark("l", e.target.value);
+              }}
             />
           </Field>
-          <Field label="Other costs / yr" htmlFor="c-o" hint="Books, travel, insurance…">
+          <Field
+            label={label("Other costs / yr", other.trim() ? "assumption" : null)}
+            htmlFor="c-o"
+            hint="Books, travel, insurance…"
+          >
             <Input
               id="c-o"
               type="number"
@@ -140,7 +178,11 @@ export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
               onChange={(e) => setOther(e.target.value)}
             />
           </Field>
-          <Field label="Scholarship offer / yr" htmlFor="c-s" hint="Only enter an actual offer.">
+          <Field
+            label={label("Scholarship offer / yr", scholarship.trim() ? "assumption" : null)}
+            htmlFor="c-s"
+            hint="Only enter an actual offer."
+          >
             <Input
               id="c-s"
               type="number"
@@ -149,7 +191,7 @@ export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
               onChange={(e) => setScholarship(e.target.value)}
             />
           </Field>
-          <Field label="Years" htmlFor="c-y">
+          <Field label={label("Years", "assumption")} htmlFor="c-y">
             <Input
               id="c-y"
               type="number"
@@ -161,17 +203,39 @@ export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
           </Field>
         </div>
       </div>
-      <div className="border-border bg-surface-muted/50 rounded-xl border p-5" aria-live="polite">
-        <h3 className="font-semibold">Your estimate</h3>
+      <div
+        className="border-border bg-surface-muted self-start rounded-lg border p-5"
+        aria-live="polite"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold">Your estimate</h3>
+          <ProvenanceBadge kind="estimate" />
+        </div>
         {result && result.lines.length ? (
           <>
             <ul className="mt-3 space-y-1 text-sm">
-              {result.lines.map((l) => (
-                <li key={l.label} className="flex justify-between">
-                  <span className="text-fg-muted">{l.label}</span>
-                  <span className="num">{money(l.amount)}</span>
-                </li>
-              ))}
+              {result.lines.map((l) => {
+                const k =
+                  l.label === "Tuition"
+                    ? origin.t
+                    : l.label === "Mandatory fees"
+                      ? origin.f
+                      : l.label === "Living expenses"
+                        ? origin.l
+                        : "assumption";
+                return (
+                  <li key={l.label} className="flex justify-between gap-3">
+                    <span className="text-fg-muted">
+                      {l.label}
+                      <span className="text-xs">
+                        {" "}
+                        · {k === "published" ? "published" : "your figure"}
+                      </span>
+                    </span>
+                    <span className="num">{money(l.amount)}</span>
+                  </li>
+                );
+              })}
               {result.annualScholarship ? (
                 <li className="text-success flex justify-between">
                   <span>Scholarship</span>
@@ -184,18 +248,20 @@ export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
                 <span>Net per year</span>
                 <span className="num">{money(result.annualNet)}</span>
               </div>
-              <div className="flex justify-between font-semibold">
+              <div className="flex items-baseline justify-between font-semibold">
                 <span>Net over {result.years} years</span>
-                <span className="num">{money(result.totalNet)}</span>
+                <span className="num text-xl">{money(result.totalNet)}</span>
               </div>
             </div>
             <p className="text-fg-muted mt-3 text-xs">
               Simple arithmetic: (tuition + fees + living + other − scholarship) × years. It ignores
-              tuition increases, interest and taxes.
+              tuition increases, interest and taxes, so it is an estimate, not a guaranteed cost.
             </p>
           </>
         ) : (
-          <p className="text-fg-muted mt-2 text-sm">Enter at least one cost to see an estimate.</p>
+          <p className="text-fg-muted mt-2 text-sm">
+            Enter at least one cost, or start from a school, to see an estimate.
+          </p>
         )}
       </div>
     </div>

@@ -18,7 +18,8 @@ import { ISSUE_CATEGORY_LABELS, ISSUE_STATUS_LABELS } from "@/lib/issue-reports"
 import { getSchoolBySlug } from "@/server/school";
 import { JobRequestForm } from "@/components/admin/job-request-form";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Panel } from "@/components/ui/panel";
+import { AdminHeader } from "@/components/admin/admin-ui";
 import { FlashMessage } from "@/components/ui/flash";
 
 export const dynamic = "force-dynamic";
@@ -76,15 +77,19 @@ export default async function SchoolHealth({
   const cov = report.schools.find((s) => s.slug === slug);
   return (
     <div className="space-y-6">
+      <AdminHeader
+        section="Data health · School"
+        title={school.name}
+        description="Coverage, crawl targets, review items, errors, overrides and revisions for one school."
+        back={{ href: "/admin/health", label: "Coverage" }}
+        actions={
+          <Link href={`/schools/${slug}`} className="link text-sm">
+            Public page
+          </Link>
+        }
+      />
       <FlashMessage sp={sp} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-2xl font-semibold">{school.name}</h2>
-        <Link href={`/schools/${slug}`} className="text-primary text-sm hover:underline">
-          Public page →
-        </Link>
-      </div>
-      <Card>
-        <CardHeader title="Coverage" />
+      <Panel id="coverage" title="Coverage">
         <ul className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
           {COVERAGE_DIMENSIONS.map((d) => (
             <li key={d} className="flex items-center gap-2">
@@ -112,17 +117,16 @@ export default async function SchoolHealth({
             </li>
           ))}
         </ul>
-      </Card>
-      <Card>
-        <CardHeader
-          title="Re-run a data job for this school"
-          description="Queued here, run on a trusted machine with npm run data:queue. Findings from school sites still go to review."
-        />
+      </Panel>
+      <Panel
+        id="rerun"
+        title="Re-run a data job for this school"
+        description="Queued here, run on a trusted machine with npm run data:queue. Findings from school sites still go to review."
+      >
         <JobRequestForm school={slug} returnTo={`/admin/health/${slug}`} />
-      </Card>
+      </Panel>
       {reports.length ? (
-        <Card>
-          <CardHeader title="Issue reports about this school" />
+        <Panel id="reports" title="Issue reports about this school">
           <ul className="space-y-1 text-sm">
             {reports.map((r) => (
               <li key={r.number}>
@@ -133,10 +137,9 @@ export default async function SchoolHealth({
               </li>
             ))}
           </ul>
-        </Card>
+        </Panel>
       ) : null}
-      <Card>
-        <CardHeader title="Crawl targets (admissions pages)" />
+      <Panel id="targets" title="Crawl targets (admissions pages)">
         {targets.length ? (
           <ul className="divide-border divide-y text-xs">
             {targets.map((t) => (
@@ -157,17 +160,17 @@ export default async function SchoolHealth({
         ) : (
           <p className="text-fg-muted text-sm">No crawl targets discovered yet.</p>
         )}
-      </Card>
+      </Panel>
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader
-            title="Candidate changes"
-            description={
-              <Link href="/admin/changes" className="link">
-                Open review queue
-              </Link>
-            }
-          />
+        <Panel
+          id="candidates"
+          title="Candidate changes"
+          description={
+            <Link href="/admin/changes" className="link">
+              Open review queue
+            </Link>
+          }
+        >
           <ul className="divide-border divide-y text-xs">
             {pending.map((c) => (
               <li key={c.id} className="flex justify-between gap-2 py-1.5">
@@ -189,9 +192,8 @@ export default async function SchoolHealth({
             ))}
             {pending.length === 0 ? <li className="text-fg-muted py-1.5">None.</li> : null}
           </ul>
-        </Card>
-        <Card>
-          <CardHeader title="Ingestion errors" />
+        </Panel>
+        <Panel id="errors" title="Ingestion errors">
           <ul className="divide-border divide-y text-xs">
             {errors.map((e) => (
               <li key={e.id} className="py-1.5">
@@ -203,16 +205,16 @@ export default async function SchoolHealth({
             ))}
             {errors.length === 0 ? <li className="text-fg-muted py-1.5">None.</li> : null}
           </ul>
-        </Card>
-        <Card>
-          <CardHeader
-            title="Manual overrides"
-            description={
-              <Link href="/admin/overrides" className="link">
-                Manage
-              </Link>
-            }
-          />
+        </Panel>
+        <Panel
+          id="overrides"
+          title="Manual overrides"
+          description={
+            <Link href="/admin/overrides" className="link">
+              Manage
+            </Link>
+          }
+        >
           <ul className="divide-border divide-y text-xs">
             {overrides.map((o) => (
               <li key={o.id} className="py-1.5">
@@ -222,9 +224,8 @@ export default async function SchoolHealth({
             ))}
             {overrides.length === 0 ? <li className="text-fg-muted py-1.5">None.</li> : null}
           </ul>
-        </Card>
-        <Card>
-          <CardHeader title="Recent revisions" />
+        </Panel>
+        <Panel id="revisions" title="Recent revisions">
           <ul className="divide-border divide-y text-xs">
             {revisions.map((r) => (
               <li key={r.id} className="py-1.5">
@@ -234,7 +235,7 @@ export default async function SchoolHealth({
               </li>
             ))}
           </ul>
-        </Card>
+        </Panel>
       </div>
     </div>
   );

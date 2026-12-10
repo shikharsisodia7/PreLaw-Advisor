@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import {
+  applicantActivities,
   applicationChecklistItems,
   applications,
   essaySchoolLinks,
@@ -82,6 +83,40 @@ afterAll(async () => {
 });
 
 describe("row-level security", () => {
+  it("keeps activities private to their owner", async () => {
+    const [mine] = await withUserScope(A.id, (tx) =>
+      tx
+        .insert(applicantActivities)
+        .values({ userId: A.id, category: "legal_internship", title: "Legal intern" })
+        .returning(),
+    );
+    await withUserScope(B.id, async (tx) => {
+      expect(await tx.select().from(applicantActivities)).toHaveLength(0);
+      const upd = await tx
+        .update(applicantActivities)
+        .set({ title: "hijacked" })
+        .where(eq(applicantActivities.id, mine!.id))
+        .returning();
+      expect(upd).toHaveLength(0);
+    });
+    await rejectsWith(
+      withUserScope(B.id, (tx) =>
+        tx
+          .insert(applicantActivities)
+          .values({ userId: A.id, category: "research", title: "spoof" }),
+      ),
+      /row-level security/,
+    );
+    await rejectsWith(
+      withUserScope(A.id, (tx) =>
+        tx
+          .insert(applicantActivities)
+          .values({ userId: A.id, category: "not_a_category" as "other", title: "bad" }),
+      ),
+      /applicant_activities_category/,
+    );
+  });
+
   it("lets the owner read their rows", async () => {
     const rows = await withUserScope(A.id, (tx) => tx.select().from(applications));
     expect(rows.map((r) => r.id)).toContain(appId);

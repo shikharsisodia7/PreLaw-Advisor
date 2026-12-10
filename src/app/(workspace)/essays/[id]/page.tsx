@@ -13,14 +13,16 @@ import {
 } from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
 import { requireUser } from "@/lib/session";
-import { ESSAY_STATUSES, humanize } from "@/lib/status";
+import { ESSAY_STATUSES, humanize, toneForStatus } from "@/lib/status";
 import { deleteEssay, saveEssay, setEssayApplicationLink } from "@/server/actions/workspace";
 import { backWith, bool, str } from "@/server/forms";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { CompletionMark, Panel } from "@/components/ui/panel";
 import { FlashMessage } from "@/components/ui/flash";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
 import { EssayEditor } from "@/components/workspace/essay-editor";
+import { WorkspaceHeader } from "@/components/workspace/page-header";
 import { safeExternalUrl } from "@/components/data/source";
 import { ESSAY_KIND_LABELS, ESSAY_KINDS } from "@/lib/essays";
 
@@ -99,31 +101,56 @@ export default async function EssayPage({
   }
 
   const src = safeExternalUrl(essay.sourceUrl);
+  const kindLabel =
+    essay.kind === "other" && essay.customKind
+      ? essay.customKind
+      : (ESSAY_KIND_LABELS[essay.kind] ?? "Essay");
   return (
-    <div className="space-y-6">
-      <nav aria-label="Breadcrumb" className="text-fg-muted text-sm">
-        <Link href="/essays" className="hover:underline">
-          Essays
-        </Link>{" "}
-        / <span className="text-fg">{essay.title}</span>
-      </nav>
-      <h1 className="t-h2">{essay.title}</h1>
+    <div className="space-y-7">
+      <div>
+        <nav aria-label="Breadcrumb" className="text-fg-muted mb-3 text-sm">
+          <Link href="/essays" className="hover:text-primary hover:underline">
+            Essays &amp; statements
+          </Link>
+          <span aria-hidden> / </span>
+          <span className="text-fg">{essay.title}</span>
+        </nav>
+        <WorkspaceHeader
+          section={essay.isMaster ? `Master · ${kindLabel}` : kindLabel}
+          title={essay.title}
+          description={
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Badge tone={toneForStatus(essay.status)}>{humanize(essay.status)}</Badge>
+              <span>
+                {linked.size
+                  ? `Assigned to ${linked.size} ${linked.size === 1 ? "application" : "applications"}`
+                  : "Not assigned to an application yet"}
+              </span>
+            </span>
+          }
+        />
+      </div>
       <FlashMessage sp={sp} />
       {essay.promptText ? (
-        <Card>
-          <h2 className="text-fg-muted text-sm font-semibold uppercase">Prompt</h2>
-          <p className="mt-2 whitespace-pre-line">{essay.promptText}</p>
+        <section
+          aria-labelledby="prompt-h"
+          className="border-primary bg-surface-muted rounded-r-lg border-l-4 px-5 py-4"
+        >
+          <h2 id="prompt-h" className="t-eyebrow text-fg-muted text-[0.6875rem]">
+            Prompt
+          </h2>
+          <p className="mt-2 text-[0.9375rem] whitespace-pre-line">{essay.promptText}</p>
           {src ? (
             <a
               href={src}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary mt-2 inline-block text-sm hover:underline"
+              className="link mt-2 inline-block text-sm"
             >
               Official prompt source
             </a>
           ) : null}
-        </Card>
+        </section>
       ) : null}
       <EssayEditor
         essayId={essay.id}
@@ -139,18 +166,29 @@ export default async function EssayPage({
           content: v.content,
         }))}
       />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader
-            title="Used for these applications"
-            description="Linking reuses this essay without copying its text."
-          />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <Panel
+          id="assign"
+          title="School assignments"
+          description="Assigning reuses this essay without copying its text."
+          flush
+        >
           {data.apps.length ? (
-            <ul className="divide-border divide-y text-sm">
+            <ul className="divide-border divide-y text-[0.9375rem]">
               {data.apps.map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-2 py-2">
-                  <span>
-                    {a.school} <span className="text-fg-muted">· {a.cycle}</span>
+                <li key={a.id} className="flex items-center gap-3 px-5 py-2.5 sm:px-6">
+                  <CompletionMark state={linked.has(a.id) ? "complete" : "empty"} />
+                  <span className="min-w-0 flex-1">
+                    <Link
+                      href={`/applications/${a.id}`}
+                      className="hover:text-primary font-semibold"
+                    >
+                      {a.school}
+                    </Link>
+                    <span className="t-meta block">
+                      {a.cycle.replace("-", "–")} ·{" "}
+                      {linked.has(a.id) ? "Uses this essay" : "Not using this essay"}
+                    </span>
                   </span>
                   <form action={onLink}>
                     <input type="hidden" name="applicationId" value={a.id} />
@@ -167,15 +205,14 @@ export default async function EssayPage({
               ))}
             </ul>
           ) : (
-            <p className="text-fg-muted text-sm">
-              Start an application from a school page to link this essay.
+            <p className="text-fg-muted px-5 py-4 text-[0.9375rem] sm:px-6">
+              Start an application from a school page, then come back to assign this essay to it.
             </p>
           )}
-        </Card>
-        <Card>
-          <CardHeader title="Details" />
-          <form action={onMeta} className="grid gap-3 sm:grid-cols-2">
-            <Field label="Title" htmlFor="title" className="sm:col-span-2">
+        </Panel>
+        <Panel id="details" title="Essay details" description="Type, status, limits and prompt.">
+          <form action={onMeta} className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+            <Field label="Title" htmlFor="title" className="sm:col-span-2" required>
               <Input id="title" name="title" defaultValue={essay.title} required maxLength={200} />
             </Field>
             <Field label="Type" htmlFor="kind">
@@ -254,17 +291,31 @@ export default async function EssayPage({
               defaultChecked={essay.isMaster}
               className="sm:col-span-2"
             />
-            <div className="flex justify-between sm:col-span-2">
+            <div className="border-border border-t pt-4 sm:col-span-2">
               <SubmitButton variant="secondary">Save details</SubmitButton>
             </div>
           </form>
-          <form action={onDelete} className="mt-4">
-            <ConfirmSubmit message="Delete this essay and all its versions?">
-              Delete essay
-            </ConfirmSubmit>
-          </form>
-        </Card>
+        </Panel>
       </div>
+      <section
+        aria-labelledby="delete-h"
+        className="border-danger/30 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-5 py-4"
+      >
+        <div>
+          <h2 id="delete-h" className="font-bold">
+            Delete this essay
+          </h2>
+          <p className="t-meta mt-0.5">
+            Removes the essay, every saved version and its school assignments. This cannot be
+            undone.
+          </p>
+        </div>
+        <form action={onDelete}>
+          <ConfirmSubmit message="Delete this essay and all its versions?">
+            Delete essay
+          </ConfirmSubmit>
+        </form>
+      </section>
     </div>
   );
 }

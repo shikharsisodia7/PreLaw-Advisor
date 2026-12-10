@@ -6,6 +6,9 @@ import { humanize } from "@/lib/status";
 import { buildCoverageReport, COVERAGE_DIMENSIONS, DIMENSION_LABELS } from "@/ingest/coverage";
 import { StatTile } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
+import { WorkspaceSection } from "@/components/workspace/page-header";
+import { AdminHeader } from "@/components/admin/admin-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -106,20 +109,26 @@ export default async function AdminOverview() {
   const hasRuns = freshness.rows.length > 0;
   return (
     <div className="space-y-10">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+      <AdminHeader
+        section="Overview"
+        title="Data administration"
+        description="What needs attention across the data pipeline: changes waiting for review, student reports, queued jobs, open errors and coverage. Nothing here changes published data by itself."
+      />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <StatTile label="Tracked schools" value={coverage.schoolCount} sub="active ABA list" />
         <StatTile
           label="Pending review"
           value={
-            <Link href="/admin/changes" className="hover:underline">
+            <Link href="/admin/changes" className="hover:text-primary hover:underline">
               {c.pending.toLocaleString()}
             </Link>
           }
+          sub="candidate changes"
         />
         <StatTile
           label="New issue reports"
           value={
-            <Link href="/admin/issues" className="hover:underline">
+            <Link href="/admin/issues" className="hover:text-primary hover:underline">
               {c.issues_new}
             </Link>
           }
@@ -128,15 +137,16 @@ export default async function AdminOverview() {
         <StatTile
           label="Queued data jobs"
           value={
-            <Link href="/admin/jobs" className="hover:underline">
+            <Link href="/admin/jobs" className="hover:text-primary hover:underline">
               {c.jobs_queued}
             </Link>
           }
+          sub="waiting for a trusted machine"
         />
         <StatTile
           label="Open errors"
           value={
-            <Link href="/admin/runs" className="hover:underline">
+            <Link href="/admin/runs" className="hover:text-primary hover:underline">
               {c.errors}
             </Link>
           }
@@ -155,10 +165,7 @@ export default async function AdminOverview() {
         <StatTile label="Stale schools" value={c.stale} sub="from latest verify run" />
       </div>
 
-      <section aria-labelledby="accr-h">
-        <h2 id="accr-h" className="mb-3 text-xl font-semibold">
-          Schools by accreditation status
-        </h2>
+      <WorkspaceSection id="accr" title="Schools by accreditation status">
         <ul className="flex flex-wrap gap-2 text-sm">
           {Object.entries(coverage.byStatus).map(([k, n]) => (
             <li key={k}>
@@ -168,14 +175,21 @@ export default async function AdminOverview() {
             </li>
           ))}
         </ul>
-      </section>
+      </WorkspaceSection>
 
-      <section aria-labelledby="cov-h">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="cov-h" className="text-xl font-semibold">
-            Dataset coverage — cycle {coverage.cycle}
-          </h2>
-          <p className="text-sm">
+      <WorkspaceSection
+        id="cov"
+        title={`Dataset coverage — cycle ${coverage.cycle}`}
+        description={
+          <>
+            Every percentage is over all {coverage.schoolCount} active schools; no school is left
+            out of the denominator. <strong>Value</strong> is a verified figure.{" "}
+            <strong>Resolved</strong> adds verified explanations (not applicable, not published,
+            rolling admission). The gap between the two is not missing data; the gap to 100% is.
+          </>
+        }
+        action={
+          <span>
             Export:{" "}
             <a className="link" href="/api/admin/coverage?format=csv">
               CSV (per school)
@@ -184,69 +198,48 @@ export default async function AdminOverview() {
             <a className="link" href="/api/admin/coverage?format=json">
               JSON
             </a>
-          </p>
-        </div>
-        <p className="text-fg-muted mb-3 max-w-3xl text-sm">
-          Every percentage is over all {coverage.schoolCount} active schools; no school is left out
-          of the denominator. <strong>Value</strong> is a verified figure. <strong>Resolved</strong>{" "}
-          adds verified explanations (not applicable, not published, rolling admission). The gap
-          between the two is not missing data; the gap to 100% is.
-        </p>
-        <div className="border-border bg-surface overflow-x-auto rounded-xl border">
-          <table className="w-full min-w-[640px] text-sm">
-            <caption className="sr-only">Coverage by dimension</caption>
-            <thead className="bg-surface-muted text-left">
-              <tr>
-                <th scope="col" className="px-4 py-2">
-                  Dimension
-                </th>
-                <th scope="col" className="px-4 py-2">
-                  Verified value
-                </th>
-                <th scope="col" className="px-4 py-2 text-right">
-                  Value
-                </th>
-                <th scope="col" className="px-4 py-2 text-right">
-                  Resolved
-                </th>
-                <th scope="col" className="px-4 py-2 text-right">
-                  Unresolved
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-border divide-y">
-              {COVERAGE_DIMENSIONS.map((d) => {
-                const unresolved = coverage.unresolved.filter((u) => u.dimension === d).length;
-                return (
-                  <tr key={d}>
-                    <th scope="row" className="px-4 py-2.5 text-left font-normal">
-                      {DIMENSION_LABELS[d]}
-                    </th>
-                    <td className="w-1/4 px-4 py-2.5">
-                      <Bar value={coverage.percentages[d]} label={DIMENSION_LABELS[d]} />
-                    </td>
-                    <td className="num px-4 py-2.5 text-right font-semibold">
-                      {coverage.percentages[d].toFixed(1)}%
-                    </td>
-                    <td className="num px-4 py-2.5 text-right">
-                      {coverage.resolved[d].toFixed(1)}%
-                    </td>
-                    <td className="num px-4 py-2.5 text-right">
-                      {unresolved ? (
-                        <Link className="link" href={`/admin/health?missing=${d}`}>
-                          {unresolved}
-                        </Link>
-                      ) : (
-                        0
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <p className="text-fg-muted mt-2 text-xs">
+          </span>
+        }
+      >
+        <DataTable caption="Coverage by dimension" captionHidden>
+          <thead>
+            <tr>
+              <Th>Dimension</Th>
+              <Th>Verified value</Th>
+              <Th className="text-right">Value</Th>
+              <Th className="text-right">Resolved</Th>
+              <Th className="text-right">Unresolved</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {COVERAGE_DIMENSIONS.map((d) => {
+              const unresolved = coverage.unresolved.filter((u) => u.dimension === d).length;
+              return (
+                <tr key={d} className="hover:bg-surface-muted">
+                  <Td>
+                    <span className="sr-only">Dimension: </span>
+                    {DIMENSION_LABELS[d]}
+                  </Td>
+                  <Td className="w-1/4 align-middle">
+                    <Bar value={coverage.percentages[d]} label={DIMENSION_LABELS[d]} />
+                  </Td>
+                  <TdNum className="font-semibold">{coverage.percentages[d].toFixed(1)}%</TdNum>
+                  <TdNum>{coverage.resolved[d].toFixed(1)}%</TdNum>
+                  <TdNum>
+                    {unresolved ? (
+                      <Link className="link" href={`/admin/health?missing=${d}`}>
+                        {unresolved}
+                      </Link>
+                    ) : (
+                      0
+                    )}
+                  </TdNum>
+                </tr>
+              );
+            })}
+          </tbody>
+        </DataTable>
+        <p className="t-meta mt-2">
           Latest verified years: 509 {coverage.latestYears.aba509 ?? "—"}, employment{" "}
           {coverage.latestYears.employment ?? "—"}, bar {coverage.latestYears.bar ?? "—"}, tuition{" "}
           {coverage.latestYears.tuitionAcademicYear ?? "—"}. Unresolved school/dimension pairs:{" "}
@@ -256,38 +249,26 @@ export default async function AdminOverview() {
           </Link>
           .
         </p>
-      </section>
+      </WorkspaceSection>
 
-      <section aria-labelledby="fresh-h">
-        <h2 id="fresh-h" className="mb-3 text-xl font-semibold">
-          Data freshness
-        </h2>
-        {hasRuns ? (
-          <div className="border-border overflow-x-auto rounded-xl border">
-            <table className="w-full min-w-[560px] text-sm">
-              <caption className="sr-only">Last successful run of each data job</caption>
-              <thead className="bg-surface-muted text-left">
+      <div className="space-y-10">
+        <WorkspaceSection id="fresh" title="Data freshness">
+          {hasRuns ? (
+            <DataTable caption="Last successful run of each data job" captionHidden>
+              <thead>
                 <tr>
-                  <th scope="col" className="px-4 py-2">
-                    Job
-                  </th>
-                  <th scope="col" className="px-4 py-2">
-                    Last successful refresh
-                  </th>
-                  <th scope="col" className="px-4 py-2">
-                    Last run
-                  </th>
+                  <Th>Job</Th>
+                  <Th>Last successful refresh</Th>
+                  <Th>Last run</Th>
                 </tr>
               </thead>
-              <tbody className="divide-border divide-y">
+              <tbody>
                 {freshness.rows.map((f) => {
                   const days = f.last_ok ? daysSince(f.last_ok) : null;
                   return (
                     <tr key={f.job}>
-                      <th scope="row" className="px-4 py-2 text-left font-normal">
-                        {humanize(f.job)}
-                      </th>
-                      <td className="px-4 py-2">
+                      <Td className="font-semibold">{humanize(f.job)}</Td>
+                      <Td className="whitespace-nowrap">
                         {f.last_ok ? (
                           <>
                             {new Date(f.last_ok).toLocaleDateString("en-US")}{" "}
@@ -300,57 +281,83 @@ export default async function AdminOverview() {
                         ) : (
                           <Badge tone="danger">Never</Badge>
                         )}
-                      </td>
-                      <td className="text-fg-muted px-4 py-2">
+                      </Td>
+                      <Td className="text-fg-muted whitespace-nowrap">
                         {new Date(f.last_any).toLocaleDateString("en-US")} ·{" "}
                         {humanize(f.last_status)}
-                      </td>
+                      </Td>
                     </tr>
                   );
                 })}
               </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="text-fg-muted text-sm">No runs recorded yet.</p>
-        )}
-      </section>
+            </DataTable>
+          ) : (
+            <p className="text-fg-muted text-sm">No runs recorded yet.</p>
+          )}
+        </WorkspaceSection>
 
-      <section aria-labelledby="runs-h">
-        <h2 id="runs-h" className="mb-3 text-xl font-semibold">
-          Recent ingestion runs
-        </h2>
-        <ul className="divide-border border-border bg-surface divide-y rounded-xl border text-sm">
-          {runs.rows.map((r) => (
-            <li
-              key={r.id}
-              className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
-            >
-              <span className="font-medium">{r.job}</span>
-              <span className="text-fg-muted">
-                {new Date(r.started_at).toLocaleString("en-US")}
-              </span>
-              <span className="text-fg-muted text-xs">
-                {r.records_inserted} inserted · {r.candidates_created} candidates · {r.error_count}{" "}
-                errors
-              </span>
-              <Badge
-                tone={
-                  r.status === "succeeded"
-                    ? "success"
-                    : r.status === "partial"
-                      ? "warning"
-                      : r.status === "running"
-                        ? "info"
-                        : "danger"
-                }
-              >
-                {r.status}
-              </Badge>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <WorkspaceSection
+          id="runs"
+          title="Recent ingestion runs"
+          action={
+            <Link className="link" href="/admin/runs">
+              All runs
+            </Link>
+          }
+        >
+          {runs.rows.length ? (
+            <DataTable caption="The eight most recent ingestion runs" captionHidden>
+              <thead>
+                <tr>
+                  <Th>Job</Th>
+                  <Th>Started</Th>
+                  <Th className="text-right">Inserted</Th>
+                  <Th className="text-right">Candidates</Th>
+                  <Th className="text-right">Errors</Th>
+                  <Th>Status</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {runs.rows.map((r) => (
+                  <tr key={r.id}>
+                    <Td className="font-semibold">
+                      <Link
+                        className="hover:text-primary hover:underline"
+                        href={`/admin/runs?run=${r.id}`}
+                      >
+                        {r.job}
+                      </Link>
+                    </Td>
+                    <Td className="text-fg-muted whitespace-nowrap">
+                      {new Date(r.started_at).toLocaleString("en-US")}
+                    </Td>
+                    <TdNum>{r.records_inserted}</TdNum>
+                    <TdNum>{r.candidates_created}</TdNum>
+                    <TdNum>{r.error_count}</TdNum>
+                    <Td>
+                      <Badge
+                        tone={
+                          r.status === "succeeded"
+                            ? "success"
+                            : r.status === "partial"
+                              ? "warning"
+                              : r.status === "running"
+                                ? "info"
+                                : "danger"
+                        }
+                      >
+                        {humanize(r.status)}
+                      </Badge>
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          ) : (
+            <p className="text-fg-muted text-sm">No runs recorded yet.</p>
+          )}
+        </WorkspaceSection>
+      </div>
     </div>
   );
 }

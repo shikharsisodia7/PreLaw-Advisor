@@ -131,7 +131,11 @@ export async function getStudentAdvisingOverview(userId: string) {
       .orderBy(desc(advisingRelationships.createdAt))
       .limit(100);
     const grants = await tx
-      .select({ advisorId: advisorSharingGrants.advisorId, scope: advisorSharingGrants.scope })
+      .select({
+        advisorId: advisorSharingGrants.advisorId,
+        scope: advisorSharingGrants.scope,
+        grantedAt: advisorSharingGrants.grantedAt,
+      })
       .from(advisorSharingGrants)
       .where(
         and(eq(advisorSharingGrants.studentId, userId), isNull(advisorSharingGrants.revokedAt)),

@@ -19,7 +19,7 @@ import { FlashMessage } from "@/components/ui/flash";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/form";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
 import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
-import { DescriptiveNote } from "@/components/lsat/bits";
+import { DescriptiveNote, KeyFigure, KeyFigures } from "@/components/lsat/bits";
 
 export const metadata: Metadata = { title: "LSAT target" };
 export const dynamic = "force-dynamic";
@@ -93,23 +93,41 @@ export default async function TargetPage({
           <p className="text-fg-muted text-sm">Set a target score below to see the gap.</p>
         ) : (
           <>
-            <p className="mb-4 text-[0.9375rem]">
-              Target <strong className="num text-lg">{target}</strong>
-              {t?.targetTestDate ? (
-                <>
-                  {" "}
-                  for the test on <strong>{shortDate(t.targetTestDate)}</strong>
-                  {days !== null ? (
-                    <span className="text-fg-muted">
-                      {" "}
-                      ({days > 0 ? `${days} days away` : days === 0 ? "today" : `${-days} days ago`}
-                      )
-                    </span>
-                  ) : null}
-                </>
-              ) : null}
-              .
-            </p>
+            <KeyFigures label="Your target" className="mb-5">
+              <KeyFigure label="Target score" source="goal" value={target} />
+              <KeyFigure
+                label="Planned test date"
+                value={t?.targetTestDate ? shortDate(t.targetTestDate) : null}
+                className="[&_dd.num]:text-[1.375rem]"
+                sub={
+                  days === null
+                    ? undefined
+                    : days > 0
+                      ? `${days} days away`
+                      : days === 0
+                        ? "Today"
+                        : `${-days} days ago`
+                }
+              />
+              <KeyFigure
+                label="Gap to latest official"
+                source="official"
+                value={(() => {
+                  const g = targetGap(target, official.latest?.score);
+                  return g === null ? null : g <= 0 ? "Met" : signed(g);
+                })()}
+                sub={official.latest ? `Score ${official.latest.score}` : "No official score yet"}
+              />
+              <KeyFigure
+                label="Gap to latest practice"
+                source="practice"
+                value={(() => {
+                  const g = targetGap(target, practice.latest?.score);
+                  return g === null ? null : g <= 0 ? "Met" : signed(g);
+                })()}
+                sub={practice.latest ? `Score ${practice.latest.score}` : "No practice score yet"}
+              />
+            </KeyFigures>
             <DataTable caption="Points between each recorded score and your target">
               <thead>
                 <tr>
@@ -160,7 +178,10 @@ export default async function TargetPage({
       </WorkspaceSection>
 
       <WorkspaceSection id="edit" title={t ? "Edit your target" : "Set a target"}>
-        <form action={onSave} className="space-y-6">
+        <form
+          action={onSave}
+          className="bg-surface-muted border-border space-y-6 rounded-lg border p-4 sm:p-5"
+        >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Target score (120–180)" htmlFor="targetScore">
               <Input

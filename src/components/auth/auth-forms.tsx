@@ -21,6 +21,58 @@ function friendly(message: string | undefined, fallback: string): string {
   return fallback;
 }
 
+/**
+ * The switch between signing in and creating an account, as two tabs across the top of the
+ * card. They are links (each is its own page), with the current one marked for screen readers.
+ */
+export function AuthTabs({ current, next }: { current: "sign-in" | "sign-up"; next?: string }) {
+  const q = next ? `?next=${encodeURIComponent(safeRedirectPath(next))}` : "";
+  const tabs = [
+    { key: "sign-in", href: `/sign-in${q}`, label: "Sign in" },
+    { key: "sign-up", href: `/sign-up${q}`, label: "Create account" },
+  ] as const;
+  return (
+    <nav
+      aria-label="Account"
+      className="border-border -mx-6 -mt-6 mb-7 overflow-hidden rounded-t-lg border-b sm:-mx-8 sm:-mt-8"
+    >
+      <ul className="grid grid-cols-2">
+        {tabs.map((t) => {
+          const active = t.key === current;
+          return (
+            <li key={t.key}>
+              <Link
+                href={t.href}
+                aria-current={active ? "page" : undefined}
+                className={
+                  active
+                    ? "text-fg block px-4 py-4 text-center font-bold shadow-[inset_0_-3px_0_var(--primary)]"
+                    : "text-fg-muted hover:text-fg hover:bg-surface-muted block px-4 py-4 text-center font-semibold"
+                }
+              >
+                {t.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/** States the asterisk convention once, above the first field. */
+function RequiredNote() {
+  return (
+    <p className="text-fg-muted text-sm">
+      Fields marked{" "}
+      <span className="text-danger font-bold" aria-hidden>
+        *
+      </span>
+      <span className="sr-only">with an asterisk</span> are required.
+    </p>
+  );
+}
+
 export function SignInForm({ next }: { next?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -47,6 +99,7 @@ export function SignInForm({ next }: { next?: string }) {
         router.refresh();
       }}
     >
+      <RequiredNote />
       <Field label="Email" htmlFor="email" required>
         <Input id="email" name="email" type="email" autoComplete="email" required />
       </Field>
@@ -60,16 +113,22 @@ export function SignInForm({ next }: { next?: string }) {
         />
       </Field>
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </Button>
-      <p className="flex justify-between text-sm">
+      <p className="border-border flex flex-wrap justify-between gap-x-4 gap-y-2 border-t pt-4 text-sm">
         <Link className="link" href="/forgot-password">
           Forgot password?
         </Link>
-        <Link className="link" href={`/sign-up${next ? `?next=${encodeURIComponent(dest)}` : ""}`}>
-          Create an account
-        </Link>
+        <span>
+          New here?{" "}
+          <Link
+            className="link"
+            href={`/sign-up${next ? `?next=${encodeURIComponent(dest)}` : ""}`}
+          >
+            Create an account
+          </Link>
+        </span>
       </p>
     </form>
   );
@@ -77,6 +136,7 @@ export function SignInForm({ next }: { next?: string }) {
 
 export function SignUpForm({ next }: { next?: string }) {
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ confirm?: string; terms?: string }>({});
   const [pending, setPending] = useState(false);
   const router = useRouter();
   const dest = safeRedirectPath(next);
@@ -88,12 +148,12 @@ export function SignUpForm({ next }: { next?: string }) {
         setError(null);
         const fd = new FormData(e.currentTarget);
         const password = String(fd.get("password"));
-        if (password !== String(fd.get("confirm"))) {
-          setError("Passwords don't match.");
-          return;
-        }
-        if (!fd.get("terms")) {
-          setError("Please accept the terms to continue.");
+        const problems: { confirm?: string; terms?: string } = {};
+        if (password !== String(fd.get("confirm"))) problems.confirm = "Passwords don't match.";
+        if (!fd.get("terms")) problems.terms = "Please accept the terms to continue.";
+        setFieldErrors(problems);
+        if (problems.confirm || problems.terms) {
+          setError("Please correct the highlighted fields.");
           return;
         }
         setPending(true);
@@ -117,6 +177,7 @@ export function SignUpForm({ next }: { next?: string }) {
         }
       }}
     >
+      <RequiredNote />
       <Field label="Your name" htmlFor="name" required>
         <Input id="name" name="name" autoComplete="name" required maxLength={120} />
       </Field>
@@ -132,9 +193,10 @@ export function SignUpForm({ next }: { next?: string }) {
           minLength={10}
           maxLength={128}
           required
+          aria-describedby="password-hint"
         />
       </Field>
-      <Field label="Confirm password" htmlFor="confirm" required>
+      <Field label="Confirm password" htmlFor="confirm" required error={fieldErrors.confirm}>
         <Input
           id="confirm"
           name="confirm"
@@ -142,23 +204,43 @@ export function SignUpForm({ next }: { next?: string }) {
           autoComplete="new-password"
           minLength={10}
           required
+          aria-invalid={fieldErrors.confirm ? true : undefined}
+          aria-describedby={fieldErrors.confirm ? "confirm-error" : undefined}
         />
       </Field>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="terms" className="mt-0.5 h-4 w-4 accent-[var(--primary)]" />
-        <span>
-          I agree to the{" "}
-          <Link href="/terms" className="link" target="_blank">
-            terms of use
-          </Link>{" "}
-          and understand PreLaw Advisor provides educational planning information, not legal advice.
-        </span>
-      </label>
+      <div>
+        <label className="flex items-start gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            name="terms"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]"
+            aria-invalid={fieldErrors.terms ? true : undefined}
+            aria-describedby={fieldErrors.terms ? "terms-error" : undefined}
+          />
+          <span>
+            I agree to the{" "}
+            <Link href="/terms" className="link" target="_blank">
+              terms of use
+            </Link>{" "}
+            and understand PreLaw Advisor provides educational planning information, not legal
+            advice.
+            <span className="text-danger" aria-hidden>
+              {" "}
+              *
+            </span>
+          </span>
+        </label>
+        {fieldErrors.terms ? (
+          <p id="terms-error" className="text-danger mt-1.5 pl-6.5 text-xs font-medium">
+            {fieldErrors.terms}
+          </p>
+        ) : null}
+      </div>
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending ? "Creating account…" : "Create account"}
       </Button>
-      <p className="text-center text-sm">
+      <p className="border-border border-t pt-4 text-center text-sm">
         Already have an account?{" "}
         <Link className="link" href={`/sign-in${next ? `?next=${encodeURIComponent(dest)}` : ""}`}>
           Sign in
@@ -203,9 +285,14 @@ export function ForgotPasswordForm() {
         <Input id="email" name="email" type="email" autoComplete="email" required />
       </Field>
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending ? "Sending…" : "Send reset link"}
       </Button>
+      <p className="border-border border-t pt-4 text-sm">
+        <Link className="link" href="/sign-in">
+          Back to sign in
+        </Link>
+      </p>
     </form>
   );
 }
@@ -259,6 +346,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
           maxLength={128}
           required
           disabled={!token}
+          aria-describedby="password-hint"
         />
       </Field>
       <Field label="Confirm new password" htmlFor="confirm" required>
@@ -273,9 +361,16 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
         />
       </Field>
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
-      <Button type="submit" className="w-full" disabled={pending || !token}>
+      <Button type="submit" size="lg" className="w-full" disabled={pending || !token}>
         {pending ? "Saving…" : "Set new password"}
       </Button>
+      {!token ? (
+        <p className="text-sm">
+          <Link className="link" href="/forgot-password">
+            Request a new reset link
+          </Link>
+        </p>
+      ) : null}
     </form>
   );
 }

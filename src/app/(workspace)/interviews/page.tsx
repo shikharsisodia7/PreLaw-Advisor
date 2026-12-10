@@ -16,6 +16,7 @@ import { FlashMessage } from "@/components/ui/flash";
 import { Field, Select, Textarea } from "@/components/ui/form";
 import { EmptyState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit";
+import { StatGrid } from "@/components/workspace/filter-tabs";
 import { WorkspaceHeader, WorkspaceSection } from "@/components/workspace/page-header";
 import { addCustomQuestionForm, practiceQuestionForm } from "./form-actions";
 
@@ -80,9 +81,9 @@ export default async function InterviewsPage({
   const back = `/interviews${sp.category || sp.status ? `?${new URLSearchParams({ ...(category ? { category } : {}), ...(status ? { status } : {}) })}` : ""}`;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-9">
       <WorkspaceHeader
-        section="Planning"
+        section="My Applications"
         title="Interview preparation"
         description="Practice prompts written by PreLaw Advisor, grouped by theme. They are general practice and are not questions any particular school is known to ask."
         actions={
@@ -95,18 +96,12 @@ export default async function InterviewsPage({
 
       <WorkspaceSection id="progress" title="Your progress">
         {total ? (
-          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-5">
-            {ANSWER_STATUSES.map((s) => (
-              <div key={s} className="border-border border-t pt-2">
-                <dt className="t-meta">{ANSWER_STATUS_LABELS[s]}</dt>
-                <dd className="num text-xl font-semibold">{counts[s]}</dd>
-              </div>
-            ))}
-            <div className="border-border border-t pt-2">
-              <dt className="t-meta">Practice sessions logged</dt>
-              <dd className="num text-xl font-semibold">{sessions}</dd>
-            </div>
-          </dl>
+          <StatGrid
+            items={[
+              ...ANSWER_STATUSES.map((s) => ({ label: ANSWER_STATUS_LABELS[s], value: counts[s] })),
+              { label: "Practice sessions logged", value: sessions },
+            ]}
+          />
         ) : (
           <p className="text-fg-muted text-sm">The question bank has not been published yet.</p>
         )}
@@ -120,7 +115,7 @@ export default async function InterviewsPage({
         <form
           method="get"
           action="/interviews"
-          className="mb-6 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+          className="bg-surface-muted border-border mb-6 grid gap-4 rounded-lg border p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
         >
           <Field label="Theme" htmlFor="category">
             <Select id="category" name="category" defaultValue={category}>
@@ -164,17 +159,20 @@ export default async function InterviewsPage({
           <div className="space-y-8">
             {INTERVIEW_CATEGORIES.filter((c) => filtered.some((q) => q.category === c)).map((c) => (
               <section key={c} aria-labelledby={`cat-${c}`}>
-                <h3 id={`cat-${c}`} className="t-h3 text-lg">
+                <h3 id={`cat-${c}`} className="font-bold">
                   {CATEGORY_LABELS[c]}
                 </h3>
-                <ul className="divide-border border-border mt-2 divide-y border-y">
+                <ul className="divide-border border-border mt-2 divide-y rounded-lg border">
                   {filtered
                     .filter((q) => q.category === c)
                     .map((q) => {
                       const st = qStatus(q.id);
                       const n = practiceCount(q.id);
                       return (
-                        <li key={q.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                        <li
+                          key={q.id}
+                          className="hover:bg-surface-muted flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+                        >
                           <Link
                             href={`/interviews/q/${q.slug}`}
                             className="min-w-0 flex-1 font-medium hover:underline"
@@ -209,9 +207,12 @@ export default async function InterviewsPage({
 
       <WorkspaceSection id="custom" title="Your own questions">
         {custom.length ? (
-          <ul className="divide-border border-border mb-6 divide-y border-y">
+          <ul className="divide-border border-border mb-6 divide-y rounded-lg border">
             {custom.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+              <li
+                key={a.id}
+                className="hover:bg-surface-muted flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+              >
                 <Link
                   href={`/interviews/a/${a.id}`}
                   className="min-w-0 flex-1 font-medium hover:underline"
@@ -233,7 +234,7 @@ export default async function InterviewsPage({
         )}
         <form
           action={addCustomQuestionForm}
-          className="grid gap-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end"
+          className="border-border grid gap-4 rounded-lg border p-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end sm:p-5"
         >
           <Field label="New question" htmlFor="customQuestion" required>
             <Textarea

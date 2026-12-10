@@ -29,7 +29,7 @@ export function DocumentUploader({
   return (
     <form
       ref={formRef}
-      className="grid gap-3 sm:grid-cols-2"
+      className="grid gap-x-5 gap-y-4 sm:grid-cols-2"
       onSubmit={async (e) => {
         e.preventDefault();
         setMsg(null);
@@ -63,7 +63,7 @@ export function DocumentUploader({
           type="file"
           accept=".pdf,.docx,.png,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg"
           required
-          className="h-auto py-2"
+          className="file:border-fg file:text-fg hover:file:bg-band h-auto py-2 file:mr-3 file:rounded-full file:border-2 file:bg-transparent file:px-3 file:py-1 file:text-[0.8125rem] file:font-bold"
         />
       </Field>
       <Field label="Title" htmlFor="dtitle" required>
@@ -79,12 +79,12 @@ export function DocumentUploader({
         </Select>
       </Field>
       <Field
-        label="Link to application (optional)"
+        label="Link to an application (optional)"
         htmlFor="applicationId"
         className="sm:col-span-2"
       >
         <Select id="applicationId" name="applicationId" defaultValue="">
-          <option value="">None</option>
+          <option value="">None (general document)</option>
           {applications.map((a) => (
             <option key={a.id} value={a.id}>
               {a.label}
@@ -97,7 +97,7 @@ export function DocumentUploader({
           <FormMessage tone={msg.tone}>{msg.text}</FormMessage>
         </div>
       ) : null}
-      <div className="sm:col-span-2">
+      <div className="border-border border-t pt-4 sm:col-span-2">
         <Button type="submit" disabled={busy}>
           {busy ? "Uploading…" : "Upload document"}
         </Button>
@@ -114,7 +114,7 @@ export function DeleteDocumentButton({ id, title }: { id: string; title: string 
       type="button"
       disabled={busy}
       aria-label={`Delete ${title}`}
-      className="text-fg-muted hover:text-danger rounded p-1 disabled:opacity-50"
+      className="text-fg-muted hover:text-danger hover:bg-danger-soft rounded p-1.5 disabled:opacity-50"
       onClick={async () => {
         if (!window.confirm(`Delete “${title}”? This removes the stored file.`)) return;
         setBusy(true);

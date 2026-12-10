@@ -20,6 +20,7 @@ import { formatMonthYear } from "@/components/editorial/data";
 import { DataTable, Td, Th } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/states";
 import { Select } from "@/components/ui/form";
+import { buttonClass } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -175,7 +176,7 @@ export default async function CompareCareersPage({ searchParams }: { searchParam
                 <tr key={r.label}>
                   <th
                     scope="row"
-                    className="border-border text-fg-muted border-b px-3 py-2.5 text-left align-top text-sm font-medium"
+                    className="border-border bg-surface-muted text-fg border-b px-3 py-3 text-left align-top text-sm font-semibold"
                   >
                     {r.label}
                   </th>
@@ -223,7 +224,7 @@ export default async function CompareCareersPage({ searchParams }: { searchParam
         {shown.length < MAX_COMPARE && addable.length ? (
           <form method="get" action="/careers/compare" className="mt-10 max-w-xl">
             {shown.length ? <input type="hidden" name="c" value={shown.join(",")} /> : null}
-            <label htmlFor="add-career" className="text-fg block text-sm font-medium">
+            <label htmlFor="add-career" className="text-fg block text-sm font-semibold">
               Add a career ({shown.length} of {MAX_COMPARE} chosen)
             </label>
             <div className="mt-1.5 flex gap-2">
@@ -237,10 +238,7 @@ export default async function CompareCareersPage({ searchParams }: { searchParam
                   </option>
                 ))}
               </Select>
-              <button
-                type="submit"
-                className="bg-primary text-on-primary hover:bg-primary-strong h-10 shrink-0 rounded-md px-5 text-sm font-semibold"
-              >
+              <button type="submit" className={buttonClass("primary", "md", "h-11 shrink-0")}>
                 Add
               </button>
             </div>

@@ -2,9 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getArea } from "@/server/taxonomy";
+import { careersForArea } from "@/server/area-careers";
+import { REQUIRES_JD_LABELS } from "@/lib/careers/labels";
 import { EVIDENCE_KINDS } from "@/lib/taxonomy/area-match";
 import { ButtonLink } from "@/components/ui/button";
-import { ArrowLink, Band, PageMasthead } from "@/components/editorial/layout";
+import { ArrowLink, PageMasthead } from "@/components/editorial/layout";
+import { Panel } from "@/components/ui/panel";
+import { KeyFacts, OnThisPage } from "@/components/explore/explore";
 import {
   DataFreshness,
   formatMonthYear,
@@ -32,7 +36,7 @@ const KIND_ORDER = ["concentration", "certificate", "clinic", "center_institute"
 
 export default async function AreaPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const data = await getArea(slug);
+  const [data, careers] = await Promise.all([getArea(slug), careersForArea(slug)]);
   if (!data) notFound();
   const { area, parent, children, related, aliases, sources, evidence } = data;
   const schools = new Set(evidence.map((e) => e.school_slug)).size;
@@ -48,11 +52,12 @@ export default async function AreaPage({ params }: { params: Params }) {
     { id: "settings", label: "Where lawyers work" },
     ...(related.length ? [{ id: "related", label: "Related areas" }] : []),
     { id: "schools", label: "School programs" },
+    ...(careers.length ? [{ id: "careers", label: "Legal careers" }] : []),
     { id: "sources", label: "Sources" },
   ];
 
   return (
-    <div>
+    <div className="bg-band pb-20">
       <PageMasthead
         breadcrumbs={[
           { href: "/", label: "Home" },
@@ -71,172 +76,182 @@ export default async function AreaPage({ params }: { params: Params }) {
             </ButtonLink>
           </>
         }
+        aside={
+          <KeyFacts
+            title="At a glance"
+            items={[
+              {
+                label: "Schools with verified programs",
+                value: evidence.length ? schools : "None verified yet",
+              },
+              ...byKind.map((k) => ({
+                label: programTypeName(k.kind, true),
+                value: k.n,
+              })),
+              ...(children.length ? [{ label: "Subareas", value: children.length }] : []),
+              ...(careers.length ? [{ label: "Linked legal careers", value: careers.length }] : []),
+            ]}
+            footer={<span className="text-fg-muted">Areas are described here, never ranked.</span>}
+          />
+        }
       />
 
-      <Band flush innerClassName="py-10 sm:py-14">
-        <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
-          <nav
-            aria-label="On this page"
-            className="hidden lg:sticky lg:top-28 lg:block lg:self-start"
-          >
-            <p className="t-eyebrow text-fg border-rule border-b pb-2">On this page</p>
-            <ul className="mt-3 space-y-2 text-[0.9375rem]">
-              {sections.map((s) => (
-                <li key={s.id}>
-                  <a href={`#${s.id}`} className="text-fg-muted hover:text-primary">
-                    {s.label}
-                  </a>
+      <div className="page-x grid gap-x-10 gap-y-6 pt-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <OnThisPage sections={sections} />
+
+        <article className="min-w-0 space-y-6">
+          <Panel id="covers" title="What this area covers">
+            <p className="max-w-[46rem] text-[1.0625rem] leading-[1.7]">{area.overview}</p>
+            {aliases.length ? (
+              <p className="t-meta mt-3">Also called: {aliases.join(", ")}.</p>
+            ) : null}
+          </Panel>
+
+          <Panel id="work" title="Typical legal work">
+            <ul className="grid gap-x-8 sm:grid-cols-2">
+              {area.typical_work.map((w) => (
+                <li key={w} className="border-border border-b py-2.5 text-[0.9375rem]">
+                  {w}
                 </li>
               ))}
             </ul>
-          </nav>
+          </Panel>
 
-          <article className="min-w-0 space-y-14">
-            <section id="covers" aria-labelledby="covers-h" className="max-w-[44rem]">
-              <h2 id="covers-h" className="t-h2">
-                What this area covers
-              </h2>
-              <p className="mt-5 text-[1.125rem] leading-[1.7]">{area.overview}</p>
-              {aliases.length ? (
-                <p className="t-meta mt-4">Also called: {aliases.join(", ")}.</p>
-              ) : null}
-            </section>
-
-            <section id="work" aria-labelledby="work-h" className="max-w-[44rem]">
-              <h2 id="work-h" className="t-h2">
-                Typical legal work
-              </h2>
-              <ul className="rule-top mt-5">
-                {area.typical_work.map((w) => (
-                  <li key={w} className="border-border border-b py-3 text-[1.0625rem]">
-                    {w}
-                  </li>
+          {children.length ? (
+            <Panel id="subareas" title="Common subareas">
+              <div className="grid gap-x-10 sm:grid-cols-2">
+                {children.map((c) => (
+                  <PracticeAreaLink
+                    key={c.slug}
+                    slug={c.slug}
+                    name={c.name}
+                    description={c.short_description}
+                  />
                 ))}
-              </ul>
-            </section>
+              </div>
+            </Panel>
+          ) : null}
 
-            {children.length ? (
-              <section id="subareas" aria-labelledby="subareas-h">
-                <h2 id="subareas-h" className="t-h2">
-                  Common subareas
-                </h2>
-                <div className="mt-5 grid gap-x-10 sm:grid-cols-2">
-                  {children.map((c) => (
-                    <PracticeAreaLink
-                      key={c.slug}
-                      slug={c.slug}
-                      name={c.name}
-                      description={c.short_description}
-                    />
-                  ))}
-                </div>
-              </section>
-            ) : null}
+          <Panel id="settings" title="Where lawyers work">
+            <ul className="grid gap-x-8 sm:grid-cols-2">
+              {area.work_settings.map((w) => (
+                <li key={w} className="border-border border-b py-2.5 text-[0.9375rem]">
+                  {w}
+                </li>
+              ))}
+            </ul>
+            <p className="t-meta mt-4">
+              A setting is where you work; an area is what the work is about. The same area is
+              practised in very different settings.
+            </p>
+          </Panel>
 
-            <section id="settings" aria-labelledby="settings-h" className="max-w-[44rem]">
-              <h2 id="settings-h" className="t-h2">
-                Where lawyers work
-              </h2>
-              <ul className="mt-5 grid gap-x-10 sm:grid-cols-2">
-                {area.work_settings.map((w) => (
-                  <li key={w} className="border-border border-t py-3 text-[1.0625rem]">
-                    {w}
-                  </li>
+          {related.length ? (
+            <Panel id="related" title="Related areas">
+              <div className="grid gap-x-10 sm:grid-cols-2">
+                {related.map((c) => (
+                  <PracticeAreaLink
+                    key={c.slug}
+                    slug={c.slug}
+                    name={c.name}
+                    description={c.short_description}
+                  />
                 ))}
-              </ul>
-              <p className="t-meta mt-4">
-                A setting is where you work; an area is what the work is about. The same area is
-                practised in very different settings.
-              </p>
-            </section>
+              </div>
+            </Panel>
+          ) : null}
 
-            {related.length ? (
-              <section id="related" aria-labelledby="related-h">
-                <h2 id="related-h" className="t-h2">
-                  Related areas
-                </h2>
-                <div className="mt-5 grid gap-x-10 sm:grid-cols-2">
-                  {related.map((c) => (
-                    <PracticeAreaLink
-                      key={c.slug}
-                      slug={c.slug}
-                      name={c.name}
-                      description={c.short_description}
-                    />
-                  ))}
+          <Panel
+            id="schools"
+            title="Schools with verified programs"
+            description={
+              evidence.length
+                ? `${schools} ${schools === 1 ? "school" : "schools"} · ${byKind
+                    .map((k) => `${k.n} ${programTypeName(k.kind, k.n !== 1).toLowerCase()}`)
+                    .join(" · ")}`
+                : undefined
+            }
+          >
+            <p className="text-fg-muted max-w-[46rem] text-[0.9375rem]">
+              A school is listed here only when its own website names a concentration, certificate,
+              clinic, center or field placement in {area.name}
+              {children.length ? " or one of its subareas" : ""}. Schools are in alphabetical order.
+              The list is not a ranking, and a school that is absent may still teach the subject.
+            </p>
+            {evidence.length ? (
+              <>
+                <div className="mt-5">
+                  <SchoolEvidenceTable evidence={evidence} />
                 </div>
-              </section>
-            ) : null}
+                <ArrowLink href={`/schools?area=${area.slug}`} className="mt-6">
+                  Filter these schools in the directory
+                </ArrowLink>
+              </>
+            ) : (
+              <div className="border-border bg-surface-muted mt-5 max-w-[46rem] rounded-lg border px-5 py-5">
+                <p className="t-h3">No verified programs yet</p>
+                <p className="text-fg-muted mt-2 text-[0.9375rem]">
+                  No school program has been verified under this area so far. That reflects what has
+                  been reviewed, not what schools offer.{" "}
+                  <Link href="/methodology" className="link">
+                    How programs are verified
+                  </Link>
+                </p>
+              </div>
+            )}
+            <p className="t-meta mt-6 max-w-[46rem]">
+              Program types counted as evidence:{" "}
+              {[...EVIDENCE_KINDS].map((k) => programTypeName(k, true).toLowerCase()).join(", ")}.
+              Joint degrees and advanced degrees are described under{" "}
+              <Link href="/degrees" className="link">
+                Degrees &amp; program types
+              </Link>
+              .
+            </p>
+          </Panel>
 
-            <section id="schools" aria-labelledby="schools-h">
-              <h2 id="schools-h" className="t-h2">
-                Schools with verified programs
-              </h2>
-              <p className="text-fg-muted mt-4 max-w-[44rem] text-[1.0625rem]">
-                A school is listed here only when its own website names a concentration,
-                certificate, clinic, center or field placement in {area.name}
-                {children.length ? " or one of its subareas" : ""}. Schools are in alphabetical
-                order. The list is not a ranking, and a school that is absent may still teach the
-                subject.
-              </p>
-              {evidence.length ? (
-                <>
-                  <p className="t-meta num mt-4">
-                    {schools} {schools === 1 ? "school" : "schools"} ·{" "}
-                    {byKind
-                      .map((k) => `${k.n} ${programTypeName(k.kind, k.n !== 1).toLowerCase()}`)
-                      .join(" · ")}
-                  </p>
-                  <div className="mt-5">
-                    <SchoolEvidenceTable evidence={evidence} />
-                  </div>
-                  <ArrowLink href={`/schools?area=${area.slug}`} className="mt-6">
-                    Filter these schools in the directory
-                  </ArrowLink>
-                </>
-              ) : (
-                <div className="border-border bg-band-warm mt-6 max-w-[44rem] rounded-lg border px-6 py-6">
-                  <p className="t-h3">No verified programs yet</p>
-                  <p className="text-fg-muted mt-2 text-[0.9375rem]">
-                    No school program has been verified under this area so far. That reflects what
-                    has been reviewed, not what schools offer.{" "}
-                    <Link href="/methodology" className="link">
-                      How programs are verified
+          {careers.length ? (
+            <Panel
+              id="careers"
+              title="Legal careers in this area"
+              description="Roles whose profiles name this area. Alphabetical, not a ranking."
+              action={{ href: `/careers?area=${area.slug}`, label: "Explore these careers" }}
+            >
+              <ul className="grid gap-x-8 sm:grid-cols-2">
+                {careers.map((c) => (
+                  <li
+                    key={c.slug}
+                    className="border-border flex items-baseline justify-between gap-4 border-b py-2.5"
+                  >
+                    <Link href={`/careers/${c.slug}`} className="link font-semibold">
+                      {c.title}
                     </Link>
-                  </p>
-                </div>
-              )}
-              <p className="t-meta mt-6 max-w-[44rem]">
-                Program types counted as evidence:{" "}
-                {[...EVIDENCE_KINDS].map((k) => programTypeName(k, true).toLowerCase()).join(", ")}.
-                Joint degrees and advanced degrees are described under{" "}
-                <Link href="/degrees" className="link">
-                  Degrees &amp; program types
-                </Link>
-                .
-              </p>
-            </section>
+                    <span className="t-meta shrink-0">{REQUIRES_JD_LABELS[c.requires_jd]}</span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          ) : null}
 
-            <div className="max-w-[44rem]">
-              <SourceBlock
-                sources={sources.map((s) => ({
-                  organization: s.organization,
-                  title: s.title,
-                  url: s.url,
-                  retrieved: s.retrieved_on,
-                }))}
-              >
-                These references informed what the area covers. The description above is PreLaw
-                Advisor&rsquo;s own and does not reproduce their text.
-              </SourceBlock>
-              <DataFreshness className="mt-6">
-                Description reviewed {formatMonthYear(sources[0]?.retrieved_on ?? area.updated_at)}.
-                Each school program links to the page it was verified against.
-              </DataFreshness>
-            </div>
-          </article>
-        </div>
-      </Band>
+          <div id="sources" className="scroll-mt-44 pt-4">
+            <SourceBlock
+              sources={sources.map((s) => ({
+                organization: s.organization,
+                title: s.title,
+                url: s.url,
+                retrieved: s.retrieved_on,
+              }))}
+            >
+              These references informed what the area covers. The description above is PreLaw
+              Advisor&rsquo;s own and does not reproduce their text.
+            </SourceBlock>
+            <DataFreshness className="mt-6">
+              Description reviewed {formatMonthYear(sources[0]?.retrieved_on ?? area.updated_at)}.
+              Each school program links to the page it was verified against.
+            </DataFreshness>
+          </div>
+        </article>
+      </div>
     </div>
   );
 }

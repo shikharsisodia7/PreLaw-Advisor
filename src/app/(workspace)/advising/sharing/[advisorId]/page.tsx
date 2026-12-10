@@ -10,7 +10,8 @@ import { formatInZone } from "@/lib/advising/time";
 import { revokeAllForAdvisor, revokeGrant, updateSharing } from "@/server/actions/advising";
 import { getSharingForAdvisor, getSharingHistory } from "@/server/advising";
 import { backWith, list, str } from "@/server/forms";
-import { STUDENT_NAV, SubNav } from "@/components/advising/advising-ui";
+
+import { Eye, EyeOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { FlashMessage } from "@/components/ui/flash";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
@@ -73,20 +74,75 @@ export default async function AdvisorSharingPage({
 
   return (
     <div className="space-y-10">
-      <div>
-        <WorkspaceHeader
-          section="Advisor Center"
-          title={`Sharing with ${advisor.displayName}`}
-          description="Nothing is shared unless you check it here. Unchecking a box and saving revokes it immediately."
-          actions={
-            <Link href="/advising/sharing" className="link text-sm">
-              All sharing
-            </Link>
-          }
-        />
-        <SubNav label="Advisor Center" items={STUDENT_NAV} current="/advising/sharing" />
-      </div>
+      <WorkspaceHeader
+        section="Advising"
+        title={`Sharing with ${advisor.displayName}`}
+        description="Nothing is shared unless you check it here. Unchecking a box and saving revokes it immediately."
+        actions={
+          <Link href="/advising/sharing" className="link text-sm">
+            All advisors
+          </Link>
+        }
+      />
       <FlashMessage sp={sp} />
+
+      <WorkspaceSection
+        id="current"
+        title="Shared right now"
+        description={`Everything ${advisor.displayName} can see today. Revoking takes effect at once.`}
+      >
+        {grants.length ? (
+          <>
+            <DataTable caption={`Shared with ${advisor.displayName} right now`} captionHidden>
+              <thead>
+                <tr>
+                  <Th>What</Th>
+                  <Th>Shared since</Th>
+                  <Th>
+                    <span className="sr-only">Actions</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {grants.map((g) => {
+                  const what = `${scopeLabel(g.scope)}${g.itemId ? `: ${titles.get(g.itemId) ?? "Item"}` : ""}`;
+                  return (
+                    <tr key={g.id}>
+                      <Td className="font-semibold">{what}</Td>
+                      <Td className="whitespace-nowrap">
+                        {formatInZone(g.grantedAt, DEFAULT_TIME_ZONE)}
+                      </Td>
+                      <Td className="text-right">
+                        <form action={onRevoke}>
+                          <input type="hidden" name="advisorId" value={advisorId} />
+                          <input type="hidden" name="grantId" value={g.id} />
+                          <SubmitButton size="sm" variant="secondary" pendingText="Revoking…">
+                            Revoke<span className="sr-only"> {what}</span>
+                          </SubmitButton>
+                        </form>
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </DataTable>
+            <form action={onRevokeAll} className="mt-4">
+              <input type="hidden" name="advisorId" value={advisorId} />
+              <ConfirmSubmit
+                message={`Stop sharing everything with ${advisor.displayName}? You will stay connected.`}
+              >
+                Stop sharing everything
+              </ConfirmSubmit>
+            </form>
+          </>
+        ) : (
+          <p className="border-border bg-surface-muted flex items-center gap-2 rounded-md border px-4 py-3 text-sm">
+            <EyeOff className="text-fg-muted h-4 w-4 shrink-0" aria-hidden />
+            You share nothing with {advisor.displayName}. Check a category or item below to share
+            it.
+          </p>
+        )}
+      </WorkspaceSection>
 
       <form action={onSave} className="space-y-10">
         <input type="hidden" name="advisorId" value={advisorId} />
@@ -97,12 +153,14 @@ export default async function AdvisorSharingPage({
         >
           <fieldset>
             <legend className="sr-only">Categories to share</legend>
-            <ul className="divide-border border-border divide-y border-y">
+            <ul className="space-y-2">
               {WHOLE_SCOPES.map((s) => {
                 const info = SCOPE_INFO[s];
                 return (
-                  <li key={s} className="py-4">
-                    <label className="flex cursor-pointer items-start gap-3">
+                  <li key={s}>
+                    <label
+                      className={`flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3.5 ${whole.has(s) ? "border-success/40 bg-success-soft/40" : "border-border hover:bg-surface-muted"}`}
+                    >
                       <input
                         type="checkbox"
                         name="scopes"
@@ -115,9 +173,16 @@ export default async function AdvisorSharingPage({
                         <span className="flex flex-wrap items-center gap-2 font-semibold">
                           {info.label}
                           {whole.has(s) ? (
-                            <Badge tone="success">Shared</Badge>
+                            <Badge
+                              tone="success"
+                              icon={<Eye className="h-3.5 w-3.5" aria-hidden />}
+                            >
+                              Shared
+                            </Badge>
                           ) : (
-                            <Badge>Not shared</Badge>
+                            <Badge icon={<EyeOff className="h-3.5 w-3.5" aria-hidden />}>
+                              Not shared
+                            </Badge>
                           )}
                         </span>
                         <span id={`scope-${s}-d`} className="text-fg-muted mt-1 block text-sm">
@@ -216,49 +281,11 @@ export default async function AdvisorSharingPage({
           )}
         </WorkspaceSection>
 
-        <div className="border-border flex flex-wrap items-center gap-3 border-t pt-5">
+        <div className="bg-surface border-border sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t px-4 py-4 sm:-mx-7 sm:px-7 lg:-mx-9 lg:px-9">
           <SubmitButton>Save sharing choices</SubmitButton>
           <p className="t-meta">Only what is checked will be shared with {advisor.displayName}.</p>
         </div>
       </form>
-
-      <WorkspaceSection id="current" title="Shared right now">
-        {grants.length ? (
-          <>
-            <ul className="divide-border border-border divide-y border-y text-sm">
-              {grants.map((g) => (
-                <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <span>
-                    {scopeLabel(g.scope)}
-                    {g.itemId ? `: ${titles.get(g.itemId) ?? "Item"}` : ""}
-                    <span className="text-fg-muted">
-                      {" "}
-                      · since {formatInZone(g.grantedAt, DEFAULT_TIME_ZONE)}
-                    </span>
-                  </span>
-                  <form action={onRevoke}>
-                    <input type="hidden" name="advisorId" value={advisorId} />
-                    <input type="hidden" name="grantId" value={g.id} />
-                    <SubmitButton size="sm" variant="secondary" pendingText="Revoking…">
-                      Revoke
-                    </SubmitButton>
-                  </form>
-                </li>
-              ))}
-            </ul>
-            <form action={onRevokeAll} className="mt-4">
-              <input type="hidden" name="advisorId" value={advisorId} />
-              <ConfirmSubmit
-                message={`Stop sharing everything with ${advisor.displayName}? You will stay connected.`}
-              >
-                Stop sharing everything
-              </ConfirmSubmit>
-            </form>
-          </>
-        ) : (
-          <p className="text-fg-muted text-sm">You share nothing with {advisor.displayName}.</p>
-        )}
-      </WorkspaceSection>
 
       <WorkspaceSection id="history" title={`History with ${advisor.displayName}`}>
         {history.length ? (
@@ -280,7 +307,11 @@ export default async function AdvisorSharingPage({
                     {scopeLabel(e.scope)}
                     {e.itemTitle ? `: ${e.itemTitle}` : ""}
                   </Td>
-                  <Td>{e.event === "granted" ? "Shared" : "Revoked"}</Td>
+                  <Td>
+                    <Badge tone={e.event === "granted" ? "success" : "neutral"}>
+                      {e.event === "granted" ? "Shared" : "Revoked"}
+                    </Badge>
+                  </Td>
                 </tr>
               ))}
             </tbody>

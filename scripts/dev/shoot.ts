@@ -1,0 +1,67 @@
+/**
+ * Quick visual QA against a LOCAL server: signs in (or signs up) one throwaway local account and
+ * captures the given paths at the given widths.
+ *   npx tsx scripts/dev/shoot.ts <baseUrl> <outDir> <width,width> <path> [path...]
+ * Use "public:" before a path to capture it signed out.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { launchBrowser } from "@/ingest/browser";
+
+const [base = "http://localhost:3120", out = ".data/shoot", widthsArg = "1440", ...paths] =
+  process.argv.slice(2);
+if (!/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(base)) throw new Error("localhost only");
+const EMAIL = "visual-qa@example.test";
+const PASSWORD = "Correct-Horse-9-Battery";
+
+async function main() {
+  fs.mkdirSync(out, { recursive: true });
+  const browser = await launchBrowser();
+  const anon = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message.slice(0, 200)));
+  if (paths.some((p) => !p.startsWith("public:"))) {
+    await page.goto(`${base}/sign-in`);
+    await page.locator("#email").fill(EMAIL);
+    await page.locator("#password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    try {
+      await page.waitForURL((u) => !u.pathname.startsWith("/sign-in"), { timeout: 8000 });
+    } catch {
+      await page.goto(`${base}/sign-up`);
+      await page.locator("#name").fill("Jordan Rivera");
+      await page.locator("#email").fill(EMAIL);
+      await page.locator("#password").fill(PASSWORD);
+      await page.locator("#confirm").fill(PASSWORD);
+      await page.getByRole("checkbox").check();
+      await page.getByRole("button", { name: "Create account" }).click();
+      await page.waitForURL(/\/profile|\/dashboard/);
+    }
+  }
+  const anonPage = await anon.newPage();
+  for (const w of widthsArg.split(",").map(Number)) {
+    for (const raw of paths) {
+      const pub = raw.startsWith("public:");
+      const p = pub ? raw.slice(7) : raw;
+      const pg = pub ? anonPage : page;
+      await pg.setViewportSize({ width: w, height: 900 });
+      const res = await pg.goto(base + p, { waitUntil: "load" });
+      await pg.evaluate(() => document.fonts.ready);
+      await pg.waitForTimeout(250);
+      const overflow = await pg.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      const name = `${p.replace(/^\//, "").replace(/[^\w-]+/g, "_") || "home"}-${w}.png`;
+      await pg.screenshot({ path: path.join(out, name), fullPage: true });
+      console.info(`${res?.status()} ${name}${overflow > 1 ? ` OVERFLOW ${overflow}px` : ""}`);
+    }
+  }
+  if (errors.length) console.info("page errors:\n" + errors.join("\n"));
+  await browser.close();
+}
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -12,7 +12,6 @@ import {
   SECTION_LABELS,
   SECTION_STYLE,
   SECTION_TYPES,
-  TEST_FORMAT_SHORT,
 } from "@/lib/lsat/taxonomy";
 import {
   fmt,
@@ -42,6 +41,7 @@ import { EmptyState } from "@/components/ui/states";
 import { LineChart, niceTicks } from "@/components/data/line-chart";
 import { ScoreBars, WeeklyMinutesChart } from "@/components/lsat/bar-charts";
 import { DescriptiveNote, KindSummaryBlock } from "@/components/lsat/bits";
+import { ScoreTrendChart } from "@/components/lsat/score-trend";
 
 export const metadata: Metadata = { title: "LSAT analytics" };
 export const dynamic = "force-dynamic";
@@ -110,7 +110,10 @@ export default async function AnalyticsPage({
         description="Descriptive summaries of the attempts and study sessions you recorded. Each kind of attempt is summarized on its own, and nothing here predicts a future score."
       />
 
-      <section aria-labelledby="range-h" className="border-border bg-surface rounded-lg border p-4">
+      <section
+        aria-labelledby="range-h"
+        className="bg-surface-muted border-border rounded-lg border p-4 sm:px-5"
+      >
         <h2 id="range-h" className="font-sans text-sm font-bold">
           Date range
           <span className="text-fg-muted ml-2 font-normal">{rangeLabel}</span>
@@ -122,7 +125,7 @@ export default async function AnalyticsPage({
                 key={p.key}
                 href={`/lsat/analytics${qs({ range: p.key === "all" ? null : p.key })}`}
                 aria-current={rangeKey === p.key ? "true" : undefined}
-                className="border-border aria-[current=true]:border-primary aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-md border px-3 py-1.5 text-xs font-semibold"
+                className="border-border-strong bg-surface hover:border-fg aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary rounded-full border px-3.5 py-1.5 text-xs font-semibold"
               >
                 {p.label}
               </Link>
@@ -169,71 +172,13 @@ export default async function AnalyticsPage({
         </p>
       </WorkspaceSection>
 
-      <WorkspaceSection id="history" title="Score history">
+      <WorkspaceSection
+        id="history"
+        title="Score history"
+        description="One series per kind, each with its own color, marker and line style. The dotted line is your target."
+      >
         {hasScores ? (
-          <LineChart
-            title="Scaled scores over time, one series per kind"
-            summary={`Scores over time. ${ATTEMPT_KINDS.filter((k) => series[k].length)
-              .map(
-                (k) =>
-                  `${ATTEMPT_KIND_LABELS[k]}: ${series[k].map((p) => `${p.score} on ${shortDate(p.date)}`).join(", ")}.`,
-              )
-              .join(" ")}${target?.targetScore ? ` Target score ${target.targetScore}.` : ""}`}
-            series={ATTEMPT_KINDS.map((k) => ({
-              id: k,
-              name: ATTEMPT_KIND_LABELS[k],
-              ...KIND_STYLE[k],
-              points: series[k].map((p) => ({
-                x: dayNumber(p.date),
-                y: p.score,
-                label: `${ATTEMPT_KIND_LABELS[k]}, ${shortDate(p.date)}: ${p.score}${p.testName ? ` (${p.testName})` : ""}`,
-              })),
-            }))}
-            xDomain={dayDomain(allPoints.map((p) => p.date))}
-            yDomain={scoreDomain([
-              ...allPoints.map((p) => p.score),
-              ...(target?.targetScore ? [target.targetScore] : []),
-            ])}
-            xTicks={dateTicks(dayDomain(allPoints.map((p) => p.date)))}
-            yTicks={niceTicks(
-              ...scoreDomain([
-                ...allPoints.map((p) => p.score),
-                ...(target?.targetScore ? [target.targetScore] : []),
-              ]),
-              5,
-            )}
-            references={
-              target?.targetScore
-                ? [{ y: target.targetScore, label: `Target ${target.targetScore}` }]
-                : []
-            }
-            table={
-              <DataTable caption="Scored attempts in the range, oldest first">
-                <thead>
-                  <tr>
-                    <Th>Date</Th>
-                    <Th>Kind</Th>
-                    <Th>Test</Th>
-                    <Th>Format</Th>
-                    <Th className="text-right">Score</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...allPoints]
-                    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
-                    .map((p) => (
-                      <tr key={p.id}>
-                        <Td>{shortDate(p.date)}</Td>
-                        <Td>{ATTEMPT_KIND_LABELS[attempts.find((a) => a.id === p.id)!.kind]}</Td>
-                        <Td>{p.testName ?? "—"}</Td>
-                        <Td>{TEST_FORMAT_SHORT[p.format]}</Td>
-                        <TdNum>{p.score}</TdNum>
-                      </tr>
-                    ))}
-                </tbody>
-              </DataTable>
-            }
-          />
+          <ScoreTrendChart attempts={attempts} range={range} target={target?.targetScore ?? null} />
         ) : (
           <EmptyState
             title="No dated, scored attempts in this range"

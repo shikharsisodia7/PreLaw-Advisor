@@ -43,7 +43,6 @@ export default async function AdvisorEventsPage({
       <PortalHeader
         title="Events"
         description="New events start as drafts. Publishing makes an event visible to its audience; a published event can be cancelled but not deleted."
-        current={PATH}
       />
       <FlashMessage sp={sp} />
 

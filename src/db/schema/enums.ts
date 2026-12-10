@@ -162,6 +162,7 @@ export const applicationStatus = pgEnum("application_status", [
 export const checklistStatus = pgEnum("checklist_status", [
   "not_started",
   "in_progress",
+  "waiting",
   "ready",
   "submitted",
   "complete",

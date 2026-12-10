@@ -49,7 +49,7 @@ export function SaveButton({
         aria-pressed={saved}
         title={compact ? (saved ? "Saved: remove" : "Save this school") : undefined}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-md text-sm font-bold transition-colors disabled:opacity-60",
+          "inline-flex items-center gap-1.5 rounded-full text-sm font-bold transition-colors disabled:opacity-60",
           compact ? "h-9 w-9 justify-center" : "h-10 px-5",
           saved ? "pill-dark" : "pill-outline hover:opacity-70",
         )}

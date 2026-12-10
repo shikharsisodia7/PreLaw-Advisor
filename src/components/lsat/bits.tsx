@@ -83,7 +83,8 @@ export function KindSummaryBlock({
   return (
     <section
       aria-labelledby={`kind-${s.kind}-h`}
-      className="border-border bg-surface rounded-lg border p-4"
+      className="border-border bg-surface rounded-lg border border-t-[3px] p-4"
+      style={{ borderTopColor: style.color }}
     >
       <h3 id={`kind-${s.kind}-h`} className="flex items-center gap-2 font-sans text-base font-bold">
         <LegendSwatch color={style.color} marker={style.marker} dashed={style.dashed} />
@@ -160,6 +161,98 @@ export function NoQuestionTextNote({ className }: { className?: string }) {
 
 export function DescriptiveNote({ children }: { children: ReactNode }) {
   return (
-    <p className="border-slate bg-slate-soft text-fg border-l-4 px-4 py-3 text-sm">{children}</p>
+    <p className="border-slate bg-slate-soft text-fg rounded-r-md border-l-4 px-4 py-3 text-sm">
+      {children}
+    </p>
+  );
+}
+
+/** Where a key figure comes from. Official and practice scores are always labeled apart. */
+export type FigureSource = "official" | "practice" | "diagnostic" | "goal" | "plan" | "journal";
+
+const SOURCE_TAG: Record<FigureSource, { label: string; tone: Tone }> = {
+  official: { label: "Official", tone: "primary" },
+  practice: { label: "Practice", tone: "info" },
+  diagnostic: { label: "Diagnostic", tone: "warning" },
+  goal: { label: "Your goal", tone: "neutral" },
+  plan: { label: "Your plan", tone: "neutral" },
+  journal: { label: "Journal", tone: "neutral" },
+};
+
+/**
+ * One key figure in the portal style: a label, a large tabular value, a line of context and a
+ * tag that says where the number comes from (an official score is never shown untagged beside a
+ * practice score). Used inside <KeyFigures>.
+ */
+export function KeyFigure({
+  label,
+  value,
+  sub,
+  source,
+  className,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  sub?: ReactNode;
+  source?: FigureSource;
+  className?: string;
+}) {
+  const tag = source ? SOURCE_TAG[source] : null;
+  const empty = value === null || value === undefined || value === "";
+  return (
+    <div
+      className={cn(
+        "border-border bg-surface flex min-w-0 flex-col rounded-lg border px-4 py-3.5",
+        source === "official" && "border-t-primary border-t-[3px]",
+        source === "practice" && "border-t-slate border-t-[3px]",
+        className,
+      )}
+    >
+      <dt className="text-fg-muted flex min-w-0 flex-wrap-reverse items-start justify-between gap-x-2 gap-y-1 text-[0.8125rem] leading-snug font-semibold">
+        <span className="min-w-0">{label}</span>
+        {tag ? (
+          <span className="shrink-0" aria-hidden>
+            <Badge tone={tag.tone} className="px-2 py-0 text-[0.6875rem]">
+              {tag.label}
+            </Badge>
+          </span>
+        ) : null}
+      </dt>
+      <dd className="num text-fg mt-1.5 text-[1.875rem] leading-none font-bold tracking-tight">
+        {empty ? (
+          <span className="text-fg-muted text-base font-semibold">Not recorded</span>
+        ) : (
+          value
+        )}
+        {tag ? <span className="sr-only"> ({tag.label.toLowerCase()})</span> : null}
+      </dd>
+      {sub ? <dd className="t-meta mt-1.5">{sub}</dd> : null}
+    </div>
+  );
+}
+
+/** A row of key figures (a definition list), two across on phones and up to four on desktop. */
+export function KeyFigures({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <dl aria-label={label} className={cn("grid grid-cols-2 gap-3 lg:grid-cols-4", className)}>
+      {children}
+    </dl>
+  );
+}
+
+/** The shaded box that holds a filter form above a table or list. */
+export function FilterBox({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("bg-surface-muted border-border mb-5 rounded-lg border p-4", className)}>
+      {children}
+    </div>
   );
 }

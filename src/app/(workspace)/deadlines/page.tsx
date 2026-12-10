@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
-import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Download, Trash2 } from "lucide-react";
 import { admissionsCycles, applications, lawSchools, userDeadlines } from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
 import {
@@ -17,11 +17,15 @@ import { humanize } from "@/lib/status";
 import { deleteDeadline, saveDeadline, toggleDeadlineDone } from "@/server/actions/workspace";
 import { backWith, str } from "@/server/forms";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader } from "@/components/ui/card";
+import { buttonClass } from "@/components/ui/button";
 import { FlashMessage } from "@/components/ui/flash";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { Panel } from "@/components/ui/panel";
 import { EmptyState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit";
+import { DataTable, Td, Th } from "@/components/ui/table";
+import { FilterTabs, StatGrid } from "@/components/workspace/filter-tabs";
+import { WorkspaceHeader } from "@/components/workspace/page-header";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Deadlines" };
@@ -40,7 +44,183 @@ const KINDS = [
   "second_deposit",
   "other",
 ] as const;
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAYS = [
+  ["Sun", "Sunday"],
+  ["Mon", "Monday"],
+  ["Tue", "Tuesday"],
+  ["Wed", "Wednesday"],
+  ["Thu", "Thursday"],
+  ["Fri", "Friday"],
+  ["Sat", "Saturday"],
+] as const;
+
+type Item = {
+  d: typeof userDeadlines.$inferSelect;
+  school: string | null;
+};
+type Action = (fd: FormData) => Promise<void>;
+
+/** "YYYY-MM" for a year and month, with month overflow carried into the year. */
+function ym(year: number, month: number) {
+  const y = year + Math.floor((month - 1) / 12);
+  const m = ((((month - 1) % 12) + 12) % 12) + 1;
+  return `${y}-${String(m).padStart(2, "0")}`;
+}
+
+/** Month name for a YYYY-MM value, formatted at UTC noon of day 1 so no zone can shift it. */
+function monthName(year: number, month: number) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, 1, 12)));
+}
+
+function DoneToggle({ item, action }: { item: Item; action: Action }) {
+  const done = !!item.d.completedAt;
+  return (
+    <form action={action}>
+      <input type="hidden" name="id" value={item.d.id} />
+      <input type="hidden" name="done" value={done ? "0" : "1"} />
+      <button
+        className={cn(
+          "flex h-6 w-6 items-center justify-center rounded border-2",
+          done
+            ? "border-success bg-success text-surface"
+            : "border-border-strong hover:border-fg bg-surface",
+        )}
+        aria-label={done ? `Mark ${item.d.title} not done` : `Mark ${item.d.title} done`}
+      >
+        {done ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden /> : null}
+      </button>
+    </form>
+  );
+}
+
+function DeadlineTable({
+  caption,
+  items,
+  today,
+  onToggle,
+  onDelete,
+}: {
+  caption: string;
+  items: Item[];
+  today: string;
+  onToggle: Action;
+  onDelete: Action;
+}) {
+  return (
+    <DataTable
+      caption={caption}
+      captionHidden
+      className="rounded-lg border max-sm:[&_table]:min-w-0"
+    >
+      <thead>
+        <tr>
+          <Th className="w-12">
+            <span className="sr-only">Done</span>
+          </Th>
+          <Th>Deadline</Th>
+          <Th className="hidden sm:table-cell">School</Th>
+          <Th className="hidden sm:table-cell">Due</Th>
+          <Th className="hidden sm:table-cell">Time</Th>
+          <Th>
+            <span className="sr-only">Remove</span>
+          </Th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((i) => {
+          const done = !!i.d.completedAt;
+          const u = urgency(i.d.dueDate, today);
+          return (
+            <tr key={i.d.id} className="hover:bg-surface-muted">
+              <Td>
+                <DoneToggle item={i} action={onToggle} />
+              </Td>
+              <Td className="sm:min-w-48">
+                <span className={cn("font-semibold", done && "text-fg-muted line-through")}>
+                  {i.d.title}
+                </span>
+                {done ? <span className="sr-only"> (done)</span> : null}
+                {i.d.source === "official" ? (
+                  <Badge tone="info" className="ml-2 align-middle">
+                    Official
+                  </Badge>
+                ) : null}
+                <span className="t-meta block">{humanize(i.d.kind)}</span>
+                {/* Narrow screens: the date, school and time move under the title. */}
+                <span className="mt-1 block text-sm sm:hidden">
+                  <span className="num font-semibold">
+                    {formatDateOnly(i.d.dueDate, { short: true, withWeekday: true })}
+                  </span>
+                  {formatDeadlineTime(i.d.dueTime, i.d.timeZone)
+                    ? ` · ${formatDeadlineTime(i.d.dueTime, i.d.timeZone)}`
+                    : ""}
+                  {!done ? (
+                    <span
+                      className={cn(
+                        "block text-xs",
+                        u === "past" ? "text-danger font-semibold" : "text-fg-muted",
+                      )}
+                    >
+                      {relativeLabel(i.d.dueDate, today)}
+                    </span>
+                  ) : null}
+                  {i.school ? <span className="t-meta block">{i.school}</span> : null}
+                </span>
+                {i.d.notes ? (
+                  <span className="text-fg-muted mt-0.5 line-clamp-2 block text-xs">
+                    {i.d.notes}
+                  </span>
+                ) : null}
+              </Td>
+              <Td className="hidden min-w-32 sm:table-cell">
+                {i.school ?? <span className="text-fg-muted">Not tied to a school</span>}
+              </Td>
+              <Td className="hidden whitespace-nowrap sm:table-cell">
+                <span className="num font-semibold">
+                  {formatDateOnly(i.d.dueDate, { short: true, withWeekday: true })}
+                </span>
+                {!done ? (
+                  <span
+                    className={cn(
+                      "block text-xs",
+                      u === "past"
+                        ? "text-danger font-semibold"
+                        : u === "today" || u === "this_week"
+                          ? "text-warning font-semibold"
+                          : "text-fg-muted",
+                    )}
+                  >
+                    {relativeLabel(i.d.dueDate, today)}
+                  </span>
+                ) : (
+                  <span className="text-fg-muted block text-xs">Done</span>
+                )}
+              </Td>
+              <Td className="text-fg-muted hidden whitespace-nowrap sm:table-cell">
+                {formatDeadlineTime(i.d.dueTime, i.d.timeZone) ?? "No time published"}
+              </Td>
+              <Td className="text-right">
+                <form action={onDelete}>
+                  <input type="hidden" name="id" value={i.d.id} />
+                  <button
+                    className="text-fg-muted hover:text-danger hover:bg-danger-soft rounded p-1.5"
+                    aria-label={`Delete ${i.d.title}`}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden />
+                  </button>
+                </form>
+              </Td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </DataTable>
+  );
+}
 
 export default async function DeadlinesPage({
   searchParams,
@@ -51,6 +231,8 @@ export default async function DeadlinesPage({
   const user = await requireUser("/deadlines");
   const today = todayIn();
   const m = /^(\d{4})-(\d{2})$/.exec(sp.month ?? "");
+  // `?month=` alone (older links) also opens the calendar.
+  const calendar = sp.view === "calendar" || (!sp.view && !!m);
   const year = m ? Number(m[1]) : Number(today.slice(0, 4));
   const month = m ? Math.min(12, Math.max(1, Number(m[2]))) : Number(today.slice(5, 7));
   const { items, apps } = await withUserScope(user.id, async (tx) => ({
@@ -66,18 +248,15 @@ export default async function DeadlinesPage({
       .innerJoin(admissionsCycles, eq(admissionsCycles.id, applications.cycleId))
       .orderBy(asc(lawSchools.name)),
   }));
-  const grid = monthGrid(year, month);
-  const byDate = new Map<string, typeof items>();
-  for (const i of items) byDate.set(i.d.dueDate, [...(byDate.get(i.d.dueDate) ?? []), i]);
-  const prev = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, "0")}`;
-  const next = month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, "0")}`;
-  const monthLabel = new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(year, month - 1, 1)));
+
+  const thisMonth = ym(year, month);
+  const calHref = (v: string) => `/deadlines?view=calendar&month=${v}`;
+  const self = calendar ? calHref(thisMonth) : "/deadlines";
+
   const upcoming = items.filter((i) => !i.d.completedAt && i.d.dueDate >= today);
-  const self = `/deadlines${sp.month ? `?month=${sp.month}` : ""}`;
+  const overdue = items.filter((i) => !i.d.completedAt && i.d.dueDate < today);
+  const done = items.filter((i) => i.d.completedAt);
+  const soon = upcoming.filter((i) => urgency(i.d.dueDate, today) !== "later").length;
 
   async function onAdd(fd: FormData) {
     "use server";
@@ -90,7 +269,7 @@ export default async function DeadlinesPage({
       applicationId: str(fd, "applicationId") || null,
       notes: str(fd, "notes"),
     });
-    backWith("/deadlines", res, "Deadline added.");
+    backWith(self, res, "Deadline added.");
   }
   async function onToggle(fd: FormData) {
     "use server";
@@ -101,255 +280,286 @@ export default async function DeadlinesPage({
     backWith(self, await deleteDeadline(str(fd, "id")), "Deadline removed.");
   }
 
+  // Calendar data: compare date-only strings; never parse them into Date for display.
+  const grid = monthGrid(year, month);
+  const byDate = new Map<string, Item[]>();
+  for (const i of items) byDate.set(i.d.dueDate, [...(byDate.get(i.d.dueDate) ?? []), i]);
+  const inMonth = items.filter((i) => i.d.dueDate.startsWith(`${thisMonth}-`));
+  const label = monthName(year, month);
+
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="t-h2">Deadlines</h1>
-          <p className="text-fg-muted mt-1 text-sm">
-            Dates are calendar days. When a school publishes only a date, no time is shown — confirm
-            exact cut-off times on the school&rsquo;s site.
-          </p>
-        </div>
-        {upcoming.length ? (
-          // Plain anchor: a file download, not a client-side navigation.
-          <a
-            href="/api/deadlines/calendar"
-            download
-            className="border-border hover:bg-surface-muted inline-flex h-10 shrink-0 items-center rounded-lg border px-4 text-sm font-medium"
-          >
-            Export to calendar (.ics)
-          </a>
-        ) : null}
-      </header>
+    <div className="space-y-7">
+      <WorkspaceHeader
+        section="My Applications"
+        title="Deadlines & calendar"
+        description="Dates are calendar days. When a school publishes only a date, no time is shown, so confirm exact cut-off times on the school's own site."
+        actions={
+          upcoming.length ? (
+            // Plain anchor: a file download, not a client-side navigation.
+            <a href="/api/deadlines/calendar" download className={buttonClass("secondary", "md")}>
+              <Download className="h-4 w-4" aria-hidden />
+              Export to calendar (.ics)
+            </a>
+          ) : null
+        }
+      />
       <FlashMessage sp={sp} />
 
-      <Card>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold">{monthLabel}</h2>
-          <div className="flex gap-1">
+      {items.length ? (
+        <StatGrid
+          items={[
+            { label: "Upcoming", value: upcoming.length },
+            { label: "Within 30 days", value: soon },
+            { label: "Past, not done", value: overdue.length },
+            { label: "Done", value: done.length },
+          ]}
+        />
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <FilterTabs
+          label="Deadline views"
+          items={[
+            { href: "/deadlines", label: "List", current: !calendar },
+            { href: calHref(thisMonth), label: "Month calendar", current: calendar },
+          ]}
+        />
+        {calendar ? (
+          <div className="flex items-center gap-2">
             <Link
-              href={`/deadlines?month=${prev}`}
-              className="border-border hover:bg-surface-muted inline-flex h-9 w-9 items-center justify-center rounded-lg border"
+              href={calHref(ym(year, month - 1))}
+              className={buttonClass("secondary", "sm", "w-8 px-0!")}
               aria-label="Previous month"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </Link>
-            <Link
-              href="/deadlines"
-              className="border-border hover:bg-surface-muted inline-flex h-9 items-center rounded-lg border px-3 text-sm"
-            >
+            <Link href={calHref(today.slice(0, 7))} className={buttonClass("secondary", "sm")}>
               Today
             </Link>
             <Link
-              href={`/deadlines?month=${next}`}
-              className="border-border hover:bg-surface-muted inline-flex h-9 w-9 items-center justify-center rounded-lg border"
+              href={calHref(ym(year, month + 1))}
+              className={buttonClass("secondary", "sm", "w-8 px-0!")}
               aria-label="Next month"
             >
               <ChevronRight className="h-4 w-4" aria-hidden />
             </Link>
           </div>
-        </div>
-        <table className="hidden w-full table-fixed border-collapse text-sm sm:table">
-          <caption className="sr-only">Deadlines in {monthLabel}</caption>
-          <thead>
-            <tr>
-              {WEEKDAYS.map((d) => (
-                <th key={d} scope="col" className="text-fg-muted pb-2 text-xs font-medium">
-                  {d}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {grid.map((week, wi) => (
-              <tr key={wi}>
-                {week.map((day, di) => (
-                  <td
-                    key={di}
-                    className={cn(
-                      "border-border h-24 border p-1 align-top",
-                      !day && "bg-surface-muted/40",
-                      day === today && "bg-primary-soft/50",
-                    )}
-                  >
-                    {day ? (
-                      <>
-                        <div
+        ) : null}
+      </div>
+
+      {calendar ? (
+        <section aria-labelledby="month-h" className="space-y-4">
+          <h2 id="month-h" className="t-h3">
+            {label}
+          </h2>
+          <div className="border-border hidden overflow-hidden rounded-lg border sm:block">
+            <table className="w-full table-fixed border-collapse text-sm">
+              <caption className="sr-only">Deadlines in {label}</caption>
+              <thead>
+                <tr>
+                  {WEEKDAYS.map(([short, long]) => (
+                    <th
+                      key={short}
+                      scope="col"
+                      className="border-border bg-surface-muted border-b px-2 py-2 text-left text-[0.8125rem] font-bold"
+                    >
+                      <abbr title={long} className="no-underline">
+                        {short}
+                      </abbr>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {grid.map((week, wi) => (
+                  <tr key={wi}>
+                    {week.map((day, di) => {
+                      const list = day ? (byDate.get(day) ?? []) : [];
+                      return (
+                        <td
+                          key={di}
                           className={cn(
-                            "text-xs",
-                            day === today ? "text-primary-strong font-bold" : "text-fg-muted",
+                            "border-border h-28 border-r border-b p-1.5 align-top last:border-r-0",
+                            !day && "bg-surface-muted",
                           )}
                         >
-                          {Number(day.slice(8))}
-                        </div>
-                        <ul className="mt-0.5 space-y-0.5">
-                          {(byDate.get(day) ?? []).slice(0, 3).map((i) => (
-                            <li
-                              key={i.d.id}
-                              className={cn(
-                                "truncate rounded px-1 text-[11px]",
-                                i.d.completedAt
-                                  ? "bg-surface-muted text-fg-muted line-through"
-                                  : "bg-info-soft text-info",
-                              )}
-                              title={`${i.d.title}${i.school ? ` — ${i.school}` : ""}`}
-                            >
-                              {i.d.title}
-                            </li>
-                          ))}
-                          {(byDate.get(day)?.length ?? 0) > 3 ? (
-                            <li className="text-fg-muted text-[11px]">
-                              +{byDate.get(day)!.length - 3} more
-                            </li>
+                          {day ? (
+                            <>
+                              <span
+                                className={cn(
+                                  "num inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-semibold",
+                                  day === today ? "bg-primary text-surface" : "text-fg-muted",
+                                )}
+                              >
+                                {Number(day.slice(8))}
+                                {day === today ? <span className="sr-only"> (today)</span> : null}
+                              </span>
+                              {list.length ? (
+                                <ul className="mt-1 space-y-1">
+                                  {list.slice(0, 3).map((i) => {
+                                    const isDone = !!i.d.completedAt;
+                                    const past = !isDone && i.d.dueDate < today;
+                                    return (
+                                      <li
+                                        key={i.d.id}
+                                        className={cn(
+                                          "truncate rounded border-l-[3px] px-1.5 py-0.5 text-xs leading-snug",
+                                          isDone
+                                            ? "border-border-strong bg-surface-muted text-fg-muted line-through"
+                                            : past
+                                              ? "border-danger bg-danger-soft text-danger"
+                                              : "border-primary bg-primary-soft text-primary-strong",
+                                        )}
+                                        title={`${i.d.title}${i.school ? ` — ${i.school}` : ""}`}
+                                      >
+                                        {i.d.title}
+                                        {isDone ? <span className="sr-only"> (done)</span> : null}
+                                      </li>
+                                    );
+                                  })}
+                                  {list.length > 3 ? (
+                                    <li className="text-fg-muted px-1 text-xs">
+                                      +{list.length - 3} more
+                                    </li>
+                                  ) : null}
+                                </ul>
+                              ) : null}
+                            </>
                           ) : null}
-                        </ul>
-                      </>
-                    ) : null}
-                  </td>
+                        </td>
+                      );
+                    })}
+                  </tr>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="text-fg-muted text-sm sm:hidden">
-          The month grid is available on wider screens; your deadlines are listed below.
-        </p>
-      </Card>
+              </tbody>
+            </table>
+          </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-        <Card>
-          <CardHeader title="All deadlines" description={`${upcoming.length} upcoming`} />
-          {items.length ? (
-            <ul className="divide-border divide-y">
-              {items.map((i) => {
-                const u = urgency(i.d.dueDate, today);
-                return (
-                  <li key={i.d.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
-                    <form action={onToggle}>
-                      <input type="hidden" name="id" value={i.d.id} />
-                      <input type="hidden" name="done" value={i.d.completedAt ? "0" : "1"} />
-                      <button
-                        className={cn(
-                          "h-5 w-5 rounded border",
-                          i.d.completedAt ? "border-success bg-success" : "border-border-strong",
-                        )}
-                        aria-label={
-                          i.d.completedAt ? `Mark ${i.d.title} not done` : `Mark ${i.d.title} done`
-                        }
-                      >
-                        {i.d.completedAt ? (
-                          <span className="block text-center text-[11px] leading-5 text-white">
-                            ✓
-                          </span>
-                        ) : null}
-                      </button>
-                    </form>
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={cn(
-                          "font-medium",
-                          i.d.completedAt && "text-fg-muted line-through",
-                        )}
-                      >
-                        {i.d.title}{" "}
-                        {i.d.source === "official" ? (
-                          <Badge tone="info" className="ml-1">
-                            Official
-                          </Badge>
-                        ) : null}
-                      </p>
-                      <p className="text-fg-muted text-xs">
-                        {[i.school, humanize(i.d.kind)].filter(Boolean).join(" · ")}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="num">
-                        {formatDateOnly(i.d.dueDate, { short: true, withWeekday: true })}
-                      </p>
-                      <p className="text-fg-muted text-xs">
-                        {formatDeadlineTime(i.d.dueTime, i.d.timeZone) ?? "No time published"}
-                        {!i.d.completedAt ? (
-                          <>
-                            {" "}
-                            ·{" "}
-                            <span
-                              className={
-                                u === "past"
-                                  ? "text-danger"
-                                  : u === "today" || u === "this_week"
-                                    ? "text-warning"
-                                    : ""
-                              }
-                            >
-                              {relativeLabel(i.d.dueDate, today)}
-                            </span>
-                          </>
-                        ) : null}
-                      </p>
-                    </div>
-                    <form action={onDelete}>
-                      <input type="hidden" name="id" value={i.d.id} />
-                      <button
-                        className="text-fg-muted hover:text-danger rounded p-1"
-                        aria-label={`Delete ${i.d.title}`}
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden />
-                      </button>
-                    </form>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <EmptyState title="No deadlines yet">
-              Add your own, or import verified official deadlines from an application workspace.
-            </EmptyState>
-          )}
-        </Card>
-        <Card>
-          <CardHeader title="Add a deadline" as="h2" />
-          <form action={onAdd} className="space-y-3">
-            <Field label="Title" htmlFor="title" required>
-              <Input id="title" name="title" required maxLength={200} />
+          <div>
+            <h3 className="mb-2 font-bold">
+              {inMonth.length
+                ? `${inMonth.length} ${inMonth.length === 1 ? "deadline" : "deadlines"} in ${label}`
+                : `Nothing due in ${label}`}
+            </h3>
+            {inMonth.length ? (
+              <DeadlineTable
+                caption={`Deadlines in ${label}`}
+                items={inMonth}
+                today={today}
+                onToggle={onToggle}
+                onDelete={onDelete}
+              />
+            ) : (
+              <p className="text-fg-muted text-[0.9375rem]">
+                Use the arrows to move between months, or add a deadline below.
+              </p>
+            )}
+          </div>
+        </section>
+      ) : items.length ? (
+        <div className="space-y-7">
+          <section aria-labelledby="upcoming-h" className="space-y-3">
+            <h2 id="upcoming-h" className="t-h3">
+              Upcoming
+            </h2>
+            {upcoming.length ? (
+              <DeadlineTable
+                caption="Upcoming deadlines"
+                items={upcoming}
+                today={today}
+                onToggle={onToggle}
+                onDelete={onDelete}
+              />
+            ) : (
+              <p className="text-fg-muted text-[0.9375rem]">
+                Nothing upcoming. Add the next date you are working toward below.
+              </p>
+            )}
+          </section>
+          {overdue.length ? (
+            <section aria-labelledby="overdue-h" className="space-y-3">
+              <h2 id="overdue-h" className="t-h3">
+                Past and not marked done
+              </h2>
+              <DeadlineTable
+                caption="Past deadlines not marked done"
+                items={overdue}
+                today={today}
+                onToggle={onToggle}
+                onDelete={onDelete}
+              />
+            </section>
+          ) : null}
+          {done.length ? (
+            <details className="group">
+              <summary className="t-h3 cursor-pointer">Done ({done.length})</summary>
+              <div className="mt-3">
+                <DeadlineTable
+                  caption="Deadlines marked done"
+                  items={done}
+                  today={today}
+                  onToggle={onToggle}
+                  onDelete={onDelete}
+                />
+              </div>
+            </details>
+          ) : null}
+        </div>
+      ) : (
+        <EmptyState title="No deadlines yet">
+          Add your own with the form below, or open an application record and import that
+          school&rsquo;s verified official deadlines. They will appear here and on the month
+          calendar.
+        </EmptyState>
+      )}
+
+      <Panel
+        id="add-deadline"
+        title="Add a deadline"
+        description="Fields marked with an asterisk are required. Leave the time empty when the school publishes only a date."
+      >
+        <form action={onAdd} className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+          <Field label="Title" htmlFor="title" required>
+            <Input id="title" name="title" required maxLength={200} />
+          </Field>
+          <Field label="Type" htmlFor="kind">
+            <Select id="kind" name="kind" defaultValue="other">
+              {KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {humanize(k)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Date" htmlFor="dueDate" required>
+            <Input id="dueDate" name="dueDate" type="date" required />
+          </Field>
+          <div className="grid grid-cols-2 gap-x-4">
+            <Field label="Time (optional)" htmlFor="dueTime">
+              <Input id="dueTime" name="dueTime" type="time" />
             </Field>
-            <Field label="Type" htmlFor="kind">
-              <Select id="kind" name="kind" defaultValue="other">
-                {KINDS.map((k) => (
-                  <option key={k} value={k}>
-                    {humanize(k)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <div className="grid grid-cols-2 gap-2">
-              <Field label="Date" htmlFor="dueDate" required>
-                <Input id="dueDate" name="dueDate" type="date" required />
-              </Field>
-              <Field label="Time (optional)" htmlFor="dueTime">
-                <Input id="dueTime" name="dueTime" type="time" />
-              </Field>
-            </div>
-            <Field label="Time zone (if a time is set)" htmlFor="timeZone">
+            <Field label="Time zone" htmlFor="timeZone" hint="If a time is set">
               <Input id="timeZone" name="timeZone" placeholder="e.g. ET" maxLength={60} />
             </Field>
-            <Field label="Application" htmlFor="applicationId">
-              <Select id="applicationId" name="applicationId" defaultValue="">
-                <option value="">Not tied to an application</option>
-                {apps.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.school} ({a.cycle})
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Notes" htmlFor="notes">
-              <Textarea id="notes" name="notes" maxLength={2000} className="min-h-14" />
-            </Field>
-            <SubmitButton className="w-full">Add deadline</SubmitButton>
-          </form>
-        </Card>
-      </div>
+          </div>
+          <Field label="Application" htmlFor="applicationId" className="sm:col-span-2">
+            <Select id="applicationId" name="applicationId" defaultValue="">
+              <option value="">Not tied to an application</option>
+              {apps.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.school} ({a.cycle})
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Notes" htmlFor="notes" className="sm:col-span-2">
+            <Textarea id="notes" name="notes" maxLength={2000} className="min-h-16" />
+          </Field>
+          <div className="border-border border-t pt-4 sm:col-span-2">
+            <SubmitButton>Add deadline</SubmitButton>
+          </div>
+        </form>
+      </Panel>
     </div>
   );
 }

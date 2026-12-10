@@ -7,8 +7,13 @@ import { estimateCost } from "@/lib/costs";
 import { requireUser } from "@/lib/session";
 import { latestCosts } from "@/server/costs";
 import { fmt } from "@/components/data/value";
-import { Card, CardHeader } from "@/components/ui/card";
+import { ProvenanceBadge, ProvenanceLegend } from "@/components/finance/provenance";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
+import { Field, Select } from "@/components/ui/form";
+import { Panel } from "@/components/ui/panel";
 import { EmptyState } from "@/components/ui/states";
+import { Td, TdNum, Th } from "@/components/ui/table";
+import { WorkspaceHeader } from "@/components/workspace/page-header";
 import { CostCalculator } from "@/components/workspace/cost-calculator";
 
 export const metadata: Metadata = { title: "Costs & offers" };
@@ -22,6 +27,9 @@ export default async function CostsPage({
   const sp = await searchParams;
   const user = await requireUser("/costs");
   const residency = sp.residency === "resident" ? "resident" : "nonresident";
+  // Assumptions the student can change (kept in the address so the view can be shared or saved).
+  const years = ["1", "2", "3", "4"].includes(sp.years ?? "") ? Number(sp.years) : 3;
+  const livingBasis = sp.living === "on" ? "on" : sp.living === "none" ? "none" : "off";
   const { admitted, allApps } = await withUserScope(user.id, async (tx) => {
     const admitted = await tx
       .select({
@@ -64,15 +72,18 @@ export default async function CostsPage({
     const c = costs.get(a.lawSchoolId);
     const myOffers = offers.filter((o) => o.applicationId === a.appId);
     const annualScholarship = myOffers.reduce((s, o) => s + o.annualAmount, 0);
-    const years = 3;
     const tuition = residency === "resident" ? n(c?.ft_res) : (n(c?.ft_nr) ?? n(c?.ft_res));
     const fees =
       residency === "resident" ? n(c?.ft_res_fees) : (n(c?.ft_nr_fees) ?? n(c?.ft_res_fees));
     const est = estimateCost({
       tuition,
       fees,
-      livingExpenses: n(c?.living_off),
-      livingLabel: "Living (off campus, school estimate)",
+      livingExpenses:
+        livingBasis === "none" ? 0 : livingBasis === "on" ? n(c?.living_on) : n(c?.living_off),
+      livingLabel:
+        livingBasis === "none"
+          ? "Living (left out by you)"
+          : `Living (${livingBasis === "on" ? "on" : "off"} campus, school estimate)`,
       annualScholarship,
       years,
     });
@@ -93,70 +104,107 @@ export default async function CostsPage({
     };
   });
 
-  return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="t-h2">Costs &amp; scholarship offers</h1>
-        <p className="text-fg-muted mt-1 text-sm">
-          Tuition, fees and living estimates are school-reported (ABA Standard 509, latest verified
-          year). Totals are PreLaw Advisor calculations. No scholarship is assumed until you record
-          an actual offer.
-        </p>
-        <p className="mt-2 text-sm">
-          To model borrowing, repayment and year-by-year costs, build a{" "}
-          <Link href="/finances" className="link">
-            financial scenario
-          </Link>
-          .
-        </p>
-      </header>
+  const livingText =
+    livingBasis === "none"
+      ? "no living costs"
+      : `each school's ${livingBasis === "on" ? "on" : "off"}-campus living estimate`;
 
-      <Card>
-        <CardHeader
-          title="Admitted-school comparison"
-          description="Three-year estimate using full-time tuition and each school's off-campus living estimate."
-          action={
-            <nav aria-label="Residency" className="flex gap-1 text-sm">
-              {(["nonresident", "resident"] as const).map((r) => (
-                <Link
-                  key={r}
-                  href={`/costs?residency=${r}`}
-                  aria-current={residency === r ? "true" : undefined}
-                  className="border-border aria-[current=true]:bg-primary-soft aria-[current=true]:text-primary-strong rounded-md border px-3 py-1"
-                >
-                  {r === "resident" ? "In-state tuition" : "Out-of-state tuition"}
-                </Link>
+  return (
+    <div className="space-y-8">
+      <WorkspaceHeader
+        section="Finances"
+        title="Offers & cost calculator"
+        description="Compare what the schools that admitted you cost after the scholarships you recorded, and work through your own numbers. Every figure is labeled by where it comes from; none is a guaranteed cost."
+        actions={
+          <ButtonLink href="/finances" variant="secondary">
+            Cost scenarios
+          </ButtonLink>
+        }
+      />
+
+      <ProvenanceLegend />
+
+      <Panel
+        id="admitted"
+        title="Admitted-school comparison"
+        description={`${years}-year estimate using full-time ${residency === "resident" ? "in-state" : "out-of-state"} tuition and ${livingText}.`}
+        flush
+      >
+        <form
+          method="get"
+          aria-label="Comparison assumptions"
+          className="bg-surface-muted border-border grid grid-cols-2 gap-3 border-b px-5 py-4 sm:grid-cols-4 sm:items-end sm:px-6"
+        >
+          <Field label="Tuition rate" htmlFor="a-res">
+            <Select id="a-res" name="residency" defaultValue={residency}>
+              <option value="nonresident">Out-of-state</option>
+              <option value="resident">In-state</option>
+            </Select>
+          </Field>
+          <Field label="Living estimate" htmlFor="a-living">
+            <Select id="a-living" name="living" defaultValue={livingBasis}>
+              <option value="off">Off campus</option>
+              <option value="on">On campus</option>
+              <option value="none">Leave out</option>
+            </Select>
+          </Field>
+          <Field label="Years" htmlFor="a-years">
+            <Select id="a-years" name="years" defaultValue={String(years)}>
+              {[1, 2, 3, 4].map((y) => (
+                <option key={y} value={y}>
+                  {y} {y === 1 ? "year" : "years"}
+                </option>
               ))}
-            </nav>
-          }
-        />
+            </Select>
+          </Field>
+          <div className="flex items-center gap-3">
+            <button type="submit" className={buttonClass("secondary")}>
+              Update
+            </button>
+          </div>
+        </form>
         {comparisons.length ? (
-          <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[44rem] text-sm">
+          <div className="relative w-full overflow-x-auto">
+            <table className="w-full min-w-[46rem] border-collapse text-left text-sm">
               <caption className="sr-only">Estimated costs at schools that admitted you</caption>
-              <thead className="text-fg-muted text-left text-xs">
-                <tr className="border-border border-b">
-                  <th scope="col" className="py-2 pr-3">
-                    School
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-right">
-                    Tuition + fees / yr
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-right">
-                    Living / yr
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-right">
-                    Your scholarship / yr
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-right">
-                    Net / yr
-                  </th>
-                  <th scope="col" className="py-2 pl-3 text-right">
-                    Net, 3 years
-                  </th>
+              <thead>
+                <tr>
+                  <Th className="pl-5 align-bottom sm:pl-6">School</Th>
+                  <Th className="text-right align-bottom">
+                    <span className="block">Tuition + fees / yr</span>
+                    <ProvenanceBadge kind="published" className="mt-1">
+                      Published
+                    </ProvenanceBadge>
+                  </Th>
+                  <Th className="text-right align-bottom">
+                    <span className="block">Living / yr</span>
+                    <ProvenanceBadge kind="published" className="mt-1">
+                      Published
+                    </ProvenanceBadge>
+                  </Th>
+                  <Th className="text-right align-bottom">
+                    <span className="block">Your scholarship / yr</span>
+                    <ProvenanceBadge kind="assumption" className="mt-1">
+                      You entered
+                    </ProvenanceBadge>
+                  </Th>
+                  <Th className="text-right align-bottom">
+                    <span className="block">Net / yr</span>
+                    <ProvenanceBadge kind="estimate" className="mt-1">
+                      Estimate
+                    </ProvenanceBadge>
+                  </Th>
+                  <Th className="pr-5 text-right align-bottom sm:pr-6">
+                    <span className="block">
+                      Net, {years} {years === 1 ? "year" : "years"}
+                    </span>
+                    <ProvenanceBadge kind="estimate" className="mt-1">
+                      Estimate
+                    </ProvenanceBadge>
+                  </Th>
                 </tr>
               </thead>
-              <tbody className="divide-border divide-y">
+              <tbody>
                 {comparisons.map((x) => {
                   const tf = x.est.lines
                     .filter((l) => l.label === "Tuition" || l.label === "Mandatory fees")
@@ -164,70 +212,90 @@ export default async function CostsPage({
                   const living =
                     x.est.lines.find((l) => l.label.startsWith("Living"))?.amount ?? null;
                   return (
-                    <tr key={x.appId}>
-                      <th scope="row" className="py-2.5 pr-3 text-left font-normal">
+                    <tr key={x.appId} className="hover:bg-surface-muted">
+                      <Td className="pl-5 sm:pl-6">
                         <Link
                           href={`/applications/${x.appId}`}
-                          className="font-semibold hover:underline"
+                          className="hover:text-primary font-semibold hover:underline"
                         >
                           {x.name}
                         </Link>
-                        <div className="text-fg-muted text-xs">
+                        <span className="t-meta block">
                           {x.c?.academic_year
-                            ? `${x.c.academic_year} figures`
+                            ? `${x.c.academic_year} ABA 509 figures`
                             : "No verified cost data"}
                           {x.conditional ? " · includes a conditional award" : ""}
-                        </div>
-                      </th>
-                      <td className="num px-3 py-2.5 text-right">{tf ? fmt.usd(tf) : "—"}</td>
-                      <td className="num px-3 py-2.5 text-right">
-                        {living !== null ? fmt.usd(living) : "—"}
-                      </td>
-                      <td className="num px-3 py-2.5 text-right">
+                        </span>
+                      </Td>
+                      <TdNum>
+                        {tf ? fmt.usd(tf) : <span className="text-fg-muted">Not reported</span>}
+                      </TdNum>
+                      <TdNum>
+                        {livingBasis === "none" ? (
+                          <span className="text-fg-muted">Left out</span>
+                        ) : living !== null ? (
+                          fmt.usd(living)
+                        ) : (
+                          <span className="text-fg-muted">Not reported</span>
+                        )}
+                      </TdNum>
+                      <TdNum>
                         {x.myOffers.length ? (
                           fmt.usd(x.est.annualScholarship)
                         ) : (
                           <span className="text-fg-muted">None recorded</span>
                         )}
-                      </td>
-                      <td className="num px-3 py-2.5 text-right font-semibold">
+                      </TdNum>
+                      <TdNum className="font-semibold">
                         {x.est.lines.length ? fmt.usd(x.est.annualNet) : "—"}
-                      </td>
-                      <td className="num py-2.5 pl-3 text-right font-semibold">
+                      </TdNum>
+                      <TdNum className="pr-5 font-semibold sm:pr-6">
                         {x.est.lines.length ? fmt.usd(x.est.totalNet) : "—"}
                         {x.est.missing.length ? (
-                          <div className="text-warning text-[11px] font-normal">
+                          <span className="text-warning block text-[11px] font-normal">
                             Excludes: {x.est.missing.join(", ")}
-                          </div>
+                          </span>
                         ) : null}
-                      </td>
+                      </TdNum>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-            <p className="text-fg-muted mt-3 text-xs">
-              Assumes costs stay at the latest reported year for all three years and scholarships
-              renew as entered. Conditional scholarships can be reduced — check each school&rsquo;s
-              conditional-scholarship history on its Costs &amp; Aid tab. PreLaw Advisor does not
-              rank these options.
-            </p>
           </div>
         ) : (
-          <EmptyState title="No admissions decisions recorded yet">
-            When you record an “Admitted” decision and your scholarship offer in an application
-            workspace, schools appear here side by side.
-          </EmptyState>
+          <div className="px-5 py-5 sm:px-6">
+            <EmptyState title="No admissions decisions recorded yet">
+              When you record an &ldquo;Admitted&rdquo; decision and your scholarship offer in an
+              application, the school appears here beside the others. Until then, use the calculator
+              below or build a{" "}
+              <Link href="/finances" className="link">
+                cost scenario
+              </Link>
+              .
+            </EmptyState>
+          </div>
         )}
-      </Card>
+        <p className="t-meta border-border border-t px-5 py-3 sm:px-6">
+          Assumes costs stay at the latest reported year for every year and scholarships renew as
+          entered. Conditional scholarships can be reduced; check each school&rsquo;s
+          conditional-scholarship history on its Costs &amp; Aid tab. Estimates, not guaranteed
+          costs; PreLaw Advisor does not rank these options. For year-by-year borrowing and
+          repayment, build a{" "}
+          <Link href="/finances" className="link">
+            financial scenario
+          </Link>
+          .
+        </p>
+      </Panel>
 
-      <Card>
-        <CardHeader
-          title="Cost calculator"
-          description="Pick one of your schools to start from its published figures, or type your own numbers."
-        />
+      <Panel
+        id="calculator"
+        title="Cost calculator"
+        description="Start from one of your schools' published figures, then change any number. Nothing here is saved."
+      >
         <CostCalculator schools={schoolOptions} />
-      </Card>
+      </Panel>
     </div>
   );
 }

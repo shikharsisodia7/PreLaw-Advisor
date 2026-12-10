@@ -11,7 +11,7 @@ export function ChangePasswordForm() {
   const [busy, setBusy] = useState(false);
   return (
     <form
-      className="grid max-w-md gap-3"
+      className="grid max-w-md gap-4"
       onSubmit={async (e) => {
         e.preventDefault();
         const form = e.currentTarget;
@@ -41,7 +41,7 @@ export function ChangePasswordForm() {
         }
       }}
     >
-      <Field label="Current password" htmlFor="current">
+      <Field label="Current password" htmlFor="current" required>
         <Input
           id="current"
           name="current"
@@ -50,7 +50,7 @@ export function ChangePasswordForm() {
           required
         />
       </Field>
-      <Field label="New password" htmlFor="new" hint="At least 10 characters.">
+      <Field label="New password" htmlFor="new" hint="At least 10 characters." required>
         <Input
           id="new"
           name="new"
@@ -61,7 +61,7 @@ export function ChangePasswordForm() {
           required
         />
       </Field>
-      <Field label="Confirm new password" htmlFor="confirm">
+      <Field label="Confirm new password" htmlFor="confirm" required>
         <Input
           id="confirm"
           name="confirm"
@@ -89,7 +89,7 @@ export function AccountDeletion({ email }: { email: string }) {
   const router = useRouter();
   return (
     <form
-      className="grid max-w-md gap-3"
+      className="grid max-w-md gap-4"
       onSubmit={async (e) => {
         e.preventDefault();
         if (typed.trim().toLowerCase() !== email.toLowerCase()) {
@@ -112,7 +112,7 @@ export function AccountDeletion({ email }: { email: string }) {
         }
       }}
     >
-      <Field label={`Type ${email} to confirm`} htmlFor="confirm-email">
+      <Field label={`Type ${email} to confirm`} htmlFor="confirm-email" required>
         <Input
           id="confirm-email"
           value={typed}
@@ -120,7 +120,7 @@ export function AccountDeletion({ email }: { email: string }) {
           autoComplete="off"
         />
       </Field>
-      <Field label="Password" htmlFor="del-password">
+      <Field label="Password" htmlFor="del-password" required>
         <Input
           id="del-password"
           type="password"

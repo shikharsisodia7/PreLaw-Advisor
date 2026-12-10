@@ -2,19 +2,36 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { careerAreaOptions, careerCounts, listCareers } from "@/server/careers";
 import {
+  filtersToQuery,
   groupByFamily,
   hasActiveFilters,
   MAX_COMPARE,
   parseCareerFilters,
   searchCareers,
+  type CareerListItem,
 } from "@/lib/careers/search";
-import { EDUCATION_LABELS, PATHWAY_LABELS } from "@/lib/careers/labels";
-import { Band, PageMasthead } from "@/components/editorial/layout";
-import { ButtonLink } from "@/components/ui/button";
+import {
+  EDUCATION_LABELS,
+  familyLabel,
+  PATHWAY_LABELS,
+  REQUIRES_JD_LABELS,
+  REQUIRES_LICENSE_LABELS,
+} from "@/lib/careers/labels";
+import { PageMasthead } from "@/components/editorial/layout";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
+import { DataTable, Td, Th } from "@/components/ui/table";
 import { ConceptExplainer } from "@/components/careers/explainer";
-import { CareerFilterForm } from "@/components/careers/filters";
+import { CareerFilterForm, careerFilterChips } from "@/components/careers/filters";
 import { RequirementBadges } from "@/components/careers/requirements";
+import {
+  AppliedFilters,
+  ExploreLayout,
+  MastheadSearch,
+  ResultsHeader,
+  SortControl,
+  ViewToggle,
+} from "@/components/explore/explore";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -24,20 +41,52 @@ export const metadata: Metadata = {
 };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
+type Sort = "family" | "title" | "relevance";
+type View = "list" | "table";
+
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 export default async function CareersPage({ searchParams }: { searchParams: SP }) {
-  const filters = parseCareerFilters(await searchParams);
+  const sp = await searchParams;
+  const filters = parseCareerFilters(sp);
   const [all, areas, counts] = await Promise.all([
     listCareers(),
     careerAreaOptions(),
     careerCounts(),
   ]);
-  const results = searchCareers(all, filters);
-  const groups = groupByFamily(results);
-  const filtered = !!filters.q || hasActiveFilters(filters);
+  const hasQuery = !!filters.q;
+  // Order: with a query, closest wording first by default; otherwise grouped by family.
+  const rawSort = one(sp.sort);
+  const sort: Sort =
+    rawSort === "title" ? "title" : hasQuery && rawSort !== "family" ? "relevance" : "family";
+  const view: View = one(sp.view) === "table" ? "table" : "list";
+  const defaultSort: Sort = hasQuery ? "relevance" : "family";
+  const keep = {
+    sort: sort === defaultSort ? undefined : sort,
+    view: view === "list" ? undefined : view,
+  };
+
+  const matched = searchCareers(all, filters);
+  const results =
+    sort === "title"
+      ? [...matched].sort((a, b) => a.title.localeCompare(b.title))
+      : sort === "family" && hasQuery
+        ? groupByFamily(matched).flatMap((g) => g.items)
+        : matched;
+  const groups = sort === "family" ? groupByFamily(results) : null;
+  const filtered = hasQuery || hasActiveFilters(filters);
+  const chips = careerFilterChips(filters, areas, keep);
+  const viewHref = (v: View) =>
+    `/careers${filtersToQuery({ ...filters, ...keep, view: v === "list" ? undefined : v } as never)}`;
+
+  const sortOptions = [
+    ...(hasQuery ? [{ value: "relevance", label: "Closest match" }] : []),
+    { value: "family", label: "Career family" },
+    { value: "title", label: "Title (A–Z)" },
+  ];
 
   return (
-    <div>
+    <div className="pb-20">
       <PageMasthead
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Legal careers" }]}
         eyebrow="Explore"
@@ -55,107 +104,233 @@ export default async function CareersPage({ searchParams }: { searchParams: SP }
             </ButtonLink>
           </>
         }
+        aside={
+          <MastheadSearch
+            action="/careers"
+            id="career-q"
+            label="Search titles and descriptions"
+            defaultValue={filters.q}
+            placeholder="patent, compliance, defender…"
+            hidden={{
+              family: filters.family,
+              pathway: filters.pathway,
+              jd: filters.jd,
+              license: filters.license,
+              education: filters.education,
+              setting: filters.setting,
+              area: filters.area,
+              view: keep.view,
+            }}
+          />
+        }
       />
 
-      <Band flush innerClassName="py-10 sm:py-14">
-        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[17rem_minmax(0,1fr)]">
-          <aside className="lg:sticky lg:top-28 lg:self-start">
-            <CareerFilterForm filters={filters} areas={areas} />
-          </aside>
+      <ExploreLayout filters={<CareerFilterForm filters={filters} areas={areas} keep={keep} />}>
+        <section aria-labelledby="results-h" className="min-w-0">
+          <ResultsHeader
+            title={
+              !all.length
+                ? "Careers"
+                : filtered
+                  ? `${results.length} ${results.length === 1 ? "career matches" : "careers match"}`
+                  : `All ${results.length} careers`
+            }
+            meta={
+              results.length
+                ? sort === "relevance"
+                  ? "Ordered by how closely the title and description match your words."
+                  : sort === "title"
+                    ? "Alphabetical by title. The order is not a ranking."
+                    : "Grouped by career family. Order within a family is not a ranking."
+                : undefined
+            }
+            controls={
+              results.length ? (
+                <>
+                  <SortControl
+                    action="/careers"
+                    value={sort}
+                    options={sortOptions}
+                    hidden={{
+                      q: filters.q,
+                      family: filters.family,
+                      pathway: filters.pathway,
+                      jd: filters.jd,
+                      license: filters.license,
+                      education: filters.education,
+                      setting: filters.setting,
+                      area: filters.area,
+                      view: keep.view,
+                    }}
+                  />
+                  <ViewToggle
+                    current={view}
+                    listHref={viewHref("list")}
+                    tableHref={viewHref("table")}
+                  />
+                  <span className="hidden sm:block">
+                    <button
+                      type="submit"
+                      form="compare-form"
+                      className={buttonClass("secondary", "sm", "h-9")}
+                    >
+                      Compare selected
+                    </button>
+                  </span>
+                </>
+              ) : null
+            }
+          />
+          <AppliedFilters chips={chips} clearHref="/careers" />
 
-          <div className="min-w-0">
-            <ConceptExplainer className="mb-10" />
-
-            {!all.length ? (
-              <EmptyState title="The career catalog has not been published yet">
-                An administrator needs to run <code>npm run data:careers</code> to load it.
-              </EmptyState>
-            ) : !results.length ? (
-              <EmptyState
-                title="No careers match these filters"
-                action={
-                  <Link href="/careers" className="link text-sm">
-                    Clear all filters
-                  </Link>
-                }
-              >
-                Try fewer filters or a broader word.
-              </EmptyState>
-            ) : (
-              <form method="get" action="/careers/compare" aria-labelledby="results-h">
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                  <h2 id="results-h" className="t-h3" aria-live="polite">
-                    {filtered
-                      ? `${results.length} ${results.length === 1 ? "career matches" : "careers match"}`
-                      : `All ${results.length} careers`}
-                  </h2>
-                  <button
-                    type="submit"
-                    className="border-fg text-fg hover:bg-fg hover:text-bg h-10 rounded-md border px-4 text-sm font-semibold"
-                  >
-                    Compare selected (up to {MAX_COMPARE})
-                  </button>
-                </div>
-                <p className="t-meta mt-2">
-                  {filters.q
-                    ? "Ordered by how closely the title and description match your words."
-                    : "Grouped by career family. Order within a family is not a ranking."}{" "}
-                  Tick up to {MAX_COMPARE} careers to compare them side by side.
-                </p>
-
-                {groups.map((g) => (
-                  <section key={g.family} aria-labelledby={`fam-${g.family}`} className="mt-10">
-                    <h3 id={`fam-${g.family}`} className="t-h2">
-                      {g.label}
-                    </h3>
-                    <p className="text-fg-muted mt-2 text-[0.9375rem]">{g.description}</p>
-                    <ul className="mt-4">
+          {!all.length ? (
+            <EmptyState className="mt-6" title="The career catalog has not been published yet">
+              An administrator needs to run <code>npm run data:careers</code> to load it.
+            </EmptyState>
+          ) : !results.length ? (
+            <EmptyState
+              className="mt-6"
+              title="No careers match these filters"
+              action={
+                <Link href="/careers" className="link text-sm font-semibold">
+                  Clear all filters
+                </Link>
+              }
+            >
+              Try fewer filters or a broader word.
+            </EmptyState>
+          ) : (
+            <form
+              id="compare-form"
+              method="get"
+              action="/careers/compare"
+              aria-label="Choose careers to compare"
+            >
+              <p className="t-meta mt-3">
+                Tick up to {MAX_COMPARE} careers, then choose Compare selected to see them side by
+                side.
+              </p>
+              {view === "table" ? (
+                <CareerTable items={results} />
+              ) : groups ? (
+                groups.map((g) => (
+                  <section key={g.family} aria-labelledby={`fam-${g.family}`} className="mt-8">
+                    <div className="bg-band rounded-md px-4 py-3">
+                      <h3 id={`fam-${g.family}`} className="text-[1.0625rem] font-bold">
+                        {g.label}{" "}
+                        <span className="text-fg-muted num text-sm font-normal">
+                          ({g.items.length})
+                        </span>
+                      </h3>
+                      <p className="text-fg-muted mt-0.5 text-sm">{g.description}</p>
+                    </div>
+                    <ul>
                       {g.items.map((c) => (
-                        <li
-                          key={c.slug}
-                          className="border-border grid gap-x-6 gap-y-2 border-t py-5 sm:grid-cols-[minmax(0,1fr)_auto]"
-                        >
-                          <div className="min-w-0">
-                            <h4 className="font-serif text-[1.3125rem] leading-snug">
-                              <Link href={`/careers/${c.slug}`} className="hover:text-primary">
-                                {c.title}
-                              </Link>
-                            </h4>
-                            <p className="text-fg-muted mt-1 text-[0.9375rem]">
-                              {c.shortDescription}
-                            </p>
-                            <RequirementBadges
-                              className="mt-3"
-                              requiresJd={c.requiresJd}
-                              requiresLicense={c.requiresLicense}
-                            />
-                            <p className="t-meta mt-2">
-                              {PATHWAY_LABELS[c.pathway]} · Typical minimum education:{" "}
-                              {EDUCATION_LABELS[c.educationMinimum]}
-                            </p>
-                          </div>
-                          <div className="sm:pt-1">
-                            <label className="inline-flex items-center gap-2 text-sm">
-                              <input
-                                type="checkbox"
-                                name="c"
-                                value={c.slug}
-                                className="accent-primary h-4 w-4"
-                              />
-                              Compare
-                              <span className="sr-only"> {c.title}</span>
-                            </label>
-                          </div>
-                        </li>
+                        <CareerRow key={c.slug} c={c} />
                       ))}
                     </ul>
                   </section>
-                ))}
-              </form>
-            )}
-          </div>
-        </div>
-      </Band>
+                ))
+              ) : (
+                <ul className="mt-4">
+                  {results.map((c) => (
+                    <CareerRow key={c.slug} c={c} showFamily />
+                  ))}
+                </ul>
+              )}
+              <div className="border-border mt-6 flex flex-wrap items-center gap-3 border-t pt-5">
+                <button type="submit" className={buttonClass("primary")}>
+                  Compare selected (up to {MAX_COMPARE})
+                </button>
+                <span className="t-meta">Opens a side-by-side table.</span>
+              </div>
+            </form>
+          )}
+
+          <ConceptExplainer className="mt-12" />
+        </section>
+      </ExploreLayout>
     </div>
+  );
+}
+
+function CompareBox({ c }: { c: CareerListItem }) {
+  return (
+    <label className="inline-flex items-center gap-2 text-sm">
+      <input type="checkbox" name="c" value={c.slug} className="accent-primary h-4 w-4" />
+      Compare
+      <span className="sr-only"> {c.title}</span>
+    </label>
+  );
+}
+
+function CareerRow({ c, showFamily = false }: { c: CareerListItem; showFamily?: boolean }) {
+  return (
+    <li className="border-border grid gap-x-6 gap-y-2 border-b py-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="min-w-0">
+        <h4 className="text-[1.0625rem] leading-snug font-bold">
+          <Link
+            href={`/careers/${c.slug}`}
+            className="hover:text-primary underline-offset-4 hover:underline"
+          >
+            {c.title}
+          </Link>
+        </h4>
+        <p className="text-fg-muted mt-0.5 text-[0.9375rem]">{c.shortDescription}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <RequirementBadges requiresJd={c.requiresJd} requiresLicense={c.requiresLicense} />
+          <span className="t-meta">
+            {showFamily ? `${familyLabel(c.family)} · ` : ""}
+            {PATHWAY_LABELS[c.pathway]} · Typical minimum education:{" "}
+            {EDUCATION_LABELS[c.educationMinimum]}
+          </span>
+        </div>
+      </div>
+      <div className="sm:pt-1">
+        <CompareBox c={c} />
+      </div>
+    </li>
+  );
+}
+
+function CareerTable({ items }: { items: CareerListItem[] }) {
+  return (
+    <DataTable
+      className="mt-4"
+      caption="Careers with their requirements. The order is the one you chose, not a ranking."
+      captionHidden
+    >
+      <thead>
+        <tr>
+          <Th className="w-24">Compare</Th>
+          <Th>Career</Th>
+          <Th>Family</Th>
+          <Th>J.D.</Th>
+          <Th>Law license</Th>
+          <Th>Typical minimum education</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((c) => (
+          <tr key={c.slug} className="hover:bg-surface-muted">
+            <Td>
+              <label className="inline-flex items-center">
+                <input type="checkbox" name="c" value={c.slug} className="accent-primary h-4 w-4" />
+                <span className="sr-only">Compare {c.title}</span>
+              </label>
+            </Td>
+            <Td>
+              <Link href={`/careers/${c.slug}`} className="link font-semibold">
+                {c.title}
+              </Link>
+            </Td>
+            <Td>{familyLabel(c.family)}</Td>
+            <Td>{REQUIRES_JD_LABELS[c.requiresJd]}</Td>
+            <Td>{REQUIRES_LICENSE_LABELS[c.requiresLicense]}</Td>
+            <Td>{EDUCATION_LABELS[c.educationMinimum]}</Td>
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
   );
 }

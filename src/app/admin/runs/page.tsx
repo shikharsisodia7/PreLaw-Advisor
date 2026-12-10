@@ -3,6 +3,11 @@ import { desc, eq } from "drizzle-orm";
 import { ingestionErrors, ingestionRuns, lawSchools } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { Badge } from "@/components/ui/badge";
+import { humanize } from "@/lib/status";
+import { AdminHeader } from "@/components/admin/admin-ui";
+import { EmptyState } from "@/components/ui/states";
+import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
+import { WorkspaceSection } from "@/components/workspace/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -29,116 +34,138 @@ export default async function RunsPage({
         .orderBy(desc(ingestionErrors.createdAt))
         .limit(200)
     : [];
+  const tone = (status: string) =>
+    status === "succeeded"
+      ? "success"
+      : status === "partial"
+        ? "warning"
+        : status === "running"
+          ? "info"
+          : "danger";
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-      <ul className="divide-border border-border bg-surface relative max-h-[75vh] divide-y overflow-y-auto rounded-xl border text-sm">
-        {runs.map((r) => (
-          <li key={r.id}>
-            <a
-              href={`/admin/runs?run=${r.id}`}
-              aria-current={r.id === selected?.id ? "true" : undefined}
-              className="hover:bg-surface-muted aria-[current=true]:bg-primary-soft block px-3 py-2"
-            >
-              <div className="flex justify-between">
-                <span className="font-medium">
-                  {r.job}
-                  {r.dryRun ? " (dry run)" : ""}
-                </span>
-                <Badge
-                  tone={
-                    r.status === "succeeded"
-                      ? "success"
-                      : r.status === "partial"
-                        ? "warning"
-                        : r.status === "running"
-                          ? "info"
-                          : "danger"
-                  }
+    <div>
+      <AdminHeader
+        section="Pipeline"
+        title="Ingestion runs"
+        description="The 50 most recent runs with their counts, parameters and errors. Choose a run to see its details."
+      />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <nav aria-label="Runs">
+          <ul className="border-border divide-border relative max-h-[75vh] divide-y overflow-y-auto rounded-lg border text-sm">
+            {runs.map((r) => (
+              <li key={r.id}>
+                <a
+                  href={`/admin/runs?run=${r.id}`}
+                  aria-current={r.id === selected?.id ? "page" : undefined}
+                  className="ws-link hover:bg-surface-muted block px-3 py-2.5"
                 >
-                  {r.status}
-                </Badge>
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="font-semibold">
+                      {r.job}
+                      {r.dryRun ? (
+                        <span className="text-fg-muted font-normal"> (dry run)</span>
+                      ) : (
+                        ""
+                      )}
+                    </span>
+                    <Badge tone={tone(r.status)}>{humanize(r.status)}</Badge>
+                  </span>
+                  <span className="text-fg-muted block text-xs font-normal">
+                    {new Date(r.startedAt).toLocaleString("en-US")} · {r.errorCount} errors
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {selected ? (
+          <div className="min-w-0 space-y-6">
+            <section aria-labelledby="run-h" className="border-border rounded-lg border">
+              <div className="border-border flex flex-wrap items-start justify-between gap-3 border-b px-5 py-3.5">
+                <div className="min-w-0">
+                  <h2 id="run-h" className="text-[1.0625rem] font-bold">
+                    {selected.job} run
+                  </h2>
+                  <p className="t-meta mt-0.5">
+                    Started {new Date(selected.startedAt).toLocaleString("en-US")}
+                    {selected.finishedAt
+                      ? ` · finished ${new Date(selected.finishedAt).toLocaleString("en-US")}`
+                      : " · still running"}{" "}
+                    · triggered by {selected.triggeredBy}
+                  </p>
+                </div>
+                <Badge tone={tone(selected.status)}>{humanize(selected.status)}</Badge>
               </div>
-              <div className="text-fg-muted text-xs">
-                {new Date(r.startedAt).toLocaleString("en-US")} · {r.errorCount} errors
-              </div>
-            </a>
-          </li>
-        ))}
-      </ul>
-      {selected ? (
-        <div className="min-w-0 space-y-4">
-          <div className="border-border bg-surface rounded-xl border p-4 text-sm">
-            <h2 className="text-lg font-semibold">{selected.job} run</h2>
-            <p className="text-fg-muted">
-              Started {new Date(selected.startedAt).toLocaleString("en-US")}
-              {selected.finishedAt
-                ? ` · finished ${new Date(selected.finishedAt).toLocaleString("en-US")}`
-                : " · still running"}{" "}
-              · triggered by {selected.triggeredBy}
-            </p>
-            <p className="mt-2">
-              Seen {selected.recordsSeen.toLocaleString()} · inserted{" "}
-              {selected.recordsInserted.toLocaleString()} · updated{" "}
-              {selected.recordsUpdated.toLocaleString()} · unchanged{" "}
-              {selected.recordsUnchanged.toLocaleString()} · candidates{" "}
-              {selected.candidatesCreated.toLocaleString()} · errors {selected.errorCount}
-            </p>
-            <details className="mt-2">
-              <summary className="text-primary cursor-pointer">Summary &amp; parameters</summary>
-              <pre className="bg-surface-muted relative mt-2 max-h-72 overflow-auto rounded p-2 text-xs">
-                {JSON.stringify({ params: selected.params, summary: selected.summary }, null, 2)}
-              </pre>
-            </details>
-          </div>
-          <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
-            <table className="w-full min-w-[40rem] text-xs">
-              <caption className="sr-only">Errors in this run</caption>
-              <thead className="bg-surface-muted text-fg-muted text-left">
-                <tr>
-                  <th scope="col" className="px-3 py-2">
-                    Stage/code
-                  </th>
-                  <th scope="col" className="px-3 py-2">
-                    School
-                  </th>
-                  <th scope="col" className="px-3 py-2">
-                    Message
-                  </th>
-                  <th scope="col" className="px-3 py-2">
-                    HTTP
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-border divide-y">
-                {errors.map(({ e, school }) => (
-                  <tr key={e.id}>
-                    <td className="px-3 py-1.5 font-mono">
-                      {e.stage}/{e.code}
-                    </td>
-                    <td className="px-3 py-1.5">{school ?? "—"}</td>
-                    <td className="px-3 py-1.5 break-all">
-                      {e.message}
-                      {e.sourceUrl ? (
-                        <span className="text-fg-muted block">{e.sourceUrl}</span>
-                      ) : null}
-                    </td>
-                    <td className="px-3 py-1.5">{e.httpStatus ?? ""}</td>
-                  </tr>
+              <dl className="bg-border grid grid-cols-2 gap-px sm:grid-cols-3 xl:grid-cols-6">
+                {(
+                  [
+                    ["Seen", selected.recordsSeen],
+                    ["Inserted", selected.recordsInserted],
+                    ["Updated", selected.recordsUpdated],
+                    ["Unchanged", selected.recordsUnchanged],
+                    ["Candidates", selected.candidatesCreated],
+                    ["Errors", selected.errorCount],
+                  ] as const
+                ).map(([k, v]) => (
+                  <div key={k} className="bg-surface px-4 py-3">
+                    <dt className="t-meta">{k}</dt>
+                    <dd className="num mt-0.5 text-lg font-bold">{v.toLocaleString()}</dd>
+                  </div>
                 ))}
-                {errors.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="text-fg-muted px-3 py-3">
-                      No errors.
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
+              </dl>
+              <details className="border-border border-t px-5 py-3 text-sm">
+                <summary className="text-primary cursor-pointer font-semibold">
+                  Summary &amp; parameters
+                </summary>
+                <pre className="bg-surface-muted relative mt-2 max-h-72 overflow-auto rounded-md p-2 text-xs">
+                  {JSON.stringify({ params: selected.params, summary: selected.summary }, null, 2)}
+                </pre>
+              </details>
+            </section>
+            <WorkspaceSection
+              id="errors"
+              title="Errors in this run"
+              description={`${errors.length} shown`}
+            >
+              {errors.length ? (
+                <DataTable caption="Errors in this run" captionHidden>
+                  <thead>
+                    <tr>
+                      <Th>Stage/code</Th>
+                      <Th>School</Th>
+                      <Th>Message</Th>
+                      <Th className="text-right">HTTP</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {errors.map(({ e, school }) => (
+                      <tr key={e.id} className="text-xs">
+                        <Td className="font-mono">
+                          {e.stage}/{e.code}
+                        </Td>
+                        <Td>{school ?? "—"}</Td>
+                        <Td className="break-all">
+                          {e.message}
+                          {e.sourceUrl ? (
+                            <span className="text-fg-muted block">{e.sourceUrl}</span>
+                          ) : null}
+                        </Td>
+                        <TdNum>{e.httpStatus ?? ""}</TdNum>
+                      </tr>
+                    ))}
+                  </tbody>
+                </DataTable>
+              ) : (
+                <p className="text-fg-muted text-sm">No errors.</p>
+              )}
+            </WorkspaceSection>
           </div>
-        </div>
-      ) : (
-        <p className="text-fg-muted">No runs yet.</p>
-      )}
+        ) : (
+          <EmptyState title="No runs yet">
+            Ingestion runs appear here once a job has run.
+          </EmptyState>
+        )}
+      </div>
     </div>
   );
 }

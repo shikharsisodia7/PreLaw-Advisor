@@ -6,7 +6,10 @@ import { humanize } from "@/lib/status";
 import { createOverride, revokeOverride } from "@/server/actions/admin";
 import { backWith, bool, str } from "@/server/forms";
 import { ENTITY_TABLES } from "@/server/entity-registry";
-import { Card, CardHeader } from "@/components/ui/card";
+import { AdminHeader } from "@/components/admin/admin-ui";
+import { EmptyState } from "@/components/ui/states";
+import { DataTable, Td, Th } from "@/components/ui/table";
+import { WorkspaceSection } from "@/components/workspace/page-header";
 import { FlashMessage } from "@/components/ui/flash";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit";
@@ -53,14 +56,22 @@ export default async function OverridesPage({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
+      <AdminHeader
+        section="Review"
+        title="Overrides"
+        description="Manual corrections with a required reason and official source URL. While an override is active, ingestion cannot change that field; new source values arrive as pending candidates instead."
+      />
       <FlashMessage sp={sp} />
-      <Card>
-        <CardHeader
-          title="New manual override"
-          description="Corrects one field of one canonical record. The previous value, your reason and the official source are recorded; the change is audited."
-        />
-        <form action={onCreate} className="grid gap-3 md:grid-cols-3">
+      <WorkspaceSection
+        id="new"
+        title="New manual override"
+        description="Corrects one field of one canonical record. The previous value, your reason and the official source are recorded; the change is audited."
+      >
+        <form
+          action={onCreate}
+          className="bg-surface-muted border-border grid gap-4 rounded-lg border px-4 py-5 sm:px-5 md:grid-cols-3"
+        >
           <Field label="Record type" htmlFor="entityTable">
             <Select id="entityTable" name="entityTable">
               {Object.keys(ENTITY_TABLES).map((t) => (
@@ -109,42 +120,70 @@ export default async function OverridesPage({
             <SubmitButton>Apply override</SubmitButton>
           </div>
         </form>
-      </Card>
-      <ul className="space-y-2">
-        {rows.map(({ o, school, admin }) => (
-          <li key={o.id} className="border-border bg-surface rounded-xl border p-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-medium">
-                {school ?? "—"} · {humanize(o.entityTable)}.
-                <span className="font-mono">{o.field}</span>
-              </span>
-              {o.revokedAt ? (
-                <Badge>Revoked</Badge>
-              ) : o.allowAutoReplace ? (
-                <Badge tone="info">Active · auto-replace allowed</Badge>
-              ) : (
-                <Badge tone="warning">Active · protected</Badge>
-              )}
-            </div>
-            <p className="mt-1 text-xs">
-              {JSON.stringify(o.previousValue)} → <strong>{JSON.stringify(o.newValue)}</strong> ·{" "}
-              {o.reason}
-            </p>
-            <p className="text-fg-muted text-xs">
-              by {admin ?? "unknown"} on {new Date(o.createdAt).toLocaleString("en-US")} · source{" "}
-              {o.sourceUrl}
-            </p>
-            {!o.revokedAt ? (
-              <form action={onRevoke} className="mt-2">
-                <input type="hidden" name="id" value={o.id} />
-                <SubmitButton size="sm" variant="secondary" pendingText="…">
-                  Revoke
-                </SubmitButton>
-              </form>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      </WorkspaceSection>
+      <WorkspaceSection id="list" title="Overrides" description={`${rows.length} most recent`}>
+        {rows.length ? (
+          <DataTable caption="Manual overrides" captionHidden>
+            <thead>
+              <tr>
+                <Th>Record</Th>
+                <Th>Change</Th>
+                <Th>Reason and source</Th>
+                <Th>Status</Th>
+                <Th>
+                  <span className="sr-only">Actions</span>
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ o, school, admin }) => (
+                <tr key={o.id} className="hover:bg-surface-muted">
+                  <Td>
+                    <span className="font-semibold">{school ?? "—"}</span>
+                    <span className="text-fg-muted block text-xs">
+                      {humanize(o.entityTable)}.<span className="font-mono">{o.field}</span>
+                    </span>
+                  </Td>
+                  <Td className="text-xs">
+                    <span className="font-mono break-all">{JSON.stringify(o.previousValue)}</span> →{" "}
+                    <strong className="font-mono break-all">{JSON.stringify(o.newValue)}</strong>
+                  </Td>
+                  <Td className="max-w-md text-xs">
+                    {o.reason}
+                    <span className="text-fg-muted mt-1 block break-all">
+                      by {admin ?? "unknown"} on {new Date(o.createdAt).toLocaleString("en-US")} ·
+                      source {o.sourceUrl}
+                    </span>
+                  </Td>
+                  <Td>
+                    {o.revokedAt ? (
+                      <Badge>Revoked</Badge>
+                    ) : o.allowAutoReplace ? (
+                      <Badge tone="info">Active · auto-replace allowed</Badge>
+                    ) : (
+                      <Badge tone="warning">Active · protected</Badge>
+                    )}
+                  </Td>
+                  <Td className="text-right">
+                    {!o.revokedAt ? (
+                      <form action={onRevoke}>
+                        <input type="hidden" name="id" value={o.id} />
+                        <SubmitButton size="sm" variant="secondary" pendingText="…">
+                          Revoke
+                        </SubmitButton>
+                      </form>
+                    ) : null}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        ) : (
+          <EmptyState title="No overrides">
+            Overrides you apply appear here with their reason and source.
+          </EmptyState>
+        )}
+      </WorkspaceSection>
     </div>
   );
 }

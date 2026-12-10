@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } fro
 import { saveEssayVersion } from "@/server/actions/workspace";
 import { Button } from "@/components/ui/button";
 import { FormMessage, Input } from "@/components/ui/form";
+import { ProgressBar } from "@/components/ui/panel";
+import { DEFAULT_TIME_ZONE } from "@/lib/deadlines";
 import { cn } from "@/lib/cn";
 
 type Version = { n: number; at: string; words: number; note: string | null; content: string };
@@ -82,19 +84,21 @@ export function EssayEditor({
     });
   }
 
+  const pct = wordLimit ? Math.min(100, (words / wordLimit) * 100) : null;
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_16rem]">
-      <div className="space-y-3">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="min-w-0 space-y-3">
         {offerDraft ? (
           <div
             role="status"
             className="border-info/25 bg-info-soft text-info flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
           >
             <span>You have unsaved changes from a previous visit in this browser.</span>
-            <span className="flex gap-2">
+            <span className="flex gap-3">
               <button
                 type="button"
-                className="font-medium underline"
+                className="font-semibold underline"
                 onClick={() => {
                   setText(storedDraft!);
                   setDraftDismissed(true);
@@ -108,38 +112,63 @@ export function EssayEditor({
             </span>
           </div>
         ) : null}
-        <label htmlFor="essay-text" className="sr-only">
-          Essay text
-        </label>
-        <textarea
-          id="essay-text"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className="border-border-strong bg-surface text-fg focus:border-primary focus:ring-primary/25 block min-h-[26rem] w-full rounded-xl border p-4 font-serif text-[1.02rem] leading-relaxed focus:ring-2 focus:outline-none"
-          placeholder="Write or paste your draft…"
-          maxLength={200000}
-        />
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 text-sm"
-          aria-live="polite"
-        >
-          <span className={cn("num", overWords && "text-danger font-semibold")}>
-            {words.toLocaleString()} words
-            {wordLimit ? ` / ${wordLimit.toLocaleString()} limit` : ""}
-          </span>
-          <span className={cn("num", overChars && "text-danger font-semibold")}>
-            {chars.toLocaleString()} characters
-            {characterLimit ? ` / ${characterLimit.toLocaleString()}` : ""}
-          </span>
-          {pageLimit ? (
+        <div className="border-border-strong focus-within:border-primary focus-within:ring-primary/25 bg-surface overflow-hidden rounded-lg border focus-within:ring-2">
+          <div className="border-border bg-surface-muted flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-4 py-2 text-sm">
+            <label htmlFor="essay-text" className="font-semibold">
+              Essay text
+            </label>
             <span className="text-fg-muted">
-              Page limit: {pageLimit} (check formatting in your final document)
+              {dirty
+                ? "Unsaved changes"
+                : versions.length
+                  ? `Version ${versions[0]!.n}`
+                  : "Not saved yet"}
             </span>
-          ) : null}
+          </div>
+          <textarea
+            id="essay-text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            className="bg-surface text-fg block min-h-[28rem] w-full resize-y border-0 px-5 py-4 text-[1.0625rem] leading-[1.75] focus:outline-none"
+            placeholder="Write or paste your draft…"
+            maxLength={200000}
+          />
+          <div
+            className="border-border flex flex-wrap items-center gap-x-6 gap-y-2 border-t px-4 py-2.5 text-sm"
+            aria-live="polite"
+          >
+            <span className={cn("num font-semibold", overWords && "text-danger")}>
+              {words.toLocaleString()} words
+              {wordLimit ? (
+                <span className={cn("font-normal", !overWords && "text-fg-muted")}>
+                  {" "}
+                  of {wordLimit.toLocaleString()} limit
+                </span>
+              ) : null}
+              {overWords ? <span className="font-normal"> (over the limit)</span> : null}
+            </span>
+            <span className={cn("num", overChars ? "text-danger font-semibold" : "text-fg-muted")}>
+              {chars.toLocaleString()} characters
+              {characterLimit ? ` of ${characterLimit.toLocaleString()}` : ""}
+            </span>
+            {pageLimit ? (
+              <span className="text-fg-muted">
+                {pageLimit}-page limit (check formatting in your final document)
+              </span>
+            ) : null}
+            {pct !== null ? (
+              <ProgressBar
+                value={pct}
+                label="Words used of the limit"
+                className="ml-auto w-32"
+                tone={overWords ? "primary" : "success"}
+              />
+            ) : null}
+          </div>
         </div>
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-48 flex-1">
-            <label htmlFor="version-note" className="text-fg-muted mb-1 block text-xs">
+            <label htmlFor="version-note" className="mb-1.5 block text-sm font-semibold">
               Version note (optional)
             </label>
             <Input
@@ -156,40 +185,53 @@ export function EssayEditor({
         </div>
         {msg ? <FormMessage tone={msg.tone}>{msg.text}</FormMessage> : null}
         {dirty ? (
-          <p className="text-fg-muted text-xs">
+          <p className="t-meta">
             Unsaved changes are kept in this browser until you save a version.
           </p>
         ) : null}
       </div>
-      <aside>
-        <h2 className="mb-2 text-sm font-semibold">Version history</h2>
+      <aside aria-labelledby="versions-h" className="border-border rounded-lg border">
+        <div className="border-border border-b px-4 py-3">
+          <h2 id="versions-h" className="font-bold">
+            Version history
+          </h2>
+          <p className="t-meta mt-0.5">
+            {versions.length
+              ? `${versions.length} saved ${versions.length === 1 ? "version" : "versions"}. Restoring loads the text into the editor; save to keep it.`
+              : "Each save is kept here."}
+          </p>
+        </div>
         {versions.length ? (
-          <ol className="relative max-h-[28rem] space-y-1.5 overflow-y-auto text-sm">
-            {versions.map((v) => (
-              <li key={v.n} className="border-border bg-surface rounded-lg border px-3 py-2">
+          <ol className="divide-border max-h-[32rem] divide-y overflow-y-auto text-sm">
+            {versions.map((v, i) => (
+              <li key={v.n} className="px-4 py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium">v{v.n}</span>
+                  <span className="font-semibold">
+                    Version {v.n}
+                    {i === 0 ? <span className="text-fg-muted font-normal"> · latest</span> : null}
+                  </span>
                   <button
                     type="button"
-                    className="text-primary text-xs hover:underline"
+                    className="text-primary text-xs font-semibold hover:underline"
                     onClick={() => setText(v.content)}
                   >
-                    Restore
+                    Restore<span className="sr-only"> version {v.n}</span>
                   </button>
                 </div>
-                <p className="text-fg-muted text-xs">
+                <p className="t-meta">
                   {new Date(v.at).toLocaleString("en-US", {
                     dateStyle: "medium",
                     timeStyle: "short",
+                    timeZone: DEFAULT_TIME_ZONE,
                   })}{" "}
-                  · {v.words} words
+                  · <span className="num">{v.words.toLocaleString()}</span> words
                 </p>
-                {v.note ? <p className="text-xs">{v.note}</p> : null}
+                {v.note ? <p className="mt-0.5 text-xs">{v.note}</p> : null}
               </li>
             ))}
           </ol>
         ) : (
-          <p className="text-fg-muted text-sm">No saved versions yet.</p>
+          <p className="text-fg-muted px-4 py-3 text-sm">No saved versions yet.</p>
         )}
       </aside>
     </div>

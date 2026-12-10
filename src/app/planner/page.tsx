@@ -80,18 +80,16 @@ export default async function PlannerPage() {
       />
 
       <Band labelledBy="parts-h">
-        <SectionIntro id="parts-h" title="What the workspace keeps" />
-        <ol className="mt-10">
+        <SectionIntro eyebrow="The workspace" id="parts-h" title="What the workspace keeps" />
+        <ol className="border-fg mt-10 border-t-2">
           {PARTS.map((p, i) => (
             <li
               key={p.title}
-              className="border-rule grid gap-x-10 gap-y-2 border-t py-7 first:border-t md:grid-cols-[4rem_minmax(0,5fr)_minmax(0,7fr)]"
+              className="border-border grid gap-x-10 gap-y-2 border-b py-6 md:grid-cols-[3rem_minmax(0,5fr)_minmax(0,7fr)]"
             >
-              <span className="num text-primary font-serif text-2xl leading-none">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <h3 className="font-serif text-[1.5rem] leading-tight">{p.title}</h3>
-              <div>
+              <span className="num text-primary text-xl leading-tight font-bold">{i + 1}</span>
+              <h3 className="t-h3 text-[1.25rem]">{p.title}</h3>
+              <div className="min-w-0">
                 <p className="text-fg-muted text-[1.0625rem]">{p.body}</p>
                 {user ? (
                   <ArrowLink href={p.href} className="mt-3">
@@ -110,7 +108,7 @@ export default async function PlannerPage() {
             <h2 id="limits-h" className="t-h2">
               What it will not do
             </h2>
-            <ul className="rule-top mt-6">
+            <ul className="border-fg mt-6 border-t-2">
               {[
                 "It never submits anything to a law school or to LSAC. You apply through the official channels.",
                 "It does not estimate your chances of admission at any school.",
@@ -145,14 +143,10 @@ export default async function PlannerPage() {
         title="Begin with one school."
         actions={
           <>
-            <ButtonLink href="/schools" size="lg" variant="inverse">
+            <ButtonLink href="/schools" size="lg">
               Explore law schools
             </ButtonLink>
-            <ButtonLink
-              href={user ? "/dashboard" : "/sign-up"}
-              size="lg"
-              className="border-on-primary text-on-primary rounded-md border bg-transparent hover:bg-black/10"
-            >
+            <ButtonLink href={user ? "/dashboard" : "/sign-up"} size="lg" variant="secondary">
               {user ? "Open my workspace" : "Create a free workspace"}
             </ButtonLink>
           </>

@@ -32,13 +32,13 @@ export function LogoMark({
   );
 }
 
-/** The seal beside the name, set in the headline face. */
+/** The seal beside the name. */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-3 ${className}`}>
-      <LogoMark size={56} className="!h-11 !w-11 sm:!h-14 sm:!w-14" />
-      <span className="font-serif text-[1.1875rem] leading-none font-semibold tracking-[-0.015em] sm:text-[1.4375rem]">
-        PreLaw Advisor
+      <LogoMark size={56} className="!h-10 !w-10 sm:!h-12 sm:!w-12" />
+      <span className="text-[1.125rem] leading-none font-extrabold tracking-[-0.02em] sm:text-[1.375rem]">
+        PreLaw<span className="text-primary"> Advisor</span>
       </span>
     </span>
   );

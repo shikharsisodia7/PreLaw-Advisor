@@ -17,14 +17,29 @@ import {
   FederalLoanNotice,
 } from "@/components/finance/notices";
 import { FundingBars } from "@/components/finance/summary";
+import {
+  ProvenanceBadge,
+  ProvenanceLegend,
+  type Provenance,
+} from "@/components/finance/provenance";
 import { FlashMessage } from "@/components/ui/flash";
 import { EmptyState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit";
-import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
+import { DataTable, TdNum, Th } from "@/components/ui/table";
 import { WorkspaceHeader, WorkspaceSection } from "@/components/workspace/page-header";
 
 export const metadata: Metadata = { title: "Compare cost scenarios" };
 export const dynamic = "force-dynamic";
+
+/** The first cell of a comparison row: what the row is and where its numbers come from. */
+function RowHead({ label, kind }: { label: string; kind: Provenance }) {
+  return (
+    <th scope="row" className="border-border border-b px-3 py-3 text-left align-top font-normal">
+      <span className="text-fg-muted block">{label}</span>
+      <ProvenanceBadge kind={kind} className="mt-1" />
+    </th>
+  );
+}
 
 export default async function ComparePage({
   searchParams,
@@ -53,6 +68,7 @@ export default async function ComparePage({
       />
       <FlashMessage sp={sp} />
       <EstimateDisclaimer />
+      <ProvenanceLegend />
 
       <WorkspaceSection
         id="pick"
@@ -60,7 +76,11 @@ export default async function ComparePage({
         description={`Choose up to ${MAX_COMPARE}.`}
       >
         {all.length ? (
-          <form method="get" action="/finances/compare" className="space-y-3">
+          <form
+            method="get"
+            action="/finances/compare"
+            className="bg-surface-muted border-border space-y-3 rounded-lg border p-4 sm:p-5"
+          >
             <fieldset>
               <legend className="sr-only">Scenarios</legend>
               <ul className="grid gap-2 sm:grid-cols-2">
@@ -111,7 +131,7 @@ export default async function ComparePage({
             <DataTable caption="Estimated costs, aid and borrowing for the selected scenarios">
               <thead>
                 <tr>
-                  <Th>Estimate</Th>
+                  <Th>Row</Th>
                   {results.map(({ s }) => (
                     <Th key={s.id} className="text-right normal-case">
                       <Link href={`/finances/${s.id}`} className="hover:underline">
@@ -123,7 +143,7 @@ export default async function ComparePage({
               </thead>
               <tbody>
                 <tr>
-                  <Td className="text-fg-muted">School · years</Td>
+                  <RowHead label="School · years" kind="assumption" />
                   {results.map(({ s }) => (
                     <TdNum key={s.id}>
                       {s.schoolName ?? "No school"} · {s.years}
@@ -132,7 +152,7 @@ export default async function ComparePage({
                 </tr>
                 {metrics.map((m) => (
                   <tr key={m.key}>
-                    <Td className="text-fg-muted">{m.label}</Td>
+                    <RowHead label={m.label} kind="estimate" />
                     {m.values.map((v, i) => (
                       <TdNum key={results[i]!.s.id}>
                         {v === null ? (
@@ -145,7 +165,7 @@ export default async function ComparePage({
                   </tr>
                 ))}
                 <tr>
-                  <Td className="text-fg-muted">Loan rate / fee / term</Td>
+                  <RowHead label="Loan rate / fee / term" kind="assumption" />
                   {results.map(({ s }) => (
                     <TdNum key={s.id}>
                       {s.loanInterestRatePct === null
@@ -155,19 +175,19 @@ export default async function ComparePage({
                   ))}
                 </tr>
                 <tr>
-                  <Td className="text-fg-muted">Annual cost increase assumed</Td>
+                  <RowHead label="Annual cost increase assumed" kind="assumption" />
                   {results.map(({ s }) => (
                     <TdNum key={s.id}>{s.annualIncreasePct}%</TdNum>
                   ))}
                 </tr>
                 <tr>
-                  <Td className="text-fg-muted">Scholarship conditional?</Td>
+                  <RowHead label="Scholarship conditional?" kind="assumption" />
                   {results.map(({ s }) => (
                     <TdNum key={s.id}>{s.scholarshipConditional ? "Yes" : "No"}</TdNum>
                   ))}
                 </tr>
                 <tr>
-                  <Td className="text-fg-muted">Above a federal loan limit?</Td>
+                  <RowHead label="Above a federal loan limit?" kind="estimate" />
                   {results.map(({ s, r }) => (
                     <TdNum key={s.id}>
                       {r.flags.annualOverLimit || r.flags.aggregateOverLimit

@@ -13,7 +13,7 @@ import {
   TEST_FORMAT_SHORT,
   TEST_FORMATS,
 } from "@/lib/lsat/taxonomy";
-import { compareAttempts } from "@/lib/lsat/stats";
+import { compareAttempts, summarizeKind } from "@/lib/lsat/stats";
 import { saveAttempt } from "@/server/actions/lsat";
 import { backWith } from "@/server/forms";
 import { loadAttemptsAndSections, toStat } from "@/server/lsat";
@@ -25,7 +25,7 @@ import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/states";
 import { AttemptFields } from "@/components/lsat/attempt-fields";
-import { KindBadge, StatusBadge } from "@/components/lsat/bits";
+import { FilterBox, KeyFigure, KeyFigures, KindBadge, StatusBadge } from "@/components/lsat/bits";
 
 export const metadata: Metadata = { title: "LSAT scores" };
 export const dynamic = "force-dynamic";
@@ -74,6 +74,12 @@ export default async function ScoresPage({ searchParams }: { searchParams: Promi
     return sort === "asc" ? c : -c;
   });
   const filtering = !!(kind || format || status || from || to);
+  const stats = attempts.map(toStat);
+  const official = summarizeKind(stats, "official");
+  const practice = summarizeKind(stats, "practice");
+  const scheduled = attempts.filter(
+    (a) => a.attemptStatus === "scheduled" && a.testDate && a.testDate >= today,
+  );
   const base = { kind, format, status, from, to };
 
   return (
@@ -93,67 +99,102 @@ export default async function ScoresPage({ searchParams }: { searchParams: Promi
       />
       <FlashMessage sp={sp} />
 
+      {attempts.length ? (
+        <KeyFigures label="Score summary">
+          <KeyFigure
+            label="Highest official"
+            source="official"
+            value={official.highest}
+            sub={`${official.count} scored official attempt${official.count === 1 ? "" : "s"}`}
+          />
+          <KeyFigure
+            label="Latest official"
+            source="official"
+            value={official.latest?.score ?? null}
+            sub={official.latest ? shortDate(official.latest.date) : "No dated official score"}
+          />
+          <KeyFigure
+            label="Latest practice"
+            source="practice"
+            value={practice.latest?.score ?? null}
+            sub={
+              practice.latest
+                ? `${shortDate(practice.latest.date)} · highest ${practice.highest}`
+                : "No dated practice score"
+            }
+          />
+          <KeyFigure
+            label="Scheduled tests"
+            value={scheduled.length}
+            sub={scheduled.length ? `Next ${shortDate(scheduled[0]!.testDate)}` : "None scheduled"}
+          />
+        </KeyFigures>
+      ) : null}
+
       <WorkspaceSection
         id="history"
         title="Attempts"
         description={`${attempts.length} recorded${filtering ? `, ${rows.length} shown` : ""}`}
       >
         {attempts.length ? (
-          <form
-            method="get"
-            className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7 lg:items-end"
-          >
-            <Field label="Kind" htmlFor="f-kind">
-              <Select id="f-kind" name="kind" defaultValue={kind}>
-                <option value="">All kinds</option>
-                {ATTEMPT_KINDS.map((k) => (
-                  <option key={k} value={k}>
-                    {ATTEMPT_KIND_LABELS[k]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Format" htmlFor="f-format">
-              <Select id="f-format" name="format" defaultValue={format}>
-                <option value="">All formats</option>
-                {TEST_FORMATS.map((f) => (
-                  <option key={f} value={f}>
-                    {TEST_FORMAT_SHORT[f]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Status" htmlFor="f-status">
-              <Select id="f-status" name="status" defaultValue={status}>
-                <option value="">All statuses</option>
-                {ATTEMPT_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {ATTEMPT_STATUS_LABELS[s]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="From" htmlFor="f-from">
-              <Input id="f-from" name="from" type="date" defaultValue={from} />
-            </Field>
-            <Field label="To" htmlFor="f-to">
-              <Input id="f-to" name="to" type="date" defaultValue={to} />
-            </Field>
-            <input type="hidden" name="sort" value={sort} />
-            <div className="col-span-2 flex gap-2 sm:col-span-1 lg:col-span-2">
-              <button type="submit" className={buttonClass("secondary")}>
-                Apply filters
-              </button>
-              {filtering ? (
-                <Link
-                  href={`/lsat/scores${qs({ sort: sort === "asc" ? "asc" : null })}`}
-                  className={buttonClass("ghost")}
-                >
-                  Clear
-                </Link>
-              ) : null}
-            </div>
-          </form>
+          <FilterBox>
+            <form
+              method="get"
+              aria-label="Filter attempts"
+              className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:items-end xl:grid-cols-6"
+            >
+              <Field label="Kind" htmlFor="f-kind">
+                <Select id="f-kind" name="kind" defaultValue={kind}>
+                  <option value="">All kinds</option>
+                  {ATTEMPT_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {ATTEMPT_KIND_LABELS[k]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Format" htmlFor="f-format">
+                <Select id="f-format" name="format" defaultValue={format}>
+                  <option value="">All formats</option>
+                  {TEST_FORMATS.map((f) => (
+                    <option key={f} value={f}>
+                      {TEST_FORMAT_SHORT[f]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Status" htmlFor="f-status">
+                <Select id="f-status" name="status" defaultValue={status}>
+                  <option value="">All statuses</option>
+                  {ATTEMPT_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {ATTEMPT_STATUS_LABELS[s]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="From" htmlFor="f-from">
+                <Input id="f-from" name="from" type="date" defaultValue={from} />
+              </Field>
+              <Field label="To" htmlFor="f-to">
+                <Input id="f-to" name="to" type="date" defaultValue={to} />
+              </Field>
+              <input type="hidden" name="sort" value={sort} />
+              <div className="col-span-2 flex gap-2 sm:col-span-1">
+                <button type="submit" className={buttonClass("secondary")}>
+                  Apply filters
+                </button>
+                {filtering ? (
+                  <Link
+                    href={`/lsat/scores${qs({ sort: sort === "asc" ? "asc" : null })}`}
+                    className={buttonClass("ghost")}
+                  >
+                    Clear
+                  </Link>
+                ) : null}
+              </div>
+            </form>
+          </FilterBox>
         ) : null}
 
         {attempts.length === 0 ? (
@@ -234,10 +275,12 @@ export default async function ScoresPage({ searchParams }: { searchParams: Promi
         title="Add an attempt"
         description="After saving, you can add section-by-section results."
       >
-        <form action={onAdd} className="space-y-4">
-          <AttemptFields today={today} prefix="new" />
-          <SubmitButton>Save attempt</SubmitButton>
-        </form>
+        <FilterBox className="mb-0 sm:p-5">
+          <form action={onAdd} className="space-y-4">
+            <AttemptFields today={today} prefix="new" />
+            <SubmitButton>Save attempt</SubmitButton>
+          </form>
+        </FilterBox>
       </WorkspaceSection>
     </div>
   );

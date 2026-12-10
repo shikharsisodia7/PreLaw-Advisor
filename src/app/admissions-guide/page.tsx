@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { currentCycle } from "@/lib/cycles";
-import { ArrowLink, Band, CTASection, PageMasthead } from "@/components/editorial/layout";
+import { ArrowLink, CTASection, PageMasthead } from "@/components/editorial/layout";
+import { DocLayout, DocSection } from "@/components/editorial/doc";
 import { DataFreshness } from "@/components/editorial/data";
 import { ButtonLink } from "@/components/ui/button";
 
@@ -77,6 +78,12 @@ const TIMING: [string, string][] = [
   ],
 ];
 
+const TOC = [
+  ...PARTS.map((p) => ({ id: p.id, label: p.title })),
+  { id: "timing", label: "Timing and decision plans" },
+  { id: "verify", label: "Where to confirm" },
+];
+
 export default function AdmissionsGuidePage() {
   const cycle = currentCycle();
   return (
@@ -88,122 +95,79 @@ export default function AdmissionsGuidePage() {
         lead="The parts of an application are much the same everywhere. The details, the limits and the dates differ at every school, and they change each year."
       />
 
-      <Band flush innerClassName="py-10 sm:py-14">
-        <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
-          <nav
-            aria-label="On this page"
-            className="hidden lg:sticky lg:top-28 lg:block lg:self-start"
-          >
-            <p className="t-eyebrow text-fg border-rule border-b pb-2">On this page</p>
-            <ul className="mt-3 space-y-2 text-[0.9375rem]">
-              {PARTS.map((p) => (
-                <li key={p.id}>
-                  <a href={`#${p.id}`} className="text-fg-muted hover:text-primary">
-                    {p.title}
-                  </a>
-                </li>
-              ))}
-              <li>
-                <a href="#timing" className="text-fg-muted hover:text-primary">
-                  Timing and decision plans
-                </a>
-              </li>
-              <li>
-                <a href="#verify" className="text-fg-muted hover:text-primary">
-                  Where to confirm
-                </a>
-              </li>
-            </ul>
-          </nav>
+      <DocLayout toc={TOC}>
+        <DocSection id="parts" title="What you submit">
+          <div className="border-fg mt-2 border-t-2">
+            {PARTS.map((p) => (
+              <section
+                key={p.id}
+                id={p.id}
+                aria-labelledby={`${p.id}-h`}
+                className="border-border border-b py-6"
+              >
+                <h3 id={`${p.id}-h`} className="t-h3">
+                  {p.title}
+                </h3>
+                <div className="mt-2 space-y-3">
+                  {p.body.map((b) => (
+                    <p key={b.slice(0, 40)}>{b}</p>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </DocSection>
 
-          <article className="max-w-[46rem] min-w-0 space-y-12">
-            <section aria-labelledby="parts-h">
-              <h2 id="parts-h" className="t-h2">
-                What you submit
-              </h2>
-              <div className="rule-top mt-6">
-                {PARTS.map((p) => (
-                  <section
-                    key={p.id}
-                    id={p.id}
-                    aria-labelledby={`${p.id}-h`}
-                    className="border-border border-b py-6"
-                  >
-                    <h3 id={`${p.id}-h`} className="font-serif text-[1.375rem]">
-                      {p.title}
-                    </h3>
-                    <div className="mt-2 space-y-3 text-[1.0625rem] leading-[1.7]">
-                      {p.body.map((b) => (
-                        <p key={b.slice(0, 40)}>{b}</p>
-                      ))}
-                    </div>
-                  </section>
-                ))}
+        <DocSection id="timing" title="Timing and decision plans">
+          <dl className="border-fg mt-2 border-t-2">
+            {TIMING.map(([t, d]) => (
+              <div key={t} className="border-border border-b py-5">
+                <dt className="t-h3">{t}</dt>
+                <dd className="mt-1.5">{d}</dd>
               </div>
-            </section>
+            ))}
+          </dl>
+          <DataFreshness className="mt-6">
+            PreLaw Advisor records requirements and deadlines for the {cycle.label} cycle from each
+            school&rsquo;s own site. Each item is reviewed before it is published, and an item that
+            has not been verified is labelled as such.
+          </DataFreshness>
+        </DocSection>
 
-            <section id="timing" aria-labelledby="timing-h">
-              <h2 id="timing-h" className="t-h2">
-                Timing and decision plans
-              </h2>
-              <dl className="rule-top mt-6">
-                {TIMING.map(([t, d]) => (
-                  <div key={t} className="border-border border-b py-5">
-                    <dt className="font-serif text-[1.25rem]">{t}</dt>
-                    <dd className="mt-1.5 text-[1.0625rem] leading-[1.7]">{d}</dd>
-                  </div>
-                ))}
-              </dl>
-              <DataFreshness className="mt-6">
-                PreLaw Advisor records requirements and deadlines for the {cycle.label} cycle from
-                each school&rsquo;s own site. Each item is reviewed before it is published, and an
-                item that has not been verified is labelled as such.
-              </DataFreshness>
-            </section>
+        <DocSection id="verify" title="Where to confirm everything">
+          <p>
+            The school&rsquo;s own admissions page and your LSAC account are the final word on what
+            is required and when. Use PreLaw Advisor to organize your work and to find those pages
+            quickly, then confirm each requirement at the source before you submit.
+          </p>
+          <p>
+            Your college&rsquo;s pre-law advisor can read a draft, talk through a school list and
+            explain anything here in more depth. That help is free to students and often to alumni.
+          </p>
+          <p className="flex flex-wrap gap-x-8 gap-y-2">
+            <ArrowLink href="/schools">Find a school&rsquo;s requirements</ArrowLink>
+            <ArrowLink href="/methodology">How requirements are verified</ArrowLink>
+          </p>
+        </DocSection>
 
-            <section id="verify" aria-labelledby="verify-h">
-              <h2 id="verify-h" className="t-h2">
-                Where to confirm everything
-              </h2>
-              <div className="mt-5 space-y-4 text-[1.0625rem] leading-[1.7]">
-                <p>
-                  The school&rsquo;s own admissions page and your LSAC account are the final word on
-                  what is required and when. Use PreLaw Advisor to organize your work and to find
-                  those pages quickly, then confirm each requirement at the source before you
-                  submit.
-                </p>
-                <p>
-                  Your college&rsquo;s pre-law advisor can read a draft, talk through a school list
-                  and explain anything here in more depth. That help is free to students and often
-                  to alumni.
-                </p>
-                <p className="flex flex-wrap gap-x-8 gap-y-2">
-                  <ArrowLink href="/schools">Find a school&rsquo;s requirements</ArrowLink>
-                  <ArrowLink href="/methodology">How requirements are verified</ArrowLink>
-                </p>
-              </div>
-            </section>
-
-            <p className="t-meta border-border border-t pt-5">
-              This guide is general information for planning. It is not legal advice and it does not
-              predict admission. See also{" "}
-              <Link href="/undergraduate-majors" className="link">
-                undergraduate majors
-              </Link>{" "}
-              and{" "}
-              <Link href="/degrees" className="link">
-                degrees &amp; program types
-              </Link>
-              .
-            </p>
-          </article>
-        </div>
-      </Band>
+        <p className="t-meta border-border mt-10 border-t pt-5">
+          This guide is general information for planning. It is not legal advice and it does not
+          predict admission. See also{" "}
+          <Link href="/undergraduate-majors" className="link">
+            undergraduate majors
+          </Link>{" "}
+          and{" "}
+          <Link href="/degrees" className="link">
+            degrees &amp; program types
+          </Link>
+          .
+        </p>
+      </DocLayout>
 
       <CTASection
         title="Keep every requirement in one place."
         actions={
-          <ButtonLink href="/planner" size="lg" variant="inverse">
+          <ButtonLink href="/planner" size="lg">
             See the application planner
           </ButtonLink>
         }

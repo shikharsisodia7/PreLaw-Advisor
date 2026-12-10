@@ -46,12 +46,22 @@ export const SORTS = {
 } as const;
 export type SortKey = keyof typeof SORTS;
 
+/**
+ * Directory filters: the natural-language parser's filters plus filters that only the explore
+ * page sets (total J.D. enrollment from the ABA 509 enrollment table).
+ */
+export type ExploreFilters = DirectoryFilters & {
+  /** Total J.D. enrollment, latest verified ABA 509 report. */
+  jdMin?: number;
+  jdMax?: number;
+};
+
 const num = z.coerce.number().finite();
 const bool = z.enum(["1", "true"]).transform(() => true);
 
 /** Parse URL search params into validated filters (unknown/invalid values are dropped). */
 export function filtersFromParams(sp: Record<string, string | string[] | undefined>): {
-  filters: DirectoryFilters;
+  filters: ExploreFilters;
   sort: SortKey;
   page: number;
 } {
@@ -61,7 +71,7 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
     const arr = Array.isArray(v) ? v : v ? v.split(",") : [];
     return arr.map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z]{2}$/.test(s));
   };
-  const f: DirectoryFilters = {};
+  const f: ExploreFilters = {};
   const q = one("q")?.slice(0, 120).trim();
   if (q) f.q = q;
   const states = many("state");
@@ -80,7 +90,7 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
   for (const k of ["partTime", "fullTime", "distance", "greReported", "earlyDecision"] as const) {
     if (bool.safeParse(one(k)).success) f[k] = true;
   }
-  const ranges: [keyof DirectoryFilters, number, number][] = [
+  const ranges: [keyof ExploreFilters, number, number][] = [
     ["lsatMin", 120, 180],
     ["lsatMax", 120, 180],
     ["gpaMin", 0, 4.33],
@@ -94,6 +104,8 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
     ["classMax", 0, 2000],
     ["barPassMin", 0, 100],
     ["employmentPctMin", 0, 100],
+    ["jdMin", 0, 5000],
+    ["jdMax", 0, 5000],
   ];
   for (const [k, lo, hi] of ranges) {
     const raw = one(k);
@@ -119,7 +131,7 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
 }
 
 export function filtersToParams(
-  f: DirectoryFilters,
+  f: ExploreFilters,
   extra: Record<string, string | undefined> = {},
 ): string {
   const p = new URLSearchParams();
@@ -133,7 +145,13 @@ export function filtersToParams(
   return p.toString();
 }
 
-function whereClauses(f: DirectoryFilters): SQL[] {
+/** The latest verified total J.D. enrollment, joined beside each directory row as `en`. */
+const FROM = sql`school_directory d LEFT JOIN LATERAL (
+  SELECT e.total_jd, e.report_year AS enrollment_year FROM enrollment_statistics e
+  WHERE e.law_school_id = d.id AND e.verification_status = 'verified'
+  ORDER BY e.report_year DESC LIMIT 1) en ON true`;
+
+function whereClauses(f: ExploreFilters): SQL[] {
   const w: SQL[] = [sql`d.directory_status = 'active'`];
   const cycle = currentCycle().label;
   if (f.q) {
@@ -180,6 +198,8 @@ function whereClauses(f: DirectoryFilters): SQL[] {
   if (f.classMax !== undefined) w.push(sql`d.first_year_enrollment <= ${f.classMax}`);
   if (f.barPassMin !== undefined) w.push(sql`d.first_time_pass_pct >= ${f.barPassMin}`);
   if (f.employmentPctMin !== undefined) w.push(sql`d.bar_req_ft_lt_pct >= ${f.employmentPctMin}`);
+  if (f.jdMin !== undefined) w.push(sql`en.total_jd >= ${f.jdMin}`);
+  if (f.jdMax !== undefined) w.push(sql`en.total_jd <= ${f.jdMax}`);
   if (f.program) {
     w.push(sql`EXISTS (SELECT 1 FROM programs p WHERE p.law_school_id = d.id AND p.verification_status = 'verified' AND p.status = 'active'
       AND to_tsvector('english', p.name || ' ' || coalesce(p.description, '')) @@ plainto_tsquery('english', ${f.program}))`);
@@ -236,9 +256,11 @@ export type DirectoryRow = {
   bar_class: number | null;
   bar_req_ft_lt_pct: string | null;
   employment_class: number | null;
+  total_jd: number | null;
+  enrollment_year: number | null;
 };
 
-export async function searchDirectory(f: DirectoryFilters, sort: SortKey, page: number) {
+export async function searchDirectory(f: ExploreFilters, sort: SortKey, page: number) {
   const db = getDb();
   const where = sql.join(whereClauses(f), sql` AND `);
   const s = SORTS[sort];
@@ -249,13 +271,21 @@ export async function searchDirectory(f: DirectoryFilters, sort: SortKey, page: 
       SELECT d.id, d.slug, d.name, d.city, d.state, d.institution_type, d.accreditation_status, d.offers_part_time, d.offers_distance_jd,
         d.stats_year, d.applications, d.acceptance_rate, d.first_year_enrollment, d.lsat_25, d.lsat_50, d.lsat_75,
         d.gpa_25, d.gpa_50, d.gpa_75, d.gre_enrollees, d.tuition_year, d.ft_resident_tuition, d.ft_nonresident_tuition, d.ft_resident_per_credit,
-        d.receiving_grants_pct, d.first_time_pass_pct, d.bar_year, d.bar_class, d.bar_req_ft_lt_pct, d.employment_class
-      FROM school_directory d WHERE ${where} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${offset}`),
-    db.execute<{ n: string }>(
-      sql`SELECT count(*)::text AS n FROM school_directory d WHERE ${where}`,
-    ),
+        d.receiving_grants_pct, d.first_time_pass_pct, d.bar_year, d.bar_class, d.bar_req_ft_lt_pct, d.employment_class,
+        en.total_jd, en.enrollment_year
+      FROM ${FROM} WHERE ${where} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${offset}`),
+    db.execute<{ n: string }>(sql`SELECT count(*)::text AS n FROM ${FROM} WHERE ${where}`),
   ]);
   return { rows: rows.rows, total: Number(count.rows[0]?.n ?? 0) };
+}
+
+/** How many schools matching the filters are in each state or territory (for the map view). */
+export async function directoryStateCounts(f: ExploreFilters) {
+  const where = sql.join(whereClauses(f), sql` AND `);
+  const r = await getDb().execute<{ state: string; schools: number }>(sql`
+    SELECT d.state, count(*)::int AS schools FROM ${FROM}
+    WHERE ${where} AND d.state IS NOT NULL GROUP BY d.state ORDER BY d.state`);
+  return r.rows;
 }
 
 /** Facet counts shown next to filters so users see how much verified data each covers. */

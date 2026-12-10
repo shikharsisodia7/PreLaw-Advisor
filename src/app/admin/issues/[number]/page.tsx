@@ -20,6 +20,8 @@ import { safeExternalUrl } from "@/components/data/source";
 import { FlashMessage } from "@/components/ui/flash";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit";
+import { Badge } from "@/components/ui/badge";
+import { AdminHeader, ISSUE_STATUS_TONE as STATUS_TONE } from "@/components/admin/admin-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -110,19 +112,25 @@ export default async function IssueDetailPage({
   const page = r.pagePath && r.pagePath.startsWith("/") ? r.pagePath : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <AdminHeader
+        section={`Review · Issue report #${r.number}`}
+        title={`#${r.number} ${r.title ?? ISSUE_CATEGORY_LABELS[r.category]}`}
+        back={{ href: "/admin/issues", label: "All reports" }}
+        actions={
+          <span className="flex flex-wrap gap-1.5">
+            <Badge tone={STATUS_TONE[r.status] ?? "neutral"}>{ISSUE_STATUS_LABELS[r.status]}</Badge>
+            {r.priority === "high" ? <Badge tone="danger">High priority</Badge> : null}
+          </span>
+        }
+      />
       <FlashMessage sp={sp} />
-      <p className="text-sm">
-        <Link href="/admin/issues" className="link">
-          ← All reports
-        </Link>
-      </p>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section aria-labelledby="issue-h" className="space-y-5">
-          <h2 id="issue-h" className="t-h3">
-            #{r.number} {r.title ?? ISSUE_CATEGORY_LABELS[r.category]}
+        <section aria-labelledby="issue-h" className="min-w-0 space-y-5">
+          <h2 id="issue-h" className="t-h3 border-border border-b pb-2.5">
+            Report
           </h2>
-          <dl className="divide-border border-border divide-y border-y text-sm">
+          <dl className="divide-border divide-y text-sm">
             {[
               ["Status", ISSUE_STATUS_LABELS[r.status]],
               ["Category", ISSUE_CATEGORY_LABELS[r.category]],
@@ -263,9 +271,9 @@ export default async function IssueDetailPage({
 
         <section
           aria-labelledby="update-h"
-          className="border-border space-y-4 rounded-lg border p-5"
+          className="border-border bg-surface-muted h-fit space-y-4 rounded-lg border px-5 py-5 lg:sticky lg:top-44"
         >
-          <h2 id="update-h" className="t-h3 text-lg">
+          <h2 id="update-h" className="t-h3">
             Review
           </h2>
           <p className="text-fg-muted text-sm">
@@ -347,9 +355,9 @@ export default async function IssueDetailPage({
             <SubmitButton>Save</SubmitButton>
           </form>
           {history.length ? (
-            <div>
+            <div className="border-border border-t pt-4">
               <h3 className="mb-2 text-sm font-semibold">History</h3>
-              <ol className="text-fg-muted space-y-1 text-xs">
+              <ol className="text-fg-muted space-y-1.5 text-xs">
                 {history.map(({ a, who }) => {
                   const d = a.details as { to?: { status?: string }; note?: string };
                   return (

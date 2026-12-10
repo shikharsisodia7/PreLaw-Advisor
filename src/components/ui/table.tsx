@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -16,10 +16,20 @@ export function DataTable({
   children: ReactNode;
   className?: string;
 }) {
+  const id = useId();
+  // The scroll container is focusable so keyboard users can scroll a wide table (WCAG 2.1.1).
   return (
-    <div className={cn("border-border relative w-full overflow-x-auto border-y", className)}>
+    <div
+      role="region"
+      aria-labelledby={id}
+      tabIndex={0}
+      className={cn(
+        "border-border focus-visible:ring-primary relative w-full overflow-x-auto border-y focus-visible:ring-2 focus-visible:outline-none",
+        className,
+      )}
+    >
       <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
-        <caption className={cn("t-meta py-2 text-left", captionHidden && "sr-only")}>
+        <caption id={id} className={cn("t-meta py-2 text-left", captionHidden && "sr-only")}>
           {caption}
         </caption>
         {children}
@@ -33,7 +43,7 @@ export function Th({ className, ...props }: ComponentProps<"th">) {
     <th
       scope="col"
       className={cn(
-        "border-border bg-surface-muted text-fg-muted border-b px-3 py-2 text-xs font-bold tracking-wide whitespace-nowrap uppercase",
+        "border-border bg-surface-muted text-fg border-b px-3 py-2.5 text-[0.8125rem] font-bold whitespace-nowrap",
         className,
       )}
       {...props}
@@ -42,16 +52,14 @@ export function Th({ className, ...props }: ComponentProps<"th">) {
 }
 
 export function Td({ className, ...props }: ComponentProps<"td">) {
-  return (
-    <td className={cn("border-border border-b px-3 py-2.5 align-top", className)} {...props} />
-  );
+  return <td className={cn("border-border border-b px-3 py-3 align-top", className)} {...props} />;
 }
 
 /** Right-aligned numeric cell. */
 export function TdNum({ className, ...props }: ComponentProps<"td">) {
   return (
     <td
-      className={cn("num border-border border-b px-3 py-2.5 text-right align-top", className)}
+      className={cn("num border-border border-b px-3 py-3 text-right align-top", className)}
       {...props}
     />
   );

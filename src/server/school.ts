@@ -617,3 +617,47 @@ export async function userContextForSchool(userId: string, schoolId: string) {
 export function defaultCycleLabel(): string {
   return currentCycle().label;
 }
+
+export type KeyFact = "admissions" | "tuition" | "employment" | "bar";
+
+/**
+ * Where each headline figure on a school profile comes from: the source snapshot of the latest
+ * verified row behind the admissions, tuition, employment and bar-passage figures (the same rows
+ * the `school_directory` view reads).
+ */
+export async function keyFactSources(schoolId: string): Promise<Map<KeyFact, SourceRef>> {
+  const r = await getDb().execute<{
+    fact: KeyFact;
+    snapshot_id: string | null;
+    verification_status: string;
+    verified_at: string | Date | null;
+  }>(sql`
+    (SELECT 'admissions' AS fact, snapshot_id, verification_status, verified_at FROM admissions_statistics
+      WHERE law_school_id = ${schoolId} AND cohort = 'all' AND verification_status = 'verified'
+      ORDER BY report_year DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'tuition', snapshot_id, verification_status, verified_at FROM tuition_costs
+      WHERE law_school_id = ${schoolId} AND track = 'full_time' AND residency = 'resident'
+        AND verification_status = 'verified'
+      ORDER BY academic_year DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'employment', snapshot_id, verification_status, verified_at FROM employment_reports
+      WHERE law_school_id = ${schoolId} AND verification_status = 'verified'
+      ORDER BY report_year DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'bar', snapshot_id, verification_status, verified_at FROM bar_passage_reports
+      WHERE law_school_id = ${schoolId} AND kind = 'first_time' AND verification_status = 'verified'
+      ORDER BY report_year DESC LIMIT 1)`);
+  const sources = await sourcesFor(r.rows.map((x) => x.snapshot_id));
+  const out = new Map<KeyFact, SourceRef>();
+  for (const row of r.rows) {
+    const s = row.snapshot_id ? sources.get(row.snapshot_id) : undefined;
+    if (s)
+      out.set(row.fact, {
+        ...s,
+        verificationStatus: row.verification_status,
+        verifiedAt: row.verified_at,
+      });
+  }
+  return out;
+}

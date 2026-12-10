@@ -6,6 +6,10 @@ import type { CoverageState } from "@/db/schema";
 import { COVERAGE_STATE_LABELS } from "@/ingest/coverage-states";
 import { humanize } from "@/lib/status";
 import { safeExternalUrl } from "@/components/data/source";
+import { AdminHeader } from "@/components/admin/admin-ui";
+import { Badge } from "@/components/ui/badge";
+import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
+import { WorkspaceSection } from "@/components/workspace/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -89,157 +93,173 @@ export default async function CrawlHealthPage() {
   };
 
   return (
-    <div className="space-y-12">
-      <section aria-labelledby="states-h">
-        <h2 id="states-h" className="t-h3 border-rule border-b pb-2">
-          Blocked, unreadable and out-of-date ({states.rows.length})
-        </h2>
-        <p className="text-fg-muted mt-3 max-w-3xl text-sm">
-          A blocked or failed retrieval is never treated as evidence that a school publishes
-          nothing. These items stay unresolved until a reviewer checks the school&rsquo;s page.
-        </p>
+    <div className="space-y-10">
+      <AdminHeader
+        section="Data health"
+        title="Crawl health"
+        description="Sites that refused or failed retrieval, pages that could not be read, and published records not seen on a school's site for a long time."
+      />
+      <WorkspaceSection
+        id="states"
+        title={`Blocked, unreadable and out-of-date (${states.rows.length})`}
+        description="A blocked or failed retrieval is never treated as evidence that a school publishes nothing. These items stay unresolved until a reviewer checks the school's page."
+      >
         {states.rows.length ? (
-          <div className="relative mt-4 overflow-x-auto">
-            <table className="w-full min-w-[52rem] text-sm">
-              <caption className="sr-only">Coverage states that need attention</caption>
-              <thead className="text-left">
-                <tr className="border-border-strong border-b">
-                  {["School", "Dimension", "State", "Reason", "Source", "Determined"].map((h) => (
-                    <th
-                      key={h}
-                      scope="col"
-                      className="t-eyebrow text-fg-muted px-2 py-2 font-semibold"
-                    >
-                      {h}
-                    </th>
-                  ))}
+          <DataTable caption="Coverage states that need attention" captionHidden>
+            <thead>
+              <tr>
+                <Th>School</Th>
+                <Th>Dimension</Th>
+                <Th>State</Th>
+                <Th>Reason</Th>
+                <Th>Source</Th>
+                <Th>Determined</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {states.rows.map((r) => (
+                <tr key={`${r.slug}-${r.dimension}`} className="hover:bg-surface-muted">
+                  <Td>
+                    <Link href={`/admin/health/${r.slug}`} className="link font-semibold">
+                      {r.name}
+                    </Link>
+                  </Td>
+                  <Td>{humanize(r.dimension)}</Td>
+                  <Td>
+                    <Badge tone={r.state === "stale" ? "warning" : "danger"}>
+                      {COVERAGE_STATE_LABELS[r.state]}
+                    </Badge>
+                  </Td>
+                  <Td className="text-fg-muted text-xs">{r.reason}</Td>
+                  <Td className="text-xs">{ext(r.source_url)}</Td>
+                  <Td className="num text-xs whitespace-nowrap">{date(r.determined_at)}</Td>
                 </tr>
-              </thead>
-              <tbody>
-                {states.rows.map((r) => (
-                  <tr key={`${r.slug}-${r.dimension}`} className="border-border border-b align-top">
-                    <th scope="row" className="px-2 py-2 text-left font-normal">
+              ))}
+            </tbody>
+          </DataTable>
+        ) : (
+          <p className="text-fg-muted text-sm">Nothing needs attention.</p>
+        )}
+      </WorkspaceSection>
+
+      <WorkspaceSection
+        id="fail"
+        title={`Fetch failures in the latest runs (${failures.rows.length})`}
+      >
+        {failures.rows.length ? (
+          <DataTable caption="Fetch failures" captionHidden>
+            <thead>
+              <tr>
+                <Th>Job</Th>
+                <Th>School</Th>
+                <Th>Code</Th>
+                <Th className="text-right">HTTP</Th>
+                <Th>Message</Th>
+                <Th>URL</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {failures.rows.map((r, i) => (
+                <tr key={i} className="hover:bg-surface-muted">
+                  <Td>{humanize(r.job)}</Td>
+                  <Td>
+                    {r.slug ? (
                       <Link href={`/admin/health/${r.slug}`} className="link">
                         {r.name}
                       </Link>
-                    </th>
-                    <td className="px-2 py-2">{humanize(r.dimension)}</td>
-                    <td className="px-2 py-2 font-semibold">{COVERAGE_STATE_LABELS[r.state]}</td>
-                    <td className="text-fg-muted px-2 py-2 text-xs">{r.reason}</td>
-                    <td className="px-2 py-2 text-xs">{ext(r.source_url)}</td>
-                    <td className="num px-2 py-2 text-xs">{date(r.determined_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    ) : (
+                      "—"
+                    )}
+                  </Td>
+                  <Td className="font-mono text-xs">{r.code}</Td>
+                  <TdNum>{r.http_status ?? "—"}</TdNum>
+                  <Td className="text-fg-muted text-xs">{r.message.slice(0, 160)}</Td>
+                  <Td className="text-xs">{ext(r.source_url)}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
         ) : (
-          <p className="text-fg-muted mt-4 text-sm">Nothing needs attention.</p>
+          <p className="text-fg-muted text-sm">No fetch failures in the latest runs.</p>
         )}
-      </section>
+      </WorkspaceSection>
 
-      <section aria-labelledby="fail-h">
-        <h2 id="fail-h" className="t-h3 border-rule border-b pb-2">
-          Fetch failures in the latest runs ({failures.rows.length})
-        </h2>
-        {failures.rows.length ? (
-          <div className="relative mt-4 overflow-x-auto">
-            <table className="w-full min-w-[52rem] text-sm">
-              <caption className="sr-only">Fetch failures</caption>
-              <thead className="text-left">
-                <tr className="border-border-strong border-b">
-                  {["Job", "School", "Code", "HTTP", "Message", "URL"].map((h) => (
-                    <th
-                      key={h}
-                      scope="col"
-                      className="t-eyebrow text-fg-muted px-2 py-2 font-semibold"
-                    >
-                      {h}
-                    </th>
-                  ))}
+      <div className="grid gap-10 xl:grid-cols-2">
+        <WorkspaceSection
+          id="stale"
+          title={`Published programs not seen for ${STALE_DAYS} days (${stalePrograms.rows.length})`}
+          description="A program is never removed automatically. Removal is proposed for review, and a removed program is kept with its history."
+        >
+          {stalePrograms.rows.length ? (
+            <DataTable caption="Programs not seen recently" captionHidden>
+              <thead>
+                <tr>
+                  <Th>School</Th>
+                  <Th>Program</Th>
+                  <Th>Last seen</Th>
                 </tr>
               </thead>
               <tbody>
-                {failures.rows.map((r, i) => (
-                  <tr key={i} className="border-border border-b align-top">
-                    <td className="px-2 py-2">{humanize(r.job)}</td>
-                    <td className="px-2 py-2">
-                      {r.slug ? (
-                        <Link href={`/admin/health/${r.slug}`} className="link">
-                          {r.name}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="px-2 py-2 font-mono text-xs">{r.code}</td>
-                    <td className="num px-2 py-2">{r.http_status ?? "—"}</td>
-                    <td className="text-fg-muted px-2 py-2 text-xs">{r.message.slice(0, 160)}</td>
-                    <td className="px-2 py-2 text-xs">{ext(r.source_url)}</td>
+                {stalePrograms.rows.map((r, i) => (
+                  <tr key={i}>
+                    <Td>
+                      <Link href={`/admin/health/${r.slug}`} className="link">
+                        {r.name}
+                      </Link>
+                    </Td>
+                    <Td>
+                      {r.program} <span className="text-fg-muted">({humanize(r.kind)})</span>
+                    </Td>
+                    <Td className="num text-fg-muted text-xs whitespace-nowrap">
+                      {date(r.last_seen)}
+                    </Td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="text-fg-muted mt-4 text-sm">No fetch failures in the latest runs.</p>
-        )}
-      </section>
+            </DataTable>
+          ) : (
+            <p className="text-fg-muted text-sm">Every published program has been seen recently.</p>
+          )}
+        </WorkspaceSection>
 
-      <section aria-labelledby="stale-h">
-        <h2 id="stale-h" className="t-h3 border-rule border-b pb-2">
-          Published programs not seen for {STALE_DAYS} days ({stalePrograms.rows.length})
-        </h2>
-        <p className="text-fg-muted mt-3 max-w-3xl text-sm">
-          A program is never removed automatically. Removal is proposed for review, and a removed
-          program is kept with its history.
-        </p>
-        {stalePrograms.rows.length ? (
-          <ul className="divide-border border-border mt-4 divide-y border-y text-sm">
-            {stalePrograms.rows.map((r, i) => (
-              <li key={i} className="flex flex-wrap items-baseline justify-between gap-3 py-2">
-                <span>
-                  <Link href={`/admin/health/${r.slug}`} className="link">
-                    {r.name}
-                  </Link>
-                  : {r.program} <span className="text-fg-muted">({humanize(r.kind)})</span>
-                </span>
-                <span className="num text-fg-muted text-xs">last seen {date(r.last_seen)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-fg-muted mt-4 text-sm">
-            Every published program has been seen recently.
-          </p>
-        )}
-      </section>
-
-      <section aria-labelledby="targets-h">
-        <h2 id="targets-h" className="t-h3 border-rule border-b pb-2">
-          Admissions pages without a recent successful fetch ({staleTargets.rows.length})
-        </h2>
-        {staleTargets.rows.length ? (
-          <ul className="divide-border border-border mt-4 divide-y border-y text-sm">
-            {staleTargets.rows.map((r, i) => (
-              <li key={i} className="flex flex-wrap items-baseline justify-between gap-3 py-2">
-                <span className="min-w-0">
-                  <Link href={`/admin/health/${r.slug}`} className="link">
-                    {r.name}
-                  </Link>
-                  <span className="block text-xs">{ext(r.url)}</span>
-                </span>
-                <span className="num text-fg-muted text-xs">
-                  last success {date(r.last_success)} · {r.failures} consecutive failure
-                  {r.failures === 1 ? "" : "s"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-fg-muted mt-4 text-sm">All monitored pages were fetched recently.</p>
-        )}
-      </section>
+        <WorkspaceSection
+          id="targets"
+          title={`Admissions pages without a recent successful fetch (${staleTargets.rows.length})`}
+        >
+          {staleTargets.rows.length ? (
+            <DataTable caption="Admissions pages without a recent successful fetch" captionHidden>
+              <thead>
+                <tr>
+                  <Th>School and page</Th>
+                  <Th>Last success</Th>
+                  <Th className="text-right">Failures</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {staleTargets.rows.map((r, i) => (
+                  <tr key={i}>
+                    <Td className="min-w-0">
+                      <Link href={`/admin/health/${r.slug}`} className="link">
+                        {r.name}
+                      </Link>
+                      <span className="block text-xs">{ext(r.url)}</span>
+                    </Td>
+                    <Td className="num text-fg-muted text-xs whitespace-nowrap">
+                      {date(r.last_success)}
+                    </Td>
+                    <TdNum>
+                      {r.failures}
+                      <span className="sr-only"> consecutive failures</span>
+                    </TdNum>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          ) : (
+            <p className="text-fg-muted text-sm">All monitored pages were fetched recently.</p>
+          )}
+        </WorkspaceSection>
+      </div>
     </div>
   );
 }

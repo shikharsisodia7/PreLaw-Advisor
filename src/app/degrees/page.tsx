@@ -7,6 +7,8 @@ import { listDegreePairings, listProgramTypes } from "@/server/taxonomy";
 import { Band, PageMasthead, SectionIntro, SplitFeature } from "@/components/editorial/layout";
 import { DataFreshness, SourceBlock } from "@/components/editorial/data";
 import { DataTable, Td, Th } from "@/components/ui/table";
+import { Panel } from "@/components/ui/panel";
+import { KeyFacts, OnThisPage } from "@/components/explore/explore";
 
 /*
  * Degree types at a glance. Wording follows src/lib/taxonomy/program-types.ts: the ABA Council
@@ -155,6 +157,21 @@ export default async function DegreesPage() {
         eyebrow="Explore"
         title="Degrees & program types"
         lead="Law schools offer one professional degree, the J.D., in several formats, and a number of other degrees and programs around it. This page explains what each one is. It is separate from areas of law, which describe what the study is about."
+        aside={
+          <KeyFacts
+            title="From the ABA Council's lists"
+            items={[
+              { label: "Schools on the approved list", value: f.total },
+              { label: "On its part-time list", value: f.part_time },
+              { label: "On its distance-education J.D. list", value: f.distance },
+            ]}
+            footer={
+              <span className="text-fg-muted">
+                The Council approves J.D. programs only. Other degrees need its acquiescence.
+              </span>
+            }
+          />
+        }
       />
 
       <Band labelledBy="aba-h">
@@ -188,7 +205,12 @@ export default async function DegreesPage() {
         </SplitFeature>
       </Band>
 
-      <Band tone="fog" labelledBy="glance-h" flush innerClassName="py-12 sm:py-16">
+      <Band
+        labelledBy="glance-h"
+        flush
+        className="border-border border-t"
+        innerClassName="py-12 sm:py-16"
+      >
         <SectionIntro id="glance-h" title="Degrees at a glance">
           <p>
             Only the J.D. leads to bar eligibility. Formats change how and when you study, not the
@@ -219,100 +241,132 @@ export default async function DegreesPage() {
         </div>
       </Band>
 
-      {ORDER.map((cat, i) => {
-        const list = types.filter((t) => t.category === cat);
-        if (!list.length) return null;
-        return (
-          <Band
-            key={cat}
-            tone={i % 2 === 0 ? "plain" : "fog"}
-            labelledBy={`cat-${cat}`}
-            flush
-            innerClassName="py-12 sm:py-16"
-          >
-            <div className="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
-              <div>
-                <h2 id={`cat-${cat}`} className="t-h2">
-                  {PROGRAM_CATEGORIES[cat].name}
-                </h2>
-                <p className="text-fg-muted mt-4 text-[1.0625rem]">
-                  {PROGRAM_CATEGORIES[cat].description}
-                </p>
-                {cat === "jd_format" ? (
-                  <p className="t-meta num border-border-strong mt-5 border-l-2 pl-3">
-                    Of {f.total} schools on the ABA Council&rsquo;s list, {f.part_time} are on its
-                    part-time list and {f.distance} on its distance-education J.D. list.
-                  </p>
-                ) : null}
-              </div>
-              <dl className="rule-top">
-                {list.map((t) => (
-                  <div key={t.key} className="border-border border-b py-5">
-                    <dt className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                      <span className="font-serif text-[1.25rem]">{t.name}</span>
-                      {t.school_count > 0 ? (
-                        <Link
-                          href={`/schools?programKind=${t.key}`}
-                          className="link t-meta num shrink-0"
-                        >
-                          Verified at {t.school_count} {t.school_count === 1 ? "school" : "schools"}
-                        </Link>
-                      ) : null}
-                    </dt>
-                    <dd className="mt-1.5 text-[1.0625rem]">{t.description}</dd>
-                    {t.aba_relationship && (cat === "jd_format" || cat === "joint_degree") ? (
-                      <dd className="t-meta mt-2">{t.aba_relationship}</dd>
-                    ) : null}
-                    {cat === "jd_format" && t.key === "jd_part_time" ? (
-                      <dd className="mt-2">
-                        <Link href="/schools?partTime=1" className="link text-sm">
-                          Schools on the ABA part-time list
-                        </Link>
-                      </dd>
-                    ) : null}
-                    {cat === "jd_format" && (t.key === "jd_hybrid" || t.key === "jd_online") ? (
-                      <dd className="mt-2">
-                        <Link href="/schools?distance=1" className="link text-sm">
-                          Schools on the ABA distance-education J.D. list
-                        </Link>
-                      </dd>
-                    ) : null}
-                  </div>
-                ))}
-                {cat === "joint_degree" && pairings.length ? (
-                  <div className="py-5">
-                    <dt className="t-eyebrow text-fg-muted">Verified pairings</dt>
-                    <dd className="mt-3">
-                      <ul className="grid gap-x-8 sm:grid-cols-2">
-                        {pairings.map((p) => (
-                          <li
-                            key={p.degree_pairing}
-                            className="border-border flex items-baseline justify-between gap-4 border-b py-2"
-                          >
-                            <Link
-                              href={`/schools?pairing=${encodeURIComponent(p.degree_pairing)}`}
-                              className="link"
-                            >
-                              {p.degree_pairing}
-                            </Link>
-                            <span className="t-meta num">
-                              {p.school_count} {p.school_count === 1 ? "school" : "schools"}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="t-meta mt-3">
-                        A pairing is listed for a school only when that school&rsquo;s own site
-                        names it. Pairings common elsewhere are never assumed.
+      <section aria-labelledby="types-h" className="bg-band py-12 sm:py-16">
+        <div className="page-x">
+          <h2 id="types-h" className="t-h2">
+            Program types, one group at a time
+          </h2>
+          <p className="text-fg-muted mt-3 max-w-3xl text-[1.0625rem]">
+            Counts are schools where a program of that type has been read from the school&rsquo;s
+            own site and reviewed. They record what has been verified so far.
+          </p>
+          <div className="mt-8 grid gap-x-10 gap-y-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+            <OnThisPage
+              sections={ORDER.filter((c) => types.some((t) => t.category === c)).map((c) => ({
+                id: `cat-${c}`,
+                label: PROGRAM_CATEGORIES[c].name,
+              }))}
+            />
+            <div className="min-w-0 space-y-6">
+              {ORDER.map((cat) => {
+                const list = types.filter((t) => t.category === cat);
+                if (!list.length) return null;
+                return (
+                  <Panel
+                    key={cat}
+                    id={`cat-${cat}`}
+                    title={PROGRAM_CATEGORIES[cat].name}
+                    description={PROGRAM_CATEGORIES[cat].description}
+                    flush
+                  >
+                    {cat === "jd_format" ? (
+                      <p className="t-meta num border-border border-b px-5 py-3 sm:px-6">
+                        Of {f.total} schools on the ABA Council&rsquo;s list, {f.part_time} are on
+                        its part-time list and {f.distance} on its distance-education J.D. list.
                       </p>
-                    </dd>
-                  </div>
-                ) : null}
-              </dl>
+                    ) : null}
+                    <DataTable
+                      caption={`${PROGRAM_CATEGORIES[cat].name}: what each type is and where it has been verified.`}
+                      captionHidden
+                      className="border-y-0!"
+                    >
+                      <thead>
+                        <tr>
+                          <Th className="w-[30%]">Program type</Th>
+                          <Th>What it is</Th>
+                          <Th className="text-right">Verified at</Th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {list.map((t) => (
+                          <tr key={t.key}>
+                            <th
+                              scope="row"
+                              className="border-border border-b px-3 py-3 text-left align-top font-semibold"
+                            >
+                              {t.name}
+                            </th>
+                            <Td>
+                              {t.description}
+                              {t.aba_relationship &&
+                              (cat === "jd_format" || cat === "joint_degree") ? (
+                                <span className="t-meta mt-1.5 block">{t.aba_relationship}</span>
+                              ) : null}
+                              {cat === "jd_format" && t.key === "jd_part_time" ? (
+                                <Link
+                                  href="/schools?partTime=1"
+                                  className="link mt-1.5 block text-sm"
+                                >
+                                  Schools on the ABA part-time list
+                                </Link>
+                              ) : null}
+                              {cat === "jd_format" &&
+                              (t.key === "jd_hybrid" || t.key === "jd_online") ? (
+                                <Link
+                                  href="/schools?distance=1"
+                                  className="link mt-1.5 block text-sm"
+                                >
+                                  Schools on the ABA distance-education J.D. list
+                                </Link>
+                              ) : null}
+                            </Td>
+                            <Td className="text-right whitespace-nowrap">
+                              {t.school_count > 0 ? (
+                                <Link href={`/schools?programKind=${t.key}`} className="link num">
+                                  {t.school_count} {t.school_count === 1 ? "school" : "schools"}
+                                </Link>
+                              ) : (
+                                <span className="text-fg-muted">None verified yet</span>
+                              )}
+                            </Td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </DataTable>
+                    {cat === "joint_degree" && pairings.length ? (
+                      <div className="border-border border-t px-5 py-4 sm:px-6">
+                        <h3 className="t-eyebrow text-fg-muted">Verified pairings</h3>
+                        <ul className="mt-3 grid gap-x-8 sm:grid-cols-2">
+                          {pairings.map((p) => (
+                            <li
+                              key={p.degree_pairing}
+                              className="border-border flex items-baseline justify-between gap-4 border-b py-2"
+                            >
+                              <Link
+                                href={`/schools?pairing=${encodeURIComponent(p.degree_pairing)}`}
+                                className="link"
+                              >
+                                {p.degree_pairing}
+                              </Link>
+                              <span className="t-meta num">
+                                {p.school_count} {p.school_count === 1 ? "school" : "schools"}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="t-meta mt-3">
+                          A pairing is listed for a school only when that school&rsquo;s own site
+                          names it. Pairings common elsewhere are never assumed.
+                        </p>
+                      </div>
+                    ) : null}
+                  </Panel>
+                );
+              })}
             </div>
-          </Band>
-        );
-      })}
+          </div>
+        </div>
+      </section>
 
       <Band flush innerClassName="py-12">
         <SectionIntro title="Where this comes from" />

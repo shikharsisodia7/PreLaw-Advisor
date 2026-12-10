@@ -128,7 +128,7 @@ export function SchoolEvidenceTable({ evidence }: { evidence: AreaEvidence[] }) 
             <div>
               <Link
                 href={`/schools/${slug}?tab=programs`}
-                className="hover:text-primary font-serif text-[1.1875rem] leading-snug"
+                className="hover:text-primary text-[1.0625rem] leading-snug font-bold"
               >
                 {s.school_name}
               </Link>

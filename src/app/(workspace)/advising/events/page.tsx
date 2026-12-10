@@ -5,7 +5,7 @@ import { formatInZone, formatTimeInZone } from "@/lib/advising/time";
 import { cancelRegistration, registerForEvent } from "@/server/actions/advising";
 import { getStudentEvents } from "@/server/advising";
 import { backWith, str } from "@/server/forms";
-import { STUDENT_NAV, SubNav } from "@/components/advising/advising-ui";
+
 import { Badge } from "@/components/ui/badge";
 import { FlashMessage } from "@/components/ui/flash";
 import { EmptyState } from "@/components/ui/states";
@@ -44,14 +44,11 @@ export default async function StudentEventsPage({
 
   return (
     <div className="space-y-10">
-      <div>
-        <WorkspaceHeader
-          section="Advisor Center"
-          title="Events"
-          description="Workshops, information sessions and other events from advisors: open events, and events your own advisors hold for their students."
-        />
-        <SubNav label="Advisor Center" items={STUDENT_NAV} current="/advising/events" />
-      </div>
+      <WorkspaceHeader
+        section="Advising"
+        title="Events"
+        description="Workshops, information sessions and other events from advisors: open events, and events your own advisors hold for their students."
+      />
       <FlashMessage sp={sp} />
 
       <WorkspaceSection id="upcoming" title="Upcoming events">

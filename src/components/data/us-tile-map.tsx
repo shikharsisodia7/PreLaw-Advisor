@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { stateName } from "@/lib/geo";
 
 /**
@@ -81,7 +82,16 @@ function shade(n: number, max: number): { bg: string; fg: string } {
   return { bg: `var(--tile-${level})`, fg: `var(--tile-${level}-fg)` };
 }
 
-export function UsTileMap({ counts }: { counts: { state: string; schools: number }[] }) {
+export function UsTileMap({
+  counts,
+  hrefFor = (code) => `/schools?state=${code}`,
+  caption = "Number of ABA-listed law schools in each state or territory. Select a state to see them.",
+}: {
+  counts: { state: string; schools: number }[];
+  /** Where a state's tile links to (defaults to the directory filtered to that state). */
+  hrefFor?: (code: string) => string;
+  caption?: ReactNode;
+}) {
   const byState = new Map(counts.map((c) => [c.state, c.schools]));
   const max = Math.max(1, ...counts.map((c) => c.schools));
   return (
@@ -111,7 +121,7 @@ export function UsTileMap({ counts }: { counts: { state: string; schools: number
           return n > 0 ? (
             <Link
               key={code}
-              href={`/schools?state=${code}`}
+              href={hrefFor(code)}
               aria-label={label}
               title={label}
               className={`${cls} hover:ring-primary-deep hover:ring-2`}
@@ -133,9 +143,7 @@ export function UsTileMap({ counts }: { counts: { state: string; schools: number
           );
         })}
       </div>
-      <figcaption className="t-meta mt-3">
-        Number of ABA-listed law schools in each state or territory. Select a state to see them.
-      </figcaption>
+      <figcaption className="t-meta mt-3">{caption}</figcaption>
     </figure>
   );
 }

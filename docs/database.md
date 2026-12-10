@@ -30,8 +30,10 @@ PostgreSQL 15+ via Drizzle ORM. Schema lives in `src/db/schema/*`, and SQL migra
 | `0025_appointment_time_zone.sql` | `advising_appointments.time_zone` (nullable, CHECK against the listed IANA zones): the student's zone on request, the advisor's on confirm; older rows fall back to the site default |
 | `0026_opportunity_policies.sql` | Experience Finder policies: `opportunity_listing_revisions` (a reviewer's edit to a published listing waits for an admin; one pending per listing; owner-only, RLS on, no app-role grant), review actions `edit_proposed`/`edit_approved`/`edit_rejected`, and `legal_opportunities.last_auto_check_at`/`last_auto_check_result` (latest automated fetch, backfilled; never a verification) |
 | `0027_invitation_token.sql` | Advisor invitations need a one-time link token: `advising_invitations.token_hash` (SHA-256 hex only; the token is never stored). The student sees, accepts or declines only through functions that hash the presented token and also require a pending, unexpired invitation addressed to their account email; the app role loses all access to the table, and the 0024 email-match policies and token-less functions are dropped |
+| `0028_checklist_waiting.sql` | Checklist items can be marked `waiting` (on a recommender, a registrar, a fee-waiver decision): one value added to `checklist_status` |
+| `0029_applicant_activities.sql` | Activities and experience tracker: `applicant_activities` (category, role, organization, dates, hours, résumé flag), owner-only RLS, app-role grant. Not an advisor sharing category |
 
-None of 0013–0027 edits an earlier migration or deletes data. All are additive except 0027, which drops the 0024 invitation policies and functions that accepted invitations without a token (they held no data) and revokes the app role's direct access to `advising_invitations`.
+None of 0013–0029 edits an earlier migration or deletes data. All are additive except 0027, which drops the 0024 invitation policies and functions that accepted invitations without a token (they held no data) and revokes the app role's direct access to `advising_invitations`.
 
 The migrator runs all pending migrations in one transaction, and Postgres cannot use a new enum value in the transaction that adds it. `programs.kind` is therefore `text` with a foreign key to `program_types(key)`, not an enum.
 

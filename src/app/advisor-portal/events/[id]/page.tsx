@@ -88,7 +88,6 @@ export default async function AdvisorEventPage({
             {labelOf(AUDIENCES, e.audience)}
           </>
         }
-        current="/advisor-portal/events"
         actions={
           <Link className="link text-sm" href="/advisor-portal/events">
             All events

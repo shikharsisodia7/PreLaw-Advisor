@@ -12,27 +12,33 @@ test("every public navigation destination responds", async ({ request }) => {
     }
 });
 
-test("the workspace sidebar lists every group and every link works", async ({ page }) => {
+test("the portal tabs and section sidebars list every page and every link works", async ({
+  page,
+}) => {
   test.setTimeout(240_000);
   await signInShared(page, "nav");
   await page.goto("/dashboard");
-  const sidebar = page.getByRole("navigation", { name: "Workspace" }).first();
-  for (const g of WORKSPACE_GROUPS)
-    await expect(sidebar.getByRole("heading", { name: g.label })).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Portal sections" });
+  for (const g of WORKSPACE_GROUPS.filter((x) => x.tab !== false))
+    await expect(tabs.getByRole("link", { name: g.label, exact: true })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   for (const g of WORKSPACE_GROUPS)
     for (const l of g.links) {
       const res = await page.goto(l.href);
       expect(res?.status(), l.href).toBe(200);
       await expect(page.locator("h1").first(), l.href).toBeVisible();
-      // Public explorers linked from the sidebar render outside the workspace layout.
-      if (["/careers", "/experience"].includes(l.href)) continue;
-      await expect(
-        page
-          .getByRole("navigation", { name: "Workspace" })
-          .first()
-          .getByRole("link", { name: l.label }),
-        l.href,
-      ).toHaveAttribute("aria-current", "page");
+      // Public explorers linked from the sidebar render outside the workspace layout, and the
+      // dashboard has no sidebar.
+      if (l.explorer || g.key === "dashboard") continue;
+      const sidebar = page.getByRole("navigation", { name: "Workspace" }).first();
+      await expect(sidebar.getByRole("heading", { name: g.label }), l.href).toBeVisible();
+      await expect(sidebar.getByRole("link", { name: l.label }), l.href).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
     }
 });
 

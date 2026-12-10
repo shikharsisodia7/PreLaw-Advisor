@@ -52,8 +52,9 @@ export function JobRequestForm({ school, returnTo }: { school?: string; returnTo
         />
       </Field>
       <div className="flex items-end gap-4">
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="forceRefresh" /> Re-fetch pages
+        <label className="flex h-11 items-center gap-2 text-sm whitespace-nowrap">
+          <input type="checkbox" name="forceRefresh" className="h-4 w-4 accent-[var(--primary)]" />{" "}
+          Re-fetch pages
         </label>
         <SubmitButton pendingText="Queuing…">Queue job</SubmitButton>
       </div>

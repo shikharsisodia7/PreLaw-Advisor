@@ -17,6 +17,7 @@ import {
   FederalLoanNotice,
 } from "@/components/finance/notices";
 import { ResultSummary, YearTable } from "@/components/finance/summary";
+import { ProvenanceBadge, ProvenanceLegend } from "@/components/finance/provenance";
 import { ButtonLink } from "@/components/ui/button";
 import { FlashMessage } from "@/components/ui/flash";
 import { ConfirmSubmit } from "@/components/ui/submit";
@@ -83,19 +84,33 @@ export default async function ScenarioPage({
       />
       <FlashMessage sp={sp} />
       <EstimateDisclaimer />
+      <ProvenanceLegend />
 
-      <WorkspaceSection id="summary" title="Estimate" description="Calculated from your inputs.">
+      <WorkspaceSection
+        id="summary"
+        title="Estimate"
+        description="Calculated from your inputs."
+        action={<ProvenanceBadge kind="estimate" />}
+      >
         <div className="space-y-5">
           <ResultSummary r={r} years={s.years} />
           <CapFlagsAlert flags={r.flags} />
         </div>
       </WorkspaceSection>
 
-      <WorkspaceSection id="years" title="Year by year">
+      <WorkspaceSection
+        id="years"
+        title="Year by year"
+        action={<ProvenanceBadge kind="estimate" />}
+      >
         <YearTable r={r} />
       </WorkspaceSection>
 
-      <WorkspaceSection id="repayment" title="Repayment estimate">
+      <WorkspaceSection
+        id="repayment"
+        title="Repayment estimate"
+        action={<ProvenanceBadge kind="estimate" />}
+      >
         {r.rateEntered ? (
           <div className="space-y-3 text-sm">
             <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -170,7 +185,29 @@ export default async function ScenarioPage({
         </WorkspaceSection>
       ) : null}
 
-      <WorkspaceSection id="inputs" title="Your inputs">
+      <WorkspaceSection
+        id="inputs"
+        title="Your inputs"
+        description={
+          s.prefillSource ? (
+            <>
+              Cost lines started from published figures ({s.prefillSource}); any you changed are
+              your own. Aid, support and loan terms are your assumptions.
+            </>
+          ) : (
+            "Every amount below is a number you entered."
+          )
+        }
+        action={
+          <span className="flex flex-wrap gap-1.5">
+            {s.prefillSource ? <ProvenanceBadge kind="published">Prefilled</ProvenanceBadge> : null}
+            <ProvenanceBadge kind="assumption" />
+            <Link href={`/finances/${s.id}/edit`} className="link ml-1">
+              Edit
+            </Link>
+          </span>
+        }
+      >
         <dl className="grid gap-x-8 gap-y-1.5 text-sm sm:grid-cols-2">
           {COST_KEYS.map((k) => (
             <div key={k} className="flex justify-between gap-3">

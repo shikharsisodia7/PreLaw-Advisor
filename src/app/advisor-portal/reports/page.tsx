@@ -25,7 +25,6 @@ export default async function AdvisorReportsPage() {
       <PortalHeader
         title="Reports"
         description={`Counts of students only, never names. Every count below ${SUPPRESSION_K} (including zero) is shown as “${SUPPRESSED_LABEL}”, and when only one value in a table would be hidden, the next smallest is hidden too so it cannot be worked out by subtraction.`}
-        current={PATH}
       />
 
       <WorkspaceSection

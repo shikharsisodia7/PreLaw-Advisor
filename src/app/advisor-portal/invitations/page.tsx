@@ -47,7 +47,6 @@ export default async function AdvisorInvitationsPage({
       <PortalHeader
         title="Invitations"
         description="Invite a student by email and send them the one-time link yourself. To protect privacy you are never told whether an account uses an address: an invitation shows as Waiting until the student accepts, whether or not anyone has opened it."
-        current={PATH}
       />
       <FlashMessage sp={sp} />
 
