@@ -31,9 +31,9 @@ const day = (d: Date | null) => (d ? formatDateOnly(dateOfTimestamp(d), { short:
 
 export default async function OpportunitySourcesPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const { isAdmin } = await requireReviewerPage(PATH);
   const sp = await searchParams;
   const sources = await listSources();

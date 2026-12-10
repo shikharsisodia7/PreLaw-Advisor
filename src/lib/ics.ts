@@ -15,10 +15,10 @@ export type IcsEvent = {
 
 export function escapeIcsText(s: string): string {
   return s
-    .replace(/\\/g, "\\\\")
-    .replace(/;/g, "\\;")
-    .replace(/,/g, "\\,")
-    .replace(/\r?\n/g, "\\n");
+    .replaceAll("\\", String.raw`\\`)
+    .replaceAll(";", String.raw`\;`)
+    .replaceAll(",", String.raw`\,`)
+    .replace(/\r?\n/g, String.raw`\n`);
 }
 
 /** Fold lines longer than 75 octets (RFC 5545 §3.1), never splitting a UTF-8 sequence. */
@@ -45,7 +45,7 @@ export function foldIcsLine(line: string): string {
 
 function compactDate(iso: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) throw new Error(`Invalid date: ${iso}`);
-  return iso.replace(/-/g, "");
+  return iso.replaceAll("-", "");
 }
 
 function nextDay(iso: string): string {

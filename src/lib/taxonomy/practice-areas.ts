@@ -1888,7 +1888,7 @@ export function normalizeAreaName(s: string): string {
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/&/g, " and ")
+    .replaceAll("&", " and ")
     .replace(/[^a-z0-9]+/g, " ")
     .replace(/\b(law|the|of)\b/g, " ")
     .replace(/\s+/g, " ")
@@ -1924,6 +1924,21 @@ export function resolveArea(input: string): string | null {
   return cachedIndex.get(normalizeAreaName(input)) ?? null;
 }
 
+/** Problems with one area's parent and related links. */
+function linkProblems(a: AreaSeed, areas: AreaSeed[], slugs: ReadonlySet<string>): string[] {
+  const problems: string[] = [];
+  if (a.parent) {
+    const p = areas.find((x) => x.slug === a.parent);
+    if (!p) problems.push(`${a.slug} has unknown parent ${a.parent}`);
+    else if (p.parent) problems.push(`${a.slug} is nested more than one level deep`);
+  }
+  for (const r of a.related ?? []) {
+    if (!slugs.has(r)) problems.push(`${a.slug} relates to unknown area ${r}`);
+    if (r === a.slug) problems.push(`${a.slug} relates to itself`);
+  }
+  return problems;
+}
+
 /** Structural checks on the catalog. Returns human-readable problems (empty when valid). */
 export function validateCatalog(areas: AreaSeed[] = PRACTICE_AREAS): string[] {
   const problems: string[] = [];
@@ -1935,17 +1950,7 @@ export function validateCatalog(areas: AreaSeed[] = PRACTICE_AREAS): string[] {
     if (!a.sources.length) problems.push(`${a.slug} has no source`);
     if (a.short.length > 120) problems.push(`${a.slug} short description is too long`);
   }
-  for (const a of areas) {
-    if (a.parent) {
-      const p = areas.find((x) => x.slug === a.parent);
-      if (!p) problems.push(`${a.slug} has unknown parent ${a.parent}`);
-      else if (p.parent) problems.push(`${a.slug} is nested more than one level deep`);
-    }
-    for (const r of a.related ?? []) {
-      if (!slugs.has(r)) problems.push(`${a.slug} relates to unknown area ${r}`);
-      if (r === a.slug) problems.push(`${a.slug} relates to itself`);
-    }
-  }
+  for (const a of areas) problems.push(...linkProblems(a, areas, slugs));
   try {
     buildAreaIndex(areas);
   } catch (err) {

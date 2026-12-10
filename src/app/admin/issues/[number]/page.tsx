@@ -1,4 +1,5 @@
 import { requireAdminPage } from "@/lib/session";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
@@ -27,13 +28,131 @@ export const dynamic = "force-dynamic";
 
 type Params = Promise<{ number: string }>;
 
+type Fact = [string, ReactNode];
+type IssueRow = typeof issueReports.$inferSelect;
+type ReportContext = { slug: string | null; school: string | null; reporter: string | null };
+type LinkedOpportunity = {
+  id: string;
+  slug: string;
+  title: string;
+  organization: string;
+  publicationStatus: string;
+};
+
+type HistoryEntry = { a: typeof adminAuditLog.$inferSelect; who: string | null };
+
+function IssueHistory({ history }: Readonly<{ history: HistoryEntry[] }>) {
+  if (!history.length) return null;
+  return (
+    <div className="border-border border-t pt-4">
+      <h3 className="mb-2 text-sm font-semibold">History</h3>
+      <ol className="text-fg-muted space-y-1.5 text-xs">
+        {history.map(({ a, who }) => {
+          const d = a.details as { to?: { status?: string }; note?: string };
+          return (
+            <li key={a.id}>
+              {a.createdAt.toISOString().slice(0, 16).replace("T", " ")} · {who ?? "admin"} ·{" "}
+              {humanize(a.action.replace("issue_report.", ""))}
+              {d.to?.status ? ` → ${humanize(d.to.status)}` : ""}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function reportFacts(
+  r: IssueRow,
+  row: ReportContext,
+  opp: LinkedOpportunity | null,
+  page: string | null,
+  source: string | null,
+): Fact[] {
+  return [
+    ["Status", ISSUE_STATUS_LABELS[r.status]],
+    ["Category", ISSUE_CATEGORY_LABELS[r.category]],
+    ["Origin", humanize(r.origin)],
+    ["Received", r.createdAt.toISOString().replace("T", " ").slice(0, 16) + " UTC"],
+    [
+      "School",
+      row.slug ? (
+        <span className="flex flex-wrap gap-x-4">
+          <Link className="link" href={`/schools/${row.slug}`}>
+            {row.school}
+          </Link>
+          <Link className="link" href={`/admin/health/${row.slug}`}>
+            Data health
+          </Link>
+          <Link
+            className="link"
+            href={`/admin/changes?status=pending&school=${encodeURIComponent(row.school ?? "")}`}
+          >
+            Pending review items
+          </Link>
+        </span>
+      ) : (
+        "Not about one school"
+      ),
+    ],
+    ...(opp
+      ? [
+          [
+            "Experience Finder listing",
+            <span key="opp" className="flex flex-wrap gap-x-4">
+              <Link className="link" href={`/admin/opportunities/${opp.id}`}>
+                {opp.organization}: {opp.title}
+              </Link>
+              {opp.publicationStatus === "published" ? (
+                <Link className="link" href={`/experience/${opp.slug}`}>
+                  Public page
+                </Link>
+              ) : (
+                <span className="text-fg-muted">Not published</span>
+              )}
+            </span>,
+          ] satisfies Fact,
+        ]
+      : []),
+    ["Section / field", r.field ?? "Not given"],
+    [
+      "Page",
+      page ? (
+        <Link className="link break-all" href={page}>
+          {page}
+        </Link>
+      ) : (
+        "Not given"
+      ),
+    ],
+    [
+      "Source offered by reporter",
+      source ? (
+        <a
+          className="link break-all"
+          href={source}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+        >
+          {r.sourceUrl}
+        </a>
+      ) : (
+        (r.sourceUrl ?? "None")
+      ),
+    ],
+    ["Reference", r.externalRef ?? "None"],
+    ["Feature area", r.featureArea ?? "None"],
+    ["Reporter", row.reporter ? `Signed-in account (${row.reporter})` : "Anonymous"],
+  ];
+}
+
 export default async function IssueDetailPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Params;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const { number } = await params;
   await requireAdminPage(`/admin/issues/${number}`);
   const sp = await searchParams;
@@ -109,7 +228,7 @@ export default async function IssueDetailPage({
   ]);
   const opp = opportunity[0] ?? null;
   const source = r.sourceUrl ? safeExternalUrl(r.sourceUrl) : null;
-  const page = r.pagePath && r.pagePath.startsWith("/") ? r.pagePath : null;
+  const page = r.pagePath?.startsWith("/") ? r.pagePath : null;
 
   return (
     <div className="space-y-6">
@@ -131,82 +250,8 @@ export default async function IssueDetailPage({
             Report
           </h2>
           <dl className="divide-border divide-y text-sm">
-            {[
-              ["Status", ISSUE_STATUS_LABELS[r.status]],
-              ["Category", ISSUE_CATEGORY_LABELS[r.category]],
-              ["Origin", humanize(r.origin)],
-              ["Received", r.createdAt.toISOString().replace("T", " ").slice(0, 16) + " UTC"],
-              [
-                "School",
-                row.slug ? (
-                  <span className="flex flex-wrap gap-x-4">
-                    <Link className="link" href={`/schools/${row.slug}`}>
-                      {row.school}
-                    </Link>
-                    <Link className="link" href={`/admin/health/${row.slug}`}>
-                      Data health
-                    </Link>
-                    <Link
-                      className="link"
-                      href={`/admin/changes?status=pending&school=${encodeURIComponent(row.school ?? "")}`}
-                    >
-                      Pending review items
-                    </Link>
-                  </span>
-                ) : (
-                  "Not about one school"
-                ),
-              ],
-              ...(opp
-                ? [
-                    [
-                      "Experience Finder listing",
-                      <span key="opp" className="flex flex-wrap gap-x-4">
-                        <Link className="link" href={`/admin/opportunities/${opp.id}`}>
-                          {opp.organization}: {opp.title}
-                        </Link>
-                        {opp.publicationStatus === "published" ? (
-                          <Link className="link" href={`/experience/${opp.slug}`}>
-                            Public page
-                          </Link>
-                        ) : (
-                          <span className="text-fg-muted">Not published</span>
-                        )}
-                      </span>,
-                    ],
-                  ]
-                : []),
-              ["Section / field", r.field ?? "Not given"],
-              [
-                "Page",
-                page ? (
-                  <Link className="link break-all" href={page}>
-                    {page}
-                  </Link>
-                ) : (
-                  "Not given"
-                ),
-              ],
-              [
-                "Source offered by reporter",
-                source ? (
-                  <a
-                    className="link break-all"
-                    href={source}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                  >
-                    {r.sourceUrl}
-                  </a>
-                ) : (
-                  (r.sourceUrl ?? "None")
-                ),
-              ],
-              ["Reference", r.externalRef ?? "None"],
-              ["Feature area", r.featureArea ?? "None"],
-              ["Reporter", row.reporter ? `Signed-in account (${row.reporter})` : "Anonymous"],
-            ].map(([k, v], i) => (
-              <div key={i} className="grid gap-1 py-2.5 sm:grid-cols-[12rem_minmax(0,1fr)]">
+            {reportFacts(r, row, opp, page, source).map(([k, v]) => (
+              <div key={k} className="grid gap-1 py-2.5 sm:grid-cols-[12rem_minmax(0,1fr)]">
                 <dt className="text-fg-muted">{k}</dt>
                 <dd>{v}</dd>
               </div>
@@ -354,23 +399,7 @@ export default async function IssueDetailPage({
             </Field>
             <SubmitButton>Save</SubmitButton>
           </form>
-          {history.length ? (
-            <div className="border-border border-t pt-4">
-              <h3 className="mb-2 text-sm font-semibold">History</h3>
-              <ol className="text-fg-muted space-y-1.5 text-xs">
-                {history.map(({ a, who }) => {
-                  const d = a.details as { to?: { status?: string }; note?: string };
-                  return (
-                    <li key={a.id}>
-                      {a.createdAt.toISOString().slice(0, 16).replace("T", " ")} · {who ?? "admin"}{" "}
-                      · {humanize(a.action.replace("issue_report.", ""))}
-                      {d.to?.status ? ` → ${humanize(d.to.status)}` : ""}
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          ) : null}
+          <IssueHistory history={history} />
         </section>
       </div>
     </div>

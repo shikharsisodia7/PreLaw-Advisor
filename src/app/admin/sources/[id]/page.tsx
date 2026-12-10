@@ -14,7 +14,9 @@ export const dynamic = "force-dynamic";
  * Source inspection. Archived content is rendered only as escaped plain text (never as HTML),
  * so crawled pages cannot inject markup or scripts into the admin console.
  */
-export default async function SnapshotPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function SnapshotPage({
+  params,
+}: Readonly<{ params: Promise<{ id: string }> }>) {
   await requireAdminPage("/admin/sources/id");
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();

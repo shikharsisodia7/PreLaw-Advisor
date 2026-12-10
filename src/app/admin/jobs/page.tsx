@@ -16,11 +16,18 @@ import { EmptyState } from "@/components/ui/states";
 
 export const dynamic = "force-dynamic";
 
+function jobStatusTone(status: string): "success" | "danger" | "warning" | "info" {
+  if (status === "succeeded") return "success";
+  if (status === "failed") return "danger";
+  if (status === "queued") return "warning";
+  return "info";
+}
+
 export default async function JobsPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   await requireAdminPage("/admin/jobs");
   const sp = await searchParams;
   const rows = await getDb()
@@ -101,19 +108,7 @@ export default async function JobsPage({
                   </Td>
                   <Td>{r.reason ?? ""}</Td>
                   <Td>
-                    <Badge
-                      tone={
-                        r.status === "succeeded"
-                          ? "success"
-                          : r.status === "failed"
-                            ? "danger"
-                            : r.status === "queued"
-                              ? "warning"
-                              : "info"
-                      }
-                    >
-                      {humanize(r.status)}
-                    </Badge>
+                    <Badge tone={jobStatusTone(r.status)}>{humanize(r.status)}</Badge>
                     {r.runId ? (
                       <div className="mt-1 text-xs">
                         <Link className="link" href={`/admin/runs?run=${r.runId}`}>

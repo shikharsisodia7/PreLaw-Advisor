@@ -200,8 +200,8 @@ export default async function CrawlHealthPage() {
                 </tr>
               </thead>
               <tbody>
-                {stalePrograms.rows.map((r, i) => (
-                  <tr key={i}>
+                {stalePrograms.rows.map((r) => (
+                  <tr key={`${r.slug}|${r.kind}|${r.program}`}>
                     <Td>
                       <Link href={`/admin/health/${r.slug}`} className="link">
                         {r.name}
@@ -236,8 +236,8 @@ export default async function CrawlHealthPage() {
                 </tr>
               </thead>
               <tbody>
-                {staleTargets.rows.map((r, i) => (
-                  <tr key={i}>
+                {staleTargets.rows.map((r) => (
+                  <tr key={`${r.slug}|${r.url}`}>
                     <Td className="min-w-0">
                       <Link href={`/admin/health/${r.slug}`} className="link">
                         {r.name}

@@ -34,7 +34,7 @@ const REASON: Record<string, string> = {
   similar_title: "Same organization, similar title",
 };
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
   return (
     <div className="grid gap-1 py-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
       <dt className="text-fg-muted text-sm">{label}</dt>
@@ -46,13 +46,32 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 const when = (d: Date | null) =>
   d ? d.toISOString().replace("T", " ").slice(0, 16) + " UTC" : "—";
 
+function fetchLabel(status: string | null): string {
+  return status ? labelOf(FETCH_STATUS_LABELS, status) : "Not checked automatically";
+}
+
+type CandidateDetail = NonNullable<Awaited<ReturnType<typeof getCandidateDetail>>>;
+
+function RegistrySource({ detail }: Readonly<{ detail: CandidateDetail }>) {
+  if (!detail.sourceName) return "None";
+  return (
+    <>
+      {detail.sourceOrganization} — {detail.sourceName}
+      <span className="text-fg-muted block text-xs">
+        Authority {detail.sourceAuthority}: {authorityLabel(detail.sourceAuthority)} ·{" "}
+        {labelOf(AUTOMATED_ACCESS_LABELS, detail.sourceAccess)}
+      </span>
+    </>
+  );
+}
+
 export default async function CandidatePage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Params;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const { id } = await params;
   await requireReviewerPage(`/admin/opportunities/candidates/${id}`);
   if (!UUID.test(id)) notFound();
@@ -144,24 +163,12 @@ export default async function CandidatePage({
               )}
             </Row>
             <Row label="Page fetch">
-              {c.fetchStatus
-                ? labelOf(FETCH_STATUS_LABELS, c.fetchStatus)
-                : "Not checked automatically"}
+              {fetchLabel(c.fetchStatus)}
               {c.httpStatus ? ` · HTTP ${c.httpStatus}` : ""}
               {c.checkedAt ? ` · ${when(c.checkedAt)}` : ""}
             </Row>
             <Row label="Registry source">
-              {detail.sourceName ? (
-                <>
-                  {detail.sourceOrganization} — {detail.sourceName}
-                  <span className="text-fg-muted block text-xs">
-                    Authority {detail.sourceAuthority}: {authorityLabel(detail.sourceAuthority)} ·{" "}
-                    {labelOf(AUTOMATED_ACCESS_LABELS, detail.sourceAccess)}
-                  </span>
-                </>
-              ) : (
-                "None"
-              )}
+              <RegistrySource detail={detail} />
             </Row>
             {c.evidenceExcerpt ? <Row label="Context on page">{c.evidenceExcerpt}</Row> : null}
             {proposed.map(([k, v]) => (

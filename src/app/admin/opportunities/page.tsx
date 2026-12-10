@@ -47,11 +47,11 @@ function CandidateTable({
   rows,
   caption,
   empty,
-}: {
+}: Readonly<{
   rows: CandidateRow[];
   caption: string;
   empty: string;
-}) {
+}>) {
   if (!rows.length) return <p className="text-fg-muted text-sm">{empty}</p>;
   return (
     <DataTable caption={caption} captionHidden>
@@ -96,11 +96,11 @@ function ListingTable({
   rows,
   caption,
   empty,
-}: {
+}: Readonly<{
   rows: ListingRow[];
   caption: string;
   empty: string;
-}) {
+}>) {
   if (!rows.length) return <p className="text-fg-muted text-sm">{empty}</p>;
   return (
     <DataTable caption={caption} captionHidden>
@@ -164,13 +164,13 @@ function Queue({
   description,
   count,
   children,
-}: {
+}: Readonly<{
   id: string;
   title: string;
   description: string;
   count: number;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <section aria-labelledby={`${id}-h`} className="space-y-3">
       <div className="border-border border-b pb-2.5">
@@ -190,9 +190,9 @@ function Queue({
 
 export default async function OpportunitiesAdminPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const { isAdmin } = await requireReviewerPage(PATH);
   const sp = await searchParams;
   const today = todayIn(DEFAULT_TIME_ZONE);

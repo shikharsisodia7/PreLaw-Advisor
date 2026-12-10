@@ -1,4 +1,4 @@
-import { REGIONS, resolveState, STATES, type Region } from "@/lib/geo";
+import { resolveState, STATES, type Region } from "@/lib/geo";
 import { PRACTICE_AREAS, resolveArea } from "@/lib/taxonomy/practice-areas";
 import { findDegreePairings, programType } from "@/lib/taxonomy/program-types";
 
@@ -88,27 +88,30 @@ function num(s: string): number {
   return Number(t);
 }
 
-/**
- * Translate a natural-language query into explicit directory filters. Only recognised
- * patterns become filters; everything else stays in `residual` for plain text search.
- * The chips returned are shown to the user so the translation is always inspectable.
- */
-export function parseSearchQuery(input: string): ParsedQuery {
-  let text = ` ${input.toLowerCase().replace(/[“”"]/g, " ").replace(/\s+/g, " ").trim()} `;
-  const filters: DirectoryFilters = {};
-  const chips: ParsedQuery["chips"] = [];
-  const take = (re: RegExp, fn: (m: RegExpExecArray) => void) => {
-    const m = re.exec(text);
-    if (m) {
-      fn(m);
-      text = text.replace(m[0], " ");
-    }
-  };
-  const cmp = String.raw`(under|below|less than|at most|<=?|over|above|more than|at least|>=?)`;
-  const isMax = (w: string) => /under|below|less|most|</.test(w);
+/** Working state while a query is translated: what is left of the text, and what was found. */
+type ParseState = {
+  text: string;
+  filters: DirectoryFilters;
+  chips: ParsedQuery["chips"];
+};
 
+const CMP = "(under|below|less than|at most|<=?|over|above|more than|at least|>=?)";
+const isMax = (w: string) => /under|below|less|most|</.test(w);
+
+/** Run `re` against the remaining text; on a match, apply `fn` and remove the matched words. */
+function take(st: ParseState, re: RegExp, fn: (m: RegExpExecArray) => void): void {
+  const m = re.exec(st.text);
+  if (m) {
+    fn(m);
+    st.text = st.text.replace(m[0], " ");
+  }
+}
+
+function takeScoreFilters(st: ParseState): void {
+  const { filters, chips } = st;
   take(
-    new RegExp(String.raw`\b(?:median\s+)?lsat(?:\s+median)?\s+(?:is\s+)?${cmp}\s+(1[2-8]\d)\b`),
+    st,
+    new RegExp(String.raw`\b(?:median\s+)?lsat(?:\s+median)?\s+(?:is\s+)?${CMP}\s+(1[2-8]\d)\b`),
     (m) => {
       const v = Number(m[2]);
       const exclusive = /under|below|less than|^<$/.test(m[1]!);
@@ -122,8 +125,9 @@ export function parseSearchQuery(input: string): ParsedQuery {
     },
   );
   take(
+    st,
     new RegExp(
-      String.raw`\b(?:median\s+)?(?:u?gpa)(?:\s+median)?\s+(?:is\s+)?${cmp}\s+([0-4]\.\d{1,2})\b`,
+      String.raw`\b(?:median\s+)?(?:u?gpa)(?:\s+median)?\s+(?:is\s+)?${CMP}\s+([0-4]\.\d{1,2})\b`,
     ),
     (m) => {
       const v = Number(m[2]);
@@ -136,7 +140,11 @@ export function parseSearchQuery(input: string): ParsedQuery {
       }
     },
   );
-  take(new RegExp(String.raw`\btuition\s+(?:is\s+)?${cmp}\s+\$?([\d,]+k?)\b`), (m) => {
+}
+
+function takeCostAndOutcomeFilters(st: ParseState): void {
+  const { filters, chips } = st;
+  take(st, new RegExp(String.raw`\btuition\s+(?:is\s+)?${CMP}\s+\$?([\d,]+k?)\b`), (m) => {
     const v = num(m[2]!);
     if (isMax(m[1]!)) {
       filters.tuitionMax = v;
@@ -147,56 +155,66 @@ export function parseSearchQuery(input: string): ParsedQuery {
     }
   });
   take(
+    st,
     new RegExp(
-      String.raw`\b(?:first[- ]time\s+)?bar(?:\s+passage|\s+pass(?:\s+rate)?)?\s+(?:rate\s+)?${cmp}\s+(\d{1,3})\s*%?`,
+      String.raw`\b(?:first[- ]time\s+)?bar(?:\s+passage|\s+pass(?:\s+rate)?)?\s+(?:rate\s+)?${CMP}\s+(\d{1,3})\s*%?`,
     ),
     (m) => {
       filters.barPassMin = Number(m[2]);
       chips.push({ key: "barPassMin", label: `First-time bar passage ≥ ${filters.barPassMin}%` });
     },
   );
-  take(/\b(?:accept(?:s|ing)?\s+(?:the\s+)?gre|gre\s+accepted|gre)\b/, () => {
+}
+
+function takeFlagFilters(st: ParseState): void {
+  const { filters, chips } = st;
+  take(st, /\b(?:accept(?:s|ing)?\s+(?:the\s+)?gre|gre\s+accepted|gre)\b/, () => {
     filters.greReported = true;
     chips.push({ key: "greReported", label: "Enrolled GRE-admitted students (latest 509)" });
   });
-  take(/\bpart[- ]?time\b|\bevening\b/, () => {
+  take(st, /\bpart[- ]?time\b|\bevening\b/, () => {
     filters.partTime = true;
     chips.push({ key: "partTime", label: "ABA-approved part-time program" });
   });
-  take(/\bfull[- ]?time\b/, () => {
+  take(st, /\bfull[- ]?time\b/, () => {
     filters.fullTime = true;
     chips.push({ key: "fullTime", label: "Full-time program" });
   });
-  take(/\b(online|distance|hybrid)\b/, () => {
+  take(st, /\b(online|distance|hybrid)\b/, () => {
     filters.distance = true;
     chips.push({ key: "distance", label: "Distance-education J.D." });
   });
-  take(/\bearly decision\b/, () => {
+  take(st, /\bearly decision\b/, () => {
     filters.earlyDecision = true;
     chips.push({ key: "earlyDecision", label: "Early Decision (verified, current cycle)" });
   });
-  take(/\bpublic\b(?!\s+interest)/, () => {
+  take(st, /\bpublic\b(?!\s+interest)/, () => {
     filters.type = "public";
     chips.push({ key: "type", label: "Public institution" });
   });
-  take(/\bprivate\b/, () => {
+  take(st, /\bprivate\b/, () => {
     filters.type = "private";
     chips.push({ key: "type", label: "Private institution" });
   });
-  take(/\bprovisional(?:ly approved)?\b/, () => {
+  take(st, /\bprovisional(?:ly approved)?\b/, () => {
     filters.status = "aba_provisional";
     chips.push({ key: "status", label: "Provisionally approved" });
   });
+}
 
+function takeRegion(st: ParseState): void {
   // Regions (multi-word first).
   for (const w of Object.keys(REGION_WORDS).sort((a, b) => b.length - a.length)) {
     const re = new RegExp(String.raw`\b${w}\b`);
-    if (re.test(text) && !filters.region) {
-      filters.region = REGION_WORDS[w];
-      chips.push({ key: "region", label: `${filters.region} region` });
-      text = text.replace(re, " ");
+    if (re.test(st.text) && !st.filters.region) {
+      st.filters.region = REGION_WORDS[w];
+      st.chips.push({ key: "region", label: `${st.filters.region} region` });
+      st.text = st.text.replace(re, " ");
     }
   }
+}
+
+function takeStates(st: ParseState, input: string): void {
   // States: full names (longest first) then USPS codes written in capitals in the original.
   const names = Object.entries(STATES)
     .map(([code, v]) => [code, v.name.toLowerCase()] as const)
@@ -205,74 +223,102 @@ export function parseSearchQuery(input: string): ParsedQuery {
   for (const [code, name] of names) {
     const re = new RegExp(String.raw`\b${name}\b`);
     if (
-      re.test(text) &&
-      !(code === "WA" && /\bwashington\s+(university|and lee|dc|d\.c)/.test(text))
+      re.test(st.text) &&
+      !(code === "WA" && /\bwashington\s+(university|and lee|dc|d\.c)/.test(st.text))
     ) {
       states.push(code);
-      text = text.replace(re, " ");
+      st.text = st.text.replace(re, " ");
     }
   }
   for (const m of input.matchAll(/\b([A-Z]{2})\b/g)) {
     const code = resolveState(m[1]!);
     if (code && !states.includes(code) && code !== "IN" && code !== "OR" && code !== "ME") {
       states.push(code);
-      text = text.replace(new RegExp(String.raw`\b${m[1]!.toLowerCase()}\b`), " ");
+      st.text = st.text.replace(new RegExp(String.raw`\b${m[1]!.toLowerCase()}\b`), " ");
     }
   }
   if (states.length) {
-    filters.states = states;
-    chips.push({ key: "states", label: states.map((s) => STATES[s]!.name).join(", ") });
+    st.filters.states = states;
+    st.chips.push({ key: "states", label: states.map((s) => STATES[s]!.name).join(", ") });
   }
+}
 
+function takePairing(st: ParseState, input: string): void {
   // Joint degrees: "JD MBA", "jd/mph", "J.D.-M.P.P.".
   const pairing = findDegreePairings(
     input.replace(/\bj\.?\s?d\.?\s+(?=[a-z])/gi, "JD/").toUpperCase(),
   )[0];
   if (pairing && pairing.partner !== "B.A." && pairing.partner !== "B.S.") {
-    filters.pairing = pairing.pairing;
-    chips.push({ key: "pairing", label: `Joint degree: ${pairing.pairing}` });
-    text = text.replace(/\bj\.?\s?d\.?\s?[/\-–\s]\s?[a-z.]{2,8}\b/, " ");
+    st.filters.pairing = pairing.pairing;
+    st.chips.push({ key: "pairing", label: `Joint degree: ${pairing.pairing}` });
+    st.text = st.text.replace(/\bj\.?\s?d\.?\s?[/\-–\s]\s?[a-z.]{2,8}\b/, " ");
   }
+}
 
-  // Program types: "clinic", "certificates", "joint degree".
-  const KIND_WORDS: [RegExp, string][] = [
-    [/\bclinics?\b/, "clinic"],
-    [/\bcertificates?\b/, "certificate"],
-    [/\b(concentrations?|specializations?)\b/, "concentration"],
-    [/\b(joint|dual) degrees?\b/, "joint_degree"],
-    [/\b(centers?|institutes?)\b/, "center_institute"],
-    [/\bexternships?\b/, "externship"],
-    [/\bjournals?\b/, "journal"],
-    [/\bmoot court\b/, "moot_court"],
-    [/\bstudy abroad\b/, "study_abroad"],
-    [/\bll\.?m\.?\b/, "llm"],
-  ];
+// Program types: "clinic", "certificates", "joint degree".
+const KIND_WORDS: [RegExp, string][] = [
+  [/\bclinics?\b/, "clinic"],
+  [/\bcertificates?\b/, "certificate"],
+  [/\b(concentrations?|specializations?)\b/, "concentration"],
+  [/\b(joint|dual) degrees?\b/, "joint_degree"],
+  [/\b(centers?|institutes?)\b/, "center_institute"],
+  [/\bexternships?\b/, "externship"],
+  [/\bjournals?\b/, "journal"],
+  [/\bmoot court\b/, "moot_court"],
+  [/\bstudy abroad\b/, "study_abroad"],
+  [/\bll\.?m\.?\b/, "llm"],
+];
+
+function takeProgramKind(st: ParseState): void {
   for (const [re, kind] of KIND_WORDS) {
-    if (filters.programKind || (kind === "joint_degree" && filters.pairing)) break;
-    if (!re.test(text)) continue;
-    filters.programKind = kind;
-    chips.push({
+    if (st.filters.programKind || (kind === "joint_degree" && st.filters.pairing)) break;
+    if (!re.test(st.text)) continue;
+    st.filters.programKind = kind;
+    st.chips.push({
       key: "programKind",
       label: `Verified ${(programType(kind)?.pluralName ?? kind).toLowerCase()}`,
     });
-    text = text.replace(re, " ");
+    st.text = st.text.replace(re, " ");
   }
+}
 
+function takeArea(st: ParseState): void {
   // Areas of law: the longest catalog name or alias found in what is left of the query.
-  const area = findAreaInText(text);
+  const area = findAreaInText(st.text);
   if (area) {
-    filters.area = area.slug;
-    chips.push({ key: "area", label: `Area of law: ${area.name}` });
-    text = text.replace(area.matched, " ");
+    st.filters.area = area.slug;
+    st.chips.push({ key: "area", label: `Area of law: ${area.name}` });
+    st.text = st.text.replace(area.matched, " ");
   }
+}
 
-  const residual = text
+/**
+ * Translate a natural-language query into explicit directory filters. Only recognised
+ * patterns become filters; everything else stays in `residual` for plain text search.
+ * The chips returned are shown to the user so the translation is always inspectable.
+ */
+export function parseSearchQuery(input: string): ParsedQuery {
+  const st: ParseState = {
+    text: ` ${input.toLowerCase().replace(/[“”"]/g, " ").replace(/\s+/g, " ").trim()} `,
+    filters: {},
+    chips: [],
+  };
+  takeScoreFilters(st);
+  takeCostAndOutcomeFilters(st);
+  takeFlagFilters(st);
+  takeRegion(st);
+  takeStates(st, input);
+  takePairing(st, input);
+  takeProgramKind(st);
+  takeArea(st);
+
+  const residual = st.text
     .split(" ")
     .filter((w) => w && !STOP.has(w))
     .join(" ")
     .trim();
-  if (residual) filters.q = residual;
-  return { filters, chips, residual };
+  if (residual) st.filters.q = residual;
+  return { filters: st.filters, chips: st.chips, residual };
 }
 
 /**
@@ -285,21 +331,32 @@ export function findAreaInText(
   const words = text.trim().split(/\s+/).filter(Boolean);
   for (let len = Math.min(5, words.length); len >= 1; len--) {
     for (let i = 0; i + len <= words.length; i++) {
-      const phrase = words.slice(i, i + len).join(" ");
-      // Single common words ("law", "health") are too loose on their own unless they are an
-      // area's own name with "law" attached.
-      const candidates = len === 1 ? [`${phrase} law`] : [phrase, `${phrase} law`];
-      if (len === 1 && (phrase.length < 4 || STOP.has(phrase))) continue;
-      for (const c of candidates) {
-        const slug = resolveArea(c);
-        if (!slug) continue;
-        const name = PRACTICE_AREAS.find((a) => a.slug === slug)!.name;
-        const withLaw = words[i + len] === "law" ? `${phrase} law` : phrase;
-        return { slug, name, matched: withLaw };
-      }
+      const found = areaAt(words, i, len);
+      if (found) return found;
     }
   }
   return null;
 }
 
-export const REGION_OPTIONS = REGIONS;
+/** Try the `len` words starting at `i` as an area name or alias. */
+function areaAt(
+  words: string[],
+  i: number,
+  len: number,
+): { slug: string; name: string; matched: string } | null {
+  const phrase = words.slice(i, i + len).join(" ");
+  // Single common words ("law", "health") are too loose on their own unless they are an
+  // area's own name with "law" attached.
+  const candidates = len === 1 ? [`${phrase} law`] : [phrase, `${phrase} law`];
+  if (len === 1 && (phrase.length < 4 || STOP.has(phrase))) return null;
+  for (const c of candidates) {
+    const slug = resolveArea(c);
+    if (!slug) continue;
+    const name = PRACTICE_AREAS.find((a) => a.slug === slug)!.name;
+    const withLaw = words[i + len] === "law" ? `${phrase} law` : phrase;
+    return { slug, name, matched: withLaw };
+  }
+  return null;
+}
+
+export { REGIONS as REGION_OPTIONS } from "@/lib/geo";

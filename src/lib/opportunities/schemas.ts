@@ -27,7 +27,7 @@ export const optText = (max: number) =>
     .max(max, `Keep this under ${max.toLocaleString("en-US")} characters.`)
     .optional()
     .nullable()
-    .transform((s) => (s && s.trim() ? s.trim() : null));
+    .transform((s) => (s?.trim() ? s.trim() : null));
 
 const reqText = (max: number, label: string) =>
   z
@@ -50,14 +50,14 @@ export const optHttpUrl = (label: string) =>
     .max(1000, `${label} is too long.`)
     .optional()
     .nullable()
-    .transform((s) => (s ? s : null))
+    .transform((s) => s || null)
     .refine((s) => s === null || isValidHttpUrl(s), `${label} must be a full http(s) address.`);
 
 const optDate = z
   .string()
   .optional()
   .nullable()
-  .transform((s) => (s && s.trim() ? s.trim() : null))
+  .transform((s) => (s?.trim() ? s.trim() : null))
   .refine((s) => s === null || DATE_RE.test(s), "Use a date in YYYY-MM-DD form.");
 
 const uniq = <T extends string>(values: readonly T[]) =>
@@ -104,7 +104,7 @@ export const listingInputSchema = z
       .string()
       .optional()
       .nullable()
-      .transform((s) => (s ? s : null))
+      .transform((s) => s || null)
       .refine((s) => s === null || z.string().uuid().safeParse(s).success, "Unknown source."),
     sourceAuthority: z.coerce
       .number({ message: "Choose a source authority level." })
@@ -194,13 +194,13 @@ export const candidateDecisionSchema = z
       .string()
       .optional()
       .nullable()
-      .transform((s) => (s ? s : null))
+      .transform((s) => s || null)
       .refine((s) => s === null || z.string().uuid().safeParse(s).success, "Unknown listing."),
     duplicateOfCandidateId: z
       .string()
       .optional()
       .nullable()
-      .transform((s) => (s ? s : null))
+      .transform((s) => s || null)
       .refine((s) => s === null || z.string().uuid().safeParse(s).success, "Unknown candidate."),
   })
   .superRefine((v, ctx) => {

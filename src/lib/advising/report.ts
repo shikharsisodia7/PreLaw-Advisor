@@ -125,8 +125,6 @@ export function cohortMetrics(input: CohortInput): RawMetric[] {
       input.applications.filter((a) => appSharers.has(a.userId)).map((a) => [a.userId, a.status]),
       "application_status",
     ),
-  );
-  out.push(
     ...countBy(
       input.appointments.filter((a) => active.has(a.studentId)).map((a) => [a.studentId, a.status]),
       "appointments",

@@ -309,6 +309,17 @@ const ATTRIBUTION_PATTERNS = [
   /\breal interview question\b/i,
 ];
 
+function contentProblems(x: BankQuestion, cats: ReadonlySet<string>): string[] {
+  const problems: string[] = [];
+  if (!cats.has(x.category)) problems.push(`${x.slug}: unknown category ${x.category}`);
+  if (x.prompt.length < 10 || x.prompt.length > 500) problems.push(`${x.slug}: prompt length`);
+  if (!x.guidance || x.guidance.length > 600) problems.push(`${x.slug}: guidance length`);
+  for (const p of ATTRIBUTION_PATTERNS)
+    if (p.test(x.prompt) || p.test(x.guidance))
+      problems.push(`${x.slug}: may name or attribute to a school`);
+  return problems;
+}
+
 /** Problems with the bank; an empty list means it may be published. */
 export function validateInterviewBank(bank: BankQuestion[] = INTERVIEW_BANK): string[] {
   const problems: string[] = [];
@@ -318,12 +329,7 @@ export function validateInterviewBank(bank: BankQuestion[] = INTERVIEW_BANK): st
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(x.slug)) problems.push(`${x.slug}: bad slug`);
     if (slugs.has(x.slug)) problems.push(`${x.slug}: duplicate slug`);
     slugs.add(x.slug);
-    if (!cats.has(x.category)) problems.push(`${x.slug}: unknown category ${x.category}`);
-    if (x.prompt.length < 10 || x.prompt.length > 500) problems.push(`${x.slug}: prompt length`);
-    if (!x.guidance || x.guidance.length > 600) problems.push(`${x.slug}: guidance length`);
-    for (const p of ATTRIBUTION_PATTERNS)
-      if (p.test(x.prompt) || p.test(x.guidance))
-        problems.push(`${x.slug}: may name or attribute to a school`);
+    problems.push(...contentProblems(x, cats));
   }
   for (const c of INTERVIEW_CATEGORIES)
     if (!bank.some((x) => x.category === c)) problems.push(`no questions in ${c}`);

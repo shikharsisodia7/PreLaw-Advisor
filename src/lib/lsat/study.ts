@@ -65,7 +65,7 @@ export function goalStreak(
   today: string,
   weeksBack = 12,
 ): GoalStreak | null {
-  if (!(goalMinutes > 0)) return null;
+  if (Number.isNaN(goalMinutes) || goalMinutes <= 0) return null;
   const minutes = new Map<string, number>();
   for (const s of sessions) {
     if (s.status !== "completed" || s.actualMinutes === null) continue;

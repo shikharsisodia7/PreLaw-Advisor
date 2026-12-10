@@ -77,7 +77,7 @@ export function humanize(s: string): string {
     between_25_50: "25th–median",
   };
   if (special[s]) return special[s]!;
-  const t = s.replace(/_/g, " ");
+  const t = s.replaceAll("_", " ");
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 

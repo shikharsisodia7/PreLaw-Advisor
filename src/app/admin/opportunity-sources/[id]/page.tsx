@@ -23,7 +23,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (d: Date | null) =>
   d ? d.toISOString().replace("T", " ").slice(0, 16) + " UTC" : "Never";
 
-function ExternalUrl({ url }: { url: string }) {
+function ExternalUrl({ url }: Readonly<{ url: string }>) {
   const href = safeExternalUrl(url);
   if (!href) return <span className="break-all">{url}</span>;
   return (
@@ -37,10 +37,10 @@ function ExternalUrl({ url }: { url: string }) {
 export default async function SourceEditPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Params;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const { id } = await params;
   const { isAdmin } = await requireReviewerPage(`/admin/opportunity-sources/${id}`);
   if (!UUID.test(id)) notFound();

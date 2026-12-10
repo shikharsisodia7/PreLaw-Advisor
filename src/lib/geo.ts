@@ -80,7 +80,7 @@ export function statesInRegion(region: Region): string[] {
 
 /** Resolve a free-text state reference ("California", "CA", "calif") to a USPS code. */
 export function resolveState(input: string): string | null {
-  const s = input.trim().toLowerCase().replace(/\./g, "");
+  const s = input.trim().toLowerCase().replaceAll(".", "");
   if (s.length === 2 && STATES[s.toUpperCase()]) return s.toUpperCase();
   for (const [code, v] of Object.entries(STATES)) if (v.name.toLowerCase() === s) return code;
   return null;

@@ -351,7 +351,7 @@ const PAIR_RE = new RegExp(
 export function findDegreePairings(text: string): { pairing: string; partner: string }[] {
   const out = new Map<string, { pairing: string; partner: string }>();
   for (const m of text.matchAll(PAIR_RE)) {
-    const raw = (m[1] ?? m[2] ?? "").replace(/\./g, "").toUpperCase();
+    const raw = (m[1] ?? m[2] ?? "").replaceAll(".", "").toUpperCase();
     const partner = DEGREES[raw];
     if (!partner) continue;
     const bachelor = partner === "B.A." || partner === "B.S.";

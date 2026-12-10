@@ -47,7 +47,9 @@ export function monthYear(d: string): string {
 export function dateRange(a: Dated): string {
   if (!a.startDate && !a.endDate) return a.isCurrent ? "Present" : "";
   const start = a.startDate ? monthYear(a.startDate) : "";
-  const end = a.isCurrent ? "Present" : a.endDate ? monthYear(a.endDate) : "";
+  let end = "";
+  if (a.isCurrent) end = "Present";
+  else if (a.endDate) end = monthYear(a.endDate);
   if (start && end) return start === end ? start : `${start} – ${end}`;
   return start || end;
 }
