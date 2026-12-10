@@ -89,24 +89,40 @@ const NUMBER_WORDS: Record<string, number> = {
   "6": 6,
 };
 
+const ENTITY_TEXT: Record<string, string> = {
+  "&nbsp;": " ",
+  "&#160;": " ",
+  "&amp;": "&",
+  "&#8217;": "'",
+  "&rsquo;": "'",
+  "&#39;": "'",
+  "&#8211;": "–",
+  "&ndash;": "–",
+  "&#8212;": "—",
+  "&mdash;": "—",
+  "&quot;": '"',
+  "&#8220;": '"',
+  "&#8221;": '"',
+  "&ldquo;": '"',
+  "&rdquo;": '"',
+};
+/** One pass, so "&amp;lt;" decodes to "&lt;" (never "<"). Other named entities become a space. */
+function decodeEntity(m: string): string {
+  return ENTITY_TEXT[m] ?? (/^&[a-z]+;$/.test(m) ? " " : m);
+}
+
 /** Visible text from HTML, one block per line, scripts/styles/nav removed. */
 export function htmlToText(html: string): string {
   return html
-    .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<(nav|header|footer)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1(?:\s[^>]*)?>/gi, " ")
+    .replace(/<(nav|header|footer)\b[\s\S]*?<\/\1(?:\s[^>]*)?>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(
       /<(br|\/p|\/li|\/div|\/h\d|\/tr|\/td|\/th|\/section|\/article|\/dt|\/dd)\b[^>]*>/gi,
       "\n",
     )
     .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;|&#160;/g, " ")
-    .replaceAll("&amp;", "&")
-    .replace(/&#8217;|&rsquo;|&#39;/g, "'")
-    .replace(/&#8211;|&ndash;/g, "–")
-    .replace(/&#8212;|&mdash;/g, "—")
-    .replace(/&quot;|&#8220;|&#8221;|&ldquo;|&rdquo;/g, '"')
-    .replace(/&[a-z]+;/g, " ")
+    .replace(/&(?:#\d+|[a-z]+);/g, decodeEntity)
     .split("\n")
     .map((l) => l.replace(/\s+/g, " ").trim())
     .filter((l) => l.length > 0)

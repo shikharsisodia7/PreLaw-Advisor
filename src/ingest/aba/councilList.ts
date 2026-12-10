@@ -1,5 +1,16 @@
 import { normalizeSchoolName } from "../normalize";
 
+const ENTITY_TEXT: Record<string, string> = {
+  "&nbsp;": " ",
+  "&amp;": "&",
+  "&#39;": "'",
+  "&rsquo;": "'",
+  "&#8217;": "'",
+  "&quot;": '"',
+};
+/** Decode in one pass so "&amp;quot;" stays "&quot;" (no double unescaping). */
+const decodeEntity = (m: string): string => ENTITY_TEXT[m] ?? m;
+
 export const PARSER_VERSION_COUNCIL_LIST = "aba-council-list-v1";
 
 export const COUNCIL_LIST_BASE =
@@ -33,9 +44,7 @@ export function parseCouncilLinks(html: string): Map<string, string> {
   while ((m = re.exec(html))) {
     const text = m[3]!
       .replace(/<[^>]+>/g, " ")
-      .replaceAll("&nbsp;", " ")
-      .replaceAll("&amp;", "&")
-      .replace(/&#39;|&rsquo;|&#8217;/g, "'")
+      .replace(/&(?:nbsp|amp|#39|rsquo|#8217);/g, decodeEntity)
       .replace(/\s+/g, " ")
       .trim();
     // List entries are printed as "Name (1937)", optionally with status markers.
@@ -59,14 +68,11 @@ export function parseCouncilLinks(html: string): Map<string, string> {
 /** Reduce an HTML page to its visible text lines. */
 export function htmlToLines(html: string): string[] {
   return html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script\b[\s\S]*?<\/script(?:\s[^>]*)?>/gi, " ")
+    .replace(/<style\b[\s\S]*?<\/style(?:\s[^>]*)?>/gi, " ")
     .replace(/<(br|\/p|\/li|\/div|\/h\d|\/tr)\b[^>]*>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
-    .replaceAll("&nbsp;", " ")
-    .replaceAll("&amp;", "&")
-    .replace(/&#39;|&rsquo;|&#8217;/g, "'")
-    .replaceAll("&quot;", '"')
+    .replace(/&(?:nbsp|amp|#39|rsquo|#8217|quot);/g, decodeEntity)
     .split("\n")
     .map((l) => l.replace(/\s+/g, " ").trim())
     .filter(Boolean);

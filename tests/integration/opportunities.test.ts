@@ -63,6 +63,12 @@ vi.mock("@/lib/session", async () => {
   };
 });
 
+/** True when the URL's host is `domain` or a subdomain of it. */
+function hostIs(url: string, domain: string): boolean {
+  const h = new URL(url).hostname;
+  return h === domain || h.endsWith(`.${domain}`);
+}
+
 const A = await import("@/server/actions/opportunities");
 const { submitIssueReport } = await import("@/server/actions/issues");
 const loaders = await import("@/server/opportunities");
@@ -679,7 +685,7 @@ describe("registry, discovery and re-verification", () => {
     const fetched: string[] = [];
     const fetcher = async (url: string): Promise<FetchResult> => {
       fetched.push(url);
-      if (url.includes("house.gov")) return failed(url, 503);
+      if (hostIs(url, "house.gov")) return failed(url, 503);
       const host = new URL(url).origin;
       return okPage(
         url,
@@ -689,8 +695,8 @@ describe("registry, discovery and re-verification", () => {
       );
     };
     const first = await discoverFromRegistry(db, { fetcher });
-    expect(fetched.some((u) => u.includes("lsac.org"))).toBe(false);
-    expect(first.sourcesSkipped.some((s) => s.url.includes("lsac.org"))).toBe(true);
+    expect(fetched.some((u) => hostIs(u, "lsac.org"))).toBe(false);
+    expect(first.sourcesSkipped.some((s) => hostIs(s.url, "lsac.org"))).toBe(true);
     expect(first.sourcesFailed).toBe(1);
     expect(first.candidatesCreated).toBeGreaterThan(0);
     const [house] = await db
