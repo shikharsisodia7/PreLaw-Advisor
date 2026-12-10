@@ -11,9 +11,9 @@ import {
 } from "@/db/schema";
 import { currentCycle, cycleForAba509Report } from "@/lib/cycles";
 import { ensureCycle } from "@/lib/db/cycles";
-import { politeFetch } from "../http";
+import { politeFetch, type FetchFailure, type FetchSuccess } from "../http";
 import { refreshAdmissionsStates, type CrawlOutcome } from "../admissions/states";
-import { scoreLinks } from "../admissions/discover";
+import { scoreLinks, type LinkCandidate } from "../admissions/discover";
 import {
   extractAdmissions,
   htmlToText,
@@ -61,6 +61,22 @@ export async function runAdmissionsJob(ctx: RunContext, opts: AdmissionsOptions 
 
 // ── Stage 1: requirements the school reported to the ABA (prior cycles) ──────
 
+/** ISO dates of the fully specified deadlines that fall inside the cycle window. */
+function datesInCycle(
+  complete: { year: number; month: number; day: number }[],
+  info: { startsOn: string; endsOn: string },
+): string[] {
+  return complete
+    .map((d) => isoDate(d.year, d.month, d.day))
+    .filter((d): d is string => !!d && d >= info.startsOn && d <= info.endsOn);
+}
+
+function abaDeadlineLabel(count: number, i: number): string {
+  return count > 1
+    ? `Application deadline (option ${i + 1}, as reported to the ABA)`
+    : "Application deadline (as reported to the ABA)";
+}
+
 async function importAbaReportedRequirements(ctx: RunContext, opts: AdmissionsOptions) {
   const rows = await ctx.db
     .select({ b: aba509Basics, slug: lawSchools.slug })
@@ -95,9 +111,7 @@ async function importAbaReportedRequirements(ctx: RunContext, opts: AdmissionsOp
     });
     requirements++;
     const parsed = parseAba509DeadlineText(b.applicationDeadlineText);
-    const inWindow = parsed.complete
-      .map((d) => isoDate(d.year, d.month, d.day))
-      .filter((d): d is string => !!d && d >= info.startsOn && d <= info.endsOn);
+    const inWindow = datesInCycle(parsed.complete, info);
     for (const [i, date] of inWindow.entries()) {
       await applyRecord(ctx, {
         table: applicationDeadlines,
@@ -107,10 +121,7 @@ async function importAbaReportedRequirements(ctx: RunContext, opts: AdmissionsOp
           cycleId: cycle.id,
           track: "full_time",
           kind: "regular",
-          label:
-            inWindow.length > 1
-              ? `Application deadline (option ${i + 1}, as reported to the ABA)`
-              : "Application deadline (as reported to the ABA)",
+          label: abaDeadlineLabel(inWindow.length, i),
         },
         values: {
           deadlineDate: date,
@@ -185,7 +196,7 @@ async function crawlCurrentCycle(
     .filter((s) => !opts.state || s.state === opts.state.toUpperCase())
     .slice(0, opts.limit ?? Infinity);
   const cycleRe = new RegExp(
-    `(fall\\s+${info.entryYear}|${info.entryYear - 1}\\s*[-–/]\\s*(?:20)?${String(info.entryYear).slice(2)})`,
+    String.raw`(fall\s+${info.entryYear}|${info.entryYear - 1}\s*[-–/]\s*(?:20)?${String(info.entryYear).slice(2)})`,
     "i",
   );
   const stats = {
@@ -245,9 +256,90 @@ async function recordTarget(
     });
 }
 
+type CrawlSchool = { id: string; name: string; website: string | null };
+
+/** Blocked (robots or a refusing status) or unreachable, for a homepage that failed. */
+function homepageOutcome(home: FetchFailure): CrawlOutcome {
+  return home.code === "robots_disallowed" || [401, 403, 406, 429, 503].includes(home.status ?? 0)
+    ? "blocked"
+    : "unreachable";
+}
+
+async function recordHomepageFailure(
+  ctx: RunContext,
+  s: CrawlSchool,
+  home: FetchFailure,
+  track: {
+    stats: { blockedByRobots: number };
+    outcomes: Map<string, CrawlOutcome>;
+    now: Date;
+  },
+) {
+  if (home.code === "robots_disallowed") track.stats.blockedByRobots++;
+  track.outcomes.set(s.id, homepageOutcome(home));
+  await recordTarget(ctx, s.id, s.website!, "homepage", {
+    lastFetchedAt: track.now,
+    lastHttpStatus: home.status,
+    lastError: `${home.code}: ${home.message}`.slice(0, 500),
+  });
+  await recordError(ctx, {
+    stage: "fetch",
+    code: `homepage_${home.code}`,
+    message: home.message,
+    lawSchoolId: s.id,
+    sourceUrl: s.website,
+    httpStatus: home.status,
+  });
+}
+
+/** Snapshot one fetched admissions page, read its findings and record the crawl target. */
+async function readAdmissionsPage(
+  ctx: RunContext,
+  s: CrawlSchool,
+  read: { src: string; cycleRe: RegExp; linkText: string },
+  res: FetchSuccess,
+  t: Date,
+): Promise<Page> {
+  const html = res.body.toString("utf8");
+  const text = htmlToText(html);
+  const snapshotId = await saveSnapshot(ctx, {
+    dataSourceId: read.src,
+    fetched: res,
+    title: `${s.name} — ${read.linkText || "admissions page"}`,
+    lawSchoolId: s.id,
+    effectiveCycle: currentCycle().label,
+    parserVersion: PARSER_VERSION_ADMISSIONS,
+  });
+  const findings = extractAdmissions(text);
+  const page: Page = {
+    url: res.finalUrl,
+    html,
+    snapshotId,
+    findings,
+    mentionsCycle: read.cycleRe.test(text),
+  };
+  await recordTarget(ctx, s.id, res.finalUrl, "admissions", {
+    lastFetchedAt: t,
+    lastHttpStatus: res.status,
+    lastSuccessAt: t,
+    lastParseAt: t,
+    lastError: null,
+    consecutiveFailures: 0,
+    robotsAllowed: true,
+  });
+  return page;
+}
+
+/** Queue strongly-scored links (deadlines / requirements pages) not already seen or queued. */
+function enqueueStrongLinks(queue: LinkCandidate[], seen: Set<string>, links: LinkCandidate[]) {
+  for (const next of links.filter((l) => l.score >= 6).slice(0, 4)) {
+    if (!seen.has(next.url) && !queue.some((q) => q.url === next.url)) queue.push(next);
+  }
+}
+
 async function crawlSchool(
   ctx: RunContext,
-  s: { id: string; name: string; website: string | null },
+  s: CrawlSchool,
   src: string,
   cycleRe: RegExp,
   stats: { pagesFetched: number; blockedByRobots: number },
@@ -266,26 +358,7 @@ async function crawlSchool(
   const home = await politeFetch(s.website!, fetchOpts);
   const now = new Date();
   if (!home.ok) {
-    if (home.code === "robots_disallowed") stats.blockedByRobots++;
-    outcomes.set(
-      s.id,
-      home.code === "robots_disallowed" || [401, 403, 406, 429, 503].includes(home.status ?? 0)
-        ? "blocked"
-        : "unreachable",
-    );
-    await recordTarget(ctx, s.id, s.website!, "homepage", {
-      lastFetchedAt: now,
-      lastHttpStatus: home.status,
-      lastError: `${home.code}: ${home.message}`.slice(0, 500),
-    });
-    await recordError(ctx, {
-      stage: "fetch",
-      code: `homepage_${home.code}`,
-      message: home.message,
-      lawSchoolId: s.id,
-      sourceUrl: s.website,
-      httpStatus: home.status,
-    });
+    await recordHomepageFailure(ctx, s, home, { stats, outcomes, now });
     return [];
   }
   stats.pagesFetched++;
@@ -310,41 +383,10 @@ async function crawlSchool(
       continue;
     }
     stats.pagesFetched++;
-    const html = res.body.toString("utf8");
-    const text = htmlToText(html);
-    const snapshotId = await saveSnapshot(ctx, {
-      dataSourceId: src,
-      fetched: res,
-      title: `${s.name} — ${cand.text || "admissions page"}`,
-      lawSchoolId: s.id,
-      effectiveCycle: currentCycle().label,
-      parserVersion: PARSER_VERSION_ADMISSIONS,
-    });
-    const findings = extractAdmissions(text);
-    pages.push({
-      url: res.finalUrl,
-      html,
-      snapshotId,
-      findings,
-      mentionsCycle: cycleRe.test(text),
-    });
-    await recordTarget(ctx, s.id, res.finalUrl, "admissions", {
-      lastFetchedAt: t,
-      lastHttpStatus: res.status,
-      lastSuccessAt: t,
-      lastParseAt: t,
-      lastError: null,
-      consecutiveFailures: 0,
-      robotsAllowed: true,
-    });
+    const page = await readAdmissionsPage(ctx, s, { src, cycleRe, linkText: cand.text }, res, t);
+    pages.push(page);
     // Follow one level of strongly-scored links (deadlines / requirements pages).
-    if (i < 5) {
-      for (const next of scoreLinks(html, res.finalUrl)
-        .filter((l) => l.score >= 6)
-        .slice(0, 4)) {
-        if (!seen.has(next.url) && !queue.some((q) => q.url === next.url)) queue.push(next);
-      }
-    }
+    if (i < 5) enqueueStrongLinks(queue, seen, scoreLinks(page.html, res.finalUrl));
   }
   if (!pages.length) outcomes.set(s.id, "no_findings");
   if (pages[0] && !ctx.dryRun) {
@@ -356,15 +398,33 @@ async function crawlSchool(
   return pages;
 }
 
-async function proposeFromPages(
-  ctx: RunContext,
-  lawSchoolId: string,
-  cycleId: string,
-  pages: Page[],
-  cycle: { label: string; entryYear: number; startsOn: string; endsOn: string },
-): Promise<number> {
+/** The kind of an optional essay, from its wording (lower-cased). */
+function essayKind(
+  t: string,
+): "addendum" | "why_school" | "diversity" | "supplemental" | "optional" {
+  if (/addend/.test(t)) return "addendum";
+  if (/why [a-z]/.test(t)) return "why_school";
+  if (/diversity|perspective|background/.test(t)) return "diversity";
+  return /supplemental/.test(t) ? "supplemental" : "optional";
+}
+
+/** A cycle runs August to July: an undated deadline from August on falls in the earlier year. */
+function cycleYearForMonth(month: number, entryYear: number): number {
+  return month >= 8 ? entryYear - 1 : entryYear;
+}
+
+type Proposal = {
+  base: { lawSchoolId: string; parserVersion: string; checks: CheckResult[] };
+  lawSchoolId: string;
+  cycleId: string;
+  pages: Page[];
+  cycle: { label: string; entryYear: number; startsOn: string; endsOn: string };
+};
+
+/** Fee, CAS, résumé, rolling admission and interview policy, as one requirements record. */
+async function proposeRequirements(ctx: RunContext, p: Proposal): Promise<number> {
+  const { base, lawSchoolId, cycleId, pages } = p;
   let n = 0;
-  const base = { lawSchoolId, parserVersion: PARSER_VERSION_ADMISSIONS, checks: [REVIEW] };
   const fee = best(pages, (f) => f.applicationFee);
   const cas = best(pages, (f) => f.casRequired);
   const resume = best(pages, (f) => f.resumeRequired);
@@ -398,6 +458,13 @@ async function proposeFromPages(
     });
     n++;
   }
+  return n;
+}
+
+/** Dated deadlines, one per kind and date. */
+async function proposeDeadlines(ctx: RunContext, p: Proposal): Promise<number> {
+  const { base, lawSchoolId, cycleId, pages, cycle } = p;
+  let n = 0;
   const seenDeadlines = new Set<string>();
   for (const page of pages) {
     for (const d of page.findings.deadlines) {
@@ -406,7 +473,7 @@ async function proposeFromPages(
       // published without review.
       const inferred = !d.value.year;
       if (inferred && !page.mentionsCycle) continue;
-      const year = d.value.year ?? (d.value.month >= 8 ? cycle.entryYear - 1 : cycle.entryYear);
+      const year = d.value.year ?? cycleYearForMonth(d.value.month, cycle.entryYear);
       const date = isoDate(year, d.value.month, d.value.day);
       if (!date) continue;
       if (inferred && (date < cycle.startsOn || date > cycle.endsOn)) continue;
@@ -437,19 +504,18 @@ async function proposeFromPages(
       n++;
     }
   }
+  return n;
+}
+
+/** Optional essays and addenda, one per kind. */
+async function proposeEssays(ctx: RunContext, p: Proposal): Promise<number> {
+  const { base, lawSchoolId, cycleId, pages } = p;
+  let n = 0;
   const essaysSeen = new Set<string>();
   for (const page of pages) {
     for (const e of page.findings.optionalEssays) {
       const t = e.value.toLowerCase();
-      const kind = /addend/.test(t)
-        ? "addendum"
-        : /why [a-z]/.test(t)
-          ? "why_school"
-          : /diversity|perspective|background/.test(t)
-            ? "diversity"
-            : /supplemental/.test(t)
-              ? "supplemental"
-              : "optional";
+      const kind = essayKind(t);
       if (essaysSeen.has(kind)) continue;
       essaysSeen.add(kind);
       const title = {
@@ -480,6 +546,13 @@ async function proposeFromPages(
       n++;
     }
   }
+  return n;
+}
+
+/** Whether the GRE, JD-Next and LSAT are accepted. */
+async function proposeTestPolicies(ctx: RunContext, p: Proposal): Promise<number> {
+  const { base, lawSchoolId, cycleId, pages } = p;
+  let n = 0;
   for (const [test, pick] of [
     ["gre", (f: AdmissionsFindings) => f.greAccepted],
     ["jd_next", (f: AdmissionsFindings) => f.jdNextAccepted],
@@ -499,6 +572,13 @@ async function proposeFromPages(
     });
     n++;
   }
+  return n;
+}
+
+/** How many letters of recommendation are required or allowed. */
+async function proposeRecommendations(ctx: RunContext, p: Proposal): Promise<number> {
+  const { base, lawSchoolId, cycleId, pages } = p;
+  let n = 0;
   const recs = best(pages, (f) => f.recommendations);
   if (recs) {
     await applyRecord(ctx, {
@@ -520,6 +600,13 @@ async function proposeFromPages(
     });
     n++;
   }
+  return n;
+}
+
+/** The personal statement page limit. */
+async function proposePersonalStatement(ctx: RunContext, p: Proposal): Promise<number> {
+  const { base, lawSchoolId, cycleId, pages } = p;
+  let n = 0;
   const ps = best(pages, (f) => f.personalStatementPages);
   if (ps) {
     await applyRecord(ctx, {
@@ -542,5 +629,24 @@ async function proposeFromPages(
     });
     n++;
   }
+  return n;
+}
+
+async function proposeFromPages(
+  ctx: RunContext,
+  lawSchoolId: string,
+  cycleId: string,
+  pages: Page[],
+  cycle: { label: string; entryYear: number; startsOn: string; endsOn: string },
+): Promise<number> {
+  const base = { lawSchoolId, parserVersion: PARSER_VERSION_ADMISSIONS, checks: [REVIEW] };
+  const p: Proposal = { base, lawSchoolId, cycleId, pages, cycle };
+  let n = 0;
+  n += await proposeRequirements(ctx, p);
+  n += await proposeDeadlines(ctx, p);
+  n += await proposeEssays(ctx, p);
+  n += await proposeTestPolicies(ctx, p);
+  n += await proposeRecommendations(ctx, p);
+  n += await proposePersonalStatement(ctx, p);
   return n;
 }
