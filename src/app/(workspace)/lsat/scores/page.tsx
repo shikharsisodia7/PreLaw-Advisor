@@ -39,36 +39,210 @@ async function onAdd(fd: FormData) {
   backWith("/lsat/scores", res);
 }
 
-export default async function ScoresPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = await searchParams;
-  const user = await requireUser("/lsat/scores");
-  const today = todayIn();
-  const kind = (ATTEMPT_KINDS as readonly string[]).includes(one(sp.kind) ?? "")
-    ? one(sp.kind)!
-    : "";
-  const format = (TEST_FORMATS as readonly string[]).includes(one(sp.format) ?? "")
-    ? one(sp.format)!
-    : "";
-  const status = (ATTEMPT_STATUSES as readonly string[]).includes(one(sp.status) ?? "")
-    ? one(sp.status)!
-    : "";
-  const from = isIsoDate(one(sp.from)) ? one(sp.from)! : "";
-  const to = isIsoDate(one(sp.to)) ? one(sp.to)! : "";
-  const sort = one(sp.sort) === "asc" ? "asc" : "desc";
+type Loaded = Awaited<ReturnType<typeof loadAttemptsAndSections>>;
+type Attempt = Loaded["attempts"][number];
+type KindSummary = ReturnType<typeof summarizeKind>;
+type Filters = { kind: string; format: string; status: string; from: string; to: string };
+type SortOrder = "asc" | "desc";
 
-  const { attempts, sections } = await loadAttemptsAndSections(user.id);
+function pickAllowed(allowed: readonly string[], v: string | undefined) {
+  return allowed.includes(v ?? "") ? v! : "";
+}
+
+function parseScoreFilters(sp: SP) {
+  return {
+    kind: pickAllowed(ATTEMPT_KINDS, one(sp.kind)),
+    format: pickAllowed(TEST_FORMATS, one(sp.format)),
+    status: pickAllowed(ATTEMPT_STATUSES, one(sp.status)),
+    from: isIsoDate(one(sp.from)) ? one(sp.from)! : "",
+    to: isIsoDate(one(sp.to)) ? one(sp.to)! : "",
+    sort: (one(sp.sort) === "asc" ? "asc" : "desc") as SortOrder,
+  };
+}
+
+function countSections(sections: Loaded["sections"]) {
   const sectionCount = new Map<string, number>();
   for (const s of sections)
     sectionCount.set(s.testScoreId, (sectionCount.get(s.testScoreId) ?? 0) + 1);
+  return sectionCount;
+}
 
-  const filtered = attempts.filter(
-    (a) =>
-      (!kind || a.attemptKind === kind) &&
-      (!format || a.testFormat === format) &&
-      (!status || a.attemptStatus === status) &&
-      (!from || (a.testDate !== null && a.testDate >= from)) &&
-      (!to || (a.testDate !== null && a.testDate <= to)),
+function matchesFilters(a: Attempt, { kind, format, status, from, to }: Filters) {
+  return (
+    (!kind || a.attemptKind === kind) &&
+    (!format || a.testFormat === format) &&
+    (!status || a.attemptStatus === status) &&
+    (!from || (a.testDate !== null && a.testDate >= from)) &&
+    (!to || (a.testDate !== null && a.testDate <= to))
   );
+}
+
+function timedLabel(timed: boolean | null) {
+  if (timed === true) return "Timed";
+  if (timed === false) return "Untimed";
+  return "—";
+}
+
+function ScoreSummary({
+  official,
+  practice,
+  scheduled,
+}: Readonly<{ official: KindSummary; practice: KindSummary; scheduled: Attempt[] }>) {
+  return (
+    <KeyFigures label="Score summary">
+      <KeyFigure
+        label="Highest official"
+        source="official"
+        value={official.highest}
+        sub={`${official.count} scored official attempt${official.count === 1 ? "" : "s"}`}
+      />
+      <KeyFigure
+        label="Latest official"
+        source="official"
+        value={official.latest?.score ?? null}
+        sub={official.latest ? shortDate(official.latest.date) : "No dated official score"}
+      />
+      <KeyFigure
+        label="Latest practice"
+        source="practice"
+        value={practice.latest?.score ?? null}
+        sub={
+          practice.latest
+            ? `${shortDate(practice.latest.date)} · highest ${practice.highest}`
+            : "No dated practice score"
+        }
+      />
+      <KeyFigure
+        label="Scheduled tests"
+        value={scheduled.length}
+        sub={scheduled.length ? `Next ${shortDate(scheduled[0]!.testDate)}` : "None scheduled"}
+      />
+    </KeyFigures>
+  );
+}
+
+function AttemptsTable({
+  rows,
+  sort,
+  base,
+  sectionCount,
+  today,
+}: Readonly<{
+  rows: Attempt[];
+  sort: SortOrder;
+  base: Filters;
+  sectionCount: Map<string, number>;
+  today: string;
+}>) {
+  return (
+    <DataTable caption="Your LSAT attempts" captionHidden>
+      <thead>
+        <tr>
+          <Th aria-sort={sort === "asc" ? "ascending" : "descending"}>
+            <Link
+              href={`/lsat/scores${qs({ ...base, sort: sort === "asc" ? null : "asc" })}`}
+              className="hover:text-fg inline-flex items-center gap-1 underline-offset-4 hover:underline"
+            >
+              Date<span aria-hidden>{sort === "asc" ? "↑" : "↓"}</span>
+              <span className="sr-only">
+                , sorted {sort === "asc" ? "oldest first" : "newest first"}. Change order.
+              </span>
+            </Link>
+          </Th>
+          <Th>Kind</Th>
+          <Th className="text-right">Score</Th>
+          <Th>Status</Th>
+          <Th>Format</Th>
+          <Th>Test</Th>
+          <Th>Timed</Th>
+          <Th className="text-right">Sections</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((a) => (
+          <tr key={a.id} className="hover:bg-surface-muted">
+            <Td className="whitespace-nowrap">
+              <Link href={`/lsat/scores/${a.id}`} className="link font-semibold">
+                {shortDate(a.testDate)}
+              </Link>
+            </Td>
+            <Td>
+              <KindBadge kind={a.attemptKind} />
+            </Td>
+            <TdNum className="font-semibold">{a.lsatScore ?? "—"}</TdNum>
+            <Td>
+              <StatusBadge status={a.attemptStatus} />
+              {a.attemptStatus === "scheduled" && a.testDate && a.testDate < today ? (
+                <span className="text-warning mt-1 block text-xs">Date passed: update</span>
+              ) : null}
+            </Td>
+            <Td className="text-fg-muted">{TEST_FORMAT_SHORT[a.testFormat]}</Td>
+            <Td>{a.testName ?? <span className="text-fg-muted">—</span>}</Td>
+            <Td className="text-fg-muted">{timedLabel(a.timed)}</Td>
+            <TdNum>{sectionCount.get(a.id) ?? 0}</TdNum>
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
+  );
+}
+
+function AttemptsResults({
+  total,
+  rows,
+  sort,
+  base,
+  sectionCount,
+  today,
+}: Readonly<{
+  total: number;
+  rows: Attempt[];
+  sort: SortOrder;
+  base: Filters;
+  sectionCount: Map<string, number>;
+  today: string;
+}>) {
+  if (total === 0) {
+    return (
+      <EmptyState
+        title="No attempts yet"
+        action={<ButtonLink href="#add">Add your first attempt</ButtonLink>}
+      >
+        Record a diagnostic or practice test to start your history. Official scores you added on
+        your profile appear here too.
+      </EmptyState>
+    );
+  }
+  if (rows.length === 0) {
+    return (
+      <EmptyState
+        title="No attempts match these filters"
+        action={
+          <ButtonLink href="/lsat/scores" variant="secondary">
+            Clear filters
+          </ButtonLink>
+        }
+      />
+    );
+  }
+  return (
+    <AttemptsTable rows={rows} sort={sort} base={base} sectionCount={sectionCount} today={today} />
+  );
+}
+
+export default async function ScoresPage({
+  searchParams,
+}: Readonly<{ searchParams: Promise<SP> }>) {
+  const sp = await searchParams;
+  const user = await requireUser("/lsat/scores");
+  const today = todayIn();
+  const { kind, format, status, from, to, sort } = parseScoreFilters(sp);
+
+  const { attempts, sections } = await loadAttemptsAndSections(user.id);
+  const sectionCount = countSections(sections);
+  const base = { kind, format, status, from, to };
+
+  const filtered = attempts.filter((a) => matchesFilters(a, base));
   const rows = [...filtered].sort((x, y) => {
     const c = compareAttempts(toStat(x), toStat(y));
     return sort === "asc" ? c : -c;
@@ -80,7 +254,7 @@ export default async function ScoresPage({ searchParams }: { searchParams: Promi
   const scheduled = attempts.filter(
     (a) => a.attemptStatus === "scheduled" && a.testDate && a.testDate >= today,
   );
-  const base = { kind, format, status, from, to };
+  const shownSuffix = filtering ? `, ${rows.length} shown` : "";
 
   return (
     <div className="space-y-10">
@@ -100,41 +274,13 @@ export default async function ScoresPage({ searchParams }: { searchParams: Promi
       <FlashMessage sp={sp} />
 
       {attempts.length ? (
-        <KeyFigures label="Score summary">
-          <KeyFigure
-            label="Highest official"
-            source="official"
-            value={official.highest}
-            sub={`${official.count} scored official attempt${official.count === 1 ? "" : "s"}`}
-          />
-          <KeyFigure
-            label="Latest official"
-            source="official"
-            value={official.latest?.score ?? null}
-            sub={official.latest ? shortDate(official.latest.date) : "No dated official score"}
-          />
-          <KeyFigure
-            label="Latest practice"
-            source="practice"
-            value={practice.latest?.score ?? null}
-            sub={
-              practice.latest
-                ? `${shortDate(practice.latest.date)} · highest ${practice.highest}`
-                : "No dated practice score"
-            }
-          />
-          <KeyFigure
-            label="Scheduled tests"
-            value={scheduled.length}
-            sub={scheduled.length ? `Next ${shortDate(scheduled[0]!.testDate)}` : "None scheduled"}
-          />
-        </KeyFigures>
+        <ScoreSummary official={official} practice={practice} scheduled={scheduled} />
       ) : null}
 
       <WorkspaceSection
         id="history"
         title="Attempts"
-        description={`${attempts.length} recorded${filtering ? `, ${rows.length} shown` : ""}`}
+        description={`${attempts.length} recorded${shownSuffix}`}
       >
         {attempts.length ? (
           <FilterBox>
@@ -197,77 +343,14 @@ export default async function ScoresPage({ searchParams }: { searchParams: Promi
           </FilterBox>
         ) : null}
 
-        {attempts.length === 0 ? (
-          <EmptyState
-            title="No attempts yet"
-            action={<ButtonLink href="#add">Add your first attempt</ButtonLink>}
-          >
-            Record a diagnostic or practice test to start your history. Official scores you added on
-            your profile appear here too.
-          </EmptyState>
-        ) : rows.length === 0 ? (
-          <EmptyState
-            title="No attempts match these filters"
-            action={
-              <ButtonLink href="/lsat/scores" variant="secondary">
-                Clear filters
-              </ButtonLink>
-            }
-          />
-        ) : (
-          <DataTable caption="Your LSAT attempts" captionHidden>
-            <thead>
-              <tr>
-                <Th aria-sort={sort === "asc" ? "ascending" : "descending"}>
-                  <Link
-                    href={`/lsat/scores${qs({ ...base, sort: sort === "asc" ? null : "asc" })}`}
-                    className="hover:text-fg inline-flex items-center gap-1 underline-offset-4 hover:underline"
-                  >
-                    Date
-                    <span aria-hidden>{sort === "asc" ? "↑" : "↓"}</span>
-                    <span className="sr-only">
-                      , sorted {sort === "asc" ? "oldest first" : "newest first"}. Change order.
-                    </span>
-                  </Link>
-                </Th>
-                <Th>Kind</Th>
-                <Th className="text-right">Score</Th>
-                <Th>Status</Th>
-                <Th>Format</Th>
-                <Th>Test</Th>
-                <Th>Timed</Th>
-                <Th className="text-right">Sections</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((a) => (
-                <tr key={a.id} className="hover:bg-surface-muted">
-                  <Td className="whitespace-nowrap">
-                    <Link href={`/lsat/scores/${a.id}`} className="link font-semibold">
-                      {shortDate(a.testDate)}
-                    </Link>
-                  </Td>
-                  <Td>
-                    <KindBadge kind={a.attemptKind} />
-                  </Td>
-                  <TdNum className="font-semibold">{a.lsatScore ?? "—"}</TdNum>
-                  <Td>
-                    <StatusBadge status={a.attemptStatus} />
-                    {a.attemptStatus === "scheduled" && a.testDate && a.testDate < today ? (
-                      <span className="text-warning mt-1 block text-xs">Date passed: update</span>
-                    ) : null}
-                  </Td>
-                  <Td className="text-fg-muted">{TEST_FORMAT_SHORT[a.testFormat]}</Td>
-                  <Td>{a.testName ?? <span className="text-fg-muted">—</span>}</Td>
-                  <Td className="text-fg-muted">
-                    {a.timed === true ? "Timed" : a.timed === false ? "Untimed" : "—"}
-                  </Td>
-                  <TdNum>{sectionCount.get(a.id) ?? 0}</TdNum>
-                </tr>
-              ))}
-            </tbody>
-          </DataTable>
-        )}
+        <AttemptsResults
+          total={attempts.length}
+          rows={rows}
+          sort={sort}
+          base={base}
+          sectionCount={sectionCount}
+          today={today}
+        />
       </WorkspaceSection>
 
       <WorkspaceSection

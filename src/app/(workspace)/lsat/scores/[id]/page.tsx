@@ -48,7 +48,147 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function AttemptPage({ params, searchParams }: Props) {
+type AttemptData = NonNullable<Awaited<ReturnType<typeof loadAttempt>>>;
+type Attempt = AttemptData["attempt"];
+type Section = AttemptData["sections"][number];
+
+function sectionIdFrom(fd: FormData) {
+  const sid = fd.get("sectionId");
+  return typeof sid === "string" ? sid : "";
+}
+
+function nextOpenPosition(max: number, sections: Section[]) {
+  const used = new Set(sections.map((s) => s.position));
+  return Array.from({ length: max }, (_, i) => i + 1).find((n) => !used.has(n));
+}
+
+function timedText(timed: Attempt["timed"]) {
+  if (timed === true) return "Timed";
+  if (timed === false) return "Untimed";
+  return "Not recorded";
+}
+
+function writingText(writingCompleted: Attempt["writingCompleted"]) {
+  if (writingCompleted === true) return "Completed";
+  if (writingCompleted === false) return "Not completed";
+  return "Not recorded";
+}
+
+function verificationText(a: Attempt) {
+  if (!a.verificationSource) return "Not recorded";
+  const on = a.verifiedOn ? ` on ${shortDate(a.verifiedOn)}` : "";
+  return `${a.verificationSource}${on}`;
+}
+
+function buildDetail(a: Attempt) {
+  const detail: [string, React.ReactNode][] = [
+    ["Status", <StatusBadge key="s" status={a.attemptStatus} />],
+    ["Format", TEST_FORMAT_LABELS[a.testFormat]],
+    ["Test name", a.testName ?? "Not recorded"],
+    ["Source or provider", a.provider ?? "Not recorded"],
+    ["Timed", timedText(a.timed)],
+    ["Argumentative Writing", writingText(a.writingCompleted)],
+  ];
+  if (a.attemptKind === "official") detail.push(["Checked against", verificationText(a)]);
+  return detail;
+}
+
+function formatNote(testFormat: Attempt["testFormat"]) {
+  if (testFormat === "pre_2024_with_ar") {
+    return "This attempt uses the earlier format, so Analytical Reasoning is available.";
+  }
+  if (testFormat === "current") {
+    return "The current format has four sections and no Analytical Reasoning.";
+  }
+  return "To record an Analytical Reasoning section, set this attempt's format to the earlier format first.";
+}
+
+function ScoreCard({ a }: Readonly<{ a: Attempt }>) {
+  return (
+    <div className="border-border bg-surface rounded-lg border p-5">
+      <p className="text-fg-muted text-xs font-semibold tracking-wide uppercase">Scaled score</p>
+      <p className="num mt-1 text-5xl leading-none font-bold">{a.lsatScore ?? "—"}</p>
+      <p className="mt-3">
+        <KindBadge kind={a.attemptKind} />
+      </p>
+      {a.lsatScore === null ? (
+        <p className="text-fg-muted mt-3 text-xs">
+          {a.attemptStatus === "completed"
+            ? "No score entered yet."
+            : "Only completed attempts have a score."}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function SectionsTable({
+  sections,
+  onRemoveSection,
+}: Readonly<{ sections: Section[]; onRemoveSection: (fd: FormData) => Promise<void> }>) {
+  if (!sections.length) {
+    return <p className="text-fg-muted text-sm">No sections recorded for this attempt.</p>;
+  }
+  return (
+    <DataTable caption={`Sections recorded for this attempt (${sections.length})`}>
+      <thead>
+        <tr>
+          <Th>#</Th>
+          <Th>Section</Th>
+          <Th className="text-right">Questions</Th>
+          <Th className="text-right">Correct</Th>
+          <Th className="text-right">Unanswered</Th>
+          <Th className="text-right">Accuracy</Th>
+          <Th className="text-right">Time</Th>
+          <Th>Finished</Th>
+          <Th>Difficulty</Th>
+          <Th>
+            <span className="sr-only">Actions</span>
+          </Th>
+        </tr>
+      </thead>
+      <tbody>
+        {sections.map((s) => (
+          <tr key={s.id}>
+            <TdNum className="text-left">{s.position}</TdNum>
+            <Td className="font-medium">{SECTION_LABELS[s.sectionType]}</Td>
+            <TdNum>{s.questionCount ?? "—"}</TdNum>
+            <TdNum>{s.correctCount ?? "—"}</TdNum>
+            <TdNum>{s.unansweredCount ?? "—"}</TdNum>
+            <TdNum>
+              {s.questionCount && s.correctCount !== null
+                ? `${Math.round((s.correctCount / s.questionCount) * 100)}%`
+                : "—"}
+            </TdNum>
+            <TdNum className="whitespace-nowrap">
+              {clock(s.timeSpentSeconds)}
+              {s.timeLimitSeconds ? (
+                <span className="text-fg-muted"> / {clock(s.timeLimitSeconds)}</span>
+              ) : null}
+            </TdNum>
+            <Td>{s.completed ? "Yes" : "No"}</Td>
+            <Td className="text-fg-muted">
+              {s.difficulty ? DIFFICULTY_LABELS[s.difficulty] : "—"}
+            </Td>
+            <Td>
+              <form action={onRemoveSection}>
+                <input type="hidden" name="sectionId" value={s.id} />
+                <ConfirmSubmit
+                  variant="ghost"
+                  message={`Remove section ${s.position} (${SECTION_LABELS[s.sectionType]})?`}
+                >
+                  Remove<span className="sr-only"> section {s.position}</span>
+                </ConfirmSubmit>
+              </form>
+            </Td>
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
+  );
+}
+
+export default async function AttemptPage({ params, searchParams }: Readonly<Props>) {
   const { id } = await params;
   const sp = await searchParams;
   const data = await load(id);
@@ -56,8 +196,7 @@ export default async function AttemptPage({ params, searchParams }: Props) {
   const { attempt: a, sections, journalCount } = data;
   const path = `/lsat/scores/${id}`;
   const max = MAX_SECTIONS[a.testFormat];
-  const used = new Set(sections.map((s) => s.position));
-  const nextPos = Array.from({ length: max }, (_, i) => i + 1).find((n) => !used.has(n));
+  const nextPos = nextOpenPosition(max, sections);
 
   async function onSave(fd: FormData) {
     "use server";
@@ -75,41 +214,18 @@ export default async function AttemptPage({ params, searchParams }: Props) {
   }
   async function onEditSection(fd: FormData) {
     "use server";
-    const sid = fd.get("sectionId");
     backWith(
       path,
-      await saveSection(sectionFromForm(fd, id, typeof sid === "string" ? sid : "")),
+      await saveSection(sectionFromForm(fd, id, sectionIdFrom(fd))),
       "Section updated.",
     );
   }
   async function onRemoveSection(fd: FormData) {
     "use server";
-    const sid = fd.get("sectionId");
-    backWith(path, await deleteSection(typeof sid === "string" ? sid : ""), "Section removed.");
+    backWith(path, await deleteSection(sectionIdFrom(fd)), "Section removed.");
   }
 
-  const detail: [string, React.ReactNode][] = [
-    ["Status", <StatusBadge key="s" status={a.attemptStatus} />],
-    ["Format", TEST_FORMAT_LABELS[a.testFormat]],
-    ["Test name", a.testName ?? "Not recorded"],
-    ["Source or provider", a.provider ?? "Not recorded"],
-    ["Timed", a.timed === true ? "Timed" : a.timed === false ? "Untimed" : "Not recorded"],
-    [
-      "Argumentative Writing",
-      a.writingCompleted === true
-        ? "Completed"
-        : a.writingCompleted === false
-          ? "Not completed"
-          : "Not recorded",
-    ],
-  ];
-  if (a.attemptKind === "official")
-    detail.push([
-      "Checked against",
-      a.verificationSource
-        ? `${a.verificationSource}${a.verifiedOn ? ` on ${shortDate(a.verifiedOn)}` : ""}`
-        : "Not recorded",
-    ]);
+  const detail = buildDetail(a);
 
   return (
     <div className="space-y-10">
@@ -139,22 +255,7 @@ export default async function AttemptPage({ params, searchParams }: Props) {
         <h2 id="summary-h" className="sr-only">
           Summary
         </h2>
-        <div className="border-border bg-surface rounded-lg border p-5">
-          <p className="text-fg-muted text-xs font-semibold tracking-wide uppercase">
-            Scaled score
-          </p>
-          <p className="num mt-1 text-5xl leading-none font-bold">{a.lsatScore ?? "—"}</p>
-          <p className="mt-3">
-            <KindBadge kind={a.attemptKind} />
-          </p>
-          {a.lsatScore === null ? (
-            <p className="text-fg-muted mt-3 text-xs">
-              {a.attemptStatus === "completed"
-                ? "No score entered yet."
-                : "Only completed attempts have a score."}
-            </p>
-          ) : null}
-        </div>
+        <ScoreCard a={a} />
         <dl className="divide-border border-border grid divide-y border-y sm:grid-cols-2 sm:divide-y-0">
           {detail.map(([k, v]) => (
             <div
@@ -186,65 +287,7 @@ export default async function AttemptPage({ params, searchParams }: Props) {
           ) : null
         }
       >
-        {sections.length ? (
-          <DataTable caption={`Sections recorded for this attempt (${sections.length})`}>
-            <thead>
-              <tr>
-                <Th>#</Th>
-                <Th>Section</Th>
-                <Th className="text-right">Questions</Th>
-                <Th className="text-right">Correct</Th>
-                <Th className="text-right">Unanswered</Th>
-                <Th className="text-right">Accuracy</Th>
-                <Th className="text-right">Time</Th>
-                <Th>Finished</Th>
-                <Th>Difficulty</Th>
-                <Th>
-                  <span className="sr-only">Actions</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
-              {sections.map((s) => (
-                <tr key={s.id}>
-                  <TdNum className="text-left">{s.position}</TdNum>
-                  <Td className="font-medium">{SECTION_LABELS[s.sectionType]}</Td>
-                  <TdNum>{s.questionCount ?? "—"}</TdNum>
-                  <TdNum>{s.correctCount ?? "—"}</TdNum>
-                  <TdNum>{s.unansweredCount ?? "—"}</TdNum>
-                  <TdNum>
-                    {s.questionCount && s.correctCount !== null
-                      ? `${Math.round((s.correctCount / s.questionCount) * 100)}%`
-                      : "—"}
-                  </TdNum>
-                  <TdNum className="whitespace-nowrap">
-                    {clock(s.timeSpentSeconds)}
-                    {s.timeLimitSeconds ? (
-                      <span className="text-fg-muted"> / {clock(s.timeLimitSeconds)}</span>
-                    ) : null}
-                  </TdNum>
-                  <Td>{s.completed ? "Yes" : "No"}</Td>
-                  <Td className="text-fg-muted">
-                    {s.difficulty ? DIFFICULTY_LABELS[s.difficulty] : "—"}
-                  </Td>
-                  <Td>
-                    <form action={onRemoveSection}>
-                      <input type="hidden" name="sectionId" value={s.id} />
-                      <ConfirmSubmit
-                        variant="ghost"
-                        message={`Remove section ${s.position} (${SECTION_LABELS[s.sectionType]})?`}
-                      >
-                        Remove<span className="sr-only"> section {s.position}</span>
-                      </ConfirmSubmit>
-                    </form>
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </DataTable>
-        ) : (
-          <p className="text-fg-muted text-sm">No sections recorded for this attempt.</p>
-        )}
+        <SectionsTable sections={sections} onRemoveSection={onRemoveSection} />
 
         {sections.length ? (
           <div className="mt-6 space-y-2">
@@ -271,13 +314,7 @@ export default async function AttemptPage({ params, searchParams }: Props) {
           {nextPos ? (
             <form action={onAddSection} className="mt-3 space-y-3">
               <SectionFields format={a.testFormat} prefix="new-section" defaultPosition={nextPos} />
-              <p className="text-fg-muted text-xs">
-                {a.testFormat === "pre_2024_with_ar"
-                  ? "This attempt uses the earlier format, so Analytical Reasoning is available."
-                  : a.testFormat === "current"
-                    ? "The current format has four sections and no Analytical Reasoning."
-                    : "To record an Analytical Reasoning section, set this attempt's format to the earlier format first."}
-              </p>
+              <p className="text-fg-muted text-xs">{formatNote(a.testFormat)}</p>
               <SubmitButton variant="secondary">Add section</SubmitButton>
             </form>
           ) : (

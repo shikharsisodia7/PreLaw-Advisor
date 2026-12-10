@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { asc, desc, eq } from "drizzle-orm";
 import { Trash2 } from "lucide-react";
 import { z } from "zod";
@@ -56,20 +56,95 @@ import { CompletionMark, Panel, ProgressBar, type Completion } from "@/component
 import { FlashMessage } from "@/components/ui/flash";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
-import { redirect } from "next/navigation";
 
 export const metadata: Metadata = { title: "Application workspace" };
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ id: string }>;
 
+type SummaryRow = { label: string; href: string; state: Completion; detail: string };
+
+/** Flash message after importing official deadlines ("" on failure). */
+function importDeadlinesMessage(res: Awaited<ReturnType<typeof importOfficialDeadlines>>): string {
+  if (!res.ok) return "";
+  return res.data.added
+    ? `${res.data.added} official deadline(s) added to your calendar.`
+    : "No verified official deadlines are available to import yet.";
+}
+
+/** Completion mark for one checklist item. */
+function checklistMark(status: string): Completion {
+  if (status === "complete" || status === "submitted") return "complete";
+  return status === "not_started" ? "empty" : "started";
+}
+
+/** "empty" with no records, "complete" when every record is done, else "started". */
+function allDoneCompletion<T>(rows: T[], isDone: (row: T) => boolean): Completion {
+  if (!rows.length) return "empty";
+  return rows.every(isDone) ? "complete" : "started";
+}
+
+function checklistCompletion(progress: ReturnType<typeof checklistProgress>): Completion {
+  if (progress.label === "Complete") return "complete";
+  return progress.done > 0 ? "started" : "empty";
+}
+
+/** The four-part summary strip at the top of an application. */
+function buildSummary({
+  progress,
+  linkedEssays,
+  assignedRecs,
+  deadlines,
+}: {
+  progress: ReturnType<typeof checklistProgress>;
+  linkedEssays: { status: string }[];
+  assignedRecs: { status: string }[];
+  deadlines: { dueDate: string }[];
+}): SummaryRow[] {
+  return [
+    {
+      label: "Checklist",
+      href: "#checklist",
+      state: checklistCompletion(progress),
+      detail: progress.applicable
+        ? `${progress.done} of ${progress.applicable} done`
+        : "No items yet",
+    },
+    {
+      label: "Essays",
+      href: "#essays",
+      state: allDoneCompletion(linkedEssays, (e) => e.status === "final"),
+      detail: linkedEssays.length
+        ? `${linkedEssays.length} linked, ${linkedEssays.filter((e) => e.status === "final").length} final`
+        : "None linked",
+    },
+    {
+      label: "Recommendations",
+      href: "#recommendations",
+      state: allDoneCompletion(
+        assignedRecs,
+        (r) => r.status === "submitted" || r.status === "complete",
+      ),
+      detail: assignedRecs.length ? `${assignedRecs.length} assigned` : "None assigned",
+    },
+    {
+      label: "Deadlines",
+      href: "#status",
+      state: deadlines.length ? "complete" : "empty",
+      detail: deadlines.length
+        ? `Next ${formatDateOnly(deadlines[0]!.dueDate, { short: true })}`
+        : "None added",
+    },
+  ];
+}
+
 export default async function ApplicationPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Params;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const { id } = await params;
   const sp = await searchParams;
   if (!z.string().uuid().safeParse(id).success) notFound();
@@ -243,15 +318,7 @@ export default async function ApplicationPage({
   async function onImportDeadlines() {
     "use server";
     const res = await importOfficialDeadlines(id);
-    backWith(
-      path,
-      res,
-      res.ok
-        ? res.data.added
-          ? `${res.data.added} official deadline(s) added to your calendar.`
-          : "No verified official deadlines are available to import yet."
-        : "",
-    );
+    backWith(path, res, importDeadlinesMessage(res));
   }
   async function onDecision(fd: FormData) {
     "use server";
@@ -311,46 +378,12 @@ export default async function ApplicationPage({
   const linkedEssays = data.essays.filter((e) => linked.has(e.id));
   const assignedRecs = data.recs.filter((r) => assignedIds.has(r.id));
   const requirementItems = data.items.filter((i) => i.source === "requirement").length;
-  const summary: { label: string; href: string; state: Completion; detail: string }[] = [
-    {
-      label: "Checklist",
-      href: "#checklist",
-      state: progress.label === "Complete" ? "complete" : progress.done > 0 ? "started" : "empty",
-      detail: progress.applicable
-        ? `${progress.done} of ${progress.applicable} done`
-        : "No items yet",
-    },
-    {
-      label: "Essays",
-      href: "#essays",
-      state: !linkedEssays.length
-        ? "empty"
-        : linkedEssays.every((e) => e.status === "final")
-          ? "complete"
-          : "started",
-      detail: linkedEssays.length
-        ? `${linkedEssays.length} linked, ${linkedEssays.filter((e) => e.status === "final").length} final`
-        : "None linked",
-    },
-    {
-      label: "Recommendations",
-      href: "#recommendations",
-      state: !assignedRecs.length
-        ? "empty"
-        : assignedRecs.every((r) => r.status === "submitted" || r.status === "complete")
-          ? "complete"
-          : "started",
-      detail: assignedRecs.length ? `${assignedRecs.length} assigned` : "None assigned",
-    },
-    {
-      label: "Deadlines",
-      href: "#status",
-      state: data.deadlines.length ? "complete" : "empty",
-      detail: data.deadlines.length
-        ? `Next ${formatDateOnly(data.deadlines[0]!.dueDate, { short: true })}`
-        : "None added",
-    },
-  ];
+  const summary = buildSummary({
+    progress,
+    linkedEssays,
+    assignedRecs,
+    deadlines: data.deadlines,
+  });
 
   return (
     <div className="space-y-6">
@@ -577,12 +610,7 @@ export default async function ApplicationPage({
         {data.items.length ? (
           <ul className="divide-border divide-y">
             {data.items.map((i) => {
-              const done = i.status === "complete" || i.status === "submitted";
-              const mark: Completion = done
-                ? "complete"
-                : i.status === "not_started"
-                  ? "empty"
-                  : "started";
+              const mark = checklistMark(i.status);
               return (
                 <li
                   key={i.id}
