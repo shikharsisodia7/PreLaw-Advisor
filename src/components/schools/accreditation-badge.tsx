@@ -20,10 +20,10 @@ export function accreditationText(status: string): string {
 export function AccreditationBadge({
   status,
   hideApproved = false,
-}: {
+}: Readonly<{
   status: string;
   hideApproved?: boolean;
-}) {
+}>) {
   if (hideApproved && status === "aba_approved") return null;
   const l = LABELS[status] ?? { text: status, tone: "neutral" as const };
   return <Badge tone={l.tone}>{l.text}</Badge>;

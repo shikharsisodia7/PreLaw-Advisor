@@ -10,12 +10,12 @@ export function DataTable({
   captionHidden = false,
   children,
   className,
-}: {
+}: Readonly<{
   caption: ReactNode;
   captionHidden?: boolean;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   const id = useId();
   // The scroll container is focusable so keyboard users can scroll a wide table (WCAG 2.1.1).
   return (

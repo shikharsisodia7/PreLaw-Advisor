@@ -86,12 +86,12 @@ export function UsTileMap({
   counts,
   hrefFor = (code) => `/schools?state=${code}`,
   caption = "Number of ABA-listed law schools in each state or territory. Select a state to see them.",
-}: {
+}: Readonly<{
   counts: { state: string; schools: number }[];
   /** Where a state's tile links to (defaults to the directory filtered to that state). */
   hrefFor?: (code: string) => string;
   caption?: ReactNode;
-}) {
+}>) {
   const byState = new Map(counts.map((c) => [c.state, c.schools]));
   const max = Math.max(1, ...counts.map((c) => c.schools));
   return (

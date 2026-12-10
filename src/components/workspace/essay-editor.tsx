@@ -18,14 +18,14 @@ export function EssayEditor({
   characterLimit,
   pageLimit,
   versions,
-}: {
+}: Readonly<{
   essayId: string;
   initial: string;
   wordLimit: number | null;
   characterLimit: number | null;
   pageLimit: number | null;
   versions: Version[];
-}) {
+}>) {
   const draftKey = `pla-essay-draft-${essayId}`;
   const [text, setText] = useState(initial);
   const [note, setNote] = useState("");

@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
 import { Note, SectionHeading, YearPicker, type TabProps } from "./shared";
 
-export async function AdmissionsTab({ school, sp, ctx }: TabProps) {
+export async function AdmissionsTab({ school, sp, ctx }: Readonly<TabProps>) {
   const years = await stat509Years(school.id);
   const year = await pickYear(years, sp.year);
   if (!year) {
@@ -339,7 +339,7 @@ const GROUP_LABELS: Record<string, string> = {
 
 function DemographicsTable({
   rows,
-}: {
+}: Readonly<{
   rows: {
     group: string;
     total: number | null;
@@ -349,7 +349,7 @@ function DemographicsTable({
     genderNotReported: number | null;
     jdDegreesAwarded: number | null;
   }[];
-}) {
+}>) {
   const all = rows.find((r) => r.group === "total")?.total ?? null;
   const share = (n: number | null) => (n === null || !all ? <Missing /> : fmt.pct((n / all) * 100));
   return (

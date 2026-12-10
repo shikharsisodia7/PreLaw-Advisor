@@ -13,13 +13,13 @@ export function ExploreBand({
   query,
   hidden = {},
   children,
-}: {
+}: Readonly<{
   title: ReactNode;
   lead: ReactNode;
   query: string;
   hidden?: Record<string, string | undefined>;
   children?: ReactNode;
-}) {
+}>) {
   return (
     <header className="field-hero masthead">
       <div className="page-x pt-6 pb-10 sm:pt-7 sm:pb-12">

@@ -28,11 +28,11 @@ export function ViewToggle({
   view,
   listHref,
   mapHref,
-}: {
+}: Readonly<{
   view: "list" | "map";
   listHref: string;
   mapHref: string;
-}) {
+}>) {
   const item =
     "inline-flex h-8 items-center rounded-full px-4 text-[0.8125rem] font-bold transition-colors";
   return (
@@ -70,12 +70,12 @@ function Median({
   b,
   c,
   fmt,
-}: {
+}: Readonly<{
   a: number | string | null;
   b: number | string | null;
   c: number | string | null;
   fmt: (n: number) => string;
-}) {
+}>) {
   if (b === null) return <Missing />;
   return (
     <span className="num">
@@ -102,7 +102,7 @@ function location(r: DirectoryRow) {
 }
 
 /** Location and institution type, then badges for anything that sets the school apart. */
-function RowFacts({ r }: { r: DirectoryRow }) {
+function RowFacts({ r }: Readonly<{ r: DirectoryRow }>) {
   const tags = [
     r.offers_part_time ? "Part-time J.D." : null,
     r.offers_distance_jd ? "Distance J.D." : null,
@@ -125,7 +125,7 @@ function RowFacts({ r }: { r: DirectoryRow }) {
   );
 }
 
-function Tuition({ r }: { r: DirectoryRow }) {
+function Tuition({ r }: Readonly<{ r: DirectoryRow }>) {
   if (r.ft_resident_tuition)
     return (
       <>
@@ -144,7 +144,7 @@ function Tuition({ r }: { r: DirectoryRow }) {
   return <Missing />;
 }
 
-function Evidence({ r, ev, max }: { r: DirectoryRow; ev?: AreaEvidence[]; max: number }) {
+function Evidence({ r, ev, max }: Readonly<{ r: DirectoryRow; ev?: AreaEvidence[]; max: number }>) {
   if (!ev?.length) return null;
   return (
     <div className="border-primary/40 mt-3 border-l-2 pl-3">
@@ -174,14 +174,14 @@ function SortHead({
   sort,
   href,
   className,
-}: {
+}: Readonly<{
   label: string;
   down: string;
   up?: string;
   sort: string;
   href: (k: string) => string;
   className?: string;
-}) {
+}>) {
   const active = sort === down ? "descending" : up && sort === up ? "ascending" : undefined;
   const next = sort === down && up ? up : sort === down ? "name" : down;
   return (
@@ -350,7 +350,7 @@ export function ResultsTable({
   );
 }
 
-export function ResultsCards({ rows, savedIds, signedIn, evidence }: ResultProps) {
+export function ResultsCards({ rows, savedIds, signedIn, evidence }: Readonly<ResultProps>) {
   return (
     <ul className="border-border bg-surface mt-5 divide-y rounded-lg border md:hidden">
       {rows.map((r) => (
@@ -431,11 +431,11 @@ export function Pagination({
   page,
   pages,
   href,
-}: {
+}: Readonly<{
   page: number;
   pages: number;
   href: (p: number) => string;
-}) {
+}>) {
   return (
     <nav
       aria-label="Pagination"
@@ -470,11 +470,11 @@ export function MapView({
   counts,
   total,
   stateHref,
-}: {
+}: Readonly<{
   counts: { state: string; schools: number }[];
   total: number;
   stateHref: (code: string) => string;
-}) {
+}>) {
   const placed = counts.reduce((n, c) => n + c.schools, 0);
   const byName = [...counts].sort((a, b) =>
     (stateName(a.state) ?? a.state).localeCompare(stateName(b.state) ?? b.state),

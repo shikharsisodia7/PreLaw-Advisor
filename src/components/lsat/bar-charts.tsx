@@ -8,7 +8,7 @@ import { monthDay } from "@/lib/lsat/dates";
  * a text summary, and the caller passes an equivalent table.
  */
 
-function TableDisclosure({ children }: { children: ReactNode }) {
+function TableDisclosure({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <details className="mt-3 text-sm">
       <summary className="text-primary cursor-pointer font-semibold underline-offset-4 hover:underline">
@@ -25,12 +25,12 @@ export function WeeklyMinutesChart({
   goal,
   summary,
   table,
-}: {
+}: Readonly<{
   weeks: { week: string; actual: number }[];
   goal: number | null;
   summary: string;
   table: ReactNode;
-}) {
+}>) {
   const uid = useId();
   const W = 640;
   const H = 220;
@@ -133,12 +133,12 @@ export function ScoreBars({
   rows,
   summary,
   table,
-}: {
+}: Readonly<{
   title: string;
   rows: { label: string; value: number | null; note: string }[];
   summary: string;
   table: ReactNode;
-}) {
+}>) {
   const uid = useId();
   const W = 640;
   const rowH = 34;

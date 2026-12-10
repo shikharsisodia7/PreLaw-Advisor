@@ -2,7 +2,10 @@
  * How the published median LSATs are spread across schools: one column per two-point step. It
  * describes the schools' past classes and says nothing about any applicant's chances.
  */
-export function LsatHistogram({ values, year }: { values: number[]; year: number | null }) {
+export function LsatHistogram({
+  values,
+  year,
+}: Readonly<{ values: number[]; year: number | null }>) {
   if (!values.length) return null;
   const lo = 140;
   const hi = 180;

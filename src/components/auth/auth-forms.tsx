@@ -25,7 +25,10 @@ function friendly(message: string | undefined, fallback: string): string {
  * The switch between signing in and creating an account, as two tabs across the top of the
  * card. They are links (each is its own page), with the current one marked for screen readers.
  */
-export function AuthTabs({ current, next }: { current: "sign-in" | "sign-up"; next?: string }) {
+export function AuthTabs({
+  current,
+  next,
+}: Readonly<{ current: "sign-in" | "sign-up"; next?: string }>) {
   const q = next ? `?next=${encodeURIComponent(safeRedirectPath(next))}` : "";
   const tabs = [
     { key: "sign-in", href: `/sign-in${q}`, label: "Sign in" },
@@ -73,7 +76,7 @@ function RequiredNote() {
   );
 }
 
-export function SignInForm({ next }: { next?: string }) {
+export function SignInForm({ next }: Readonly<{ next?: string }>) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const router = useRouter();
@@ -134,7 +137,7 @@ export function SignInForm({ next }: { next?: string }) {
   );
 }
 
-export function SignUpForm({ next }: { next?: string }) {
+export function SignUpForm({ next }: Readonly<{ next?: string }>) {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ confirm?: string; terms?: string }>({});
   const [pending, setPending] = useState(false);
@@ -297,7 +300,7 @@ export function ForgotPasswordForm() {
   );
 }
 
-export function ResetPasswordForm({ token }: { token: string | null }) {
+export function ResetPasswordForm({ token }: Readonly<{ token: string | null }>) {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(
     token ? null : "This reset link is invalid or has expired. Request a new one.",

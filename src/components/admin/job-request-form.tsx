@@ -14,7 +14,10 @@ export const JOB_LABELS: Record<string, string> = {
 };
 
 /** Queue a data job. With `school`, the job is limited to that school where the job allows it. */
-export function JobRequestForm({ school, returnTo }: { school?: string; returnTo: string }) {
+export function JobRequestForm({
+  school,
+  returnTo,
+}: Readonly<{ school?: string; returnTo: string }>) {
   return (
     <form action={requestDataJob} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <input type="hidden" name="returnTo" value={returnTo} />

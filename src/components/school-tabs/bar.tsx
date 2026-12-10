@@ -5,7 +5,7 @@ import { StatTile } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/states";
 import { Note, SectionHeading, YearPicker, type TabProps } from "./shared";
 
-export async function BarTab({ school, sp }: TabProps) {
+export async function BarTab({ school, sp }: Readonly<TabProps>) {
   const years = await barYears(school.id);
   const year = await pickYear(years, sp.barYear);
   if (!year)

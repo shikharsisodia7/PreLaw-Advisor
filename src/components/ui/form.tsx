@@ -14,7 +14,7 @@ export function Field({
   required,
   children,
   className,
-}: {
+}: Readonly<{
   label: ReactNode;
   htmlFor: string;
   hint?: ReactNode;
@@ -22,7 +22,7 @@ export function Field({
   required?: boolean;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <div className={cn("space-y-1.5", className)}>
       {/* Required fields are marked with an asterisk, as the portal does. */}
@@ -88,10 +88,10 @@ export function Checkbox({
 export function FormMessage({
   tone,
   children,
-}: {
+}: Readonly<{
   tone: "error" | "success" | "info";
   children: ReactNode;
-}) {
+}>) {
   const cls =
     tone === "error"
       ? "border-danger/30 bg-danger-soft text-danger"

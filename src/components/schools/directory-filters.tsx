@@ -60,13 +60,13 @@ export function FilterPanel({
   view,
   facets,
   hasQuery,
-}: {
+}: Readonly<{
   filters: ExploreFilters;
   sort: string;
   view: "list" | "map";
   facets: Facets;
   hasQuery: boolean;
-}) {
+}>) {
   const active = appliedCount(filters);
   const clearHref = view === "map" ? "/schools?view=map" : "/schools";
   return (
@@ -339,7 +339,7 @@ function Range({
   max,
   step,
   placeholder,
-}: {
+}: Readonly<{
   legend: string;
   minName: string;
   maxName: string;
@@ -347,7 +347,7 @@ function Range({
   max?: number;
   step: string;
   placeholder: [string, string];
-}) {
+}>) {
   return (
     <fieldset className="min-w-0">
       <legend className="text-fg mb-1 text-[0.8125rem] font-semibold">{legend}</legend>
@@ -387,12 +387,12 @@ function Minimum({
   name,
   label,
   value,
-}: {
+}: Readonly<{
   id: string;
   name: string;
   label: string;
   value?: number;
-}) {
+}>) {
   return (
     <div>
       <FilterLabel htmlFor={id}>{label}</FilterLabel>
@@ -417,12 +417,12 @@ export function ActiveChips({
   sort,
   view,
   facets,
-}: {
+}: Readonly<{
   filters: ExploreFilters;
   sort: string;
   view: "list" | "map";
   facets: Facets;
-}) {
+}>) {
   type Chip = { label: string; drop: Key[] };
   const f = filters;
   const chips: Chip[] = [];

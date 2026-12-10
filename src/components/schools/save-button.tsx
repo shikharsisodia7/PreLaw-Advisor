@@ -12,13 +12,13 @@ export function SaveButton({
   signedIn,
   compact = false,
   schoolName,
-}: {
+}: Readonly<{
   slug: string;
   initialSaved: boolean;
   signedIn: boolean;
   compact?: boolean;
   schoolName: string;
-}) {
+}>) {
   const [saved, setSaved] = useState(initialSaved);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();

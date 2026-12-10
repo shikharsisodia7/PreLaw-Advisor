@@ -3,7 +3,7 @@ import { safeExternalUrl } from "@/components/data/source";
 import { EmptyState } from "@/components/ui/states";
 import { Note, SectionHeading, type TabProps } from "./shared";
 
-export async function SourcesTab({ school }: TabProps) {
+export async function SourcesTab({ school }: Readonly<TabProps>) {
   const rows = await allSourcesForSchool(school.id);
   const fmt = (d: string) =>
     new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date(d));

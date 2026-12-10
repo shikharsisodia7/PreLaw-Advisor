@@ -22,14 +22,14 @@ export function PrefillPanel({
   requested,
   residency,
   living,
-}: {
+}: Readonly<{
   path: string;
   schools: SchoolOption[];
   prefill: Prefill | null;
   requested: boolean;
   residency: string;
   living: string;
-}) {
+}>) {
   const filled = prefill ? Object.entries(prefill.values) : [];
   return (
     <div className="border-border bg-surface-muted space-y-4 rounded-lg border px-4 py-4 sm:px-5">

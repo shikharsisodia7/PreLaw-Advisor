@@ -13,12 +13,12 @@ export function RequirementBadges({
   requiresLicense,
   educationMinimum,
   className,
-}: {
+}: Readonly<{
   requiresJd: RequiresJd;
   requiresLicense: RequiresLicense;
   educationMinimum?: EducationMinimum;
   className?: string;
-}) {
+}>) {
   return (
     <ul className={cn("flex flex-wrap gap-1.5", className)} aria-label="Requirements">
       <li>

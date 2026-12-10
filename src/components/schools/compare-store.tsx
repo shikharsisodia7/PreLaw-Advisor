@@ -76,11 +76,11 @@ export function CompareToggle({
   slug,
   name,
   compact = false,
-}: {
+}: Readonly<{
   slug: string;
   name: string;
   compact?: boolean;
-}) {
+}>) {
   const { items, toggle } = useCompare();
   const selected = items.some((i) => i.slug === slug);
   const full = !selected && items.length >= MAX_COMPARE;

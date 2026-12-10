@@ -8,12 +8,12 @@ export function LogoMark({
   size = 56,
   className = "",
   title,
-}: {
+}: Readonly<{
   size?: number;
   className?: string;
   /** Provide when the mark stands alone; leave out when the name is written beside it. */
   title?: string;
-}) {
+}>) {
   return (
     <Image
       src={
@@ -33,7 +33,7 @@ export function LogoMark({
 }
 
 /** The seal beside the name. */
-export function Wordmark({ className = "" }: { className?: string }) {
+export function Wordmark({ className = "" }: Readonly<{ className?: string }>) {
   return (
     <span className={`inline-flex items-center gap-3 ${className}`}>
       <LogoMark size={56} className="!h-10 !w-10 sm:!h-12 sm:!w-12" />

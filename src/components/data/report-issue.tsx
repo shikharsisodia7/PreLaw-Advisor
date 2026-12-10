@@ -25,7 +25,7 @@ export function ReportIssueLink({
   label = "Report an issue",
   srContext,
   className,
-}: {
+}: Readonly<{
   school?: string;
   section?: string;
   field?: string;
@@ -35,7 +35,7 @@ export function ReportIssueLink({
   /** Extra words for screen readers when several links share a page ("with Tax Clinic"). */
   srContext?: string;
   className?: string;
-}) {
+}>) {
   return (
     <Link
       href={reportIssueHref({ school, section, field, page, category })}

@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/states";
 import { ScholarshipResources } from "@/components/data/scholarship-resources";
 import { Note, SectionHeading, YearPicker, type TabProps } from "./shared";
 
-export async function CostsTab({ school, sp, signedIn }: TabProps) {
+export async function CostsTab({ school, sp, signedIn }: Readonly<TabProps>) {
   const years = await stat509Years(school.id);
   const year = await pickYear(years, sp.year);
   if (!year)

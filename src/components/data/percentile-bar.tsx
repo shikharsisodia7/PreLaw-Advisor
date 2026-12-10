@@ -12,14 +12,14 @@ export function PercentileBar({
   scale,
   format = (n) => String(n),
   userLabel = "You",
-}: {
+}: Readonly<{
   label: string;
   p: Percentiles;
   userValue?: number | null;
   scale: { min: number; max: number };
   format?: (n: number) => string;
   userLabel?: string;
-}) {
+}>) {
   const complete = p.p25 !== null && p.p50 !== null && p.p75 !== null;
   const band = positionAgainst(userValue ?? null, p);
   const lo = complete ? Math.min(scale.min, p.p25!, userValue ?? Infinity) : scale.min;

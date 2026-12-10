@@ -39,7 +39,7 @@ type DirRow = {
   total_graduates: number | null;
 };
 
-export async function OverviewTab({ school, ctx }: TabProps) {
+export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
   const cycle = currentCycle();
   const [dir] = (
     await getDb().execute<DirRow>(sql`select * from school_directory where id = ${school.id}`)

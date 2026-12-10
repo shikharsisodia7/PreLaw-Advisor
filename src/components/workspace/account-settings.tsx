@@ -81,7 +81,7 @@ export function ChangePasswordForm() {
   );
 }
 
-export function AccountDeletion({ email }: { email: string }) {
+export function AccountDeletion({ email }: Readonly<{ email: string }>) {
   const [typed, setTyped] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);

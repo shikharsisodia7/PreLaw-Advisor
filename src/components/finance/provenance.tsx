@@ -40,11 +40,11 @@ export function ProvenanceBadge({
   kind,
   children,
   className,
-}: {
+}: Readonly<{
   kind: Provenance;
   children?: ReactNode;
   className?: string;
-}) {
+}>) {
   const p = PROVENANCE[kind];
   return (
     <Badge tone={p.tone} className={cn("px-2 py-0 text-[0.6875rem]", className)}>
@@ -58,11 +58,11 @@ export function ProvenanceLegend({
   kinds = ["published", "assumption", "estimate"],
   className,
   title = "How figures are labeled",
-}: {
+}: Readonly<{
   kinds?: Provenance[];
   className?: string;
   title?: string;
-}) {
+}>) {
   return (
     <div
       className={cn(

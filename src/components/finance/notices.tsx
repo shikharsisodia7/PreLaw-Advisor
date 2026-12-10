@@ -27,7 +27,7 @@ export function EstimateDisclaimer() {
   );
 }
 
-export function FederalLoanNotice({ compact = false }: { compact?: boolean }) {
+export function FederalLoanNotice({ compact = false }: Readonly<{ compact?: boolean }>) {
   const items = compact ? FEDERAL_CHANGES_2026.slice(0, 3) : FEDERAL_CHANGES_2026;
   return (
     <div className="space-y-3 text-sm">
@@ -52,7 +52,7 @@ export function FederalLoanNotice({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function AssumptionsList({ heading = true }: { heading?: boolean }) {
+export function AssumptionsList({ heading = true }: Readonly<{ heading?: boolean }>) {
   return (
     <div className="border-border bg-surface-muted rounded-md border px-4 py-3">
       {heading ? <h3 className="t-h3 text-base">Assumptions in every calculation</h3> : null}
@@ -66,7 +66,7 @@ export function AssumptionsList({ heading = true }: { heading?: boolean }) {
 }
 
 /** Shown when estimated borrowing exceeds the federal professional-student limits. */
-export function CapFlagsAlert({ flags, label }: { flags: CapFlags; label?: string }) {
+export function CapFlagsAlert({ flags, label }: Readonly<{ flags: CapFlags; label?: string }>) {
   if (!flags.annualOverLimit && !flags.aggregateOverLimit && !flags.lifetimeOverLimit) return null;
   return (
     <div
@@ -119,12 +119,12 @@ export function ConditionalScholarshipPanel({
   schoolName,
   conditional,
   conditions,
-}: {
+}: Readonly<{
   stats: ConditionalStats | null;
   schoolName: string | null;
   conditional: boolean;
   conditions: string | null;
-}) {
+}>) {
   if (!conditional && !conditions && !stats) return null;
   return (
     <div className="space-y-3 text-sm">

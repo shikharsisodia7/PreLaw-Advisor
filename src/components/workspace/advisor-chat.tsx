@@ -84,7 +84,7 @@ function withCitations(
   return out;
 }
 
-function AnswerBlock({ turn }: { turn: Turn }) {
+function AnswerBlock({ turn }: Readonly<{ turn: Turn }>) {
   const a = turn.answer;
   const anchor = (id: string) => `turn-${turn.id}-${id}`;
   const counts = KIND_ORDER.map((k) => ({ k, n: a.records.filter((r) => r.kind === k).length }));
@@ -174,7 +174,7 @@ function AnswerBlock({ turn }: { turn: Turn }) {
   );
 }
 
-export function AdvisorChat({ schools }: { schools: { slug: string; name: string }[] }) {
+export function AdvisorChat({ schools }: Readonly<{ schools: { slug: string; name: string }[] }>) {
   const [selected, setSelected] = useState<string[]>(schools.slice(0, 2).map((s) => s.slug));
   const [question, setQuestion] = useState("");
   const [share, setShare] = useState<Record<ShareKey, boolean>>({

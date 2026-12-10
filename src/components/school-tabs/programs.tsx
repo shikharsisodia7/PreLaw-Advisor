@@ -29,7 +29,7 @@ const CATEGORY_ORDER: ProgramCategory[] = [
   "other",
 ];
 
-export async function ProgramsTab({ school, sp }: TabProps) {
+export async function ProgramsTab({ school, sp }: Readonly<TabProps>) {
   const years = await stat509Years(school.id);
   const year = await pickYear(years, sp.year);
   const [d, state] = await Promise.all([

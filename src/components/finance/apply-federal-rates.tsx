@@ -12,12 +12,12 @@ export function ApplyFederalRates({
   feeInputId,
   rate,
   fee,
-}: {
+}: Readonly<{
   rateInputId: string;
   feeInputId: string;
   rate: number;
   fee: number;
-}) {
+}>) {
   const [msg, setMsg] = useState("");
   return (
     <div className="flex flex-wrap items-center gap-3">

@@ -21,13 +21,13 @@ export function ScoreTrendChart({
   target,
   title = "Scaled scores over time, one series per kind",
   height,
-}: {
+}: Readonly<{
   attempts: readonly StatAttempt[];
   range?: DateRange;
   target?: number | null;
   title?: string;
   height?: number;
-}) {
+}>) {
   const series = scoreSeries(attempts, range);
   const allPoints = ATTEMPT_KINDS.flatMap((k) => series[k].map((p) => ({ ...p, kind: k })));
   if (!allPoints.length) return null;

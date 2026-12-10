@@ -11,7 +11,7 @@ import type { NavGroup } from "./nav-data";
  * hides a panel of links. Links are ordinary anchors, so the menu needs no roving focus, and
  * every destination is also reachable from the footer without JavaScript.
  */
-export function DesktopNav({ groups }: { groups: NavGroup[] }) {
+export function DesktopNav({ groups }: Readonly<{ groups: NavGroup[] }>) {
   const [open, setOpen] = useState<string | null>(null);
   const pathname = usePathname();
   const ref = useRef<HTMLElement>(null);

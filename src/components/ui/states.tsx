@@ -8,13 +8,13 @@ export function EmptyState({
   action,
   icon,
   className,
-}: {
+}: Readonly<{
   title: string;
   children?: ReactNode;
   action?: ReactNode;
   icon?: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <div
       className={cn(
@@ -38,11 +38,11 @@ export function ErrorState({
   title = "Something went wrong",
   children,
   action,
-}: {
+}: Readonly<{
   title?: string;
   children?: ReactNode;
   action?: ReactNode;
-}) {
+}>) {
   return (
     <div
       role="alert"
@@ -56,7 +56,7 @@ export function ErrorState({
   );
 }
 
-export function PermissionDenied({ children }: { children?: ReactNode }) {
+export function PermissionDenied({ children }: Readonly<{ children?: ReactNode }>) {
   return (
     <div className="mx-auto max-w-lg py-16">
       <div className="border-border bg-surface flex flex-col items-center rounded-xl border px-6 py-10 text-center">
@@ -70,11 +70,11 @@ export function PermissionDenied({ children }: { children?: ReactNode }) {
   );
 }
 
-export function Skeleton({ className }: { className?: string }) {
+export function Skeleton({ className }: Readonly<{ className?: string }>) {
   return <div className={cn("skeleton h-4", className)} aria-hidden />;
 }
 
-export function SkeletonRows({ rows = 6 }: { rows?: number }) {
+export function SkeletonRows({ rows = 6 }: Readonly<{ rows?: number }>) {
   return (
     <div className="space-y-3" role="status" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (

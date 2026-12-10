@@ -26,11 +26,11 @@ export type ProgramItem = {
 export function ProgramList({
   items,
   schoolSlug,
-}: {
+}: Readonly<{
   items: ProgramItem[];
   /** When set, each row offers a prefilled "Report" link for that program. */
   schoolSlug?: string;
-}) {
+}>) {
   return (
     <ul className="divide-border border-border divide-y border-y">
       {items.map((p) => {
@@ -73,11 +73,11 @@ export function EvidenceList({
   evidence,
   showArea = false,
   compact = false,
-}: {
+}: Readonly<{
   evidence: AreaEvidence[];
   showArea?: boolean;
   compact?: boolean;
-}) {
+}>) {
   return (
     <ul className={compact ? "space-y-1" : "space-y-1.5"}>
       {evidence.map((e) => {
@@ -112,7 +112,7 @@ export function EvidenceList({
 }
 
 /** Evidence grouped by school, for an area page. Schools are in alphabetical order. */
-export function SchoolEvidenceTable({ evidence }: { evidence: AreaEvidence[] }) {
+export function SchoolEvidenceTable({ evidence }: Readonly<{ evidence: AreaEvidence[] }>) {
   const bySchool = new Map<string, AreaEvidence[]>();
   for (const e of evidence)
     bySchool.set(e.school_slug, [...(bySchool.get(e.school_slug) ?? []), e]);

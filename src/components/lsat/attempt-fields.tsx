@@ -19,11 +19,11 @@ export function AttemptFields({
   a,
   prefix = "a",
   today,
-}: {
+}: Readonly<{
   a?: AttemptRow | null;
   prefix?: string;
   today: string;
-}) {
+}>) {
   const id = (k: string) => `${prefix}-${k}`;
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

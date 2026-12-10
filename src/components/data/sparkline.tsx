@@ -10,12 +10,12 @@ export function Sparkline({
   points,
   format,
   unit,
-}: {
+}: Readonly<{
   title: string;
   points: Point[];
   format: (n: number) => string;
   unit?: string;
-}) {
+}>) {
   const pts = [...points].sort((a, b) => a.year - b.year);
   if (pts.length === 0) return null;
   const last = pts[pts.length - 1]!;

@@ -11,7 +11,7 @@ import { COVERAGE_STATE_LABELS, isCoverageState } from "@/ingest/coverage-states
 import { Badge } from "@/components/ui/badge";
 import { KeyValue, Note, SectionHeading, YearPicker, type TabProps } from "./shared";
 
-export async function RequirementsTab({ school, sp }: TabProps) {
+export async function RequirementsTab({ school, sp }: Readonly<TabProps>) {
   const current = currentCycle();
   const options = [current.entryYear, current.entryYear - 1, current.entryYear - 2].map(
     (y) => `${y - 1}-${y}`,
@@ -314,10 +314,10 @@ function recommendationSummary(r: {
 function DeadlineAbsence({
   state,
   cycleLabel,
-}: {
+}: Readonly<{
   state: { state: string; reason: string } | undefined;
   cycleLabel: string;
-}) {
+}>) {
   const s = state?.state;
   const text =
     s === "verified_rolling_no_fixed_deadline"

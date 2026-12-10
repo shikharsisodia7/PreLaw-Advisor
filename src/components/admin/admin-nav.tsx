@@ -79,12 +79,12 @@ export function AdminFrame({
   allowed,
   roleLabel,
   children,
-}: {
+}: Readonly<{
   /** Hrefs this person may open, or null for every page (administrators). */
   allowed: string[] | null;
   roleLabel: string;
   children: ReactNode;
-}) {
+}>) {
   const pathname = usePathname();
   const groups = visibleGroups(allowed);
   const group = groups.find((g) => g.links.some((l) => active(pathname, l))) ?? null;

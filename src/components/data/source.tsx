@@ -63,12 +63,12 @@ export function SourceCitation({
   label = "Source",
   className,
   align = "left",
-}: {
+}: Readonly<{
   source: SourceRef | null | undefined;
   label?: string;
   className?: string;
   align?: "left" | "right";
-}) {
+}>) {
   if (!source) return null;
   const href = safeExternalUrl(source.url);
   const v = verificationLabel(source.verificationStatus ?? (source.verifiedAt ? "verified" : null));
@@ -125,7 +125,7 @@ export function SourceCitation({
 }
 
 /** Explanatory tooltip for defined terms (e.g. ABA employment categories). */
-export function InfoTip({ children, label }: { children: ReactNode; label: string }) {
+export function InfoTip({ children, label }: Readonly<{ children: ReactNode; label: string }>) {
   return (
     <details className="group relative inline-block align-middle">
       <summary

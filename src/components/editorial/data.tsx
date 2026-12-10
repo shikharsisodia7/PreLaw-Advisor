@@ -20,11 +20,11 @@ export function StatStrip({
   stats,
   className,
   columns = 6,
-}: {
+}: Readonly<{
   stats: Stat[];
   className?: string;
   columns?: 3 | 4 | 6;
-}) {
+}>) {
   const cols =
     columns === 6
       ? "sm:grid-cols-3 lg:grid-cols-6"
@@ -54,10 +54,10 @@ export function StatStrip({
 export function MetadataRow({
   items,
   className,
-}: {
+}: Readonly<{
   items: { label: ReactNode; value: ReactNode }[];
   className?: string;
-}) {
+}>) {
   return (
     <dl className={cn("divide-border border-border divide-y border-y", className)}>
       {items.map((it, i) => (
@@ -75,11 +75,11 @@ export function TagList({
   tags,
   className,
   label,
-}: {
+}: Readonly<{
   tags: { label: string; href?: string }[];
   className?: string;
   label?: string;
-}) {
+}>) {
   if (!tags.length) return null;
   return (
     <ul aria-label={label} className={cn("flex flex-wrap gap-x-1 gap-y-1 text-sm", className)}>
@@ -110,14 +110,14 @@ export function PracticeAreaLink({
   description,
   count,
   className,
-}: {
+}: Readonly<{
   slug: string;
   name: string;
   description?: string | null;
   /** Number of schools with verified evidence, when known. */
   count?: number | null;
   className?: string;
-}) {
+}>) {
   return (
     <Link
       href={`/areas-of-law/${slug}`}
@@ -167,12 +167,12 @@ export function SourceBlock({
   title = "Sources",
   id = "sources",
   children,
-}: {
+}: Readonly<{
   sources: SourceItem[];
   title?: string;
   id?: string;
   children?: ReactNode;
-}) {
+}>) {
   if (!sources.length) return null;
   return (
     <section aria-labelledby={`${id}-h`} className="rule-top pt-6">
@@ -216,10 +216,10 @@ export function SourceBlock({
 export function DataFreshness({
   children,
   className,
-}: {
+}: Readonly<{
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   return <p className={cn("t-meta border-border-strong border-l-2 pl-3", className)}>{children}</p>;
 }
 
@@ -228,11 +228,11 @@ export function FilterGroup({
   legend,
   children,
   className,
-}: {
+}: Readonly<{
   legend: ReactNode;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <fieldset className={cn("min-w-0", className)}>
       <legend className="t-eyebrow text-fg border-rule mb-3 w-full border-b pb-2">{legend}</legend>

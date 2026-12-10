@@ -44,10 +44,10 @@ function withAdvisor(advisor: boolean): WorkspaceGroup[] {
 export function PortalTabs({
   advisor = false,
   alerts = 0,
-}: {
+}: Readonly<{
   advisor?: boolean;
   alerts?: number;
-}) {
+}>) {
   const pathname = usePathname();
   const groups = withAdvisor(advisor);
   const here = sectionFor(pathname, groups);
@@ -92,7 +92,7 @@ export function PortalTabs({
   );
 }
 
-function Mark({ mark }: { mark: SidebarMark }) {
+function Mark({ mark }: Readonly<{ mark: SidebarMark }>) {
   if (mark === "complete")
     return (
       <>
@@ -120,12 +120,12 @@ function SidebarLink({
   pathname,
   state,
   onNavigate,
-}: {
+}: Readonly<{
   link: WorkspaceLink;
   pathname: string;
   state: SidebarState;
   onNavigate?: () => void;
-}) {
+}>) {
   const mark = state.marks[link.href];
   const count = state.counts[link.href];
   return (
@@ -160,11 +160,11 @@ function ApplicationList({
   state,
   pathname,
   onNavigate,
-}: {
+}: Readonly<{
   state: SidebarState;
   pathname: string;
   onNavigate?: () => void;
-}) {
+}>) {
   if (!state.applications.length) return null;
   return (
     <div className="border-border mt-5 border-t pt-4">
@@ -217,12 +217,12 @@ function SidebarBody({
   pathname,
   state,
   onNavigate,
-}: {
+}: Readonly<{
   group: WorkspaceGroup;
   pathname: string;
   state: SidebarState;
   onNavigate?: () => void;
-}) {
+}>) {
   return (
     <>
       <ul className="space-y-0.5">
@@ -252,11 +252,11 @@ function SectionSidebar({
   group,
   pathname,
   state,
-}: {
+}: Readonly<{
   group: WorkspaceGroup;
   pathname: string;
   state: SidebarState;
-}) {
+}>) {
   const [open, setOpen] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
   if (pathname !== lastPath) {
@@ -323,11 +323,11 @@ export function WorkspaceFrame({
   advisor = false,
   state,
   children,
-}: {
+}: Readonly<{
   advisor?: boolean;
   state: SidebarState;
   children: ReactNode;
-}) {
+}>) {
   const pathname = usePathname();
   const groups = withAdvisor(advisor);
   const group = sectionFor(pathname, groups);

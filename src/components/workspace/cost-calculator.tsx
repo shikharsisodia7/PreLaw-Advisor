@@ -23,7 +23,7 @@ const money = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 
-export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
+export function CostCalculator({ schools }: Readonly<{ schools: SchoolCost[] }>) {
   const [tuition, setTuition] = useState("");
   const [fees, setFees] = useState("");
   const [living, setLiving] = useState("");

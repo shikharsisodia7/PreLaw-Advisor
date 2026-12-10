@@ -37,14 +37,14 @@ export function MarkerShape({
   size = 4.5,
   color,
   children,
-}: {
+}: Readonly<{
   marker: ChartMarker;
   x: number;
   y: number;
   size?: number;
   color: string;
   children?: ReactNode;
-}) {
+}>) {
   const common = { fill: color, stroke: "var(--surface)", strokeWidth: 1.5 };
   if (marker === "square")
     return (
@@ -80,11 +80,11 @@ export function LegendSwatch({
   color,
   marker,
   dashed,
-}: {
+}: Readonly<{
   color: string;
   marker: ChartMarker;
   dashed?: boolean;
-}) {
+}>) {
   return (
     <svg width="28" height="14" viewBox="0 0 28 14" aria-hidden className="shrink-0">
       <line
@@ -116,7 +116,7 @@ export function LineChart({
   table,
   tableLabel = "Show the numbers as a table",
   className,
-}: {
+}: Readonly<{
   /** Visible heading for the figure. */
   title: string;
   /** Plain-language description of what the chart shows (read by screen readers). */
@@ -133,7 +133,7 @@ export function LineChart({
   table?: ReactNode;
   tableLabel?: string;
   className?: string;
-}) {
+}>) {
   const uid = useId();
   const titleId = `${uid}-t`;
   const descId = `${uid}-d`;
