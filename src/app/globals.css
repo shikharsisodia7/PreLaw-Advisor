@@ -359,8 +359,8 @@
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  &:hover {
-    /* NOSONAR: Tailwind v4 nested @utility syntax */
+  /* prettier-ignore */
+  &:hover { /* NOSONAR: Tailwind v4 nested @utility syntax */
     color: var(--primary-strong);
     text-decoration-thickness: 2px;
   }
