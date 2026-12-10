@@ -32,14 +32,39 @@ const PAGE = 25;
 function show(v: unknown): string {
   if (v === null || v === undefined) return "∅";
   if (typeof v === "object") return JSON.stringify(v, null, 1).slice(0, 1500);
-  return String(v);
+  return String(v as string | number | boolean | bigint);
+}
+
+type LinkKey = Record<string, string>;
+
+function changeSubject(
+  entityTable: string,
+  key: LinkKey,
+  programName: Map<string, string>,
+  areaName: Map<string, string>,
+): string | null {
+  if (entityTable === "program_practice_area_links") {
+    const program = programName.get(key.programId ?? "") ?? "Program";
+    const area = areaName.get(key.practiceAreaId ?? "") ?? "area";
+    return `${program} → ${area}`;
+  }
+  if (entityTable === "programs" && key.name) {
+    return `${key.name} (${humanize(key.kind ?? "program")})`;
+  }
+  return null;
+}
+
+function reviewedText(reviewedAt: Date | string | null, reviewNote: string | null): string {
+  const when = reviewedAt ? `Reviewed ${new Date(reviewedAt).toLocaleString("en-US")}` : "";
+  const note = reviewNote ? ` — ${reviewNote}` : "";
+  return when + note;
 }
 
 export default async function ChangesPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   await requireAdminPage("/admin/changes");
   const sp = await searchParams;
   const status = ["pending", "approved", "rejected", "auto_approved"].includes(sp.status ?? "")
@@ -100,9 +125,13 @@ export default async function ChangesPage({
           .where(inArray(programs.id, programIds))
       : [],
   ]);
-  const areaName = new Map(areaRows.map((a) => [a.id, a.name]));
-  const programName = new Map(programRows.map((p) => [p.id, `${p.name} (${humanize(p.kind)})`]));
-  const qs = `status=${status}${table ? `&table=${table}` : ""}${school ? `&school=${encodeURIComponent(school)}` : ""}`;
+  const areaName = new Map<string, string>(areaRows.map((a) => [a.id, a.name]));
+  const programName = new Map<string, string>(
+    programRows.map((p) => [p.id, `${p.name} (${humanize(p.kind)})`]),
+  );
+  const tableQs = table ? `&table=${table}` : "";
+  const schoolQs = school ? `&school=${encodeURIComponent(school)}` : "";
+  const qs = `status=${status}${tableQs}${schoolQs}`;
   const self = `/admin/changes?${qs}&page=${page}`;
 
   async function onApprove(fd: FormData) {
@@ -166,13 +195,8 @@ export default async function ChangesPage({
         <ul className="space-y-3">
           {rows.map(({ c, school, slug, snapTitle, snapUrl, retrievedAt, parser }) => {
             const href = safeExternalUrl(snapUrl);
-            const key = c.entityKey as Record<string, string>;
-            const subject =
-              c.entityTable === "program_practice_area_links"
-                ? `${programName.get(key.programId ?? "") ?? "Program"} → ${areaName.get(key.practiceAreaId ?? "") ?? "area"}`
-                : c.entityTable === "programs" && key.name
-                  ? `${key.name} (${humanize(key.kind ?? "program")})`
-                  : null;
+            const key = c.entityKey as LinkKey;
+            const subject = changeSubject(c.entityTable, key, programName, areaName);
             return (
               <li key={c.id} className="border-border rounded-lg border px-4 py-4 sm:px-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -300,10 +324,7 @@ export default async function ChangesPage({
                   </div>
                 ) : (
                   <p className="text-fg-muted mt-2 text-xs">
-                    {c.reviewedAt
-                      ? `Reviewed ${new Date(c.reviewedAt).toLocaleString("en-US")}`
-                      : ""}
-                    {c.reviewNote ? ` — ${c.reviewNote}` : ""}
+                    {reviewedText(c.reviewedAt, c.reviewNote)}
                   </p>
                 )}
               </li>

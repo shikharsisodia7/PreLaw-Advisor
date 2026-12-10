@@ -45,7 +45,7 @@ const rows = (
 const norm = (s: string) =>
   s
     .toLowerCase()
-    .replace(/&/g, " and ")
+    .replaceAll("&", " and ")
     .replace(/[^a-z0-9]+/g, " ")
     .replace(/\b(the|of|for|on|in|at)\b/g, " ")
     .replace(/\s+/g, " ")
@@ -60,7 +60,7 @@ if (table === "program_practice_area_links") {
     sql`select id, slug from practice_areas`,
   );
   const p = new Map(names.rows.map((x) => [x.id, x]));
-  const a = new Map(areas.rows.map((x) => [x.id, x.slug]));
+  const a = new Map<string, string>(areas.rows.map((x) => [x.id, x.slug]));
   label = (r) =>
     `${p.get(r.key.programId ?? "")?.kind ?? "?"}|${p.get(r.key.programId ?? "")?.name ?? "?"} => ${a.get(r.key.practiceAreaId ?? "") ?? "?"}`;
 }

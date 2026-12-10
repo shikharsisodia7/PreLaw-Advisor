@@ -20,11 +20,11 @@ export function OnThisPage({
   items,
   title = "On this page",
   className,
-}: {
+}: Readonly<{
   items: TocItem[];
   title?: string;
   className?: string;
-}) {
+}>) {
   if (!items.length) return null;
   return (
     <nav aria-label={title} className={className}>
@@ -49,14 +49,14 @@ export function SectionNav({
   current,
   label,
   className,
-}: {
+}: Readonly<{
   title: string;
   links: SectionNavLink[];
   current?: string;
   /** Accessible name for the landmark when the visible title is not unique on the page. */
   label?: string;
   className?: string;
-}) {
+}>) {
   return (
     <nav aria-label={label ?? title} className={className}>
       <p className="t-eyebrow text-fg">{title}</p>
@@ -93,14 +93,14 @@ export function DocLayout({
   nav,
   children,
   className,
-}: {
+}: Readonly<{
   toc?: TocItem[];
   tocTitle?: string;
   /** Rendered above the section list in the sidebar, e.g. a `SectionNav`. */
   nav?: ReactNode;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   const hasSidebar = toc.length > 0 || !!nav;
   return (
     <div className={cn("page-x py-10 sm:py-14", className)}>
@@ -153,13 +153,13 @@ export function DocSection({
   children,
   className,
   bodyClassName,
-}: {
+}: Readonly<{
   id: string;
   title: ReactNode;
   children: ReactNode;
   className?: string;
   bodyClassName?: string;
-}) {
+}>) {
   return (
     <section
       id={id}
@@ -178,12 +178,18 @@ export function DocSection({
 }
 
 /** A short lead paragraph that opens a long-form page, above its first section. */
-export function DocLead({ children, className }: { children: ReactNode; className?: string }) {
+export function DocLead({
+  children,
+  className,
+}: Readonly<{ children: ReactNode; className?: string }>) {
   return <p className={cn("t-lead text-fg-muted mb-10", className)}>{children}</p>;
 }
 
 /** A note that frames the whole page (source, independence). Left-ruled, not boxed. */
-export function DocNote({ children, className }: { children: ReactNode; className?: string }) {
+export function DocNote({
+  children,
+  className,
+}: Readonly<{ children: ReactNode; className?: string }>) {
   return (
     <div
       className={cn(

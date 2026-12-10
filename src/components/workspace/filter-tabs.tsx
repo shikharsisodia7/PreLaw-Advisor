@@ -10,12 +10,12 @@ export function FilterTabs({
   label,
   items,
   className,
-}: {
+}: Readonly<{
   /** Accessible name of the navigation, e.g. "Filter by status". */
   label: string;
   items: { href: string; label: ReactNode; count?: number; current: boolean }[];
   className?: string;
-}) {
+}>) {
   return (
     <nav aria-label={label} className={className}>
       <ul className="flex flex-wrap gap-2">
@@ -49,10 +49,10 @@ export function FilterTabs({
 export function StatGrid({
   items,
   className,
-}: {
+}: Readonly<{
   items: { label: string; value: ReactNode; note?: ReactNode }[];
   className?: string;
-}) {
+}>) {
   return (
     <dl
       className={cn(

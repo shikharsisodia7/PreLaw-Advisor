@@ -15,6 +15,53 @@ import { validateCareerCatalog } from "@/lib/careers/validate";
 import { recordError, type RunContext } from "../store";
 import { ordinal } from "@/lib/compare";
 
+function careerValues(c: CareerSeed, i: number) {
+  return {
+    slug: c.slug,
+    title: c.title,
+    family: c.family,
+    pathway: c.pathway,
+    shortDescription: c.short,
+    overview: c.overview,
+    responsibilities: c.responsibilities,
+    exampleDay: c.exampleDay,
+    employers: c.employers,
+    industries: c.industries,
+    educationMinimum: c.educationMinimum,
+    requiresJd: c.requiresJd,
+    requiresLicense: c.requiresLicense,
+    otherDegree: c.otherDegree ?? null,
+    certification: c.certification ?? null,
+    experience: c.experience ?? null,
+    educationNotes: c.educationNotes,
+    licensingNotes: c.licensingNotes,
+    majorsNote: c.majorsNote,
+    lawCourses: c.lawCourses,
+    clinics: c.clinics,
+    internships: c.internships,
+    skills: c.skills,
+    progression: c.progression,
+    careerSettings: [...c.settings],
+    status: "active" as const,
+    sortOrder: (i + 1) * 10,
+  };
+}
+
+/** One undirected relationship per pair of related careers (ids ordered, self-links dropped). */
+function relatedPairs(
+  careers: CareerSeed[],
+  ids: Map<string, string>,
+): Map<string, { careerId: string; relatedCareerId: string }> {
+  const pairs = new Map<string, { careerId: string; relatedCareerId: string }>();
+  for (const c of careers) {
+    for (const r of c.related) {
+      const [x, y] = [ids.get(c.slug)!, ids.get(r)!].sort(ordinal);
+      if (x && y && x !== y) pairs.set(`${x}|${y}`, { careerId: x, relatedCareerId: y });
+    }
+  }
+  return pairs;
+}
+
 /**
  * Publish the legal careers catalog (`src/lib/careers`) to the database. The catalog in code is
  * the source of truth; this job makes the database match it:
@@ -64,35 +111,7 @@ export async function runCareersJob(
     let updated = 0;
     for (const [i, c] of careers.entries()) {
       ctx.counters.seen++;
-      const values = {
-        slug: c.slug,
-        title: c.title,
-        family: c.family,
-        pathway: c.pathway,
-        shortDescription: c.short,
-        overview: c.overview,
-        responsibilities: c.responsibilities,
-        exampleDay: c.exampleDay,
-        employers: c.employers,
-        industries: c.industries,
-        educationMinimum: c.educationMinimum,
-        requiresJd: c.requiresJd,
-        requiresLicense: c.requiresLicense,
-        otherDegree: c.otherDegree ?? null,
-        certification: c.certification ?? null,
-        experience: c.experience ?? null,
-        educationNotes: c.educationNotes,
-        licensingNotes: c.licensingNotes,
-        majorsNote: c.majorsNote,
-        lawCourses: c.lawCourses,
-        clinics: c.clinics,
-        internships: c.internships,
-        skills: c.skills,
-        progression: c.progression,
-        careerSettings: [...c.settings],
-        status: "active" as const,
-        sortOrder: (i + 1) * 10,
-      };
+      const values = careerValues(c, i);
       const { slug: _slug, ...set } = values;
       const [row] = await tx
         .insert(legalCareers)
@@ -142,13 +161,7 @@ export async function runCareersJob(
         sql`, `,
       )})`,
     );
-    const pairs = new Map<string, { careerId: string; relatedCareerId: string }>();
-    for (const c of careers) {
-      for (const r of c.related) {
-        const [x, y] = [ids.get(c.slug)!, ids.get(r)!].sort(ordinal);
-        if (x && y && x !== y) pairs.set(`${x}|${y}`, { careerId: x, relatedCareerId: y });
-      }
-    }
+    const pairs = relatedPairs(careers, ids);
     if (pairs.size) await tx.insert(legalCareerRelationships).values([...pairs.values()]);
 
     await tx.delete(legalCareerSources).where(inArray(legalCareerSources.careerId, careerIds));

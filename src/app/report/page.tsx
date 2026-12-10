@@ -23,7 +23,7 @@ function formStartedAt(): number {
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
-export default async function ReportPage({ searchParams }: { searchParams: SP }) {
+export default async function ReportPage({ searchParams }: Readonly<{ searchParams: SP }>) {
   const sp = await searchParams;
   const one = (k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
   const schoolSlug = one("school")?.slice(0, 120) ?? "";
@@ -55,7 +55,7 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
             Report form
           </h2>
           {sent ? (
-            <div role="status" className="border-success/30 bg-success-soft rounded-lg border p-5">
+            <output className="border-success/30 bg-success-soft block rounded-lg border p-5">
               <p className="text-success font-semibold">
                 Thank you. Your report{number ? ` (#${number})` : ""} was received.
               </p>
@@ -73,7 +73,7 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
                   Report something else
                 </Link>
               </p>
-            </div>
+            </output>
           ) : (
             <>
               <FlashMessage sp={sp} />

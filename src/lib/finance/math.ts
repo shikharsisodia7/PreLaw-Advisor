@@ -293,9 +293,14 @@ export function compareScenarios(results: ScenarioResult[]): CompareMetric[] {
   ];
 }
 
+function asList(raw: string | string[] | undefined): string[] {
+  if (Array.isArray(raw)) return raw;
+  return raw ? [raw] : [];
+}
+
 /** Parse `?s=a,b&s=c` into at most MAX_COMPARE unique ids. */
 export function parseCompareIds(raw: string | string[] | undefined): string[] {
-  const parts = (Array.isArray(raw) ? raw : raw ? [raw] : [])
+  const parts = asList(raw)
     .flatMap((s) => s.split(","))
     .map((s) => s.trim())
     .filter((s) => /^[0-9a-f-]{36}$/i.test(s));

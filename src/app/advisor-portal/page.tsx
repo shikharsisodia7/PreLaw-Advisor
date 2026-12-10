@@ -37,11 +37,17 @@ async function onRespond(fd: FormData) {
   backWith("/advisor-portal", res, DONE[op] ?? "Saved.");
 }
 
+function respondLabel(a: RelationshipAction): string {
+  if (a === "accept") return "Accept";
+  if (a === "decline") return "Decline";
+  return "Withdraw";
+}
+
 export default async function AdvisorDashboardPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const { user, profile } = await requireAdvisorPage("/advisor-portal");
   const d = await getAdvisorDashboard(user.id);
@@ -52,6 +58,8 @@ export default async function AdvisorDashboardPage({
   const scopes = (id: string) => d.grants.filter((g) => g.studentId === id).map((g) => g.scope);
 
   const ROSTER_PREVIEW = 8;
+  const rosterNote =
+    active.length > ROSTER_PREVIEW ? ` · showing the ${ROSTER_PREVIEW} most recent` : "";
 
   return (
     <div className="space-y-6">
@@ -131,7 +139,7 @@ export default async function AdvisorDashboardPage({
                             variant={a === "accept" ? "primary" : "secondary"}
                             pendingText="Working…"
                           >
-                            {a === "accept" ? "Accept" : a === "decline" ? "Decline" : "Withdraw"}
+                            {respondLabel(a)}
                           </SubmitButton>
                         </form>
                       ))}
@@ -157,7 +165,7 @@ export default async function AdvisorDashboardPage({
           <Panel
             id="roster"
             title="Your students"
-            description={`${active.length} connected${active.length > ROSTER_PREVIEW ? ` · showing the ${ROSTER_PREVIEW} most recent` : ""}`}
+            description={`${active.length} connected${rosterNote}`}
             action={{ href: "/advisor-portal/students", label: "All students" }}
             flush={active.length > 0}
           >

@@ -37,7 +37,7 @@ export const viewport: Viewport = {
 // Applies the saved/system theme before first paint (no flash of the wrong theme).
 const themeScript = `(function(){try{var t=localStorage.getItem('pla-theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){}})();`;
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Reading the request nonce also makes every page render per request, which the CSP needs.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (

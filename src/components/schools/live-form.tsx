@@ -40,11 +40,11 @@ export function FilterShell({
   summary,
   children,
   defaultOpenNarrow,
-}: {
+}: Readonly<{
   summary: ReactNode;
   children: ReactNode;
   defaultOpenNarrow: boolean;
-}) {
+}>) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 64rem)");

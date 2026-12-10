@@ -22,14 +22,14 @@ export function AdminHeader({
   description,
   actions,
   back,
-}: {
+}: Readonly<{
   section?: string;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   /** A link back to the list a detail page belongs to. */
   back?: { href: string; label: string };
-}) {
+}>) {
   return (
     <div className="mb-7">
       {back ? (
@@ -61,14 +61,14 @@ export function FilterBar({
   submitLabel = "Filter",
   className,
   reset,
-}: {
+}: Readonly<{
   children: ReactNode;
   action?: string;
   submitLabel?: string;
   className?: string;
   /** Where "Clear" leads (the unfiltered page). */
   reset?: string;
-}) {
+}>) {
   return (
     <form
       method="get"
@@ -95,7 +95,7 @@ export function FilterBar({
 }
 
 /** One labelled control inside a FilterBar. */
-export function FilterField({ label, children }: { label: string; children: ReactNode }) {
+export function FilterField({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
   return (
     <label className="text-fg flex flex-col gap-1 text-[0.8125rem] font-semibold">
       {label}
@@ -105,7 +105,7 @@ export function FilterField({ label, children }: { label: string; children: Reac
 }
 
 /** A plain count line under a filter bar ("197 pending changes"). */
-export function ResultCount({ children }: { children: ReactNode }) {
+export function ResultCount({ children }: Readonly<{ children: ReactNode }>) {
   return <p className="text-fg-muted text-sm">{children}</p>;
 }
 
@@ -115,12 +115,12 @@ export function Pager({
   next,
   prevLabel = "Newer",
   nextLabel = "Older",
-}: {
+}: Readonly<{
   prev?: string | null;
   next?: string | null;
   prevLabel?: string;
   nextLabel?: string;
-}) {
+}>) {
   if (!prev && !next) return null;
   return (
     <nav aria-label="Pagination" className="flex justify-between gap-3 pt-2 text-sm">

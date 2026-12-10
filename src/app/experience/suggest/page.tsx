@@ -31,9 +31,9 @@ async function onSuggest(fd: FormData) {
 
 export default async function SuggestPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   await requireUser("/experience/suggest");
   const sp = await searchParams;
   return (

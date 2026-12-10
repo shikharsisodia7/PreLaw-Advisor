@@ -85,8 +85,8 @@ async function main() {
  */
 async function drainQueue(args: Args) {
   const { getDb } = await import("@/lib/db/client");
-  const { ingestionJobRequests, ingestionRuns, lawSchools } = await import("@/db/schema");
-  const { desc, eq, gte } = await import("drizzle-orm");
+  const { ingestionJobRequests, lawSchools } = await import("@/db/schema");
+  const { eq } = await import("drizzle-orm");
   const db = getDb();
   const max = Number(args.flags.max ?? 10);
   for (let i = 0; i < max; i++) {
@@ -109,34 +109,44 @@ async function drainQueue(args: Args) {
     const r = req!.r;
     const flags: Args["flags"] = { ...r.args };
     if (req!.slug) flags.school = req!.slug;
-    console.info(`▷ queued request ${id}: ${r.job}${req!.slug ? ` for ${req!.slug}` : ""}`);
-    const startedAt = new Date();
-    try {
-      await exec(r.job, { _: [r.job], flags });
-      const [run] = await db
-        .select({ id: ingestionRuns.id, status: ingestionRuns.status })
-        .from(ingestionRuns)
-        .where(gte(ingestionRuns.startedAt, startedAt))
-        .orderBy(desc(ingestionRuns.startedAt))
-        .limit(1);
-      await db
-        .update(ingestionJobRequests)
-        .set({
-          status: run?.status === "failed" ? "failed" : "succeeded",
-          runId: run?.id ?? null,
-          finishedAt: new Date(),
-        })
-        .where(eq(ingestionJobRequests.id, id));
-    } catch (err) {
-      await db
-        .update(ingestionJobRequests)
-        .set({
-          status: "failed",
-          error: (err instanceof Error ? err.message : String(err)).slice(0, 2000),
-          finishedAt: new Date(),
-        })
-        .where(eq(ingestionJobRequests.id, id));
-    }
+    const forSchool = req!.slug ? ` for ${req!.slug}` : "";
+    console.info(`▷ queued request ${id}: ${r.job}${forSchool}`);
+    await runQueuedRequest(id, r.job, flags);
+  }
+}
+
+/** Run one claimed request and record how it ended on the request row. */
+async function runQueuedRequest(id: string, job: string, flags: Args["flags"]) {
+  const { getDb } = await import("@/lib/db/client");
+  const { ingestionJobRequests, ingestionRuns } = await import("@/db/schema");
+  const { desc, eq, gte } = await import("drizzle-orm");
+  const db = getDb();
+  const startedAt = new Date();
+  try {
+    await exec(job, { _: [job], flags });
+    const [run] = await db
+      .select({ id: ingestionRuns.id, status: ingestionRuns.status })
+      .from(ingestionRuns)
+      .where(gte(ingestionRuns.startedAt, startedAt))
+      .orderBy(desc(ingestionRuns.startedAt))
+      .limit(1);
+    await db
+      .update(ingestionJobRequests)
+      .set({
+        status: run?.status === "failed" ? "failed" : "succeeded",
+        runId: run?.id ?? null,
+        finishedAt: new Date(),
+      })
+      .where(eq(ingestionJobRequests.id, id));
+  } catch (err) {
+    await db
+      .update(ingestionJobRequests)
+      .set({
+        status: "failed",
+        error: (err instanceof Error ? err.message : String(err)).slice(0, 2000),
+        finishedAt: new Date(),
+      })
+      .where(eq(ingestionJobRequests.id, id));
   }
 }
 
@@ -171,170 +181,169 @@ async function exec(cmd: string | undefined, args: Args) {
     }
   };
 
-  {
-    switch (cmd) {
-      case "careers": {
-        const { runCareersJob } = await import("@/ingest/jobs/careers");
-        await run("careers", (ctx) => runCareersJob(ctx));
-        break;
-      }
-      case "opportunities": {
-        // npm run data:opportunities -- discover --seed-registry | discover [--source <id>]
-        //   [--limit N] | reverify [--limit N]
-        const { runOpportunitiesJob } = await import("@/ingest/jobs/opportunities");
-        const mode = args._[1] === "reverify" ? "reverify" : "discover";
-        await run("opportunities", (ctx) =>
-          runOpportunitiesJob(ctx, {
-            mode,
-            source: flag("source"),
-            limit,
-            seedRegistry: mode === "discover" && args.flags["seed-registry"] === true,
-          }),
-        );
-        break;
-      }
-      case "bar-jurisdictions": {
-        const { runBarJurisdictionsJob } = await import("@/ingest/jobs/bar-jurisdictions");
-        await run("bar_jurisdictions", (ctx) => runBarJurisdictionsJob(ctx));
-        break;
-      }
-      case "interview-questions": {
-        const { runInterviewQuestionsJob } = await import("@/ingest/jobs/interview-questions");
-        await run("interview_questions", (ctx) => runInterviewQuestionsJob(ctx));
-        break;
-      }
-      case "schools": {
-        const { runSchoolsJob } = await import("@/ingest/jobs/schools");
-        await run("schools", (ctx) =>
-          runSchoolsJob(ctx, {
-            school,
-            councilHtmlDir:
-              typeof args.flags["council-html-dir"] === "string"
-                ? args.flags["council-html-dir"]
-                : undefined,
-            browser: !args.flags["no-browser"],
-          }),
-        );
-        break;
-      }
-      case "aba509": {
-        const { runAba509Job } = await import("@/ingest/jobs/aba509");
-        await run("aba509", (ctx) => runAba509Job(ctx, { years: years(args.flags, []), school }));
-        break;
-      }
-      case "employment": {
-        const { runEmploymentJob } = await import("@/ingest/jobs/outcomes");
-        await run("employment", (ctx) =>
-          runEmploymentJob(ctx, { years: years(args.flags, []), school }),
-        );
-        break;
-      }
-      case "bar": {
-        const { runBarJob } = await import("@/ingest/jobs/outcomes");
-        await run("bar", (ctx) => runBarJob(ctx, { years: years(args.flags, []), school }));
-        break;
-      }
-      case "admissions": {
-        const { runAdmissionsJob } = await import("@/ingest/jobs/admissions");
-        await run("admissions", (ctx) =>
-          runAdmissionsJob(ctx, {
-            school,
-            state: flag("state"),
-            limit,
-            skipCrawl: !!args.flags["skip-crawl"],
-            forceRefresh: !!args.flags["force-refresh"],
-          }),
-        );
-        break;
-      }
-      case "world-schools": {
-        const { runWorldSchoolsJob } = await import("@/ingest/jobs/world-schools");
-        await run("world_schools", (ctx) => runWorldSchoolsJob(ctx));
-        break;
-      }
-      case "state-bar-schools": {
-        const { runStateBarSchoolsJob } = await import("@/ingest/jobs/state-bar-schools");
-        await run("state_bar_schools", (ctx) => runStateBarSchoolsJob(ctx));
-        break;
-      }
-      case "majors": {
-        const { runMajorsJob } = await import("@/ingest/jobs/majors");
-        await run("majors", (ctx) => runMajorsJob(ctx, { file: flag("file") }));
-        break;
-      }
-      case "practice-areas": {
-        const { runTaxonomyJob } = await import("@/ingest/jobs/taxonomy");
-        await run("practice_areas", (ctx) => runTaxonomyJob(ctx));
-        break;
-      }
-      case "programs": {
-        const { runProgramsJob } = await import("@/ingest/jobs/programs");
-        await run("programs", (ctx) =>
-          runProgramsJob(ctx, {
-            school,
-            state: flag("state"),
-            kind: flag("kind"),
-            limit,
-            forceRefresh: !!args.flags["force-refresh"],
-            maxPages: args.flags["max-pages"] ? Number(args.flags["max-pages"]) : undefined,
-          }),
-        );
-        break;
-      }
-      case "area-links": {
-        const { runAreaLinksJob } = await import("@/ingest/jobs/practice-area-links");
-        await run("practice_areas", (ctx) => runAreaLinksJob(ctx, { school, area: flag("area") }));
-        break;
-      }
-      case "verify": {
-        const { runVerifyJob } = await import("@/ingest/jobs/verify");
-        await run("verify", (ctx) => runVerifyJob(ctx));
-        break;
-      }
-      case "coverage": {
-        const { buildCoverageReport, writeCoverageFiles } = await import("@/ingest/coverage");
-        const report = await buildCoverageReport(db);
-        const files = await writeCoverageFiles(report, {
-          json:
-            typeof args.flags.json === "string" ? args.flags.json : "docs/coverage/coverage.json",
-          md: typeof args.flags.md === "string" ? args.flags.md : "docs/coverage/COVERAGE.md",
-        });
-        console.info(report.summaryText);
-        console.info(`Wrote ${files.join(", ")}`);
-        break;
-      }
-      case "refresh": {
-        const { runSchoolsJob } = await import("@/ingest/jobs/schools");
-        const { runAba509Job } = await import("@/ingest/jobs/aba509");
-        const { runEmploymentJob, runBarJob } = await import("@/ingest/jobs/outcomes");
-        const { runVerifyJob } = await import("@/ingest/jobs/verify");
-        await run("schools", (ctx) => runSchoolsJob(ctx, { browser: !args.flags["no-browser"] }));
-        await run("aba509", (ctx) => runAba509Job(ctx, { years: [] }));
-        await run("employment", (ctx) => runEmploymentJob(ctx, { years: [] }));
-        await run("bar", (ctx) => runBarJob(ctx, { years: [] }));
-        await run("verify", (ctx) => runVerifyJob(ctx));
-        break;
-      }
-      case "reconcile509": {
-        const { runReconcile509Job } = await import("@/ingest/jobs/reconcile509");
-        const y = typeof args.flags.year === "string" ? Number(args.flags.year) : NaN;
-        if (!Number.isInteger(y)) throw new Error("reconcile509 needs --year, e.g. --year 2025");
-        await run("verify", (ctx) => runReconcile509Job(ctx, { year: y, school, limit }));
-        break;
-      }
-      case "links": {
-        const { runLinkCheckJob } = await import("@/ingest/jobs/links");
-        await run("verify", (ctx) => runLinkCheckJob(ctx, { school, limit }));
-        break;
-      }
-      default:
-        console.error(`Unknown command "${cmd ?? ""}". See scripts/data/cli.ts for usage.`);
-        process.exitCode = 2;
+  switch (cmd) {
+    case "careers": {
+      const { runCareersJob } = await import("@/ingest/jobs/careers");
+      await run("careers", (ctx) => runCareersJob(ctx));
+      break;
     }
+    case "opportunities": {
+      // npm run data:opportunities -- discover --seed-registry | discover [--source <id>]
+      //   [--limit N] | reverify [--limit N]
+      const { runOpportunitiesJob } = await import("@/ingest/jobs/opportunities");
+      const mode = args._[1] === "reverify" ? "reverify" : "discover";
+      await run("opportunities", (ctx) =>
+        runOpportunitiesJob(ctx, {
+          mode,
+          source: flag("source"),
+          limit,
+          seedRegistry: mode === "discover" && args.flags["seed-registry"] === true,
+        }),
+      );
+      break;
+    }
+    case "bar-jurisdictions": {
+      const { runBarJurisdictionsJob } = await import("@/ingest/jobs/bar-jurisdictions");
+      await run("bar_jurisdictions", (ctx) => runBarJurisdictionsJob(ctx));
+      break;
+    }
+    case "interview-questions": {
+      const { runInterviewQuestionsJob } = await import("@/ingest/jobs/interview-questions");
+      await run("interview_questions", (ctx) => runInterviewQuestionsJob(ctx));
+      break;
+    }
+    case "schools": {
+      const { runSchoolsJob } = await import("@/ingest/jobs/schools");
+      await run("schools", (ctx) =>
+        runSchoolsJob(ctx, {
+          school,
+          councilHtmlDir:
+            typeof args.flags["council-html-dir"] === "string"
+              ? args.flags["council-html-dir"]
+              : undefined,
+          browser: !args.flags["no-browser"],
+        }),
+      );
+      break;
+    }
+    case "aba509": {
+      const { runAba509Job } = await import("@/ingest/jobs/aba509");
+      await run("aba509", (ctx) => runAba509Job(ctx, { years: years(args.flags, []), school }));
+      break;
+    }
+    case "employment": {
+      const { runEmploymentJob } = await import("@/ingest/jobs/outcomes");
+      await run("employment", (ctx) =>
+        runEmploymentJob(ctx, { years: years(args.flags, []), school }),
+      );
+      break;
+    }
+    case "bar": {
+      const { runBarJob } = await import("@/ingest/jobs/outcomes");
+      await run("bar", (ctx) => runBarJob(ctx, { years: years(args.flags, []), school }));
+      break;
+    }
+    case "admissions": {
+      const { runAdmissionsJob } = await import("@/ingest/jobs/admissions");
+      await run("admissions", (ctx) =>
+        runAdmissionsJob(ctx, {
+          school,
+          state: flag("state"),
+          limit,
+          skipCrawl: !!args.flags["skip-crawl"],
+          forceRefresh: !!args.flags["force-refresh"],
+        }),
+      );
+      break;
+    }
+    case "world-schools": {
+      const { runWorldSchoolsJob } = await import("@/ingest/jobs/world-schools");
+      await run("world_schools", (ctx) => runWorldSchoolsJob(ctx));
+      break;
+    }
+    case "state-bar-schools": {
+      const { runStateBarSchoolsJob } = await import("@/ingest/jobs/state-bar-schools");
+      await run("state_bar_schools", (ctx) => runStateBarSchoolsJob(ctx));
+      break;
+    }
+    case "majors": {
+      const { runMajorsJob } = await import("@/ingest/jobs/majors");
+      await run("majors", (ctx) => runMajorsJob(ctx, { file: flag("file") }));
+      break;
+    }
+    case "practice-areas": {
+      const { runTaxonomyJob } = await import("@/ingest/jobs/taxonomy");
+      await run("practice_areas", (ctx) => runTaxonomyJob(ctx));
+      break;
+    }
+    case "programs": {
+      const { runProgramsJob } = await import("@/ingest/jobs/programs");
+      await run("programs", (ctx) =>
+        runProgramsJob(ctx, {
+          school,
+          state: flag("state"),
+          kind: flag("kind"),
+          limit,
+          forceRefresh: !!args.flags["force-refresh"],
+          maxPages: args.flags["max-pages"] ? Number(args.flags["max-pages"]) : undefined,
+        }),
+      );
+      break;
+    }
+    case "area-links": {
+      const { runAreaLinksJob } = await import("@/ingest/jobs/practice-area-links");
+      await run("practice_areas", (ctx) => runAreaLinksJob(ctx, { school, area: flag("area") }));
+      break;
+    }
+    case "verify": {
+      const { runVerifyJob } = await import("@/ingest/jobs/verify");
+      await run("verify", (ctx) => runVerifyJob(ctx));
+      break;
+    }
+    case "coverage": {
+      const { buildCoverageReport, writeCoverageFiles } = await import("@/ingest/coverage");
+      const report = await buildCoverageReport(db);
+      const files = await writeCoverageFiles(report, {
+        json: typeof args.flags.json === "string" ? args.flags.json : "docs/coverage/coverage.json",
+        md: typeof args.flags.md === "string" ? args.flags.md : "docs/coverage/COVERAGE.md",
+      });
+      console.info(report.summaryText);
+      console.info(`Wrote ${files.join(", ")}`);
+      break;
+    }
+    case "refresh": {
+      const { runSchoolsJob } = await import("@/ingest/jobs/schools");
+      const { runAba509Job } = await import("@/ingest/jobs/aba509");
+      const { runEmploymentJob, runBarJob } = await import("@/ingest/jobs/outcomes");
+      const { runVerifyJob } = await import("@/ingest/jobs/verify");
+      await run("schools", (ctx) => runSchoolsJob(ctx, { browser: !args.flags["no-browser"] }));
+      await run("aba509", (ctx) => runAba509Job(ctx, { years: [] }));
+      await run("employment", (ctx) => runEmploymentJob(ctx, { years: [] }));
+      await run("bar", (ctx) => runBarJob(ctx, { years: [] }));
+      await run("verify", (ctx) => runVerifyJob(ctx));
+      break;
+    }
+    case "reconcile509": {
+      const { runReconcile509Job } = await import("@/ingest/jobs/reconcile509");
+      const y = typeof args.flags.year === "string" ? Number(args.flags.year) : Number.NaN;
+      if (!Number.isInteger(y)) throw new Error("reconcile509 needs --year, e.g. --year 2025");
+      await run("verify", (ctx) => runReconcile509Job(ctx, { year: y, school, limit }));
+      break;
+    }
+    case "links": {
+      const { runLinkCheckJob } = await import("@/ingest/jobs/links");
+      await run("verify", (ctx) => runLinkCheckJob(ctx, { school, limit }));
+      break;
+    }
+    default:
+      console.error(`Unknown command "${cmd ?? ""}". See scripts/data/cli.ts for usage.`);
+      process.exitCode = 2;
   }
 }
 
-main().catch((err) => {
+try {
+  await main();
+} catch (err) {
   console.error(err instanceof Error ? err.stack : err);
   process.exit(1);
-});
+}

@@ -14,12 +14,12 @@ export function FilterSection({
   applied = 0,
   open = false,
   children,
-}: {
+}: Readonly<{
   title: string;
   applied?: number;
   open?: boolean;
   children: ReactNode;
-}) {
+}>) {
   return (
     <details open={open || applied > 0} className="group/filter border-border border-b">
       <summary className="hover:text-primary flex cursor-pointer list-none items-center justify-between gap-3 py-3.5 text-[0.9375rem] font-bold [&::-webkit-details-marker]:hidden">
@@ -46,7 +46,10 @@ export function FilterSection({
 }
 
 /** A small label above a control inside a filter group. */
-export function FilterLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
+export function FilterLabel({
+  htmlFor,
+  children,
+}: Readonly<{ htmlFor: string; children: ReactNode }>) {
   return (
     <label htmlFor={htmlFor} className="text-fg mb-1 block text-[0.8125rem] font-semibold">
       {children}

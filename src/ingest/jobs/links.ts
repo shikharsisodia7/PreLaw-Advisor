@@ -27,8 +27,15 @@ export function classifyLinkResult(
   return "unreachable";
 }
 
+function linkErrorCode(verdict: LinkVerdict): string {
+  if (verdict === "broken") return "broken_source_link";
+  return verdict === "blocked" ? "source_link_blocked" : "source_link_unreachable";
+}
+
 export async function runLinkCheckJob(ctx: RunContext, opts: LinkCheckOptions = {}) {
   const f = opts.school?.toLowerCase();
+  const slugPattern = `%${f}%`;
+  const slugFilter = f ? sql`and slug like ${slugPattern}` : sql``;
   const rows = await ctx.db.execute<{ url: string; school_id: string; slug: string; what: string }>(
     sql`
     with links as (
@@ -49,7 +56,7 @@ export async function runLinkCheckJob(ctx: RunContext, opts: LinkCheckOptions = 
         where d.verification_status = 'verified' and d.source_url is not null
     )
     select distinct on (url) url, school_id, slug, what from links
-    where url ~* '^https?://' ${f ? sql`and slug like ${`%${f}%`}` : sql``}
+    where url ~* '^https?://' ${slugFilter}
     order by url, what`,
   );
   const links = interleaveByHost(opts.limit ? rows.rows.slice(0, opts.limit) : rows.rows);
@@ -78,12 +85,7 @@ export async function runLinkCheckJob(ctx: RunContext, opts: LinkCheckOptions = 
       if (verdict === "ok") continue;
       await recordError(ctx, {
         stage: "fetch",
-        code:
-          verdict === "broken"
-            ? "broken_source_link"
-            : verdict === "blocked"
-              ? "source_link_blocked"
-              : "source_link_unreachable",
+        code: linkErrorCode(verdict),
         message: `${l.what} (${l.slug}): ${res.ok ? "" : res.message}`.slice(0, 500),
         lawSchoolId: l.school_id,
         sourceUrl: l.url,

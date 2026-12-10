@@ -60,11 +60,47 @@ async function onRespond(fd: FormData) {
   backWith("/advising", res, ACTION_DONE[op] ?? "Saved.");
 }
 
+type OpenRelationship = Awaited<
+  ReturnType<typeof getStudentAdvisingOverview>
+>["relationships"][number]["rel"];
+type DirectoryAdvisor = Awaited<ReturnType<typeof getAdvisorDirectory>>[number];
+
+/** When and how a pending or active connection started. */
+function relationshipNote(rel: OpenRelationship): string {
+  if (rel.status !== "pending") {
+    return `Connected since ${formatDayInZone(rel.respondedAt ?? rel.createdAt, DEFAULT_TIME_ZONE)}.`;
+  }
+  if (rel.requestedBy === "student") {
+    return `You sent this request on ${formatDayInZone(rel.createdAt, DEFAULT_TIME_ZONE)}. Waiting for the advisor to answer.`;
+  }
+  return `This advisor invited you on ${formatDayInZone(rel.createdAt, DEFAULT_TIME_ZONE)}.`;
+}
+
+function ConnectCell({ a, connected }: Readonly<{ a: DirectoryAdvisor; connected: boolean }>) {
+  if (connected) {
+    return <p className="t-meta">You already have a pending or active connection.</p>;
+  }
+  if (!a.acceptingStudents) {
+    return <p className="t-meta">Not accepting new students right now.</p>;
+  }
+  return (
+    <form action={onRequest} className="space-y-2">
+      <input type="hidden" name="advisorId" value={a.userId} />
+      <Field label="Message (optional)" htmlFor={`msg-${a.userId}`}>
+        <Textarea id={`msg-${a.userId}`} name="message" maxLength={1000} rows={2} />
+      </Field>
+      <SubmitButton size="sm" variant="secondary" pendingText="Sending…">
+        Request to connect
+      </SubmitButton>
+    </form>
+  );
+}
+
 export default async function AdvisingPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/advising");
   const [{ relationships, grants }, directory] = await Promise.all([
@@ -116,13 +152,7 @@ export default async function AdvisingPage({
                         {advisor.institution ? ` · ${advisor.institution}` : ""}
                       </p>
                     ) : null}
-                    <p className="t-meta">
-                      {rel.status === "pending"
-                        ? rel.requestedBy === "student"
-                          ? `You sent this request on ${formatDayInZone(rel.createdAt, DEFAULT_TIME_ZONE)}. Waiting for the advisor to answer.`
-                          : `This advisor invited you on ${formatDayInZone(rel.createdAt, DEFAULT_TIME_ZONE)}.`
-                        : `Connected since ${formatDayInZone(rel.respondedAt ?? rel.createdAt, DEFAULT_TIME_ZONE)}.`}
-                    </p>
+                    <p className="t-meta">{relationshipNote(rel)}</p>
                     {rel.status === "active" ? (
                       <div className="flex flex-wrap items-center gap-2 pt-1 text-sm">
                         <span className="text-fg-muted">You share:</span>
@@ -231,21 +261,7 @@ export default async function AdvisingPage({
                   ) : null}
                 </div>
                 <div>
-                  {openWith.has(a.userId) ? (
-                    <p className="t-meta">You already have a pending or active connection.</p>
-                  ) : !a.acceptingStudents ? (
-                    <p className="t-meta">Not accepting new students right now.</p>
-                  ) : (
-                    <form action={onRequest} className="space-y-2">
-                      <input type="hidden" name="advisorId" value={a.userId} />
-                      <Field label="Message (optional)" htmlFor={`msg-${a.userId}`}>
-                        <Textarea id={`msg-${a.userId}`} name="message" maxLength={1000} rows={2} />
-                      </Field>
-                      <SubmitButton size="sm" variant="secondary" pendingText="Sending…">
-                        Request to connect
-                      </SubmitButton>
-                    </form>
-                  )}
+                  <ConnectCell a={a} connected={openWith.has(a.userId)} />
                 </div>
               </li>
             ))}

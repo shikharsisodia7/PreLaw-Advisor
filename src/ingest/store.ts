@@ -152,13 +152,16 @@ async function supersedeResolvedRecordCandidate(
   keys.delete(normalized);
 }
 
+function causeMessage(e: { cause?: { message?: string; detail?: string } }): string | null {
+  if (!e?.cause?.message) return null;
+  const detail = e.cause.detail ? ` (${e.cause.detail})` : "";
+  return `${e.cause.message}${detail}`;
+}
+
 /** The underlying Postgres message (drizzle wraps driver errors as "Failed query: …"). */
 export function dbErrorMessage(err: unknown): string {
   const e = err as { cause?: { message?: string; detail?: string }; message?: string };
-  const cause = e?.cause?.message
-    ? `${e.cause.message}${e.cause.detail ? ` (${e.cause.detail})` : ""}`
-    : null;
-  return cause ?? (e?.message ?? String(err)).split("\nparams:")[0]!.slice(0, 300);
+  return causeMessage(e) ?? (e?.message ?? String(err)).split("\nparams:")[0]!.slice(0, 300);
 }
 
 /**
@@ -229,6 +232,11 @@ export function clearPreload(ctx: RunContext, table: PgTable) {
   ctx.preloaded.delete(table);
 }
 
+function runStatus(failed: boolean, errors: number): "failed" | "partial" | "succeeded" {
+  if (failed) return "failed";
+  return errors > 0 ? "partial" : "succeeded";
+}
+
 export async function finishRun(
   ctx: RunContext,
   summary: Record<string, unknown> = {},
@@ -236,7 +244,7 @@ export async function finishRun(
 ) {
   if (!failed) await flush(ctx);
   const c = ctx.counters;
-  const status = failed ? "failed" : c.errors > 0 ? "partial" : "succeeded";
+  const status = runStatus(failed, c.errors);
   await ctx.db
     .update(ingestionRuns)
     .set({
@@ -267,7 +275,8 @@ export async function recordError(
   },
 ) {
   ctx.counters.errors++;
-  ctx.log(`  ! ${e.stage}/${e.code}: ${e.message}${e.sourceUrl ? ` (${e.sourceUrl})` : ""}`);
+  const where = e.sourceUrl ? ` (${e.sourceUrl})` : "";
+  ctx.log(`  ! ${e.stage}/${e.code}: ${e.message}${where}`);
   await ctx.db.insert(ingestionErrors).values({
     runId: ctx.runId,
     lawSchoolId: e.lawSchoolId ?? null,
@@ -487,106 +496,192 @@ async function snapshotAuthority(ctx: RunContext, snapshotId: string): Promise<n
   return level;
 }
 
-export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyResult> {
+/** Everything `applyRecord` derives once and its steps share. */
+type ApplyState = {
+  ctx: RunContext;
+  a: ApplyArgs;
+  provenance: boolean;
+  checks: CheckResult[];
+  passed: boolean;
+  errs: string[];
+  cache: Map<string, Values> | undefined;
+  now: Date;
+  entityKey: Record<string, string | number | null>;
+};
+
+/**
+ * Canonical tables hold only validated or admin-approved rows. A new record that fails
+ * validation lives solely in the review queue until an administrator decides on it.
+ */
+async function queueNewRecordCandidate(st: ApplyState): Promise<ApplyResult> {
+  const { ctx, a, cache, entityKey } = st;
   const { db } = ctx;
-  const provenance = a.provenance ?? true;
-  const checks = a.checks ?? [];
-  const passed = allPassed(checks);
-  const errs = failures(checks);
-  const cols = getTableColumns(a.table);
-  ctx.counters.seen++;
+  const newValue = { ...a.values, ...(a.children ? { _children: a.children } : {}) };
+  if (!(await prepareCandidateSlot(db, a.tableName, entityKey, "__record__", newValue))) {
+    return { id: null, action: "pending" };
+  }
+  ctx.counters.candidates++;
+  const cand = {
+    runId: ctx.runId,
+    lawSchoolId: a.lawSchoolId,
+    entityTable: a.tableName,
+    entityKey,
+    field: "__record__",
+    oldValue: null,
+    newValue,
+    snapshotId: a.snapshotId,
+    evidenceExcerpt: a.evidence ?? null,
+    confidence: a.confidence ?? 1,
+    validationPassed: false,
+    validationErrors: st.errs,
+    status: "pending" as const,
+  };
+  if (cache) bufferInsert(ctx, candidateChanges, cand);
+  else await db.insert(candidateChanges).values(cand);
+  return { id: null, action: "pending" };
+}
 
-  const cache = ctx.preloaded.get(a.table);
-  let existing: Values | undefined;
-  if (cache) existing = cache.get(keyJson(a.key));
-  else
-    existing = (
-      (await db.select().from(a.table).where(whereKey(a.table, a.key)).limit(1)) as Values[]
-    )[0];
-  const now = new Date();
-  const entityKey = Object.fromEntries(
-    Object.entries(a.key).map(([k, v]) => [k, v === null || typeof v === "number" ? v : String(v)]),
-  ) as Record<string, string | number | null>;
-
-  if (!existing) {
-    if (ctx.dryRun) {
-      ctx.counters.inserted++;
-      return { id: null, action: passed ? "inserted" : "pending" };
-    }
-    if (!passed) {
-      // Canonical tables hold only validated or admin-approved rows. A new record that fails
-      // validation lives solely in the review queue until an administrator decides on it.
-      const newValue = { ...a.values, ...(a.children ? { _children: a.children } : {}) };
-      if (!(await prepareCandidateSlot(db, a.tableName, entityKey, "__record__", newValue))) {
-        return { id: null, action: "pending" };
-      }
-      ctx.counters.candidates++;
-      const cand = {
-        runId: ctx.runId,
-        lawSchoolId: a.lawSchoolId,
-        entityTable: a.tableName,
-        entityKey,
-        field: "__record__",
-        oldValue: null,
-        newValue,
-        snapshotId: a.snapshotId,
-        evidenceExcerpt: a.evidence ?? null,
-        confidence: a.confidence ?? 1,
-        validationPassed: false,
-        validationErrors: errs,
-        status: "pending" as const,
-      };
-      if (cache) bufferInsert(ctx, candidateChanges, cand);
-      else await db.insert(candidateChanges).values(cand);
-      return { id: null, action: "pending" };
-    }
-    // Client-generated ids let the row, its revision, verification and candidate records be
-    // written in batches.
-    await supersedeResolvedRecordCandidate(ctx, a.tableName, entityKey);
-    const id = crypto.randomUUID();
-    const row: Values = { id, ...a.key, ...a.values };
-    if (provenance) {
-      row.snapshotId = a.snapshotId;
-      row.parserVersion = a.parserVersion ?? null;
-      row.verificationStatus = "verified";
-      row.verifiedAt = now;
-      row.confidence = a.confidence ?? 1;
-    }
-    const write = (table: PgTable, values: Values) =>
-      cache
-        ? (bufferInsert(ctx, table, values), Promise.resolve())
-        : db
-            .insert(table)
-            .values(values as never)
-            .then(() => undefined);
-    await write(a.table, row);
-    cache?.set(keyJson(a.key), row);
+async function insertRecord(st: ApplyState): Promise<ApplyResult> {
+  const { ctx, a, cache, provenance, now, entityKey } = st;
+  const { db } = ctx;
+  if (ctx.dryRun) {
     ctx.counters.inserted++;
-    await write(recordRevisions, {
+    return { id: null, action: st.passed ? "inserted" : "pending" };
+  }
+  if (!st.passed) return queueNewRecordCandidate(st);
+  // Client-generated ids let the row, its revision, verification and candidate records be
+  // written in batches.
+  await supersedeResolvedRecordCandidate(ctx, a.tableName, entityKey);
+  const id = crypto.randomUUID();
+  const row: Values = { id, ...a.key, ...a.values };
+  if (provenance) {
+    row.snapshotId = a.snapshotId;
+    row.parserVersion = a.parserVersion ?? null;
+    row.verificationStatus = "verified";
+    row.verifiedAt = now;
+    row.confidence = a.confidence ?? 1;
+  }
+  const write = (table: PgTable, values: Values) =>
+    cache
+      ? (bufferInsert(ctx, table, values), Promise.resolve())
+      : db
+          .insert(table)
+          .values(values as never)
+          .then(() => undefined);
+  await write(a.table, row);
+  cache?.set(keyJson(a.key), row);
+  ctx.counters.inserted++;
+  await write(recordRevisions, {
+    lawSchoolId: a.lawSchoolId,
+    entityTable: a.tableName,
+    entityId: id,
+    field: "__created__",
+    oldValue: null,
+    newValue: a.values,
+    snapshotId: a.snapshotId,
+    appliedBy: `ingestion:${ctx.job}`,
+  });
+  if (provenance) {
+    await write(verificationRecords, {
       lawSchoolId: a.lawSchoolId,
       entityTable: a.tableName,
       entityId: id,
-      field: "__created__",
-      oldValue: null,
-      newValue: a.values,
+      status: "verified",
+      method: "deterministic_validation",
+      checks: st.checks,
+      verifiedBy: `ingestion:${ctx.job}`,
       snapshotId: a.snapshotId,
-      appliedBy: `ingestion:${ctx.job}`,
     });
-    if (provenance) {
-      await write(verificationRecords, {
-        lawSchoolId: a.lawSchoolId,
-        entityTable: a.tableName,
-        entityId: id,
-        status: "verified",
-        method: "deterministic_validation",
-        checks,
-        verifiedBy: `ingestion:${ctx.job}`,
-        snapshotId: a.snapshotId,
-      });
-    }
-    return { id, action: "inserted" };
   }
+  return { id, action: "inserted" };
+}
 
+/**
+ * Evidence hierarchy: a value from a lower-authority source (higher authority_level) never
+ * silently replaces one that came from a higher-authority source. It goes to review instead.
+ */
+async function hasLowerAuthority(st: ApplyState, existing: Values): Promise<boolean> {
+  const { ctx, a } = st;
+  if (
+    st.provenance &&
+    a.snapshotId &&
+    existing.snapshotId &&
+    existing.snapshotId !== a.snapshotId
+  ) {
+    const [was, incoming] = await Promise.all([
+      snapshotAuthority(ctx, String(existing.snapshotId)),
+      snapshotAuthority(ctx, a.snapshotId),
+    ]);
+    return was !== null && incoming !== null && !mayReplaceWithoutReview(was, incoming);
+  }
+  return false;
+}
+
+/**
+ * Record a candidate change for one changed field and, when it may be applied, its revision.
+ * Returns true when the field was applied (added to `apply`), false when it stays pending.
+ */
+async function proposeFieldChange(
+  st: ApplyState,
+  existing: Values,
+  id: string,
+  field: string,
+  guard: { protectedFields: Set<string>; lowerAuthority: boolean },
+  apply: Values,
+): Promise<boolean> {
+  const { ctx, a, passed, entityKey } = st;
+  const { db } = ctx;
+  const { protectedFields, lowerAuthority } = guard;
+  const canApply = passed && !protectedFields.has(field) && !lowerAuthority;
+  if (
+    !canApply &&
+    !(await prepareCandidateSlot(db, a.tableName, { ...entityKey, id }, field, a.values[field]))
+  ) {
+    return false;
+  }
+  const [cand] = await db
+    .insert(candidateChanges)
+    .values({
+      runId: ctx.runId,
+      lawSchoolId: a.lawSchoolId,
+      entityTable: a.tableName,
+      entityKey: { ...entityKey, id },
+      field,
+      oldValue: existing[field] ?? null,
+      newValue: a.values[field] ?? null,
+      snapshotId: a.snapshotId,
+      evidenceExcerpt: a.evidence ?? null,
+      confidence: a.confidence ?? 1,
+      validationPassed: passed,
+      validationErrors: [
+        ...st.errs,
+        ...(protectedFields.has(field) ? ["field protected by manual override"] : []),
+        ...(lowerAuthority ? ["source has lower authority than the current value's source"] : []),
+      ],
+      status: canApply ? "auto_approved" : "pending",
+    })
+    .returning({ id: candidateChanges.id });
+  ctx.counters.candidates++;
+  if (!canApply) return false;
+  apply[field] = a.values[field];
+  await db.insert(recordRevisions).values({
+    lawSchoolId: a.lawSchoolId,
+    entityTable: a.tableName,
+    entityId: id,
+    field,
+    oldValue: existing[field] ?? null,
+    newValue: a.values[field] ?? null,
+    snapshotId: a.snapshotId,
+    candidateChangeId: cand!.id,
+    appliedBy: `ingestion:${ctx.job}`,
+  });
+  return true;
+}
+
+async function updateRecord(st: ApplyState, existing: Values): Promise<ApplyResult> {
+  const { ctx, a, provenance, now } = st;
+  const { db } = ctx;
+  const cols = getTableColumns(a.table);
   const id = String(existing.id);
   const changed = Object.keys(a.values).filter(
     (f) => cols[f] && !valuesEqual(existing[f], a.values[f]),
@@ -603,64 +698,19 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
   // The row being changed may still be buffered (duplicate key within one source file).
   if (ctx.buffer.size) await flush(ctx);
   const protectedFields = await activeOverrideFields(db, a.tableName, id);
-  // Evidence hierarchy: a value from a lower-authority source (higher authority_level) never
-  // silently replaces one that came from a higher-authority source. It goes to review instead.
-  let lowerAuthority = false;
-  if (provenance && a.snapshotId && existing.snapshotId && existing.snapshotId !== a.snapshotId) {
-    const [was, incoming] = await Promise.all([
-      snapshotAuthority(ctx, String(existing.snapshotId)),
-      snapshotAuthority(ctx, a.snapshotId),
-    ]);
-    lowerAuthority = was !== null && incoming !== null && !mayReplaceWithoutReview(was, incoming);
-  }
+  const lowerAuthority = await hasLowerAuthority(st, existing);
   const apply: Values = {};
   let pending = 0;
   for (const field of changed) {
-    const canApply = passed && !protectedFields.has(field) && !lowerAuthority;
-    if (
-      !canApply &&
-      !(await prepareCandidateSlot(db, a.tableName, { ...entityKey, id }, field, a.values[field]))
-    ) {
-      pending++;
-      continue;
-    }
-    const [cand] = await db
-      .insert(candidateChanges)
-      .values({
-        runId: ctx.runId,
-        lawSchoolId: a.lawSchoolId,
-        entityTable: a.tableName,
-        entityKey: { ...entityKey, id },
-        field,
-        oldValue: existing[field] ?? null,
-        newValue: a.values[field] ?? null,
-        snapshotId: a.snapshotId,
-        evidenceExcerpt: a.evidence ?? null,
-        confidence: a.confidence ?? 1,
-        validationPassed: passed,
-        validationErrors: [
-          ...errs,
-          ...(protectedFields.has(field) ? ["field protected by manual override"] : []),
-          ...(lowerAuthority ? ["source has lower authority than the current value's source"] : []),
-        ],
-        status: canApply ? "auto_approved" : "pending",
-      })
-      .returning({ id: candidateChanges.id });
-    ctx.counters.candidates++;
-    if (canApply) {
-      apply[field] = a.values[field];
-      await db.insert(recordRevisions).values({
-        lawSchoolId: a.lawSchoolId,
-        entityTable: a.tableName,
-        entityId: id,
-        field,
-        oldValue: existing[field] ?? null,
-        newValue: a.values[field] ?? null,
-        snapshotId: a.snapshotId,
-        candidateChangeId: cand!.id,
-        appliedBy: `ingestion:${ctx.job}`,
-      });
-    } else pending++;
+    const applied = await proposeFieldChange(
+      st,
+      existing,
+      id,
+      field,
+      { protectedFields, lowerAuthority },
+      apply,
+    );
+    if (!applied) pending++;
   }
 
   if (Object.keys(apply).length > 0) {
@@ -682,6 +732,31 @@ export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyR
     ctx.counters.updated++;
   }
   return { id, action: pending > 0 && Object.keys(apply).length === 0 ? "pending" : "updated" };
+}
+
+export async function applyRecord(ctx: RunContext, a: ApplyArgs): Promise<ApplyResult> {
+  const { db } = ctx;
+  const provenance = a.provenance ?? true;
+  const checks = a.checks ?? [];
+  const passed = allPassed(checks);
+  const errs = failures(checks);
+  ctx.counters.seen++;
+
+  const cache = ctx.preloaded.get(a.table);
+  let existing: Values | undefined;
+  if (cache) existing = cache.get(keyJson(a.key));
+  else
+    existing = (
+      (await db.select().from(a.table).where(whereKey(a.table, a.key)).limit(1)) as Values[]
+    )[0];
+  const now = new Date();
+  const entityKey = Object.fromEntries(
+    Object.entries(a.key).map(([k, v]) => [k, v === null || typeof v === "number" ? v : String(v)]),
+  ) as Record<string, string | number | null>;
+
+  const st: ApplyState = { ctx, a, provenance, checks, passed, errs, cache, now, entityKey };
+  if (!existing) return insertRecord(st);
+  return updateRecord(st, existing);
 }
 
 /** Latest snapshot for a source/url, used by change detection to skip unchanged documents. */

@@ -36,6 +36,29 @@ const NEGATIVE =
 
 export type LinkCandidate = { url: string; text: string; score: number };
 
+/** A link's href resolved to an absolute same-site http(s) URL without a fragment, or null. */
+function resolveSameSiteLink(hrefRaw: string, baseUrl: string): URL | null {
+  if (!hrefRaw || hrefRaw.startsWith("#") || /^(javascript|mailto|tel):/i.test(hrefRaw))
+    return null;
+  let url: URL;
+  try {
+    url = new URL(hrefRaw, baseUrl);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  url.hash = "";
+  return sameSite(url.toString(), baseUrl) ? url : null;
+}
+
+/** Score of a link's path and text, or null when it points at a non-J.D. page. */
+function admissionsScore(hay: string): number | null {
+  if (NEGATIVE.test(hay) && !/j\.?d\.?[-\s_]*admission/i.test(hay)) return null;
+  let score = 0;
+  for (const [p, w] of POSITIVE) if (p.test(hay)) score += w;
+  return score;
+}
+
 /** Extract and score links that look like J.D. admissions pages. */
 export function scoreLinks(html: string, baseUrl: string): LinkCandidate[] {
   const out = new Map<string, LinkCandidate>();
@@ -48,22 +71,11 @@ export function scoreLinks(html: string, baseUrl: string): LinkCandidate[] {
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 120);
-    if (!hrefRaw || hrefRaw.startsWith("#") || /^(javascript|mailto|tel):/i.test(hrefRaw)) continue;
-    let url: URL;
-    try {
-      url = new URL(hrefRaw, baseUrl);
-    } catch {
-      continue;
-    }
-    if (url.protocol !== "https:" && url.protocol !== "http:") continue;
-    url.hash = "";
+    const url = resolveSameSiteLink(hrefRaw, baseUrl);
+    if (!url) continue;
     const key = url.toString();
-    if (!sameSite(key, baseUrl)) continue;
-    const hay = `${url.pathname} ${text}`;
-    if (NEGATIVE.test(hay) && !/j\.?d\.?[-\s_]*admission/i.test(hay)) continue;
-    let score = 0;
-    for (const [p, w] of POSITIVE) if (p.test(hay)) score += w;
-    if (score < 3) continue;
+    const score = admissionsScore(`${url.pathname} ${text}`);
+    if (score === null || score < 3) continue;
     const prev = out.get(key);
     if (!prev || prev.score < score) out.set(key, { url: key, text, score });
   }

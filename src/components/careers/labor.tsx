@@ -12,7 +12,7 @@ import { DataTable, Td, Th } from "@/components/ui/table";
  */
 
 /** Shown when no verified figure exists. `mapped`: the catalog maps an occupation, but no verified row is on file. */
-export function NoLaborFigure({ title, mapped }: { title: string; mapped: boolean }) {
+export function NoLaborFigure({ title, mapped }: Readonly<{ title: string; mapped: boolean }>) {
   return (
     <div className="border-border bg-band-warm rounded-lg border px-5 py-5">
       <p className="font-semibold">{NOT_REPORTED}</p>
@@ -34,7 +34,7 @@ export function NoLaborFigure({ title, mapped }: { title: string; mapped: boolea
   );
 }
 
-function SourceLine({ labor }: { labor: LaborRow }) {
+function SourceLine({ labor }: Readonly<{ labor: LaborRow }>) {
   const href = safeExternalUrl(labor.source_url);
   return (
     <p className="t-meta mt-3 max-w-[44rem]">
@@ -56,7 +56,7 @@ function SourceLine({ labor }: { labor: LaborRow }) {
  * Pay and outlook as one table: each figure with the period it describes, followed by what the
  * figures mean and where they come from.
  */
-export function LaborFigures({ labor }: { labor: LaborRow }) {
+export function LaborFigures({ labor }: Readonly<{ labor: LaborRow }>) {
   const wage = formatWage(labor.median_annual_wage);
   return (
     <div>

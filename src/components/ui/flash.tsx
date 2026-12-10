@@ -15,11 +15,8 @@ export function FlashMessage({ sp }: { sp: Record<string, string | string[] | un
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {text}
     </div>
   ) : (
-    <div
-      role="status"
-      className="border-success/30 bg-success-soft text-success mb-4 flex items-start gap-2 rounded-lg border px-4 py-3 text-sm"
-    >
+    <output className="border-success/30 bg-success-soft text-success mb-4 flex items-start gap-2 rounded-lg border px-4 py-3 text-sm">
       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {text}
-    </div>
+    </output>
   );
 }

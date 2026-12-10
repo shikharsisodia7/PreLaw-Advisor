@@ -9,12 +9,12 @@ export function WorkspaceHeader({
   title,
   description,
   actions,
-}: {
+}: Readonly<{
   section: string;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
-}) {
+}>) {
   return (
     <header className="border-border flex flex-wrap items-end justify-between gap-4 border-b pb-5">
       <div className="min-w-0">
@@ -37,14 +37,14 @@ export function WorkspaceSection({
   action,
   children,
   className,
-}: {
+}: Readonly<{
   id: string;
   title: string;
   description?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <section aria-labelledby={`${id}-h`} className={className}>
       <div className="border-border flex flex-wrap items-end justify-between gap-3 border-b pb-2.5">

@@ -56,10 +56,10 @@ async function onRevokeAll(fd: FormData) {
 export default async function AdvisorSharingPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Promise<{ advisorId: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const [{ advisorId: raw }, sp] = await Promise.all([params, searchParams]);
   const advisorId = decodeURIComponent(raw);
   if (!ADVISOR_ID.test(advisorId)) notFound();
@@ -105,7 +105,8 @@ export default async function AdvisorSharingPage({
               </thead>
               <tbody>
                 {grants.map((g) => {
-                  const what = `${scopeLabel(g.scope)}${g.itemId ? `: ${titles.get(g.itemId) ?? "Item"}` : ""}`;
+                  const itemSuffix = g.itemId ? `: ${titles.get(g.itemId) ?? "Item"}` : "";
+                  const what = `${scopeLabel(g.scope)}${itemSuffix}`;
                   return (
                     <tr key={g.id}>
                       <Td className="font-semibold">{what}</Td>

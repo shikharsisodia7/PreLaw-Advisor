@@ -2,10 +2,10 @@
 
 export default function GlobalError({
   reset,
-}: {
+}: Readonly<{
   error: Error & { digest?: string };
   reset: () => void;
-}) {
+}>) {
   return (
     <html lang="en">
       <body

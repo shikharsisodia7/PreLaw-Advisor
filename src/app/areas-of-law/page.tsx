@@ -15,7 +15,13 @@ export const metadata: Metadata = {
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
-export default async function AreasPage({ searchParams }: { searchParams: SP }) {
+function areasTitle(q: string, matched: number, total: number): string {
+  if (!q) return `${total} areas of law`;
+  if (!matched) return `No area matches “${q}”`;
+  return `${matched} ${matched === 1 ? "area matches" : "areas match"} “${q}”`;
+}
+
+export default async function AreasPage({ searchParams }: Readonly<{ searchParams: SP }>) {
   const sp = await searchParams;
   const q = ((Array.isArray(sp.q) ? sp.q[0] : sp.q) ?? "").slice(0, 80).trim();
   const [all, counts] = await Promise.all([listAreas(), taxonomyCounts()]);
@@ -90,13 +96,7 @@ export default async function AreasPage({ searchParams }: { searchParams: SP }) 
       >
         <section aria-labelledby="results-h" className="min-w-0">
           <ResultsHeader
-            title={
-              q
-                ? groups.length
-                  ? `${groups.length} ${groups.length === 1 ? "area matches" : "areas match"} “${q}”`
-                  : `No area matches “${q}”`
-                : `${counts.areas} areas of law`
-            }
+            title={areasTitle(q, groups.length, counts.areas)}
             meta={
               q ? (
                 <>

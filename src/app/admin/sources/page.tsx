@@ -12,6 +12,16 @@ import { authorityLabel, FRESHNESS_LABELS, sourceFreshness } from "@/lib/data-re
 
 export const dynamic = "force-dynamic";
 
+/** Replacement that backslash-escapes LIKE wildcards matched by the pattern. */
+const LIKE_ESCAPE = String.raw`\$&`;
+
+function freshnessTone(state: string): "success" | "danger" | "warning" | "neutral" {
+  if (state === "current") return "success";
+  if (state === "overdue") return "danger";
+  if (state === "due") return "warning";
+  return "neutral";
+}
+
 const METHOD: Record<string, string> = {
   api: "API",
   download: "Official download",
@@ -27,9 +37,9 @@ const ACCESS: Record<string, string> = {
 
 export default async function SourcesPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   await requireAdminPage("/admin/sources");
   const sp = await searchParams;
   const q = sp.q?.slice(0, 100);
@@ -48,7 +58,7 @@ export default async function SourcesPage({
         byteSize: sourceSnapshots.byteSize,
       })
       .from(sourceSnapshots)
-      .where(q ? ilike(sourceSnapshots.title, `%${q.replace(/[%_\\]/g, "\\$&")}%`) : undefined)
+      .where(q ? ilike(sourceSnapshots.title, `%${q.replace(/[%_\\]/g, LIKE_ESCAPE)}%`) : undefined)
       .orderBy(desc(sourceSnapshots.retrievedAt))
       .limit(100),
   ]);
@@ -110,19 +120,7 @@ export default async function SourcesPage({
                     <Td>{ACCESS[s.automatedAccess] ?? s.automatedAccess}</Td>
                     <Td>{at ? at.toLocaleDateString("en-US") : "Never"}</Td>
                     <Td>
-                      <Badge
-                        tone={
-                          f.state === "current"
-                            ? "success"
-                            : f.state === "overdue"
-                              ? "danger"
-                              : f.state === "due"
-                                ? "warning"
-                                : "neutral"
-                        }
-                      >
-                        {FRESHNESS_LABELS[f.state]}
-                      </Badge>
+                      <Badge tone={freshnessTone(f.state)}>{FRESHNESS_LABELS[f.state]}</Badge>
                       {s.verificationFrequencyDays ? (
                         <div className="text-fg-muted text-xs">
                           every {s.verificationFrequencyDays} days

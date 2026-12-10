@@ -1,4 +1,3 @@
-import { CAREER_FAMILIES } from "@/db/schema/careers";
 import type {
   CareerFamily,
   CareerPathway,
@@ -9,7 +8,7 @@ import type {
 
 /** Domain labels for the Legal Career Explorer. Meaning is carried by text, never color. */
 
-export { CAREER_FAMILIES };
+export { CAREER_FAMILIES } from "@/db/schema/careers";
 
 export const FAMILY_LABELS: Record<CareerFamily, { label: string; description: string }> = {
   business: {

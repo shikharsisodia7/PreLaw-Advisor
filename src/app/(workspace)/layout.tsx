@@ -7,7 +7,9 @@ import { workspaceProgress } from "@/server/workspace-progress";
 import { WorkspaceFrame } from "@/components/workspace/workspace-nav";
 
 /** Every page under (workspace) requires a signed-in user (checked on the server). */
-export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
+export default async function WorkspaceLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   const path = (await headers()).get("x-pathname") ?? "/dashboard";
   const user = await requireUser(path);
   const [advisor, state] = await Promise.all([

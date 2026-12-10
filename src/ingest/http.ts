@@ -171,11 +171,22 @@ async function throttleHost(host: string, minIntervalMs: number): Promise<void> 
 
 export type RobotsRules = { allow: string[]; disallow: string[]; crawlDelayMs: number | null };
 
+type RobotsGroup = { agents: string[]; allow: string[]; disallow: string[]; delay: number | null };
+
+/** Apply one non-agent robots.txt line to the group it belongs to. */
+function applyRobotsRule(group: RobotsGroup, field: string, value: string) {
+  if (field === "allow" && value) group.allow.push(value);
+  else if (field === "disallow" && value) group.disallow.push(value);
+  else if (field === "crawl-delay") {
+    const n = Number(value);
+    if (Number.isFinite(n) && n >= 0) group.delay = n * 1000;
+  }
+}
+
 /** Parse robots.txt, returning the rules that apply to our agent (or `*`). */
 export function parseRobots(text: string, agentToken = "prelawadvisorbot"): RobotsRules {
-  type Group = { agents: string[]; allow: string[]; disallow: string[]; delay: number | null };
-  const groups: Group[] = [];
-  let current: Group | null = null;
+  const groups: RobotsGroup[] = [];
+  let current: RobotsGroup | null = null;
   let lastWasAgent = false;
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.replace(/#.*$/, "").trim();
@@ -194,13 +205,7 @@ export function parseRobots(text: string, agentToken = "prelawadvisorbot"): Robo
       continue;
     }
     lastWasAgent = false;
-    if (!current) continue;
-    if (field === "allow" && value) current.allow.push(value);
-    else if (field === "disallow" && value) current.disallow.push(value);
-    else if (field === "crawl-delay") {
-      const n = Number(value);
-      if (Number.isFinite(n) && n >= 0) current.delay = n * 1000;
-    }
+    if (current) applyRobotsRule(current, field, value);
   }
   const specific = groups.find((g) => g.agents.some((a) => a !== "*" && agentToken.includes(a)));
   const wildcard = groups.find((g) => g.agents.includes("*"));
@@ -214,7 +219,7 @@ function patternToRegex(pattern: string): RegExp {
   const anchored = pattern.endsWith("$");
   const body = (anchored ? pattern.slice(0, -1) : pattern)
     .split("*")
-    .map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .map((p) => p.replace(/[.+?^${}()|[\]\\]/g, String.raw`\$&`))
     .join(".*");
   return new RegExp(`^${body}${anchored ? "$" : ""}`);
 }
@@ -266,6 +271,147 @@ export async function robotsAllows(url: string): Promise<boolean> {
 
 // ── fetch ───────────────────────────────────────────────────────────────────
 
+/**
+ * Check robots.txt for the URL. Returns the failure to report when it is disallowed, else the
+ * host interval to use (raised to the site's crawl-delay, capped at 30 s).
+ */
+async function robotsGate(
+  parsed: URL,
+  url: string,
+  minHostIntervalMs: number,
+): Promise<FetchFailure | number> {
+  const rules = await getRobots(parsed.origin);
+  if (!isPathAllowed(rules, parsed.pathname + parsed.search)) {
+    return {
+      ok: false,
+      url,
+      status: null,
+      code: "robots_disallowed",
+      message: "Disallowed by robots.txt",
+    };
+  }
+  if (rules.crawlDelayMs) return Math.max(minHostIntervalMs, Math.min(rules.crawlDelayMs, 30_000));
+  return minHostIntervalMs;
+}
+
+/** A non-2xx response: the failure, the server's Retry-After, and whether to try again. */
+async function httpFailure(
+  res: Response,
+  url: string,
+): Promise<{ failure: FetchFailure; retryAfter: number; retry: boolean }> {
+  const failure: FetchFailure = {
+    ok: false,
+    url,
+    status: res.status,
+    code: "http_error",
+    message: `HTTP ${res.status} ${res.statusText}`,
+  };
+  await res.body?.cancel();
+  const retryAfter = retryAfterMs(res.headers.get("retry-after"));
+  // A server asking for a long pause is respected by giving up, not by hammering sooner.
+  if (retryAfter > RETRY_AFTER_CAP_MS) return { failure, retryAfter, retry: false };
+  return { failure, retryAfter, retry: res.status === 429 || res.status >= 500 };
+}
+
+/** Read a 2xx response body, enforcing the expected content type and the size limit. */
+async function readResponse(
+  res: Response,
+  url: string,
+  opts: { accept: RegExp | undefined; maxBytes: number; cache: FetchOptions["cache"] },
+): Promise<FetchResult> {
+  const { accept, maxBytes, cache } = opts;
+  const contentType = res.headers.get("content-type") ?? "";
+  if (accept && !accept.test(contentType)) {
+    await res.body?.cancel();
+    return {
+      ok: false,
+      url,
+      status: res.status,
+      code: "content_type",
+      message: `Unexpected content type "${contentType}"`,
+    };
+  }
+  const declared = Number(res.headers.get("content-length") ?? 0);
+  if (declared > maxBytes) {
+    await res.body?.cancel();
+    return {
+      ok: false,
+      url,
+      status: res.status,
+      code: "too_large",
+      message: `Body ${declared} > ${maxBytes}`,
+    };
+  }
+  const body = Buffer.from(await res.arrayBuffer());
+  if (body.byteLength > maxBytes) {
+    return {
+      ok: false,
+      url,
+      status: res.status,
+      code: "too_large",
+      message: `Body exceeds ${maxBytes}`,
+    };
+  }
+  const success: FetchSuccess = {
+    ok: true,
+    url,
+    finalUrl: res.url || url,
+    status: res.status,
+    contentType,
+    body,
+    retrievedAt: new Date(),
+  };
+  if (cache) await writeCache(success);
+  return success;
+}
+
+function thrownFailure(err: unknown, url: string): FetchFailure {
+  const isTimeout =
+    err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+  return {
+    ok: false,
+    url,
+    status: null,
+    code: isTimeout ? "timeout" : "network",
+    message: err instanceof Error ? err.message : String(err),
+  };
+}
+
+/** The per-host interval (robots.txt may lengthen it), or the failure when robots disallows. */
+async function hostIntervalFor(
+  parsed: URL,
+  url: string,
+  respectRobots: boolean,
+  minHostIntervalMs: number,
+): Promise<FetchFailure | number> {
+  if (!respectRobots) return minHostIntervalMs;
+  return robotsGate(parsed, url, minHostIntervalMs);
+}
+
+/** Exponential backoff with jitter, never shorter than the server's Retry-After. */
+function retryDelayMs(attempt: number, retryAfter: number): number {
+  return Math.max(retryAfter, Math.min(1_000 * 2 ** attempt, 20_000) + randomInt(500));
+}
+
+/** The URL parsed, when it is an absolute http(s) URL. */
+function httpUrl(url: string): URL | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A fresh cached copy whose content type is acceptable, or null. */
+async function acceptableCacheHit(
+  url: string,
+  accept: RegExp | undefined,
+): Promise<FetchSuccess | null> {
+  const hit = await readCache(url);
+  return hit && (!accept || accept.test(hit.contentType)) ? hit : null;
+}
+
 export async function politeFetch(url: string, opts: FetchOptions = {}): Promise<FetchResult> {
   const {
     timeoutMs = 45_000,
@@ -278,40 +424,23 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
     cache = false,
   } = opts;
 
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("protocol");
-  } catch {
+  const parsed = httpUrl(url);
+  if (!parsed) {
     return { ok: false, url, status: null, code: "invalid_url", message: `Invalid URL: ${url}` };
   }
 
-  let hostInterval = minHostIntervalMs;
-  if (respectRobots) {
-    const rules = await getRobots(parsed.origin);
-    if (!isPathAllowed(rules, parsed.pathname + parsed.search)) {
-      return {
-        ok: false,
-        url,
-        status: null,
-        code: "robots_disallowed",
-        message: "Disallowed by robots.txt",
-      };
-    }
-    if (rules.crawlDelayMs)
-      hostInterval = Math.max(hostInterval, Math.min(rules.crawlDelayMs, 30_000));
-  }
+  const hostInterval = await hostIntervalFor(parsed, url, respectRobots, minHostIntervalMs);
+  if (typeof hostInterval !== "number") return hostInterval;
 
   if (cache === true) {
-    const hit = await readCache(url);
-    if (hit && (!accept || accept.test(hit.contentType))) return hit;
+    const hit = await acceptableCacheHit(url, accept);
+    if (hit) return hit;
   }
 
   let lastFailure: FetchFailure | null = null;
   let retryAfter = 0;
   for (let attempt = 0; attempt <= retries; attempt++) {
-    if (attempt > 0)
-      await sleep(Math.max(retryAfter, Math.min(1_000 * 2 ** attempt, 20_000) + randomInt(500)));
+    if (attempt > 0) await sleep(retryDelayMs(attempt, retryAfter));
     await acquire();
     try {
       await throttleHost(parsed.host, hostInterval);
@@ -320,74 +449,16 @@ export async function politeFetch(url: string, opts: FetchOptions = {}): Promise
         redirect: "follow",
         signal: AbortSignal.timeout(timeoutMs),
       });
-      const contentType = res.headers.get("content-type") ?? "";
       if (!res.ok) {
-        lastFailure = {
-          ok: false,
-          url,
-          status: res.status,
-          code: "http_error",
-          message: `HTTP ${res.status} ${res.statusText}`,
-        };
-        await res.body?.cancel();
-        retryAfter = retryAfterMs(res.headers.get("retry-after"));
-        // A server asking for a long pause is respected by giving up, not by hammering sooner.
-        if (retryAfter > RETRY_AFTER_CAP_MS) return lastFailure;
-        if (res.status === 429 || res.status >= 500) continue;
+        const outcome = await httpFailure(res, url);
+        lastFailure = outcome.failure;
+        retryAfter = outcome.retryAfter;
+        if (outcome.retry) continue;
         return lastFailure;
       }
-      if (accept && !accept.test(contentType)) {
-        await res.body?.cancel();
-        return {
-          ok: false,
-          url,
-          status: res.status,
-          code: "content_type",
-          message: `Unexpected content type "${contentType}"`,
-        };
-      }
-      const declared = Number(res.headers.get("content-length") ?? 0);
-      if (declared > maxBytes) {
-        await res.body?.cancel();
-        return {
-          ok: false,
-          url,
-          status: res.status,
-          code: "too_large",
-          message: `Body ${declared} > ${maxBytes}`,
-        };
-      }
-      const body = Buffer.from(await res.arrayBuffer());
-      if (body.byteLength > maxBytes) {
-        return {
-          ok: false,
-          url,
-          status: res.status,
-          code: "too_large",
-          message: `Body exceeds ${maxBytes}`,
-        };
-      }
-      const success: FetchSuccess = {
-        ok: true,
-        url,
-        finalUrl: res.url || url,
-        status: res.status,
-        contentType,
-        body,
-        retrievedAt: new Date(),
-      };
-      if (cache) await writeCache(success);
-      return success;
+      return await readResponse(res, url, { accept, maxBytes, cache });
     } catch (err) {
-      const isTimeout =
-        err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
-      lastFailure = {
-        ok: false,
-        url,
-        status: null,
-        code: isTimeout ? "timeout" : "network",
-        message: err instanceof Error ? err.message : String(err),
-      };
+      lastFailure = thrownFailure(err, url);
     } finally {
       release();
     }

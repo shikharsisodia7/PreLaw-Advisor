@@ -17,8 +17,8 @@ export function YearPicker({
   years,
   selected,
   label,
-  format = (y) => String(y),
-}: {
+  format = String,
+}: Readonly<{
   school: School;
   tab: string;
   param: string;
@@ -26,7 +26,7 @@ export function YearPicker({
   selected: number | string | null;
   label: string;
   format?: (y: number | string) => string;
-}) {
+}>) {
   if (years.length <= 1) return null;
   return (
     <nav aria-label={label} className="flex flex-wrap items-center gap-1.5 text-sm">
@@ -49,11 +49,11 @@ export function SectionHeading({
   children,
   id,
   source,
-}: {
+}: Readonly<{
   children: ReactNode;
   id?: string;
   source?: ReactNode;
-}) {
+}>) {
   return (
     <div className="border-rule mb-5 flex flex-wrap items-end justify-between gap-2 border-b pb-2.5">
       <h2 id={id} className="t-h3 text-[1.375rem]">
@@ -64,7 +64,7 @@ export function SectionHeading({
   );
 }
 
-export function KeyValue({ items }: { items: { k: ReactNode; v: ReactNode }[] }) {
+export function KeyValue({ items }: Readonly<{ items: { k: ReactNode; v: ReactNode }[] }>) {
   return (
     <dl className="divide-border border-border divide-y border-y">
       {items.map((it, i) => (
@@ -80,6 +80,6 @@ export function KeyValue({ items }: { items: { k: ReactNode; v: ReactNode }[] })
   );
 }
 
-export function Note({ children }: { children: ReactNode }) {
+export function Note({ children }: Readonly<{ children: ReactNode }>) {
   return <p className="text-fg-muted mt-3 text-xs leading-relaxed">{children}</p>;
 }

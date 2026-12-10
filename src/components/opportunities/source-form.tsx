@@ -21,7 +21,10 @@ export type SourceDefaults = Partial<{
 }>;
 
 /** Registry fields. Automated access must reflect a robots.txt and terms check by a person. */
-export function SourceFields({ d, prefix = "s" }: { d: SourceDefaults; prefix?: string }) {
+export function SourceFields({
+  d,
+  prefix = "s",
+}: Readonly<{ d: SourceDefaults; prefix?: string }>) {
   const id = (k: string) => `${prefix}-${k}`;
   return (
     <div className="space-y-4">

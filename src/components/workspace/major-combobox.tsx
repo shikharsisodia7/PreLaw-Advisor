@@ -20,14 +20,14 @@ export function MajorCombobox({
   defaultText = "",
   defaultCode = "",
   hint,
-}: {
+}: Readonly<{
   /** Field prefix: submits `${name}Text` and `${name}Code`. */
   name: string;
   label: string;
   defaultText?: string;
   defaultCode?: string;
   hint?: string;
-}) {
+}>) {
   const id = useId();
   const [text, setText] = useState(defaultText);
   const [code, setCode] = useState(defaultCode);

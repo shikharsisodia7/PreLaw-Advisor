@@ -33,11 +33,21 @@ const label = (s: DimensionState) => (s === "unresolved" ? "Unresolved" : COVERA
 const short = (d: CoverageDimension) =>
   DIMENSION_LABELS[d].split(" (")[0]!.replace("Current-cycle ", "").replace("Current ", "");
 
+function stateClass(st: DimensionState): string {
+  if (st === "verified_present") return "text-success";
+  return isResolved(st) ? "text-fg-muted" : "text-danger font-semibold";
+}
+
+function cellTitle(st: DimensionState, reason: string | undefined): string {
+  const suffix = reason ? `: ${reason}` : "";
+  return `${label(st)}${suffix}`;
+}
+
 export default async function HealthPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   await requireAdminPage("/admin/health");
   const sp = await searchParams;
   const report = await buildCoverageReport(getDb());
@@ -49,6 +59,7 @@ export default async function HealthPage({
   const rows = dim
     ? report.schools.filter((s) => (mode === "value" ? !s[dim] : !isResolved(s.states[dim])))
     : report.schools;
+  const dimSuffix = dim ? ` · ${DIMENSION_LABELS[dim]}` : "";
   return (
     <div className="space-y-10">
       <AdminHeader
@@ -121,7 +132,7 @@ export default async function HealthPage({
       <WorkspaceSection
         id="schools"
         title="Per school"
-        description={`${rows.length} schools${dim ? ` · ${DIMENSION_LABELS[dim]}` : ""}`}
+        description={`${rows.length} schools${dimSuffix}`}
       >
         <div className="space-y-4">
           <FilterBar submitLabel="Apply" reset="/admin/health">
@@ -184,17 +195,9 @@ export default async function HealthPage({
                         <td
                           key={d}
                           className="px-2 py-1.5 text-center"
-                          title={`${label(st)}${s.reasons[d] ? `: ${s.reasons[d]}` : ""}`}
+                          title={cellTitle(st, s.reasons[d])}
                         >
-                          <span
-                            className={
-                              st === "verified_present"
-                                ? "text-success"
-                                : isResolved(st)
-                                  ? "text-fg-muted"
-                                  : "text-danger font-semibold"
-                            }
-                          >
+                          <span className={stateClass(st)}>
                             {MARK[st]}
                             <span className="sr-only"> {label(st)}</span>
                           </span>

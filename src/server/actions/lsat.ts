@@ -48,14 +48,14 @@ const optText = (max: number) =>
     .max(max, `Must be ${max} characters or fewer`)
     .optional()
     .nullable()
-    .transform((s) => (s && s.trim() ? s.trim() : null));
+    .transform((s) => (s?.trim() ? s.trim() : null));
 const isoDate = z.string().refine(isIsoDate, "Choose a valid date");
 const optDate = z
   .string()
   .optional()
   .nullable()
   .refine((s) => !s || isIsoDate(s), "Choose a valid date")
-  .transform((s) => (s ? s : null));
+  .transform((s) => s || null);
 const optInt = (min: number, max: number, label: string) =>
   z
     .union([z.literal(""), z.null(), z.coerce.number()])

@@ -17,6 +17,58 @@ const REVIEW: CheckResult = {
   message: "Proposed from the wording of a program name",
 };
 
+type AreaLinkStats = {
+  programs: number;
+  proposed: number;
+  schools: number;
+  byArea: Record<string, number>;
+};
+type VerifiedProgram = {
+  id: string;
+  lawSchoolId: string;
+  slug: string;
+  kind: string;
+  name: string;
+  sourceUrl: string | null;
+  snapshotId: string | null;
+};
+
+/** Propose a link for every area of law the program's name matches, one at a time. */
+async function proposeAreaLinks(
+  ctx: RunContext,
+  p: VerifiedProgram,
+  areaIds: Map<string, string>,
+  onlyArea: string | undefined,
+  stats: AreaLinkStats,
+) {
+  for (const m of matchAreas(p.name, p.kind)) {
+    if (onlyArea && m.slug !== onlyArea) continue;
+    const areaId = areaIds.get(m.slug);
+    if (!areaId) continue;
+    const res = await applyRecord(ctx, {
+      table: programPracticeAreaLinks,
+      tableName: "program_practice_area_links",
+      key: { programId: p.id, practiceAreaId: areaId },
+      values: {
+        lawSchoolId: p.lawSchoolId,
+        matchMethod: "keyword",
+        matchedTerm: m.term,
+        sourceUrl: p.sourceUrl,
+      },
+      lawSchoolId: p.lawSchoolId,
+      snapshotId: p.snapshotId,
+      parserVersion: PARSER_VERSION_AREA_LINKS,
+      checks: [REVIEW],
+      confidence: m.confidence,
+      evidence: `“${p.name}” (${p.kind}) → ${m.slug}, matched on “${m.term}”`,
+    });
+    if (res.action === "pending") {
+      stats.proposed++;
+      stats.byArea[m.slug] = (stats.byArea[m.slug] ?? 0) + 1;
+    }
+  }
+}
+
 /**
  * Propose links between VERIFIED programs and areas of law. Programs still awaiting review
  * are skipped: evidence must rest on a program that is itself published.
@@ -45,32 +97,7 @@ export async function runAreaLinksJob(ctx: RunContext, opts: AreaLinksOptions = 
     if (!EVIDENCE_KINDS.has(p.kind)) continue;
     stats.programs++;
     schools.add(p.lawSchoolId);
-    for (const m of matchAreas(p.name, p.kind)) {
-      if (opts.area && m.slug !== opts.area) continue;
-      const areaId = areaIds.get(m.slug);
-      if (!areaId) continue;
-      const res = await applyRecord(ctx, {
-        table: programPracticeAreaLinks,
-        tableName: "program_practice_area_links",
-        key: { programId: p.id, practiceAreaId: areaId },
-        values: {
-          lawSchoolId: p.lawSchoolId,
-          matchMethod: "keyword",
-          matchedTerm: m.term,
-          sourceUrl: p.sourceUrl,
-        },
-        lawSchoolId: p.lawSchoolId,
-        snapshotId: p.snapshotId,
-        parserVersion: PARSER_VERSION_AREA_LINKS,
-        checks: [REVIEW],
-        confidence: m.confidence,
-        evidence: `“${p.name}” (${p.kind}) → ${m.slug}, matched on “${m.term}”`,
-      });
-      if (res.action === "pending") {
-        stats.proposed++;
-        stats.byArea[m.slug] = (stats.byArea[m.slug] ?? 0) + 1;
-      }
-    }
+    await proposeAreaLinks(ctx, p, areaIds, opts.area, stats);
   }
   stats.schools = schools.size;
   await refreshProgramStates(ctx);

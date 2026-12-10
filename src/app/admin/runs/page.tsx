@@ -11,11 +11,18 @@ import { WorkspaceSection } from "@/components/workspace/page-header";
 
 export const dynamic = "force-dynamic";
 
+function runStatusTone(status: string): "success" | "warning" | "info" | "danger" {
+  if (status === "succeeded") return "success";
+  if (status === "partial") return "warning";
+  if (status === "running") return "info";
+  return "danger";
+}
+
 export default async function RunsPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   await requireAdminPage("/admin/runs");
   const sp = await searchParams;
   const db = getDb();
@@ -34,14 +41,6 @@ export default async function RunsPage({
         .orderBy(desc(ingestionErrors.createdAt))
         .limit(200)
     : [];
-  const tone = (status: string) =>
-    status === "succeeded"
-      ? "success"
-      : status === "partial"
-        ? "warning"
-        : status === "running"
-          ? "info"
-          : "danger";
   return (
     <div>
       <AdminHeader
@@ -68,7 +67,7 @@ export default async function RunsPage({
                         ""
                       )}
                     </span>
-                    <Badge tone={tone(r.status)}>{humanize(r.status)}</Badge>
+                    <Badge tone={runStatusTone(r.status)}>{humanize(r.status)}</Badge>
                   </span>
                   <span className="text-fg-muted block text-xs font-normal">
                     {new Date(r.startedAt).toLocaleString("en-US")} · {r.errorCount} errors
@@ -94,7 +93,7 @@ export default async function RunsPage({
                     · triggered by {selected.triggeredBy}
                   </p>
                 </div>
-                <Badge tone={tone(selected.status)}>{humanize(selected.status)}</Badge>
+                <Badge tone={runStatusTone(selected.status)}>{humanize(selected.status)}</Badge>
               </div>
               <dl className="bg-border grid grid-cols-2 gap-px sm:grid-cols-3 xl:grid-cols-6">
                 {(

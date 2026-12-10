@@ -94,6 +94,13 @@ type Row = {
   any_error: string | null;
 };
 
+/** The crawl outcome recorded on a school's targets when this run did not crawl it. */
+function storedOutcome(r: Row): CrawlOutcome | null {
+  if (r.any_success) return "no_findings";
+  if (!r.any_error) return null;
+  return /robots|40[136]|429|503/.test(r.any_error) ? "blocked" : "unreachable";
+}
+
 /** Write the state of every admissions dimension for every active school and the cycle. */
 export async function refreshAdmissionsStates(
   ctx: RunContext,
@@ -122,15 +129,7 @@ export async function refreshAdmissionsStates(
 
   const tally: Record<string, Record<string, number>> = {};
   for (const r of rows.rows) {
-    const outcome: CrawlOutcome | null =
-      outcomes.get(r.id) ??
-      (r.any_success
-        ? "no_findings"
-        : r.any_error
-          ? /robots|40[136]|429|503/.test(r.any_error)
-            ? "blocked"
-            : "unreachable"
-          : null);
+    const outcome: CrawlOutcome | null = outcomes.get(r.id) ?? storedOutcome(r);
     const dims: [StateDimension, boolean, boolean][] = [
       ["applicationRequirements", r.v_req, r.p_req],
       ["applicationDeadline", r.v_deadline, r.p_deadline],
@@ -157,7 +156,9 @@ export async function refreshAdmissionsStates(
         sourceUrl: r.website_url,
         keepVerified: true,
       });
-      (tally[dimension] ??= {})[res.state] = (tally[dimension]![res.state] ?? 0) + 1;
+      const counts = tally[dimension] ?? {};
+      tally[dimension] = counts;
+      counts[res.state] = (counts[res.state] ?? 0) + 1;
     }
   }
   return tally;

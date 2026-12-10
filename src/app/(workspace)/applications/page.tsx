@@ -98,9 +98,9 @@ async function nextDates(userId: string, ids: string[], today: string) {
 
 export default async function ApplicationsPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/applications");
   const today = todayIn();

@@ -16,6 +16,12 @@ import { Field, FormMessage, Input, Textarea } from "@/components/ui/form";
  * advisor leaves the page. The text shown is the same whether or not an account uses the
  * address.
  */
+const COPY_MESSAGES: Record<"idle" | "copied" | "failed", string> = {
+  idle: "",
+  copied: "Copied to the clipboard.",
+  failed: "Could not copy. Select the link and copy it yourself.",
+};
+
 export function InvitationForm() {
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
@@ -107,11 +113,7 @@ export function InvitationForm() {
               Copy link
             </Button>
             <span className="t-meta" aria-live="polite">
-              {copied === "copied"
-                ? "Copied to the clipboard."
-                : copied === "failed"
-                  ? "Could not copy. Select the link and copy it yourself."
-                  : ""}
+              {COPY_MESSAGES[copied]}
             </span>
           </div>
         </section>

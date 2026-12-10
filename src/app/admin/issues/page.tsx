@@ -24,24 +24,25 @@ import { DataTable, Td, Th } from "@/components/ui/table";
 export const dynamic = "force-dynamic";
 const PAGE = 30;
 
+function pickStatus(raw: string | undefined): string {
+  if ((ISSUE_STATUSES as readonly string[]).includes(raw ?? "")) return raw!;
+  return raw === "all" ? "all" : "open";
+}
+
+function pickOneOf(allowed: readonly string[], raw: string | undefined): string | undefined {
+  return allowed.includes(raw ?? "") ? raw! : undefined;
+}
+
 export default async function IssuesPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   await requireAdminPage("/admin/issues");
   const sp = await searchParams;
-  const status = (ISSUE_STATUSES as readonly string[]).includes(sp.status ?? "")
-    ? sp.status!
-    : sp.status === "all"
-      ? "all"
-      : "open";
-  const origin = (ISSUE_ORIGINS as readonly string[]).includes(sp.origin ?? "")
-    ? sp.origin!
-    : undefined;
-  const category = (ISSUE_CATEGORIES as readonly string[]).includes(sp.category ?? "")
-    ? sp.category!
-    : undefined;
+  const status = pickStatus(sp.status);
+  const origin = pickOneOf(ISSUE_ORIGINS, sp.origin);
+  const category = pickOneOf(ISSUE_CATEGORIES, sp.category);
   const page = Math.max(1, Number(sp.page) || 1);
   const conds: SQL[] = [];
   if (status === "open") conds.push(sql`${issueReports.status} in ('new','under_review')`);
@@ -68,8 +69,9 @@ export default async function IssuesPage({
     ),
   ]);
   const n = Object.fromEntries(tally.rows.map((t) => [t.status, t.n]));
-  const qs = (p: number) =>
-    `/admin/issues?status=${status}${origin ? `&origin=${origin}` : ""}${category ? `&category=${category}` : ""}&page=${p}`;
+  const originQs = origin ? `&origin=${origin}` : "";
+  const categoryQs = category ? `&category=${category}` : "";
+  const qs = (p: number) => `/admin/issues?status=${status}${originQs}${categoryQs}&page=${p}`;
   const pages = Math.max(1, Math.ceil((total?.n ?? 0) / PAGE));
 
   return (

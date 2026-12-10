@@ -25,7 +25,7 @@ export const invitationInputSchema = z.object({
     .max(INVITATION_MESSAGE_MAX, `Keep the message to ${INVITATION_MESSAGE_MAX} characters`)
     .optional()
     .nullable()
-    .transform((s) => (s && s.trim() ? s.trim() : null)),
+    .transform((s) => (s?.trim() ? s.trim() : null)),
 });
 
 /** What app_create_advising_invitation() returns. None of these reveals an account. */

@@ -16,7 +16,7 @@ export function loadEnv(): void {
     const full = path.resolve(process.cwd(), file);
     if (!fs.existsSync(full)) continue;
     for (const line of fs.readFileSync(full, "utf8").split(/\r?\n/)) {
-      const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/.exec(line);
+      const m = /^\s*([A-Za-z_]\w*)\s*=\s*(.*)\s*$/.exec(line);
       if (!m || line.trimStart().startsWith("#")) continue;
       const key = m[1]!;
       if (seen.has(key)) continue; // earlier file wins

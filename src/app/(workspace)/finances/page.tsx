@@ -23,9 +23,9 @@ export const dynamic = "force-dynamic";
 
 export default async function FinancesPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/finances");
   const scenarios = await listScenarios(user.id);

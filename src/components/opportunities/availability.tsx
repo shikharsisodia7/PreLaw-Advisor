@@ -10,11 +10,11 @@ export function AvailabilityBadge({
   listing,
   today,
   windowDays,
-}: {
+}: Readonly<{
   listing: AvailabilityInput;
   today: string;
   windowDays?: number | null;
-}) {
+}>) {
   const a = displayAvailability(listing, { today, windowDays });
   return (
     <Badge tone={a.tone} className="whitespace-normal">
@@ -27,11 +27,11 @@ export function AvailabilityDetail({
   listing,
   today,
   windowDays,
-}: {
+}: Readonly<{
   listing: AvailabilityInput;
   today: string;
   windowDays?: number | null;
-}) {
+}>) {
   const a = displayAvailability(listing, { today, windowDays });
   return (
     <div>
@@ -43,13 +43,13 @@ export function AvailabilityDetail({
 
 export function DeadlineText({
   listing,
-}: {
+}: Readonly<{
   listing: {
     deadlineKind: AvailabilityInput["deadlineKind"];
     deadline: string | null;
     deadlineText?: string | null;
   };
-}) {
+}>) {
   return (
     <span>
       {displayDeadline(listing)}

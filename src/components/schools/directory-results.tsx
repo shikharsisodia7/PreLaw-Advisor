@@ -28,11 +28,11 @@ export function ViewToggle({
   view,
   listHref,
   mapHref,
-}: {
+}: Readonly<{
   view: "list" | "map";
   listHref: string;
   mapHref: string;
-}) {
+}>) {
   const item =
     "inline-flex h-8 items-center rounded-full px-4 text-[0.8125rem] font-bold transition-colors";
   return (
@@ -64,18 +64,20 @@ export function ViewToggle({
   );
 }
 
+type Cell = number | string | null;
+
 /** A median with its 25th and 75th percentiles beneath, or an explicit "Not reported". */
 function Median({
   a,
   b,
   c,
   fmt,
-}: {
-  a: number | string | null;
-  b: number | string | null;
-  c: number | string | null;
+}: Readonly<{
+  a: Cell;
+  b: Cell;
+  c: Cell;
   fmt: (n: number) => string;
-}) {
+}>) {
   if (b === null) return <Missing />;
   return (
     <span className="num">
@@ -101,8 +103,13 @@ function location(r: DirectoryRow) {
   return [r.city, r.state].filter(Boolean).join(", ") || "Location not reported";
 }
 
+function institutionSuffix(type: DirectoryRow["institution_type"]): string {
+  if (!type) return "";
+  return ` · ${type === "public" ? "Public" : "Private"}`;
+}
+
 /** Location and institution type, then badges for anything that sets the school apart. */
-function RowFacts({ r }: { r: DirectoryRow }) {
+function RowFacts({ r }: Readonly<{ r: DirectoryRow }>) {
   const tags = [
     r.offers_part_time ? "Part-time J.D." : null,
     r.offers_distance_jd ? "Distance J.D." : null,
@@ -111,7 +118,7 @@ function RowFacts({ r }: { r: DirectoryRow }) {
     <>
       <p className="t-meta mt-0.5">
         {location(r)}
-        {r.institution_type ? ` · ${r.institution_type === "public" ? "Public" : "Private"}` : ""}
+        {institutionSuffix(r.institution_type)}
       </p>
       {tags.length || r.accreditation_status !== "aba_approved" ? (
         <p className="mt-1.5 flex flex-wrap gap-1.5">
@@ -125,7 +132,7 @@ function RowFacts({ r }: { r: DirectoryRow }) {
   );
 }
 
-function Tuition({ r }: { r: DirectoryRow }) {
+function Tuition({ r }: Readonly<{ r: DirectoryRow }>) {
   if (r.ft_resident_tuition)
     return (
       <>
@@ -144,7 +151,7 @@ function Tuition({ r }: { r: DirectoryRow }) {
   return <Missing />;
 }
 
-function Evidence({ r, ev, max }: { r: DirectoryRow; ev?: AreaEvidence[]; max: number }) {
+function Evidence({ r, ev, max }: Readonly<{ r: DirectoryRow; ev?: AreaEvidence[]; max: number }>) {
   if (!ev?.length) return null;
   return (
     <div className="border-primary/40 mt-3 border-l-2 pl-3">
@@ -166,6 +173,23 @@ type ResultProps = {
   evidence: Map<string, AreaEvidence[]>;
 };
 
+type SortDirection = "descending" | "ascending";
+
+const SORT_ARROWS: Record<SortDirection, string> = { descending: "↓", ascending: "↑" };
+
+/** Which way this column is sorted, if the current sort is one of its keys. */
+function sortState(sort: string, down: string, up: string | undefined): SortDirection | undefined {
+  if (sort === down) return "descending";
+  if (up && sort === up) return "ascending";
+  return undefined;
+}
+
+/** The sort a click selects: descending first, then ascending (when offered), then off. */
+function nextSort(sort: string, down: string, up: string | undefined): string {
+  if (sort !== down) return down;
+  return up || "name";
+}
+
 /** A column heading that sorts by that column, and says which way it is sorted. */
 function SortHead({
   label,
@@ -174,16 +198,16 @@ function SortHead({
   sort,
   href,
   className,
-}: {
+}: Readonly<{
   label: string;
   down: string;
   up?: string;
   sort: string;
   href: (k: string) => string;
   className?: string;
-}) {
-  const active = sort === down ? "descending" : up && sort === up ? "ascending" : undefined;
-  const next = sort === down && up ? up : sort === down ? "name" : down;
+}>) {
+  const active = sortState(sort, down, up);
+  const next = nextSort(sort, down, up);
   return (
     <th scope="col" aria-sort={active ?? "none"} className={className}>
       <Link
@@ -192,7 +216,7 @@ function SortHead({
       >
         {label}
         <span aria-hidden className="text-[0.6875rem]">
-          {active === "descending" ? "↓" : active === "ascending" ? "↑" : "↕"}
+          {active ? SORT_ARROWS[active] : "↕"}
         </span>
       </Link>
     </th>
@@ -284,7 +308,7 @@ export function ResultsTable({
                   <Evidence r={r} ev={evidence.get(r.id)} max={4} />
                 </th>
                 <td className="w-[7.25rem] px-2.5 py-4">
-                  <Median a={r.lsat_25} b={r.lsat_50} c={r.lsat_75} fmt={(n) => String(n)} />
+                  <Median a={r.lsat_25} b={r.lsat_50} c={r.lsat_75} fmt={String} />
                   <MiniRange
                     p25={r.lsat_25}
                     p50={r.lsat_50}
@@ -350,7 +374,7 @@ export function ResultsTable({
   );
 }
 
-export function ResultsCards({ rows, savedIds, signedIn, evidence }: ResultProps) {
+export function ResultsCards({ rows, savedIds, signedIn, evidence }: Readonly<ResultProps>) {
   return (
     <ul className="border-border bg-surface mt-5 divide-y rounded-lg border md:hidden">
       {rows.map((r) => (
@@ -381,7 +405,7 @@ export function ResultsCards({ rows, savedIds, signedIn, evidence }: ResultProps
             <div>
               <dt className="text-fg-muted text-xs font-semibold">Median LSAT</dt>
               <dd>
-                <Median a={r.lsat_25} b={r.lsat_50} c={r.lsat_75} fmt={(n) => String(n)} />
+                <Median a={r.lsat_25} b={r.lsat_50} c={r.lsat_75} fmt={String} />
               </dd>
             </div>
             <div>
@@ -431,11 +455,11 @@ export function Pagination({
   page,
   pages,
   href,
-}: {
+}: Readonly<{
   page: number;
   pages: number;
   href: (p: number) => string;
-}) {
+}>) {
   return (
     <nav
       aria-label="Pagination"
@@ -470,11 +494,11 @@ export function MapView({
   counts,
   total,
   stateHref,
-}: {
+}: Readonly<{
   counts: { state: string; schools: number }[];
   total: number;
   stateHref: (code: string) => string;
-}) {
+}>) {
   const placed = counts.reduce((n, c) => n + c.schools, 0);
   const byName = [...counts].sort((a, b) =>
     (stateName(a.state) ?? a.state).localeCompare(stateName(b.state) ?? b.state),

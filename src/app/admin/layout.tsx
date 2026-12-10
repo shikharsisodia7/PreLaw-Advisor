@@ -12,7 +12,7 @@ const REVIEWER_PAGES = ["/admin/opportunities", "/admin/opportunity-sources"];
  * A layout is not a security boundary: every /admin page re-checks its own role on the server
  * (requireAdminPage, or the reviewer check for the opportunity queue).
  */
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in?next=/admin");
   const roles = await getUserRoles(user.id);

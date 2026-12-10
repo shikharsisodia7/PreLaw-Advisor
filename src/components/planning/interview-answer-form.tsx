@@ -18,7 +18,7 @@ export function InterviewAnswerForm({
   back,
   customQuestion,
   usedApplicationIds = [],
-}: {
+}: Readonly<{
   idPrefix: string;
   save: Action;
   practice?: Action;
@@ -31,7 +31,7 @@ export function InterviewAnswerForm({
   customQuestion?: string | null;
   /** Applications that already have an answer to this question (not offered again). */
   usedApplicationIds?: string[];
-}) {
+}>) {
   const id = (n: string) => `${idPrefix}-${n}`;
   const appChoices = applications.filter(
     (a) => a.id === answer?.applicationId || !usedApplicationIds.includes(a.id),

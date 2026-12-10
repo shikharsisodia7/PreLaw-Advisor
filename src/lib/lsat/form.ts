@@ -9,7 +9,8 @@ const get = (fd: FormData, k: string): string => {
 /** "yes" → true, "no" → false, anything else → null (not recorded). */
 export function tri(fd: FormData, k: string): boolean | null {
   const v = get(fd, k);
-  return v === "yes" ? true : v === "no" ? false : null;
+  if (v === "yes") return true;
+  return v === "no" ? false : null;
 }
 
 /** Keep only GET parameters that are a single string. */
@@ -33,7 +34,8 @@ export function clock(seconds: number | null | undefined): string {
   const m = Math.floor((seconds % 3600) / 60);
   const s = seconds % 60;
   const mm = h ? String(m).padStart(2, "0") : String(m);
-  return `${h ? `${h}:` : ""}${mm}:${String(s).padStart(2, "0")}`;
+  const hh = h ? `${h}:` : "";
+  return `${hh}${mm}:${String(s).padStart(2, "0")}`;
 }
 
 /** Minutes → "1 h 30 min". */

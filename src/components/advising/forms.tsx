@@ -30,12 +30,12 @@ export function EventForm({
   event,
   defaultTimeZone,
   submitLabel,
-}: {
+}: Readonly<{
   action: (fd: FormData) => Promise<void>;
   event?: EventDefaults;
   defaultTimeZone: string;
   submitLabel: string;
-}) {
+}>) {
   const tz = event?.timeZone ?? defaultTimeZone;
   const p = event ? `e-${event.id}` : "e-new";
   return (
@@ -161,11 +161,11 @@ export function ResourceForm({
   action,
   resource,
   submitLabel,
-}: {
+}: Readonly<{
   action: (fd: FormData) => Promise<void>;
   resource?: ResourceDefaults;
   submitLabel: string;
-}) {
+}>) {
   const p = resource ? `r-${resource.id}` : "r-new";
   return (
     <form action={action} className="grid max-w-4xl gap-4 sm:grid-cols-2">

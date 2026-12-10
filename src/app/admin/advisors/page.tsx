@@ -57,7 +57,7 @@ async function onRegenerate(fd: FormData) {
   );
 }
 
-function RoleSelect({ id, defaultValue }: { id: string; defaultValue?: string }) {
+function RoleSelect({ id, defaultValue }: Readonly<{ id: string; defaultValue?: string }>) {
   return (
     <Select id={id} name="role" defaultValue={defaultValue ?? "peer_advisor"}>
       {ADVISOR_ROLES.map((r) => (
@@ -75,9 +75,9 @@ function RoleSelect({ id, defaultValue }: { id: string; defaultValue?: string })
  */
 export default async function AdminAdvisorsPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   await requireAdminPage(PATH);
   const sp = await searchParams;
   const rows = await getDb()

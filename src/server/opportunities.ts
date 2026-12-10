@@ -102,12 +102,9 @@ export type PublicOpportunity = Awaited<
   ReturnType<typeof listPublishedOpportunities>
 >["rows"][number];
 
-const escapeLike = (s: string) => s.replace(/[%_\\]/g, "\\$&");
+const escapeLike = (s: string) => s.replace(/[%_\\]/g, String.raw`\$&`);
 
-function filterConditions(f: OpportunityFilters, today: string): SQL[] {
-  const c: SQL[] = [PUBLISHED];
-  // Closed and expired listings are hidden unless the reader asks for them.
-  if (!f.includeClosed) c.push(openOn(today));
+function searchConditions(f: OpportunityFilters, c: SQL[]): void {
   if (f.q) {
     const like = `%${escapeLike(f.q)}%`;
     c.push(
@@ -119,7 +116,10 @@ function filterConditions(f: OpportunityFilters, today: string): SQL[] {
     );
   }
   if (f.state) c.push(eq(lo.state, f.state));
-  if (f.city) c.push(sql`${lo.city} ilike ${`%${escapeLike(f.city)}%`}`);
+  if (f.city) {
+    const cityLike = `%${escapeLike(f.city)}%`;
+    c.push(sql`${lo.city} ilike ${cityLike}`);
+  }
   if (f.mode) c.push(eq(lo.workMode, f.mode));
   if (f.pay === "paid") c.push(inArray(lo.compensation, ["paid", "stipend"]));
   if (f.pay === "unpaid") c.push(inArray(lo.compensation, ["unpaid", "academic_credit"]));
@@ -130,6 +130,9 @@ function filterConditions(f: OpportunityFilters, today: string): SQL[] {
       join ${practiceAreas} pa on pa.id = lpa.practice_area_id
       left join ${practiceAreas} parent on parent.id = pa.parent_id
       where lpa.opportunity_id = ${lo.id} and (pa.slug = ${f.area} or parent.slug = ${f.area}))`);
+}
+
+function eligibilityConditions(f: OpportunityFilters, c: SQL[]): void {
   if (f.employer) c.push(eq(lo.employerType, f.employer));
   if (f.undergrad) c.push(eq(lo.undergradEligible, "yes"));
   if (f.year) c.push(sql`${lo.classYears} @> array[${f.year}]::text[]`);
@@ -137,6 +140,9 @@ function filterConditions(f: OpportunityFilters, today: string): SQL[] {
   if (f.majorReq === "none") c.push(isNull(lo.majorRequirements));
   if (f.expReq === "has") c.push(isNotNull(lo.experienceRequirements));
   if (f.expReq === "none") c.push(isNull(lo.experienceRequirements));
+}
+
+function timingConditions(f: OpportunityFilters, today: string, c: SQL[]): void {
   if (f.before)
     c.push(and(eq(lo.deadlineKind, "fixed"), lte(lo.deadline, f.before), gte(lo.deadline, today))!);
   if (f.accepting)
@@ -149,6 +155,15 @@ function filterConditions(f: OpportunityFilters, today: string): SQL[] {
       and (${lo.deadlineKind} <> 'fixed' or ${lo.deadline} >= ${today}::date))`);
   if (f.term) c.push(sql`${lo.terms} @> array[${f.term}]::text[]`);
   if (f.commitment) c.push(eq(lo.commitment, f.commitment));
+}
+
+function filterConditions(f: OpportunityFilters, today: string): SQL[] {
+  const c: SQL[] = [PUBLISHED];
+  // Closed and expired listings are hidden unless the reader asks for them.
+  if (!f.includeClosed) c.push(openOn(today));
+  searchConditions(f, c);
+  eligibilityConditions(f, c);
+  timingConditions(f, today, c);
   return c;
 }
 

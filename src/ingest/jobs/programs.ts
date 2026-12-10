@@ -8,6 +8,7 @@ import {
   scoreProgramLinks,
   withinSchoolSite,
   type ProgramFinding,
+  type ProgramLink,
 } from "../programs/extract";
 import { SOURCES } from "../sources";
 import {
@@ -116,136 +117,78 @@ function blocked(f: FetchFailure): boolean {
   );
 }
 
-async function crawlSchool(
+type CrawlStats = {
+  reachable: number;
+  blocked: number;
+  unreachable: number;
+  pagesFetched: number;
+  programsFound: number;
+  candidates: number;
+  schoolsWithPrograms: number;
+  byKind: Record<string, number>;
+};
+
+/** Count, record and explain a homepage that could not be fetched. */
+async function recordHomepageFailure(
   ctx: RunContext,
   s: School,
-  src: string,
-  opts: ProgramsOptions,
-  stats: {
-    reachable: number;
-    blocked: number;
-    unreachable: number;
-    pagesFetched: number;
-    programsFound: number;
-    candidates: number;
-    schoolsWithPrograms: number;
-    byKind: Record<string, number>;
-  },
+  home: FetchFailure,
+  stats: CrawlStats,
 ) {
-  const fetchOpts = {
-    accept: /html/i,
-    respectRobots: true,
-    minHostIntervalMs: 1500,
-    retries: 1,
-    timeoutMs: 30_000,
-    maxBytes: 4_000_000,
-    cache: opts.forceRefresh ? ("refresh" as const) : true,
-  };
-  const home = await politeFetch(s.website!, fetchOpts);
-  if (!home.ok) {
-    const isBlocked = blocked(home);
-    if (isBlocked) stats.blocked++;
-    else stats.unreachable++;
-    await recordError(ctx, {
-      stage: "fetch",
-      code: `programs_homepage_${home.code}`,
-      message: home.message,
-      lawSchoolId: s.id,
-      sourceUrl: s.website,
-      httpStatus: home.status,
-    });
-    await setCoverageState(ctx, {
-      lawSchoolId: s.id,
-      dimension: "programOfferings",
-      state: "retrieval_blocked",
-      reason: isBlocked
-        ? `The school's site refused automated retrieval (${home.code}${home.status ? ` ${home.status}` : ""}).`
-        : `The school's site could not be reached (${home.code}: ${home.message.slice(0, 120)}).`,
-      sourceUrl: s.website,
-      keepVerified: true,
-    });
-    return;
-  }
-  stats.reachable++;
-  stats.pagesFetched++;
-
-  // The site the school itself serves after redirects is the boundary for everything read.
-  const site = home.finalUrl;
-  const maxPages = opts.maxPages ?? 14;
-  const seen = new Set<string>([home.finalUrl.replace(/\/$/, "")]);
-  const queue = scoreProgramLinks(home.body.toString("utf8"), home.finalUrl, site).slice(0, 12);
-  const found: Found[] = [];
-  let pages = 1;
-
-  const read = async (html: string, url: string, snapshotId: string | null) => {
-    const { page, findings } = extractPrograms(html, url, site);
-    // Only the law school's own site is an official source for its programs.
-    if (!withinSchoolSite(url, site)) return page;
-    for (const f of findings)
-      found.push({ ...f, pageUrl: url, snapshotId, pageTitle: page.h1 || page.title });
-    return page;
-  };
-
-  // The homepage's own navigation often names clinics and centers directly.
-  const homeSnapshot = await saveSnapshot(ctx, {
-    dataSourceId: src,
-    fetched: home,
-    title: `${s.name} — home page`,
+  const isBlocked = blocked(home);
+  if (isBlocked) stats.blocked++;
+  else stats.unreachable++;
+  await recordError(ctx, {
+    stage: "fetch",
+    code: `programs_homepage_${home.code}`,
+    message: home.message,
     lawSchoolId: s.id,
-    parserVersion: PARSER_VERSION_PROGRAMS,
+    sourceUrl: s.website,
+    httpStatus: home.status,
   });
-  await read(home.body.toString("utf8"), home.finalUrl, homeSnapshot);
+  const status = home.status ? ` ${home.status}` : "";
+  await setCoverageState(ctx, {
+    lawSchoolId: s.id,
+    dimension: "programOfferings",
+    state: "retrieval_blocked",
+    reason: isBlocked
+      ? `The school's site refused automated retrieval (${home.code}${status}).`
+      : `The school's site could not be reached (${home.code}: ${home.message.slice(0, 120)}).`,
+    sourceUrl: s.website,
+    keepVerified: true,
+  });
+}
 
-  for (let i = 0; i < queue.length && pages < maxPages; i++) {
-    const cand = queue[i]!;
-    const key = cand.url.replace(/\/$/, "");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const res = await politeFetch(cand.url, fetchOpts);
-    if (!res.ok) continue;
-    pages++;
-    stats.pagesFetched++;
-    const html = res.body.toString("utf8");
-    const snapshotId = await saveSnapshot(ctx, {
-      dataSourceId: src,
-      fetched: res,
-      title: `${s.name} — ${cand.text || "program page"}`,
-      lawSchoolId: s.id,
-      parserVersion: PARSER_VERSION_PROGRAMS,
-    });
-    const page = await read(html, res.finalUrl, snapshotId);
-    // Index pages ("Academics", "Centers & Programs") lead to the lists themselves.
-    if (i < 8 && (page.topic !== null || cand.score >= 5)) {
-      for (const next of scoreProgramLinks(html, res.finalUrl, site)
-        .filter((l) => l.score >= 5)
-        .slice(0, 6)) {
-        if (!seen.has(next.url.replace(/\/$/, "")) && !queue.some((q) => q.url === next.url))
-          queue.push(next);
-      }
-    }
+/** Queue the strongest list links found on an index page that are not already seen or queued. */
+function enqueueListLinks(queue: ProgramLink[], seen: Set<string>, links: ProgramLink[]) {
+  for (const next of links.filter((l) => l.score >= 5).slice(0, 6)) {
+    if (!seen.has(next.url.replace(/\/$/, "")) && !queue.some((q) => q.url === next.url))
+      queue.push(next);
   }
+}
 
-  // One finding per (kind, name), preferring the most confident sighting.
+/** One finding per (kind, name), preferring the most confident sighting, capped per kind. */
+function keepBestFindings(found: Found[], onlyKind: string | undefined): Found[] {
   const best = new Map<string, Found>();
   for (const f of found) {
-    if (opts.kind && f.kind !== opts.kind) continue;
+    if (onlyKind && f.kind !== onlyKind) continue;
     if (!PROGRAM_TYPE_KEYS.has(f.kind)) continue;
     const key = `${f.kind}|${f.name.toLowerCase()}`;
     const prev = best.get(key);
     if (!prev || f.confidence > prev.confidence) best.set(key, f);
   }
   const perKind = new Map<string, number>();
-  const kept = [...best.values()]
+  return [...best.values()]
     .sort((a, b) => b.confidence - a.confidence)
     .filter((f) => {
       const n = (perKind.get(f.kind) ?? 0) + 1;
       perKind.set(f.kind, n);
       return n <= MAX_PER_KIND;
     });
+}
 
-  stats.programsFound += kept.length;
-  if (kept.length) stats.schoolsWithPrograms++;
-  const now = new Date();
+/** Send each kept finding through applyRecord (always to review), one at a time. */
+async function proposePrograms(ctx: RunContext, s: School, kept: Found[], stats: CrawlStats) {
   for (const f of kept) {
     stats.byKind[f.kind] = (stats.byKind[f.kind] ?? 0) + 1;
     const res = await applyRecord(ctx, {
@@ -270,6 +213,89 @@ async function crawlSchool(
     });
     if (res.action === "pending") stats.candidates++;
   }
+}
+
+async function crawlSchool(
+  ctx: RunContext,
+  s: School,
+  src: string,
+  opts: ProgramsOptions,
+  stats: CrawlStats,
+) {
+  const fetchOpts = {
+    accept: /html/i,
+    respectRobots: true,
+    minHostIntervalMs: 1500,
+    retries: 1,
+    timeoutMs: 30_000,
+    maxBytes: 4_000_000,
+    cache: opts.forceRefresh ? ("refresh" as const) : true,
+  };
+  const home = await politeFetch(s.website!, fetchOpts);
+  if (!home.ok) {
+    await recordHomepageFailure(ctx, s, home, stats);
+    return;
+  }
+  stats.reachable++;
+  stats.pagesFetched++;
+
+  // The site the school itself serves after redirects is the boundary for everything read.
+  const site = home.finalUrl;
+  const maxPages = opts.maxPages ?? 14;
+  const seen = new Set<string>([home.finalUrl.replace(/\/$/, "")]);
+  const queue = scoreProgramLinks(home.body.toString("utf8"), home.finalUrl, site).slice(0, 12);
+  const found: Found[] = [];
+  let pages = 1;
+
+  const read = (html: string, url: string, snapshotId: string | null) => {
+    const { page, findings } = extractPrograms(html, url, site);
+    // Only the law school's own site is an official source for its programs.
+    if (!withinSchoolSite(url, site)) return page;
+    for (const f of findings)
+      found.push({ ...f, pageUrl: url, snapshotId, pageTitle: page.h1 || page.title });
+    return page;
+  };
+
+  // The homepage's own navigation often names clinics and centers directly.
+  const homeSnapshot = await saveSnapshot(ctx, {
+    dataSourceId: src,
+    fetched: home,
+    title: `${s.name} — home page`,
+    lawSchoolId: s.id,
+    parserVersion: PARSER_VERSION_PROGRAMS,
+  });
+  read(home.body.toString("utf8"), home.finalUrl, homeSnapshot);
+
+  for (let i = 0; i < queue.length && pages < maxPages; i++) {
+    const cand = queue[i]!;
+    const key = cand.url.replace(/\/$/, "");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const res = await politeFetch(cand.url, fetchOpts);
+    if (!res.ok) continue;
+    pages++;
+    stats.pagesFetched++;
+    const html = res.body.toString("utf8");
+    const snapshotId = await saveSnapshot(ctx, {
+      dataSourceId: src,
+      fetched: res,
+      title: `${s.name} — ${cand.text || "program page"}`,
+      lawSchoolId: s.id,
+      parserVersion: PARSER_VERSION_PROGRAMS,
+    });
+    const page = read(html, res.finalUrl, snapshotId);
+    // Index pages ("Academics", "Centers & Programs") lead to the lists themselves.
+    if (i < 8 && (page.topic !== null || cand.score >= 5)) {
+      enqueueListLinks(queue, seen, scoreProgramLinks(html, res.finalUrl, site));
+    }
+  }
+
+  const kept = keepBestFindings(found, opts.kind);
+
+  stats.programsFound += kept.length;
+  if (kept.length) stats.schoolsWithPrograms++;
+  const now = new Date();
+  await proposePrograms(ctx, s, kept, stats);
 
   if (!ctx.dryRun) await markSeen(ctx, s.id, kept, now);
 

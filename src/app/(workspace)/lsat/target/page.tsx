@@ -6,7 +6,7 @@ import { daysBetween, shortDate } from "@/lib/lsat/dates";
 import { clearTarget, saveTarget } from "@/server/actions/lsat";
 import { backWith, list, str } from "@/server/forms";
 import { loadAttempts, loadTarget, toStat } from "@/server/lsat";
-import { signed, summarizeKind, targetGap } from "@/lib/lsat/stats";
+import { signed, summarizeKind, targetGap, type KindSummary } from "@/lib/lsat/stats";
 import {
   priorityLabel,
   STUDY_PRIORITIES,
@@ -43,11 +43,92 @@ async function onClear() {
   backWith("/lsat/target", await clearTarget(), "Target cleared.");
 }
 
+function daysAwayLabel(days: number | null): string | undefined {
+  if (days === null) return undefined;
+  if (days > 0) return `${days} days away`;
+  if (days === 0) return "Today";
+  return `${-days} days ago`;
+}
+
+function gapFigure(g: number | null): string | null {
+  if (g === null) return null;
+  return g <= 0 ? "Met" : signed(g);
+}
+
+function gapCell(gap: number | null): string {
+  if (gap === null) return "—";
+  return gap <= 0 ? `At or above target (${signed(-gap)})` : signed(gap);
+}
+
+type GapRow = { label: string; score: number | null; date: string | null; gap: number | null };
+
+function TargetGapDetails({
+  target,
+  targetTestDate,
+  days,
+  official,
+  practice,
+  gaps,
+}: Readonly<{
+  target: number;
+  targetTestDate: string | null;
+  days: number | null;
+  official: KindSummary;
+  practice: KindSummary;
+  gaps: GapRow[];
+}>) {
+  return (
+    <>
+      <KeyFigures label="Your target" className="mb-5">
+        <KeyFigure label="Target score" source="goal" value={target} />
+        <KeyFigure
+          label="Planned test date"
+          value={targetTestDate ? shortDate(targetTestDate) : null}
+          className="[&_dd.num]:text-[1.375rem]"
+          sub={daysAwayLabel(days)}
+        />
+        <KeyFigure
+          label="Gap to latest official"
+          source="official"
+          value={gapFigure(targetGap(target, official.latest?.score))}
+          sub={official.latest ? `Score ${official.latest.score}` : "No official score yet"}
+        />
+        <KeyFigure
+          label="Gap to latest practice"
+          source="practice"
+          value={gapFigure(targetGap(target, practice.latest?.score))}
+          sub={practice.latest ? `Score ${practice.latest.score}` : "No practice score yet"}
+        />
+      </KeyFigures>
+      <DataTable caption="Points between each recorded score and your target">
+        <thead>
+          <tr>
+            <Th>Compared with</Th>
+            <Th className="text-right">Score</Th>
+            <Th>Date</Th>
+            <Th className="text-right">Points to target</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {gaps.map((g) => (
+            <tr key={g.label}>
+              <Td>{g.label}</Td>
+              <TdNum>{g.score ?? "Not recorded"}</TdNum>
+              <Td className="text-fg-muted">{g.date ? shortDate(g.date) : "—"}</Td>
+              <TdNum className="font-semibold">{gapCell(g.gap)}</TdNum>
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
+    </>
+  );
+}
+
 export default async function TargetPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/lsat/target");
   const today = todayIn();
@@ -58,7 +139,7 @@ export default async function TargetPage({
   const target = t?.targetScore ?? null;
   const days = t?.targetTestDate ? daysBetween(today, t.targetTestDate) : null;
 
-  const gaps: { label: string; score: number | null; date: string | null; gap: number | null }[] = [
+  const gaps: GapRow[] = [
     {
       label: "Latest official score",
       score: official.latest?.score ?? null,
@@ -92,69 +173,14 @@ export default async function TargetPage({
         {target === null ? (
           <p className="text-fg-muted text-sm">Set a target score below to see the gap.</p>
         ) : (
-          <>
-            <KeyFigures label="Your target" className="mb-5">
-              <KeyFigure label="Target score" source="goal" value={target} />
-              <KeyFigure
-                label="Planned test date"
-                value={t?.targetTestDate ? shortDate(t.targetTestDate) : null}
-                className="[&_dd.num]:text-[1.375rem]"
-                sub={
-                  days === null
-                    ? undefined
-                    : days > 0
-                      ? `${days} days away`
-                      : days === 0
-                        ? "Today"
-                        : `${-days} days ago`
-                }
-              />
-              <KeyFigure
-                label="Gap to latest official"
-                source="official"
-                value={(() => {
-                  const g = targetGap(target, official.latest?.score);
-                  return g === null ? null : g <= 0 ? "Met" : signed(g);
-                })()}
-                sub={official.latest ? `Score ${official.latest.score}` : "No official score yet"}
-              />
-              <KeyFigure
-                label="Gap to latest practice"
-                source="practice"
-                value={(() => {
-                  const g = targetGap(target, practice.latest?.score);
-                  return g === null ? null : g <= 0 ? "Met" : signed(g);
-                })()}
-                sub={practice.latest ? `Score ${practice.latest.score}` : "No practice score yet"}
-              />
-            </KeyFigures>
-            <DataTable caption="Points between each recorded score and your target">
-              <thead>
-                <tr>
-                  <Th>Compared with</Th>
-                  <Th className="text-right">Score</Th>
-                  <Th>Date</Th>
-                  <Th className="text-right">Points to target</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {gaps.map((g) => (
-                  <tr key={g.label}>
-                    <Td>{g.label}</Td>
-                    <TdNum>{g.score ?? "Not recorded"}</TdNum>
-                    <Td className="text-fg-muted">{g.date ? shortDate(g.date) : "—"}</Td>
-                    <TdNum className="font-semibold">
-                      {g.gap === null
-                        ? "—"
-                        : g.gap <= 0
-                          ? `At or above target (${signed(-g.gap)})`
-                          : signed(g.gap)}
-                    </TdNum>
-                  </tr>
-                ))}
-              </tbody>
-            </DataTable>
-          </>
+          <TargetGapDetails
+            target={target}
+            targetTestDate={t?.targetTestDate ?? null}
+            days={days}
+            official={official}
+            practice={practice}
+            gaps={gaps}
+          />
         )}
         <div className="mt-4">
           <DescriptiveNote>

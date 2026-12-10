@@ -31,13 +31,13 @@ function SchoolSelect({
   schools,
   defaultValue,
   emptyLabel,
-}: {
+}: Readonly<{
   id: string;
   name: string;
   schools: SchoolOption[];
   defaultValue?: string | null;
   emptyLabel: string;
-}) {
+}>) {
   const mine = schools.filter((s) => s.group === "mine");
   const all = schools.filter((s) => s.group === "all");
   return (
@@ -72,13 +72,13 @@ export function PrefillForm({
   selected,
   residency,
   living,
-}: {
+}: Readonly<{
   path: string;
   schools: SchoolOption[];
   selected?: string | null;
   residency: string;
   living: string;
-}) {
+}>) {
   return (
     <form
       method="get"
@@ -120,13 +120,13 @@ export function ScenarioForm({
   schools,
   applications,
   submitLabel,
-}: {
+}: Readonly<{
   action: (fd: FormData) => Promise<void>;
   defaults: ScenarioDefaults;
   schools: SchoolOption[];
   applications: ApplicationOption[];
   submitLabel: string;
-}) {
+}>) {
   const cost = MONEY_FIELDS.filter((f) => f.group === "cost");
   const aid = MONEY_FIELDS.filter((f) => f.group === "aid");
   const support = MONEY_FIELDS.filter((f) => f.group === "support");

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { sql } from "drizzle-orm";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   admissionsCycles,
   applicantPracticeInterests,
@@ -12,13 +11,12 @@ import { getDb } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
 import { formatDateOnly, relativeLabel, todayIn, urgency } from "@/lib/deadlines";
 import { requireUser } from "@/lib/session";
-import { humanize, PREPARING_STATUSES } from "@/lib/status";
+import { humanize, PREPARING_STATUSES, toneForStatus } from "@/lib/status";
 import { dashboardData, dashboardExtras, listApplications } from "@/server/workspace-queries";
 import { highestOfficial, nextSteps } from "@/lib/dashboard/next-steps";
 import { listingClosure } from "@/lib/opportunities/availability";
 import type { AreaEvidence } from "@/server/taxonomy";
 import { currentCycle } from "@/lib/cycles";
-import { toneForStatus } from "@/lib/status";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import {
@@ -39,11 +37,12 @@ function closureLabel(
   today: string,
 ): "Closed" | "Deadline passed" | null {
   const c = listingClosure(o, today);
-  return c ? (c.kind === "expired" ? "Deadline passed" : "Closed") : null;
+  if (!c) return null;
+  return c.kind === "expired" ? "Deadline passed" : "Closed";
 }
 export const dynamic = "force-dynamic";
 
-function Empty({ children }: { children: React.ReactNode }) {
+function Empty({ children }: Readonly<{ children: React.ReactNode }>) {
   return <p className="text-fg-muted py-1 text-[0.9375rem]">{children}</p>;
 }
 
@@ -126,6 +125,660 @@ const CHANGE_LABELS: Record<string, string> = {
   law_schools: "School details",
 };
 
+type DashData = Awaited<ReturnType<typeof dashboardData>>;
+type Extras = Awaited<ReturnType<typeof dashboardExtras>>;
+type AppList = Awaited<ReturnType<typeof listApplications>>;
+type Academic = Awaited<ReturnType<typeof academicProfile>>;
+type OpenItem = DashData["openItems"][number];
+type SavedOpportunity = Extras["opportunities"][number];
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+const PROFILE_DETAIL: Record<Completion, string> = {
+  complete: "GPA, school and graduation year entered",
+  started: "Add your GPA, school and graduation year",
+  empty: "Not started",
+};
+
+const SECTION_ACTION: Record<Completion, string> = {
+  empty: "Start",
+  started: "Continue",
+  complete: "Review",
+};
+
+function profileCompletion(
+  gpa: unknown,
+  profile: Academic["profile"],
+  hasProfile: unknown,
+): Completion {
+  if (gpa && profile?.institution && profile?.graduationYear) return "complete";
+  return hasProfile ? "started" : "empty";
+}
+
+function lsatCompletion(x: Extras, lsatAny: boolean): Completion {
+  if (x.lsat.officialCount && x.lsat.targetScore !== null) return "complete";
+  return lsatAny ? "started" : "empty";
+}
+
+function applicationsCompletion(apps: AppList): Completion {
+  if (!apps.length) return "empty";
+  return apps.every((a) => a.progress.label === "Complete") ? "complete" : "started";
+}
+
+/** "empty" with no records, "started" while some are still open, else "complete". */
+function openRecordsCompletion(total: unknown, open: number): Completion {
+  if (!total) return "empty";
+  return open ? "started" : "complete";
+}
+
+function buildSections({
+  profileState,
+  x,
+  d,
+  apps,
+  incomplete,
+  activities,
+  lsatAny,
+}: {
+  profileState: Completion;
+  x: Extras;
+  d: DashData;
+  apps: AppList;
+  incomplete: AppList;
+  activities: Academic["activities"];
+  lsatAny: boolean;
+}): SectionRow[] {
+  return [
+    {
+      label: "Applicant profile",
+      href: "/profile",
+      state: profileState,
+      detail: PROFILE_DETAIL[profileState],
+    },
+    {
+      label: "LSAT record",
+      href: "/lsat",
+      state: lsatCompletion(x, lsatAny),
+      detail: lsatAny
+        ? `${plural(x.lsat.officialCount, "official score")}, ${plural(x.lsat.practiceCount, "practice test")}`
+        : "Not started",
+    },
+    {
+      label: "Activities & experience",
+      href: "/activities",
+      state: activities.n ? "complete" : "empty",
+      detail: activities.n
+        ? `${plural(activities.n, "activity", "activities")}, ${activities.legal} legal`
+        : "No activities yet",
+    },
+    {
+      label: "Law schools",
+      href: "/saved",
+      state: x.counts.saved_schools ? "complete" : "empty",
+      detail: x.counts.saved_schools
+        ? `${plural(x.counts.saved_schools, "school")} saved`
+        : "No schools saved",
+    },
+    {
+      label: "Applications",
+      href: "/applications",
+      state: applicationsCompletion(apps),
+      detail: apps.length
+        ? `${plural(apps.length, "application")}, ${incomplete.length} in preparation`
+        : "No applications yet",
+    },
+    {
+      label: "Essays & statements",
+      href: "/essays",
+      state: openRecordsCompletion(x.counts.essays, d.essays.length),
+      detail: x.counts.essays
+        ? `${plural(x.counts.essays, "essay")}, ${d.essays.length} still in draft`
+        : "No essays yet",
+    },
+    {
+      label: "Recommendations",
+      href: "/recommenders",
+      state: openRecordsCompletion(x.counts.recommenders, d.recs.length),
+      detail: x.counts.recommenders
+        ? `${plural(x.counts.recommenders, "recommender")}, ${plural(d.recs.length, "letter")} outstanding`
+        : "No recommenders yet",
+    },
+  ];
+}
+
+function ApplicationsPanel({ apps }: Readonly<{ apps: AppList }>) {
+  return (
+    <Panel
+      id="applications"
+      title="My applications"
+      description="Every school you are applying to, with its checklist and status."
+      action={{ href: "/applications", label: "All applications" }}
+      flush
+    >
+      {apps.length ? (
+        <DataTable caption="Your applications" captionHidden className="border-y-0">
+          <thead>
+            <tr>
+              <Th className="pl-5 sm:pl-6">School</Th>
+              <Th>Cycle</Th>
+              <Th>Checklist</Th>
+              <Th className="pr-5 sm:pr-6">Status</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {apps.map((a) => (
+              <tr key={a.id} className="hover:bg-surface-muted">
+                <Td className="pl-5 sm:pl-6">
+                  <Link
+                    href={`/applications/${a.id}`}
+                    className="hover:text-primary font-semibold hover:underline"
+                  >
+                    {a.schoolName}
+                  </Link>
+                  <span className="t-meta block">
+                    {humanize(a.track)}
+                    {a.earlyDecision ? " · Early decision" : ""}
+                  </span>
+                </Td>
+                <Td className="num whitespace-nowrap">{a.cycleLabel.replace("-", "–")}</Td>
+                <Td className="min-w-40">
+                  <span className="num text-sm font-semibold">
+                    {a.progress.applicable
+                      ? `${a.progress.done} of ${a.progress.applicable}`
+                      : "No checklist"}
+                  </span>
+                  {a.progress.applicable ? (
+                    <ProgressBar
+                      className="mt-1.5"
+                      value={a.progress.percent}
+                      label={`${a.schoolName} checklist completion`}
+                      tone={a.progress.label === "Complete" ? "success" : "primary"}
+                    />
+                  ) : null}
+                </Td>
+                <Td className="pr-5 sm:pr-6">
+                  <Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge>
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      ) : (
+        <div className="px-5 py-6 sm:px-6">
+          <p className="font-semibold">No applications yet</p>
+          <p className="text-fg-muted mt-1 max-w-xl text-[0.9375rem]">
+            Open any school&rsquo;s profile and choose &ldquo;Add to my applications&rdquo;. Each
+            application gets a checklist built from that school&rsquo;s verified requirements.
+          </p>
+          <ButtonLink href="/schools" variant="secondary" size="sm" className="mt-4">
+            Explore law schools
+          </ButtonLink>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function SectionsPanel({ sections }: Readonly<{ sections: SectionRow[] }>) {
+  return (
+    <Panel
+      id="sections"
+      title="Your application sections"
+      description="Complete each section once; it carries across every school."
+      flush
+    >
+      <ul className="divide-border divide-y">
+        {sections.map((s) => (
+          <li key={s.href}>
+            <Link
+              href={s.href}
+              className="group hover:bg-surface-muted flex items-center gap-3 px-5 py-3 sm:px-6"
+            >
+              <CompletionMark state={s.state} />
+              <span className="min-w-0 flex-1">
+                <span className="group-hover:text-primary block font-semibold">{s.label}</span>
+                <span className="t-meta block">{s.detail}</span>
+              </span>
+              <span className="text-primary text-sm font-semibold">{SECTION_ACTION[s.state]}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function LsatPanel({
+  x,
+  best,
+  lsatAny,
+  today,
+}: Readonly<{ x: Extras; best: number | null; lsatAny: boolean; today: string }>) {
+  return (
+    <Panel id="lsat" title="LSAT progress" action={{ href: "/lsat", label: "LSAT Center" }}>
+      {lsatAny || x.lsat.targetScore ? (
+        <FactList
+          items={[
+            {
+              label: "Highest official score",
+              value: best ?? <span className="text-fg-muted font-normal">None entered</span>,
+            },
+            {
+              label: "Latest practice test",
+              value:
+                x.lsat.latestPractice !== null ? (
+                  <span className="num">{x.lsat.latestPractice}</span>
+                ) : (
+                  <span className="text-fg-muted font-normal">None logged</span>
+                ),
+              note: x.lsat.latestPracticeDate
+                ? `${formatDateOnly(x.lsat.latestPracticeDate, { short: true })} · ${plural(x.lsat.practiceCount, "practice test")}`
+                : undefined,
+            },
+            {
+              label: "Target score",
+              value:
+                x.lsat.targetScore !== null ? (
+                  <span className="num">{x.lsat.targetScore}</span>
+                ) : (
+                  <Link href="/lsat/target" className="link font-normal">
+                    Set a target
+                  </Link>
+                ),
+            },
+            {
+              label: "Next planned test",
+              value: x.lsat.plannedDate ? (
+                formatDateOnly(x.lsat.plannedDate, { short: true })
+              ) : (
+                <span className="text-fg-muted font-normal">None planned</span>
+              ),
+              note: x.lsat.plannedDate ? relativeLabel(x.lsat.plannedDate, today) : undefined,
+            },
+          ]}
+        />
+      ) : (
+        <Empty>
+          Log a diagnostic, practice or official score to start tracking. Practice scores are never
+          mixed with official ones.
+        </Empty>
+      )}
+    </Panel>
+  );
+}
+
+function AcademicsPanel({
+  profile,
+  gpa,
+  interests,
+}: Readonly<{ profile: Academic["profile"]; gpa: React.ReactNode; interests: number }>) {
+  return (
+    <Panel
+      id="academics"
+      title="Academic record"
+      description="As you entered it on your profile."
+      action={{ href: "/profile", label: "Edit" }}
+    >
+      <FactList
+        items={[
+          {
+            label: profile?.casGpa ? "LSAC GPA" : "GPA (self-reported)",
+            value: gpa ?? <span className="text-fg-muted font-normal">Not entered</span>,
+          },
+          {
+            label: "Undergraduate school",
+            value: profile?.institution ?? (
+              <span className="text-fg-muted font-normal">Not entered</span>
+            ),
+          },
+          {
+            label: "Field of study",
+            value: profile?.major ?? <span className="text-fg-muted font-normal">Not entered</span>,
+          },
+          {
+            label: "Areas of law of interest",
+            value: interests ? (
+              plural(interests, "area")
+            ) : (
+              <span className="text-fg-muted font-normal">None chosen</span>
+            ),
+          },
+        ]}
+      />
+    </Panel>
+  );
+}
+
+function EssaysPanel({ essays }: Readonly<{ essays: DashData["essays"] }>) {
+  return (
+    <Panel id="essays" title="Essays in progress" action={{ href: "/essays", label: "Essays" }}>
+      {essays.length ? (
+        <ul className="divide-border -my-1 divide-y text-[0.9375rem]">
+          {essays.map((e) => (
+            <li key={e.id} className="flex items-baseline justify-between gap-3 py-2.5">
+              <Link href={`/essays/${e.id}`} className="hover:text-primary min-w-0 truncate">
+                {e.title}
+              </Link>
+              <Badge tone={toneForStatus(e.status)}>{humanize(e.status)}</Badge>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>Start your personal statement in the essay workspace.</Empty>
+      )}
+    </Panel>
+  );
+}
+
+function RecsPanel({ recs }: Readonly<{ recs: DashData["recs"] }>) {
+  return (
+    <Panel
+      id="recs"
+      title="Outstanding recommendations"
+      action={{ href: "/recommenders", label: "Recommenders" }}
+    >
+      {recs.length ? (
+        <ul className="divide-border -my-1 divide-y text-[0.9375rem]">
+          {recs.map((r) => (
+            <li key={r.id} className="flex items-baseline justify-between gap-3 py-2.5">
+              <span className="min-w-0 truncate">
+                {r.name}
+                <span className="t-meta"> · {plural(r.schools, "school")}</span>
+              </span>
+              <span className="t-meta shrink-0 text-right">
+                {humanize(r.status)}
+                {r.targetDate ? ` · target ${formatDateOnly(r.targetDate, { short: true })}` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>Recommenders marked planned, requested or confirmed appear here.</Empty>
+      )}
+    </Panel>
+  );
+}
+
+function SavedSchoolsPanel({ saved }: Readonly<{ saved: DashData["saved"] }>) {
+  return (
+    <Panel id="saved" title="Saved schools" action={{ href: "/saved", label: "Manage list" }}>
+      {saved.length ? (
+        <ul className="divide-border -my-1 divide-y text-[0.9375rem]">
+          {saved.slice(0, 8).map((s) => (
+            <li key={s.id} className="flex items-baseline justify-between gap-3 py-2.5">
+              <Link href={`/schools/${s.slug}`} className="hover:text-primary min-w-0 truncate">
+                {s.name}
+              </Link>
+              <span className="t-meta shrink-0">{humanize(s.status)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>Use &ldquo;Save&rdquo; in the directory or on any school profile.</Empty>
+      )}
+    </Panel>
+  );
+}
+
+function ChangesPanel({ changes }: Readonly<{ changes: DashData["changes"] }>) {
+  return (
+    <Panel
+      id="changes"
+      title="What changed at your schools"
+      description="Verified changes to official data since you saved each school."
+    >
+      {changes.length ? (
+        <ul className="divide-border -my-1 divide-y text-[0.9375rem]">
+          {changes.map((c) => (
+            <li
+              key={`${c.slug}-${c.entityTable}-${c.on}`}
+              className="flex items-baseline justify-between gap-3 py-2.5"
+            >
+              <Link href={`/schools/${c.slug}`} className="hover:text-primary min-w-0">
+                {c.schoolName}
+                <span className="text-fg-muted">
+                  {" · "}
+                  {CHANGE_LABELS[c.entityTable] ?? humanize(c.entityTable)}
+                  {c.count > 1 ? ` (${c.count} updates)` : ""}
+                </span>
+              </Link>
+              <span className="t-meta num shrink-0">{formatDateOnly(c.on, { short: true })}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>No verified changes since you saved your schools.</Empty>
+      )}
+    </Panel>
+  );
+}
+
+function InterestsBody({
+  hasInterests,
+  bySchool,
+}: Readonly<{ hasInterests: boolean; bySchool: Map<string, AreaEvidence[]> }>) {
+  if (!hasInterests) {
+    return (
+      <Empty>
+        Choose areas of law on your profile to see the verified programs your saved schools publish
+        in them.
+      </Empty>
+    );
+  }
+  if (!bySchool.size) {
+    return (
+      <Empty>
+        None of your saved schools has a verified program in the areas you chose yet. A school may
+        still teach the subject.
+      </Empty>
+    );
+  }
+  return (
+    <>
+      <ul className="divide-border -my-1 divide-y">
+        {[...bySchool.entries()].map(([slug, list]) => (
+          <li
+            key={slug}
+            className="grid gap-x-10 gap-y-2 py-3 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
+          >
+            <Link
+              href={`/schools/${slug}?tab=areas`}
+              className="hover:text-primary leading-snug font-semibold"
+            >
+              {list[0]!.school_name}
+            </Link>
+            <EvidenceList evidence={list.slice(0, 6)} showArea />
+          </li>
+        ))}
+      </ul>
+      <p className="t-meta mt-3">
+        Listed for your information only, in alphabetical order. This is not a recommendation and
+        says nothing about admission.
+      </p>
+    </>
+  );
+}
+
+function StepsPanel({
+  steps,
+  nextItem,
+}: Readonly<{ steps: ReturnType<typeof nextSteps>; nextItem: OpenItem | null }>) {
+  return (
+    <Panel
+      id="steps"
+      title="Recommended next steps"
+      description="Based only on what you have entered. Nothing here predicts admission."
+      flush
+    >
+      {steps.length || nextItem ? (
+        <ol className="divide-border divide-y">
+          {nextItem ? (
+            <li className="px-5 py-3.5 sm:px-6">
+              <span className="t-eyebrow text-fg-muted text-[0.6875rem]">Next checklist item</span>
+              <Link
+                href={`/applications/${nextItem.applicationId}#checklist`}
+                className="hover:text-primary mt-1 block font-semibold hover:underline"
+              >
+                {nextItem.title}
+              </Link>
+              <p className="t-meta mt-0.5">
+                {nextItem.schoolName} · {humanize(nextItem.status)}
+              </p>
+            </li>
+          ) : null}
+          {steps.map((s, i) => (
+            <li key={s.key} className="flex gap-3 px-5 py-3.5 sm:px-6">
+              <span
+                aria-hidden
+                className="border-primary text-primary num mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold"
+              >
+                {i + 1}
+              </span>
+              <div className="min-w-0">
+                <Link href={s.href} className="hover:text-primary font-semibold hover:underline">
+                  {s.title}
+                </Link>
+                <p className="t-meta mt-0.5">{s.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-fg-muted px-5 py-4 text-[0.9375rem] sm:px-6">
+          Nothing suggested right now. Every section you have started is on track.
+        </p>
+      )}
+    </Panel>
+  );
+}
+
+type DeadlineItem = { key: string; date: string; title: string; sub: string | null };
+
+/** Application deadlines plus the planned LSAT, soonest first, at most eight. */
+function upcomingItems(d: DashData, x: Extras): DeadlineItem[] {
+  return [
+    ...d.deadlines.map((dl) => ({
+      key: dl.id,
+      date: dl.dueDate,
+      title: dl.title,
+      sub: dl.schoolName,
+    })),
+    ...(x.lsat.plannedDate
+      ? [
+          {
+            key: "lsat",
+            date: x.lsat.plannedDate,
+            title: "Planned LSAT",
+            sub: "LSAT Center",
+          },
+        ]
+      : []),
+  ]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 8);
+}
+
+function DeadlineRow({ it, today }: Readonly<{ it: DeadlineItem; today: string }>) {
+  const [, m, day] = it.date.split("-");
+  const soon = ["today", "this_week"].includes(urgency(it.date, today));
+  return (
+    <li className="flex items-center gap-3 px-5 py-3 sm:px-6">
+      <span
+        className={`num flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-md border text-center leading-none ${soon ? "border-primary bg-primary-soft" : "border-border bg-surface-muted"}`}
+      >
+        <span className="text-[0.6875rem] font-bold uppercase">
+          {new Date(Date.UTC(2000, Number(m) - 1, 1)).toLocaleString("en-US", {
+            month: "short",
+            timeZone: "UTC",
+          })}
+        </span>
+        <span className="text-lg font-bold">{Number(day)}</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{it.title}</span>
+        <span className="t-meta block truncate">
+          {it.sub ? `${it.sub} · ` : ""}
+          {soon ? <strong className="text-fg">Soon: </strong> : null}
+          {relativeLabel(it.date, today)}
+        </span>
+      </span>
+    </li>
+  );
+}
+
+function DeadlinesPanel({ d, x, today }: Readonly<{ d: DashData; x: Extras; today: string }>) {
+  return (
+    <Panel
+      id="deadlines"
+      title="Upcoming deadlines"
+      action={{ href: "/deadlines", label: "Calendar" }}
+      flush
+    >
+      {d.deadlines.length || x.lsat.plannedDate ? (
+        <ul className="divide-border divide-y">
+          {upcomingItems(d, x).map((it) => (
+            <DeadlineRow key={it.key} it={it} today={today} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-fg-muted px-5 py-4 text-[0.9375rem] sm:px-6">
+          No upcoming deadlines. Add your own, or import official ones from an application.
+        </p>
+      )}
+      <p className="t-meta border-border border-t px-5 py-2.5 sm:px-6">
+        Official deadlines without a published time show the date only.
+      </p>
+    </Panel>
+  );
+}
+
+/** " · due <date>", " · Rolling" or "" for a saved opportunity's deadline. */
+function opportunityDeadlineSuffix(o: SavedOpportunity): string {
+  if (o.deadline) return ` · due ${formatDateOnly(o.deadline, { short: true })}`;
+  return o.deadlineKind === "rolling" ? " · Rolling" : "";
+}
+
+function OpportunitiesPanel({
+  opportunities,
+  today,
+}: Readonly<{ opportunities: Extras["opportunities"]; today: string }>) {
+  return (
+    <Panel
+      id="opps"
+      title="Saved opportunities"
+      action={{ href: "/saved-opportunities", label: "All saved" }}
+    >
+      {opportunities.length ? (
+        <ul className="divide-border -my-1 divide-y text-[0.9375rem]">
+          {opportunities.map((o) => (
+            <li key={o.id} className="py-2.5">
+              <Link
+                href={`/experience/${o.slug}`}
+                className="hover:text-primary block font-semibold"
+              >
+                {o.title}
+              </Link>
+              <span className="t-meta block">
+                {o.organization} · {humanize(o.status)}
+                {closureLabel(o, today) ? ` · ${closureLabel(o, today)}` : ""}
+                {opportunityDeadlineSuffix(o)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>
+          Save verified internships, research and volunteer roles from the{" "}
+          <Link href="/experience" className="link">
+            Experience Finder
+          </Link>
+          .
+        </Empty>
+      )}
+    </Panel>
+  );
+}
+
 export default async function DashboardPage() {
   const user = await requireUser("/dashboard");
   const today = todayIn();
@@ -164,83 +817,16 @@ export default async function DashboardPage() {
   const cycle = profile?.cycleLabel ?? currentCycle().label;
   const gpa = profile?.casGpa ?? profile?.selfGpa ?? null;
   const lsatAny = x.lsat.officialCount + x.lsat.practiceCount > 0 || !!x.lsat.plannedDate;
-  const profileState: Completion =
-    gpa && profile?.institution && profile?.graduationYear
-      ? "complete"
-      : x.counts.profile
-        ? "started"
-        : "empty";
-  const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-  const sections: SectionRow[] = [
-    {
-      label: "Applicant profile",
-      href: "/profile",
-      state: profileState,
-      detail:
-        profileState === "complete"
-          ? "GPA, school and graduation year entered"
-          : profileState === "started"
-            ? "Add your GPA, school and graduation year"
-            : "Not started",
-    },
-    {
-      label: "LSAT record",
-      href: "/lsat",
-      state:
-        x.lsat.officialCount && x.lsat.targetScore !== null
-          ? "complete"
-          : lsatAny
-            ? "started"
-            : "empty",
-      detail: lsatAny
-        ? `${plural(x.lsat.officialCount, "official score")}, ${plural(x.lsat.practiceCount, "practice test")}`
-        : "Not started",
-    },
-    {
-      label: "Activities & experience",
-      href: "/activities",
-      state: activities.n ? "complete" : "empty",
-      detail: activities.n
-        ? `${plural(activities.n, "activity", "activities")}, ${activities.legal} legal`
-        : "No activities yet",
-    },
-    {
-      label: "Law schools",
-      href: "/saved",
-      state: x.counts.saved_schools ? "complete" : "empty",
-      detail: x.counts.saved_schools
-        ? `${plural(x.counts.saved_schools, "school")} saved`
-        : "No schools saved",
-    },
-    {
-      label: "Applications",
-      href: "/applications",
-      state: !apps.length
-        ? "empty"
-        : apps.every((a) => a.progress.label === "Complete")
-          ? "complete"
-          : "started",
-      detail: apps.length
-        ? `${plural(apps.length, "application")}, ${incomplete.length} in preparation`
-        : "No applications yet",
-    },
-    {
-      label: "Essays & statements",
-      href: "/essays",
-      state: x.counts.essays ? (d.essays.length ? "started" : "complete") : "empty",
-      detail: x.counts.essays
-        ? `${plural(x.counts.essays, "essay")}, ${d.essays.length} still in draft`
-        : "No essays yet",
-    },
-    {
-      label: "Recommendations",
-      href: "/recommenders",
-      state: x.counts.recommenders ? (d.recs.length ? "started" : "complete") : "empty",
-      detail: x.counts.recommenders
-        ? `${plural(x.counts.recommenders, "recommender")}, ${plural(d.recs.length, "letter")} outstanding`
-        : "No recommenders yet",
-    },
-  ];
+  const profileState = profileCompletion(gpa, profile, x.counts.profile);
+  const sections = buildSections({
+    profileState,
+    x,
+    d,
+    apps,
+    incomplete,
+    activities,
+    lsatAny,
+  });
   const started = sections.filter((s) => s.state !== "empty").length;
   const completeCount = sections.filter((s) => s.state === "complete").length;
 
@@ -300,303 +886,20 @@ export default async function DashboardPage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_23rem] [&>*]:min-w-0">
         <div className="min-w-0 space-y-6">
-          <Panel
-            id="applications"
-            title="My applications"
-            description="Every school you are applying to, with its checklist and status."
-            action={{ href: "/applications", label: "All applications" }}
-            flush
-          >
-            {apps.length ? (
-              <DataTable caption="Your applications" captionHidden className="border-y-0">
-                <thead>
-                  <tr>
-                    <Th className="pl-5 sm:pl-6">School</Th>
-                    <Th>Cycle</Th>
-                    <Th>Checklist</Th>
-                    <Th className="pr-5 sm:pr-6">Status</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {apps.map((a) => (
-                    <tr key={a.id} className="hover:bg-surface-muted">
-                      <Td className="pl-5 sm:pl-6">
-                        <Link
-                          href={`/applications/${a.id}`}
-                          className="hover:text-primary font-semibold hover:underline"
-                        >
-                          {a.schoolName}
-                        </Link>
-                        <span className="t-meta block">
-                          {humanize(a.track)}
-                          {a.earlyDecision ? " · Early decision" : ""}
-                        </span>
-                      </Td>
-                      <Td className="num whitespace-nowrap">{a.cycleLabel.replace("-", "–")}</Td>
-                      <Td className="min-w-40">
-                        <span className="num text-sm font-semibold">
-                          {a.progress.applicable
-                            ? `${a.progress.done} of ${a.progress.applicable}`
-                            : "No checklist"}
-                        </span>
-                        {a.progress.applicable ? (
-                          <ProgressBar
-                            className="mt-1.5"
-                            value={a.progress.percent}
-                            label={`${a.schoolName} checklist completion`}
-                            tone={a.progress.label === "Complete" ? "success" : "primary"}
-                          />
-                        ) : null}
-                      </Td>
-                      <Td className="pr-5 sm:pr-6">
-                        <Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge>
-                      </Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-            ) : (
-              <div className="px-5 py-6 sm:px-6">
-                <p className="font-semibold">No applications yet</p>
-                <p className="text-fg-muted mt-1 max-w-xl text-[0.9375rem]">
-                  Open any school&rsquo;s profile and choose &ldquo;Add to my applications&rdquo;.
-                  Each application gets a checklist built from that school&rsquo;s verified
-                  requirements.
-                </p>
-                <ButtonLink href="/schools" variant="secondary" size="sm" className="mt-4">
-                  Explore law schools
-                </ButtonLink>
-              </div>
-            )}
-          </Panel>
+          <ApplicationsPanel apps={apps} />
 
-          <Panel
-            id="sections"
-            title="Your application sections"
-            description="Complete each section once; it carries across every school."
-            flush
-          >
-            <ul className="divide-border divide-y">
-              {sections.map((s) => (
-                <li key={s.href}>
-                  <Link
-                    href={s.href}
-                    className="group hover:bg-surface-muted flex items-center gap-3 px-5 py-3 sm:px-6"
-                  >
-                    <CompletionMark state={s.state} />
-                    <span className="min-w-0 flex-1">
-                      <span className="group-hover:text-primary block font-semibold">
-                        {s.label}
-                      </span>
-                      <span className="t-meta block">{s.detail}</span>
-                    </span>
-                    <span className="text-primary text-sm font-semibold">
-                      {s.state === "empty"
-                        ? "Start"
-                        : s.state === "started"
-                          ? "Continue"
-                          : "Review"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Panel>
+          <SectionsPanel sections={sections} />
 
           <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-            <Panel id="lsat" title="LSAT progress" action={{ href: "/lsat", label: "LSAT Center" }}>
-              {lsatAny || x.lsat.targetScore ? (
-                <FactList
-                  items={[
-                    {
-                      label: "Highest official score",
-                      value: best ?? (
-                        <span className="text-fg-muted font-normal">None entered</span>
-                      ),
-                    },
-                    {
-                      label: "Latest practice test",
-                      value:
-                        x.lsat.latestPractice !== null ? (
-                          <span className="num">{x.lsat.latestPractice}</span>
-                        ) : (
-                          <span className="text-fg-muted font-normal">None logged</span>
-                        ),
-                      note: x.lsat.latestPracticeDate
-                        ? `${formatDateOnly(x.lsat.latestPracticeDate, { short: true })} · ${plural(x.lsat.practiceCount, "practice test")}`
-                        : undefined,
-                    },
-                    {
-                      label: "Target score",
-                      value:
-                        x.lsat.targetScore !== null ? (
-                          <span className="num">{x.lsat.targetScore}</span>
-                        ) : (
-                          <Link href="/lsat/target" className="link font-normal">
-                            Set a target
-                          </Link>
-                        ),
-                    },
-                    {
-                      label: "Next planned test",
-                      value: x.lsat.plannedDate ? (
-                        formatDateOnly(x.lsat.plannedDate, { short: true })
-                      ) : (
-                        <span className="text-fg-muted font-normal">None planned</span>
-                      ),
-                      note: x.lsat.plannedDate
-                        ? relativeLabel(x.lsat.plannedDate, today)
-                        : undefined,
-                    },
-                  ]}
-                />
-              ) : (
-                <Empty>
-                  Log a diagnostic, practice or official score to start tracking. Practice scores
-                  are never mixed with official ones.
-                </Empty>
-              )}
-            </Panel>
-            <Panel
-              id="academics"
-              title="Academic record"
-              description="As you entered it on your profile."
-              action={{ href: "/profile", label: "Edit" }}
-            >
-              <FactList
-                items={[
-                  {
-                    label: profile?.casGpa ? "LSAC GPA" : "GPA (self-reported)",
-                    value: gpa ?? <span className="text-fg-muted font-normal">Not entered</span>,
-                  },
-                  {
-                    label: "Undergraduate school",
-                    value: profile?.institution ?? (
-                      <span className="text-fg-muted font-normal">Not entered</span>
-                    ),
-                  },
-                  {
-                    label: "Field of study",
-                    value: profile?.major ?? (
-                      <span className="text-fg-muted font-normal">Not entered</span>
-                    ),
-                  },
-                  {
-                    label: "Areas of law of interest",
-                    value: x.counts.interests ? (
-                      plural(x.counts.interests, "area")
-                    ) : (
-                      <span className="text-fg-muted font-normal">None chosen</span>
-                    ),
-                  },
-                ]}
-              />
-            </Panel>
+            <LsatPanel x={x} best={best} lsatAny={lsatAny} today={today} />
+            <AcademicsPanel profile={profile} gpa={gpa} interests={x.counts.interests} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-            <Panel
-              id="essays"
-              title="Essays in progress"
-              action={{ href: "/essays", label: "Essays" }}
-            >
-              {d.essays.length ? (
-                <ul className="divide-border -my-1 divide-y text-[0.9375rem]">
-                  {d.essays.map((e) => (
-                    <li key={e.id} className="flex items-baseline justify-between gap-3 py-2.5">
-                      <Link
-                        href={`/essays/${e.id}`}
-                        className="hover:text-primary min-w-0 truncate"
-                      >
-                        {e.title}
-                      </Link>
-                      <Badge tone={toneForStatus(e.status)}>{humanize(e.status)}</Badge>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Empty>Start your personal statement in the essay workspace.</Empty>
-              )}
-            </Panel>
-            <Panel
-              id="recs"
-              title="Outstanding recommendations"
-              action={{ href: "/recommenders", label: "Recommenders" }}
-            >
-              {d.recs.length ? (
-                <ul className="divide-border -my-1 divide-y text-[0.9375rem]">
-                  {d.recs.map((r) => (
-                    <li key={r.id} className="flex items-baseline justify-between gap-3 py-2.5">
-                      <span className="min-w-0 truncate">
-                        {r.name}
-                        <span className="t-meta"> · {plural(r.schools, "school")}</span>
-                      </span>
-                      <span className="t-meta shrink-0 text-right">
-                        {humanize(r.status)}
-                        {r.targetDate
-                          ? ` · target ${formatDateOnly(r.targetDate, { short: true })}`
-                          : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Empty>Recommenders marked planned, requested or confirmed appear here.</Empty>
-              )}
-            </Panel>
-            <Panel
-              id="saved"
-              title="Saved schools"
-              action={{ href: "/saved", label: "Manage list" }}
-            >
-              {d.saved.length ? (
-                <ul className="divide-border -my-1 divide-y text-[0.9375rem]">
-                  {d.saved.slice(0, 8).map((s) => (
-                    <li key={s.id} className="flex items-baseline justify-between gap-3 py-2.5">
-                      <Link
-                        href={`/schools/${s.slug}`}
-                        className="hover:text-primary min-w-0 truncate"
-                      >
-                        {s.name}
-                      </Link>
-                      <span className="t-meta shrink-0">{humanize(s.status)}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Empty>Use &ldquo;Save&rdquo; in the directory or on any school profile.</Empty>
-              )}
-            </Panel>
-            <Panel
-              id="changes"
-              title="What changed at your schools"
-              description="Verified changes to official data since you saved each school."
-            >
-              {d.changes.length ? (
-                <ul className="divide-border -my-1 divide-y text-[0.9375rem]">
-                  {d.changes.map((c) => (
-                    <li
-                      key={`${c.slug}-${c.entityTable}-${c.on}`}
-                      className="flex items-baseline justify-between gap-3 py-2.5"
-                    >
-                      <Link href={`/schools/${c.slug}`} className="hover:text-primary min-w-0">
-                        {c.schoolName}
-                        <span className="text-fg-muted">
-                          {" · "}
-                          {CHANGE_LABELS[c.entityTable] ?? humanize(c.entityTable)}
-                          {c.count > 1 ? ` (${c.count} updates)` : ""}
-                        </span>
-                      </Link>
-                      <span className="t-meta num shrink-0">
-                        {formatDateOnly(c.on, { short: true })}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Empty>No verified changes since you saved your schools.</Empty>
-              )}
-            </Panel>
+            <EssaysPanel essays={d.essays} />
+            <RecsPanel recs={d.recs} />
+            <SavedSchoolsPanel saved={d.saved} />
+            <ChangesPanel changes={d.changes} />
           </div>
 
           <Panel
@@ -604,199 +907,17 @@ export default async function DashboardPage() {
             title="Your areas of interest at your saved schools"
             action={{ href: "/profile#areas-h", label: "Edit interests" }}
           >
-            {!interest.hasInterests ? (
-              <Empty>
-                Choose areas of law on your profile to see the verified programs your saved schools
-                publish in them.
-              </Empty>
-            ) : bySchool.size ? (
-              <>
-                <ul className="divide-border -my-1 divide-y">
-                  {[...bySchool.entries()].map(([slug, list]) => (
-                    <li
-                      key={slug}
-                      className="grid gap-x-10 gap-y-2 py-3 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
-                    >
-                      <Link
-                        href={`/schools/${slug}?tab=areas`}
-                        className="hover:text-primary leading-snug font-semibold"
-                      >
-                        {list[0]!.school_name}
-                      </Link>
-                      <EvidenceList evidence={list.slice(0, 6)} showArea />
-                    </li>
-                  ))}
-                </ul>
-                <p className="t-meta mt-3">
-                  Listed for your information only, in alphabetical order. This is not a
-                  recommendation and says nothing about admission.
-                </p>
-              </>
-            ) : (
-              <Empty>
-                None of your saved schools has a verified program in the areas you chose yet. A
-                school may still teach the subject.
-              </Empty>
-            )}
+            <InterestsBody hasInterests={interest.hasInterests} bySchool={bySchool} />
           </Panel>
         </div>
 
         {/* Right rail */}
         <aside aria-label="Next steps and deadlines" className="min-w-0 space-y-6">
-          <Panel
-            id="steps"
-            title="Recommended next steps"
-            description="Based only on what you have entered. Nothing here predicts admission."
-            flush
-          >
-            {steps.length || nextItem ? (
-              <ol className="divide-border divide-y">
-                {nextItem ? (
-                  <li className="px-5 py-3.5 sm:px-6">
-                    <span className="t-eyebrow text-fg-muted text-[0.6875rem]">
-                      Next checklist item
-                    </span>
-                    <Link
-                      href={`/applications/${nextItem.applicationId}#checklist`}
-                      className="hover:text-primary mt-1 block font-semibold hover:underline"
-                    >
-                      {nextItem.title}
-                    </Link>
-                    <p className="t-meta mt-0.5">
-                      {nextItem.schoolName} · {humanize(nextItem.status)}
-                    </p>
-                  </li>
-                ) : null}
-                {steps.map((s, i) => (
-                  <li key={s.key} className="flex gap-3 px-5 py-3.5 sm:px-6">
-                    <span
-                      aria-hidden
-                      className="border-primary text-primary num mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold"
-                    >
-                      {i + 1}
-                    </span>
-                    <div className="min-w-0">
-                      <Link
-                        href={s.href}
-                        className="hover:text-primary font-semibold hover:underline"
-                      >
-                        {s.title}
-                      </Link>
-                      <p className="t-meta mt-0.5">{s.detail}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="text-fg-muted px-5 py-4 text-[0.9375rem] sm:px-6">
-                Nothing suggested right now. Every section you have started is on track.
-              </p>
-            )}
-          </Panel>
+          <StepsPanel steps={steps} nextItem={nextItem} />
 
-          <Panel
-            id="deadlines"
-            title="Upcoming deadlines"
-            action={{ href: "/deadlines", label: "Calendar" }}
-            flush
-          >
-            {d.deadlines.length || x.lsat.plannedDate ? (
-              <ul className="divide-border divide-y">
-                {[
-                  ...d.deadlines.map((dl) => ({
-                    key: dl.id,
-                    date: dl.dueDate,
-                    title: dl.title,
-                    sub: dl.schoolName,
-                  })),
-                  ...(x.lsat.plannedDate
-                    ? [
-                        {
-                          key: "lsat",
-                          date: x.lsat.plannedDate,
-                          title: "Planned LSAT",
-                          sub: "LSAT Center",
-                        },
-                      ]
-                    : []),
-                ]
-                  .sort((a, b) => a.date.localeCompare(b.date))
-                  .slice(0, 8)
-                  .map((it) => {
-                    const [, m, day] = it.date.split("-");
-                    const soon = ["today", "this_week"].includes(urgency(it.date, today));
-                    return (
-                      <li key={it.key} className="flex items-center gap-3 px-5 py-3 sm:px-6">
-                        <span
-                          className={`num flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-md border text-center leading-none ${soon ? "border-primary bg-primary-soft" : "border-border bg-surface-muted"}`}
-                        >
-                          <span className="text-[0.6875rem] font-bold uppercase">
-                            {new Date(Date.UTC(2000, Number(m) - 1, 1)).toLocaleString("en-US", {
-                              month: "short",
-                              timeZone: "UTC",
-                            })}
-                          </span>
-                          <span className="text-lg font-bold">{Number(day)}</span>
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-semibold">{it.title}</span>
-                          <span className="t-meta block truncate">
-                            {it.sub ? `${it.sub} · ` : ""}
-                            {soon ? <strong className="text-fg">Soon: </strong> : null}
-                            {relativeLabel(it.date, today)}
-                          </span>
-                        </span>
-                      </li>
-                    );
-                  })}
-              </ul>
-            ) : (
-              <p className="text-fg-muted px-5 py-4 text-[0.9375rem] sm:px-6">
-                No upcoming deadlines. Add your own, or import official ones from an application.
-              </p>
-            )}
-            <p className="t-meta border-border border-t px-5 py-2.5 sm:px-6">
-              Official deadlines without a published time show the date only.
-            </p>
-          </Panel>
+          <DeadlinesPanel d={d} x={x} today={today} />
 
-          <Panel
-            id="opps"
-            title="Saved opportunities"
-            action={{ href: "/saved-opportunities", label: "All saved" }}
-          >
-            {x.opportunities.length ? (
-              <ul className="divide-border -my-1 divide-y text-[0.9375rem]">
-                {x.opportunities.map((o) => (
-                  <li key={o.id} className="py-2.5">
-                    <Link
-                      href={`/experience/${o.slug}`}
-                      className="hover:text-primary block font-semibold"
-                    >
-                      {o.title}
-                    </Link>
-                    <span className="t-meta block">
-                      {o.organization} · {humanize(o.status)}
-                      {closureLabel(o, today) ? ` · ${closureLabel(o, today)}` : ""}
-                      {o.deadline
-                        ? ` · due ${formatDateOnly(o.deadline, { short: true })}`
-                        : o.deadlineKind === "rolling"
-                          ? " · Rolling"
-                          : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty>
-                Save verified internships, research and volunteer roles from the{" "}
-                <Link href="/experience" className="link">
-                  Experience Finder
-                </Link>
-                .
-              </Empty>
-            )}
-          </Panel>
+          <OpportunitiesPanel opportunities={x.opportunities} today={today} />
         </aside>
       </div>
     </div>

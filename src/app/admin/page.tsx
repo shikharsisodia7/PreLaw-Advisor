@@ -23,7 +23,19 @@ function daysSince(iso: string): number {
   return Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
 }
 
-function Bar({ value, label }: { value: number; label: string }) {
+function barTone(value: number): string {
+  if (value >= 99) return "bg-success";
+  return value >= 50 ? "bg-warning" : "bg-danger";
+}
+
+function runStatusTone(status: string): "success" | "warning" | "info" | "danger" {
+  if (status === "succeeded") return "success";
+  if (status === "partial") return "warning";
+  if (status === "running") return "info";
+  return "danger";
+}
+
+function Bar({ value, label }: Readonly<{ value: number; label: string }>) {
   return (
     <div
       className="bg-surface-muted h-2 rounded-sm"
@@ -33,10 +45,7 @@ function Bar({ value, label }: { value: number; label: string }) {
       aria-valuemax={100}
       aria-label={label}
     >
-      <div
-        className={`h-2 rounded-sm ${value >= 99 ? "bg-success" : value >= 50 ? "bg-warning" : "bg-danger"}`}
-        style={{ width: `${value}%` }}
-      />
+      <div className={`h-2 rounded-sm ${barTone(value)}`} style={{ width: `${value}%` }} />
     </div>
   );
 }
@@ -335,19 +344,7 @@ export default async function AdminOverview() {
                     <TdNum>{r.candidates_created}</TdNum>
                     <TdNum>{r.error_count}</TdNum>
                     <Td>
-                      <Badge
-                        tone={
-                          r.status === "succeeded"
-                            ? "success"
-                            : r.status === "partial"
-                              ? "warning"
-                              : r.status === "running"
-                                ? "info"
-                                : "danger"
-                        }
-                      >
-                        {humanize(r.status)}
-                      </Badge>
+                      <Badge tone={runStatusTone(r.status)}>{humanize(r.status)}</Badge>
                     </Td>
                   </tr>
                 ))}

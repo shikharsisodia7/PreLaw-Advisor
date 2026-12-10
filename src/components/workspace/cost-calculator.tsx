@@ -23,7 +23,21 @@ const money = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 
-export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
+/** The three cost lines that can hold a school's published figure: tuition, fees, living. */
+type OriginKey = "t" | "f" | "l";
+
+/** Where an estimate line's figure came from: the field it was filled into, or an assumption. */
+function lineOrigin(
+  label: string,
+  origin: Record<OriginKey, Provenance | null>,
+): Provenance | null {
+  if (label === "Tuition") return origin.t;
+  if (label === "Mandatory fees") return origin.f;
+  if (label === "Living expenses") return origin.l;
+  return "assumption";
+}
+
+export function CostCalculator({ schools }: Readonly<{ schools: SchoolCost[] }>) {
   const [tuition, setTuition] = useState("");
   const [fees, setFees] = useState("");
   const [living, setLiving] = useState("");
@@ -32,12 +46,12 @@ export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
   const [years, setYears] = useState("3");
   const [source, setSource] = useState<string | null>(null);
   // Which cost lines still hold the school's published figure (editing one makes it yours).
-  const [origin, setOrigin] = useState<Record<"t" | "f" | "l", Provenance | null>>({
+  const [origin, setOrigin] = useState<Record<OriginKey, Provenance | null>>({
     t: null,
     f: null,
     l: null,
   });
-  const mark = (k: "t" | "f" | "l", v: string) =>
+  const mark = (k: OriginKey, v: string) =>
     setOrigin((o) => ({ ...o, [k]: v.trim() === "" ? null : "assumption" }));
 
   function pick(id: string, residency: "resident" | "nonresident") {
@@ -53,9 +67,10 @@ export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
       f: f !== null ? "published" : null,
       l: s.living !== null ? "published" : null,
     });
+    const tuitionKind = residency === "resident" ? "in-state" : "out-of-state";
     setSource(
       s.academicYear
-        ? `${s.name}, ${s.academicYear} figures reported in the ABA Standard 509 disclosure (${residency === "resident" ? "in-state" : "out-of-state"} tuition, off-campus living). Blank lines were not reported.`
+        ? `${s.name}, ${s.academicYear} figures reported in the ABA Standard 509 disclosure (${tuitionKind} tuition, off-campus living). Blank lines were not reported.`
         : `${s.name}: no verified published figures are on file, so nothing was filled in.`,
     );
   }
@@ -211,18 +226,11 @@ export function CostCalculator({ schools }: { schools: SchoolCost[] }) {
           <h3 className="font-semibold">Your estimate</h3>
           <ProvenanceBadge kind="estimate" />
         </div>
-        {result && result.lines.length ? (
+        {result?.lines.length ? (
           <>
             <ul className="mt-3 space-y-1 text-sm">
               {result.lines.map((l) => {
-                const k =
-                  l.label === "Tuition"
-                    ? origin.t
-                    : l.label === "Mandatory fees"
-                      ? origin.f
-                      : l.label === "Living expenses"
-                        ? origin.l
-                        : "assumption";
+                const k = lineOrigin(l.label, origin);
                 return (
                   <li key={l.label} className="flex justify-between gap-3">
                     <span className="text-fg-muted">

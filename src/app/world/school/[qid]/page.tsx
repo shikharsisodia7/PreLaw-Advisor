@@ -34,7 +34,67 @@ export async function generateMetadata({
   return { title: `${found.school.name}, ${found.school.country_name}` };
 }
 
-export default async function WorldSchoolPage({ params }: { params: Promise<{ qid: string }> }) {
+type WorldSchool = NonNullable<Awaited<ReturnType<typeof getWorldSchool>>>["school"];
+
+function abaListText(school: WorldSchool): string {
+  if (school.matched_slug)
+    return `On the ABA Council's list of approved schools (${school.matched_name})`;
+  if (school.country_name === "United States")
+    return "Not matched to a school on the ABA Council's current list";
+  return "Not applicable outside the United States";
+}
+
+/** What the record says about the school, for the metadata row. */
+function recordItems(school: WorldSchool, website: string | null) {
+  return [
+    { label: "Country", value: school.country_name },
+    { label: "City or area", value: school.city ?? "Not stated in the source" },
+    { label: "Founded", value: school.inception_year ?? "Not stated in the source" },
+    ...(school.dissolved_year ? [{ label: "Closed", value: school.dissolved_year }] : []),
+    { label: "Part of", value: school.parent_name ?? "Not stated in the source" },
+    {
+      label: "Official website",
+      value: website ? (
+        <a href={website} target="_blank" rel="noopener noreferrer" className="link">
+          {website}
+        </a>
+      ) : (
+        "Not stated in the source"
+      ),
+    },
+    {
+      label: "ABA list",
+      value: abaListText(school),
+    },
+    ...(school.state_bar_category
+      ? [
+          {
+            label: "State Bar",
+            value: (
+              <>
+                {STATE_BAR_LABELS[school.state_bar_category]}
+                {school.state_bar_note ? `. ${school.state_bar_note}` : ""}{" "}
+                {safeExternalUrl(school.state_bar_source) ? (
+                  <a
+                    href={safeExternalUrl(school.state_bar_source)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="link"
+                  >
+                    (State Bar of California)
+                  </a>
+                ) : null}
+              </>
+            ),
+          },
+        ]
+      : []),
+  ];
+}
+
+export default async function WorldSchoolPage({
+  params,
+}: Readonly<{ params: Promise<{ qid: string }> }>) {
   const { qid } = await params;
   const found = await getWorldSchool(qid);
   if (!found) notFound();
@@ -78,57 +138,7 @@ export default async function WorldSchoolPage({ params }: { params: Promise<{ qi
 
       <div className="page-x space-y-6 pt-8">
         <Panel id="about" title="What the record says" description="About this entry">
-          <MetadataRow
-            className="max-w-3xl border-y-0!"
-            items={[
-              { label: "Country", value: school.country_name },
-              { label: "City or area", value: school.city ?? "Not stated in the source" },
-              { label: "Founded", value: school.inception_year ?? "Not stated in the source" },
-              ...(school.dissolved_year ? [{ label: "Closed", value: school.dissolved_year }] : []),
-              { label: "Part of", value: school.parent_name ?? "Not stated in the source" },
-              {
-                label: "Official website",
-                value: website ? (
-                  <a href={website} target="_blank" rel="noopener noreferrer" className="link">
-                    {website}
-                  </a>
-                ) : (
-                  "Not stated in the source"
-                ),
-              },
-              {
-                label: "ABA list",
-                value: school.matched_slug
-                  ? `On the ABA Council's list of approved schools (${school.matched_name})`
-                  : school.country_name === "United States"
-                    ? "Not matched to a school on the ABA Council's current list"
-                    : "Not applicable outside the United States",
-              },
-              ...(school.state_bar_category
-                ? [
-                    {
-                      label: "State Bar",
-                      value: (
-                        <>
-                          {STATE_BAR_LABELS[school.state_bar_category]}
-                          {school.state_bar_note ? `. ${school.state_bar_note}` : ""}{" "}
-                          {safeExternalUrl(school.state_bar_source) ? (
-                            <a
-                              href={safeExternalUrl(school.state_bar_source)!}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="link"
-                            >
-                              (State Bar of California)
-                            </a>
-                          ) : null}
-                        </>
-                      ),
-                    },
-                  ]
-                : []),
-            ]}
-          />
+          <MetadataRow className="max-w-3xl border-y-0!" items={recordItems(school, website)} />
         </Panel>
 
         <Panel
@@ -156,7 +166,7 @@ export default async function WorldSchoolPage({ params }: { params: Promise<{ qi
                       rel="noopener noreferrer"
                       className="link mt-1 inline-block text-sm"
                     >
-                      School page
+                      {"School page"}
                       <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </dd>

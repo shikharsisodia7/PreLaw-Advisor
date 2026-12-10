@@ -17,11 +17,44 @@ import { Badge } from "@/components/ui/badge";
 
 export const dynamic = "force-dynamic";
 
+async function onCreate(fd: FormData) {
+  "use server";
+  const res = await createOverride({
+    entityTable: str(fd, "entityTable"),
+    entityId: str(fd, "entityId").trim(),
+    field: str(fd, "field").trim(),
+    value: str(fd, "value"),
+    valueType: str(fd, "valueType") as "text",
+    reason: str(fd, "reason"),
+    sourceUrl: str(fd, "sourceUrl").trim(),
+    allowAutoReplace: bool(fd, "allowAutoReplace"),
+  });
+  backWith("/admin/overrides", res, "Override applied.");
+}
+
+async function onRevoke(fd: FormData) {
+  "use server";
+  backWith(
+    "/admin/overrides",
+    await revokeOverride(str(fd, "id")),
+    "Override revoked; future ingestion may update this field.",
+  );
+}
+
+function OverrideStatus({
+  revokedAt,
+  allowAutoReplace,
+}: Readonly<{ revokedAt: Date | null; allowAutoReplace: boolean }>) {
+  if (revokedAt) return <Badge>Revoked</Badge>;
+  if (allowAutoReplace) return <Badge tone="info">Active · auto-replace allowed</Badge>;
+  return <Badge tone="warning">Active · protected</Badge>;
+}
+
 export default async function OverridesPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   await requireAdminPage("/admin/overrides");
   const sp = await searchParams;
   const rows = await getDb()
@@ -31,29 +64,6 @@ export default async function OverridesPage({
     .leftJoin(authUser, eq(authUser.id, manualOverrides.adminId))
     .orderBy(desc(manualOverrides.createdAt))
     .limit(200);
-
-  async function onCreate(fd: FormData) {
-    "use server";
-    const res = await createOverride({
-      entityTable: str(fd, "entityTable"),
-      entityId: str(fd, "entityId").trim(),
-      field: str(fd, "field").trim(),
-      value: str(fd, "value"),
-      valueType: str(fd, "valueType") as "text",
-      reason: str(fd, "reason"),
-      sourceUrl: str(fd, "sourceUrl").trim(),
-      allowAutoReplace: bool(fd, "allowAutoReplace"),
-    });
-    backWith("/admin/overrides", res, "Override applied.");
-  }
-  async function onRevoke(fd: FormData) {
-    "use server";
-    backWith(
-      "/admin/overrides",
-      await revokeOverride(str(fd, "id")),
-      "Override revoked; future ingestion may update this field.",
-    );
-  }
 
   return (
     <div className="space-y-10">
@@ -156,13 +166,7 @@ export default async function OverridesPage({
                     </span>
                   </Td>
                   <Td>
-                    {o.revokedAt ? (
-                      <Badge>Revoked</Badge>
-                    ) : o.allowAutoReplace ? (
-                      <Badge tone="info">Active · auto-replace allowed</Badge>
-                    ) : (
-                      <Badge tone="warning">Active · protected</Badge>
-                    )}
+                    <OverrideStatus revokedAt={o.revokedAt} allowAutoReplace={o.allowAutoReplace} />
                   </Td>
                   <Td className="text-right">
                     {!o.revokedAt ? (

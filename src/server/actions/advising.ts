@@ -67,9 +67,14 @@ const optText = (max: number) =>
     .max(max)
     .optional()
     .nullable()
-    .transform((s) => (s && s.trim() ? s.trim() : null));
+    .transform((s) => (s?.trim() ? s.trim() : null));
 const reqText = (min: number, max: number) => z.string().trim().min(min).max(max);
 const signedOut = () => fail("Your session has ended. Sign in again.", "unauthenticated");
+function partyOf(rel: { studentId: string; advisorId: string }, userId: string): Party | null {
+  if (rel.studentId === userId) return "student";
+  if (rel.advisorId === userId) return "advisor";
+  return null;
+}
 const invalid = (e: z.ZodError) =>
   fail(
     e.issues[0]?.message
@@ -262,8 +267,7 @@ export async function respondToRelationship(
         .limit(1)
     )[0];
     if (!rel) return fail("Connection not found.", "not_found");
-    const actor: Party | null =
-      rel.studentId === u.id ? "student" : rel.advisorId === u.id ? "advisor" : null;
+    const actor = partyOf(rel, u.id);
     if (!actor) return fail("Connection not found.", "not_found");
     if (actor === "advisor" && p.data.action === "accept") {
       const me = await tx
@@ -633,7 +637,7 @@ const confirmSchema = z
       .string()
       .optional()
       .nullable()
-      .transform((s) => (s && s.trim() ? s.trim() : null))
+      .transform((s) => (s?.trim() ? s.trim() : null))
       .refine((s) => s === null || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s), "Invalid end time"),
     timeZone: z.enum(TIME_ZONE_IDS),
     mode: z.enum(APPOINTMENT_MODE_KEYS),
@@ -829,7 +833,7 @@ const eventSchema = z
       .string()
       .optional()
       .nullable()
-      .transform((s) => (s && s.trim() ? s.trim() : null)),
+      .transform((s) => (s?.trim() ? s.trim() : null)),
     timeZone: z.enum(TIME_ZONE_IDS),
     location: optText(300),
     virtualUrl: optText(500).refine((s) => s === null || /^https:\/\/[^\s]+$/i.test(s), {

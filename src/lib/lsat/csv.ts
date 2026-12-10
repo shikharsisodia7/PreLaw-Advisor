@@ -6,12 +6,17 @@
 
 const FORMULA_START = /^[=+\-@\t\r]/;
 
+function cellText(v: unknown): string {
+  if (v instanceof Date) return v.toISOString();
+  if (typeof v === "boolean") return v ? "yes" : "no";
+  return String(v);
+}
+
 export function csvCell(v: unknown): string {
   if (v === null || v === undefined) return "";
-  let s =
-    v instanceof Date ? v.toISOString() : typeof v === "boolean" ? (v ? "yes" : "no") : String(v);
+  let s = cellText(v);
   if (FORMULA_START.test(s)) s = `'${s}`;
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
 export function csvRow(cells: readonly unknown[]): string {
@@ -103,7 +108,7 @@ export function buildLsatCsv(attempts: readonly CsvAttempt[], sections: readonly
       a.notes,
     ];
     const secs = (bySection.get(a.id) ?? []).sort((x, y) => x.position - y.position);
-    if (!secs.length) lines.push(csvRow([...base, ...Array(10).fill(null)]));
+    if (!secs.length) lines.push(csvRow([...base, ...new Array(10).fill(null)]));
     for (const s of secs)
       lines.push(
         csvRow([

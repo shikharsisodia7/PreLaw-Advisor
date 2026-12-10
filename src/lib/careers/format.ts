@@ -19,5 +19,6 @@ export function formatOutlook(o: {
     parts.push(`${pct > 0 ? "+" : ""}${Number.isInteger(pct) ? pct : pct.toFixed(1)}%`);
   if (o.outlook_text) parts.push(pct !== null ? `(${o.outlook_text})` : o.outlook_text);
   if (!parts.length) return NOT_REPORTED;
-  return `${parts.join(" ")}${o.outlook_period ? `, ${o.outlook_period}` : ""}`;
+  const period = o.outlook_period ? `, ${o.outlook_period}` : "";
+  return `${parts.join(" ")}${period}`;
 }

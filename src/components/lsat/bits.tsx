@@ -13,7 +13,7 @@ import { cn } from "@/lib/cn";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { LegendSwatch } from "@/components/data/line-chart";
 
-export function KindBadge({ kind }: { kind: AttemptKind }) {
+export function KindBadge({ kind }: Readonly<{ kind: AttemptKind }>) {
   const tone: Record<AttemptKind, Tone> = {
     official: "primary",
     practice: "info",
@@ -23,7 +23,7 @@ export function KindBadge({ kind }: { kind: AttemptKind }) {
   return <Badge tone={tone[kind]}>{ATTEMPT_KIND_LABELS[kind]}</Badge>;
 }
 
-export function StatusBadge({ status }: { status: AttemptStatus }) {
+export function StatusBadge({ status }: Readonly<{ status: AttemptStatus }>) {
   const tone: Record<AttemptStatus, Tone> = {
     completed: "neutral",
     incomplete: "warning",
@@ -34,7 +34,7 @@ export function StatusBadge({ status }: { status: AttemptStatus }) {
   return <Badge tone={tone[status]}>{ATTEMPT_STATUS_LABELS[status]}</Badge>;
 }
 
-export function SessionBadge({ status }: { status: StudySessionStatus }) {
+export function SessionBadge({ status }: Readonly<{ status: StudySessionStatus }>) {
   const tone: Record<StudySessionStatus, Tone> = {
     planned: "info",
     completed: "success",
@@ -51,18 +51,55 @@ export function Stat({
   value,
   sub,
   className,
-}: {
+}: Readonly<{
   label: ReactNode;
   value: ReactNode;
   sub?: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <div className={cn("min-w-0", className)}>
       <dt className="text-fg-muted text-xs font-semibold tracking-wide uppercase">{label}</dt>
       <dd className="num mt-0.5 text-2xl leading-tight font-bold">{value}</dd>
       {sub ? <dd className="text-fg-muted text-xs">{sub}</dd> : null}
     </div>
+  );
+}
+
+/** The extra figures shown on the detailed view of one attempt kind. */
+function DetailedStats({ s }: Readonly<{ s: KindSummary }>) {
+  return (
+    <>
+      <Stat label="Lowest" value={s.lowest ?? "—"} />
+      <Stat label="Mean" value={fmt(s.mean)} />
+      <Stat label="Median" value={fmt(s.median)} />
+      <Stat
+        label="First → latest"
+        value={signed(s.improvement)}
+        sub={
+          s.improvement === null
+            ? "Needs two dated attempts"
+            : `${s.first!.score} → ${s.latest!.score}`
+        }
+      />
+      <Stat
+        label="Volatility"
+        value={s.volatility === null ? "—" : fmt(s.volatility, 1)}
+        sub={s.volatility === null ? s.volatilityNote : "Sample standard deviation"}
+        className="col-span-2 sm:col-span-3"
+      />
+    </>
+  );
+}
+
+/** Why undated attempts are counted but left off "latest" and the time charts. */
+function UndatedNote({ undated }: Readonly<{ undated: number }>) {
+  return (
+    <p className="text-fg-muted mt-3 text-xs">
+      {undated} attempt{undated === 1 ? " has" : "s have"} no test date, so{" "}
+      {undated === 1 ? "it is" : "they are"} counted here but not used for &ldquo;latest&rdquo; or
+      on time charts.
+    </p>
   );
 }
 
@@ -73,11 +110,11 @@ export function KindSummaryBlock({
   summary,
   detailed = false,
   rangeLabel,
-}: {
+}: Readonly<{
   summary: KindSummary;
   detailed?: boolean;
   rangeLabel?: string;
-}) {
+}>) {
   const s = summary;
   const style = KIND_STYLE[s.kind];
   return (
@@ -105,38 +142,9 @@ export function KindSummaryBlock({
               sub={s.latest ? shortDate(s.latest.date) : "Add a test date"}
             />
             <Stat label="Highest" value={s.highest ?? "—"} />
-            {detailed ? (
-              <>
-                <Stat label="Lowest" value={s.lowest ?? "—"} />
-                <Stat label="Mean" value={fmt(s.mean)} />
-                <Stat label="Median" value={fmt(s.median)} />
-                <Stat
-                  label="First → latest"
-                  value={signed(s.improvement)}
-                  sub={
-                    s.improvement === null
-                      ? "Needs two dated attempts"
-                      : `${s.first!.score} → ${s.latest!.score}`
-                  }
-                />
-                <Stat
-                  label="Volatility"
-                  value={s.volatility === null ? "—" : fmt(s.volatility, 1)}
-                  sub={s.volatility === null ? s.volatilityNote : "Sample standard deviation"}
-                  className="col-span-2 sm:col-span-3"
-                />
-              </>
-            ) : (
-              <Stat label="Attempts" value={s.count} />
-            )}
+            {detailed ? <DetailedStats s={s} /> : <Stat label="Attempts" value={s.count} />}
           </dl>
-          {s.undated ? (
-            <p className="text-fg-muted mt-3 text-xs">
-              {s.undated} attempt{s.undated === 1 ? " has" : "s have"} no test date, so{" "}
-              {s.undated === 1 ? "it is" : "they are"} counted here but not used for
-              &ldquo;latest&rdquo; or on time charts.
-            </p>
-          ) : null}
+          {s.undated ? <UndatedNote undated={s.undated} /> : null}
         </>
       )}
     </section>
@@ -144,7 +152,7 @@ export function KindSummaryBlock({
 }
 
 /** Reminder shown wherever students type about a question. */
-export function NoQuestionTextNote({ className }: { className?: string }) {
+export function NoQuestionTextNote({ className }: Readonly<{ className?: string }>) {
   return (
     <p
       className={cn(
@@ -159,7 +167,7 @@ export function NoQuestionTextNote({ className }: { className?: string }) {
   );
 }
 
-export function DescriptiveNote({ children }: { children: ReactNode }) {
+export function DescriptiveNote({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <p className="border-slate bg-slate-soft text-fg rounded-r-md border-l-4 px-4 py-3 text-sm">
       {children}
@@ -190,13 +198,13 @@ export function KeyFigure({
   sub,
   source,
   className,
-}: {
+}: Readonly<{
   label: ReactNode;
   value: ReactNode;
   sub?: ReactNode;
   source?: FigureSource;
   className?: string;
-}) {
+}>) {
   const tag = source ? SOURCE_TAG[source] : null;
   const empty = value === null || value === undefined || value === "";
   return (
@@ -236,11 +244,11 @@ export function KeyFigures({
   label,
   children,
   className,
-}: {
+}: Readonly<{
   label: string;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <dl aria-label={label} className={cn("grid grid-cols-2 gap-3 lg:grid-cols-4", className)}>
       {children}
@@ -249,7 +257,10 @@ export function KeyFigures({
 }
 
 /** The shaded box that holds a filter form above a table or list. */
-export function FilterBox({ children, className }: { children: ReactNode; className?: string }) {
+export function FilterBox({
+  children,
+  className,
+}: Readonly<{ children: ReactNode; className?: string }>) {
   return (
     <div className={cn("bg-surface-muted border-border mb-5 rounded-lg border p-4", className)}>
       {children}

@@ -59,23 +59,43 @@ export type ExploreFilters = DirectoryFilters & {
 const num = z.coerce.number().finite();
 const bool = z.enum(["1", "true"]).transform(() => true);
 
-/** Parse URL search params into validated filters (unknown/invalid values are dropped). */
-export function filtersFromParams(sp: Record<string, string | string[] | undefined>): {
-  filters: ExploreFilters;
-  sort: SortKey;
-  page: number;
-} {
-  const one = (k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
-  const many = (k: string) => {
-    const v = sp[k];
-    const arr = Array.isArray(v) ? v : v ? v.split(",") : [];
-    return arr.map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z]{2}$/.test(s));
-  };
-  const f: ExploreFilters = {};
-  const q = one("q")?.slice(0, 120).trim();
-  if (q) f.q = q;
-  const states = many("state");
-  if (states.length) f.states = states.slice(0, 10);
+type SearchParams = Record<string, string | string[] | undefined>;
+
+function firstParam(sp: SearchParams, k: string): string | undefined {
+  return (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
+}
+
+function splitParam(v: string | string[] | undefined): string[] {
+  if (Array.isArray(v)) return v;
+  if (v) return v.split(",");
+  return [];
+}
+
+function stateCodesParam(sp: SearchParams, k: string): string[] {
+  return splitParam(sp[k])
+    .map((s) => s.trim().toUpperCase())
+    .filter((s) => /^[A-Z]{2}$/.test(s));
+}
+
+const RANGES: [keyof ExploreFilters, number, number][] = [
+  ["lsatMin", 120, 180],
+  ["lsatMax", 120, 180],
+  ["gpaMin", 0, 4.33],
+  ["gpaMax", 0, 4.33],
+  ["tuitionMin", 0, 200_000],
+  ["tuitionMax", 0, 200_000],
+  ["grantsPctMin", 0, 100],
+  ["acceptanceMin", 0, 100],
+  ["acceptanceMax", 0, 100],
+  ["classMin", 0, 2000],
+  ["classMax", 0, 2000],
+  ["barPassMin", 0, 100],
+  ["employmentPctMin", 0, 100],
+  ["jdMin", 0, 5000],
+  ["jdMax", 0, 5000],
+];
+
+function applySchoolParams(f: ExploreFilters, one: (k: string) => string | undefined): void {
   const region = one("region");
   if (region && ["Northeast", "Midwest", "South", "West", "Territories"].includes(region))
     f.region = region as DirectoryFilters["region"];
@@ -90,29 +110,18 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
   for (const k of ["partTime", "fullTime", "distance", "greReported", "earlyDecision"] as const) {
     if (bool.safeParse(one(k)).success) f[k] = true;
   }
-  const ranges: [keyof ExploreFilters, number, number][] = [
-    ["lsatMin", 120, 180],
-    ["lsatMax", 120, 180],
-    ["gpaMin", 0, 4.33],
-    ["gpaMax", 0, 4.33],
-    ["tuitionMin", 0, 200_000],
-    ["tuitionMax", 0, 200_000],
-    ["grantsPctMin", 0, 100],
-    ["acceptanceMin", 0, 100],
-    ["acceptanceMax", 0, 100],
-    ["classMin", 0, 2000],
-    ["classMax", 0, 2000],
-    ["barPassMin", 0, 100],
-    ["employmentPctMin", 0, 100],
-    ["jdMin", 0, 5000],
-    ["jdMax", 0, 5000],
-  ];
-  for (const [k, lo, hi] of ranges) {
+}
+
+function applyRangeParams(f: ExploreFilters, one: (k: string) => string | undefined): void {
+  for (const [k, lo, hi] of RANGES) {
     const raw = one(k);
     if (raw === undefined || raw === "") continue;
     const p = num.safeParse(raw);
     if (p.success && p.data >= lo && p.data <= hi) (f as Record<string, unknown>)[k] = p.data;
   }
+}
+
+function applyProgramParams(f: ExploreFilters, one: (k: string) => string | undefined): void {
   const program = one("program")?.slice(0, 60).trim();
   if (program) f.program = program;
   const area = one("area")?.trim();
@@ -124,10 +133,33 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
     const norm = normalizeDegreePairing(pairing);
     if (norm) f.pairing = norm;
   }
+}
+
+/** Parse URL search params into validated filters (unknown/invalid values are dropped). */
+export function filtersFromParams(sp: Record<string, string | string[] | undefined>): {
+  filters: ExploreFilters;
+  sort: SortKey;
+  page: number;
+} {
+  const one = (k: string) => firstParam(sp, k);
+  const f: ExploreFilters = {};
+  const q = one("q")?.slice(0, 120).trim();
+  if (q) f.q = q;
+  const states = stateCodesParam(sp, "state");
+  if (states.length) f.states = states.slice(0, 10);
+  applySchoolParams(f, one);
+  applyRangeParams(f, one);
+  applyProgramParams(f, one);
   const sortRaw = one("sort") ?? "name";
   const sort = (sortRaw in SORTS ? sortRaw : "name") as SortKey;
   const page = Math.max(1, Math.min(500, Number.parseInt(one("page") ?? "1", 10) || 1));
   return { filters: f, sort, page };
+}
+
+function paramEntry(k: string, v: ExploreFilters[keyof ExploreFilters]): [string, string] | null {
+  if (v === undefined || v === null || v === "" || v === false) return null;
+  if (Array.isArray(v)) return v.length ? [k === "states" ? "state" : k, v.join(",")] : null;
+  return [k, v === true ? "1" : String(v)];
 }
 
 export function filtersToParams(
@@ -136,10 +168,8 @@ export function filtersToParams(
 ): string {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(f)) {
-    if (v === undefined || v === null || v === "" || v === false) continue;
-    if (Array.isArray(v)) {
-      if (v.length) p.set(k === "states" ? "state" : k, v.join(","));
-    } else p.set(k, v === true ? "1" : String(v));
+    const entry = paramEntry(k, v);
+    if (entry) p.set(entry[0], entry[1]);
   }
   for (const [k, v] of Object.entries(extra)) if (v) p.set(k, v);
   return p.toString();
@@ -151,20 +181,22 @@ const FROM = sql`school_directory d LEFT JOIN LATERAL (
   WHERE e.law_school_id = d.id AND e.verification_status = 'verified'
   ORDER BY e.report_year DESC LIMIT 1) en ON true`;
 
-function whereClauses(f: ExploreFilters): SQL[] {
-  const w: SQL[] = [sql`d.directory_status = 'active'`];
-  const cycle = currentCycle().label;
+function textClauses(f: ExploreFilters, w: SQL[]): void {
   if (f.q) {
-    const like = `%${f.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+    const escaped = f.q.replace(/[%_\\]/g, (c) => `\\${c}`);
+    const like = `%${escaped}%`;
     w.push(
       sql`(to_tsvector('english', coalesce(d.search_text, '')) @@ plainto_tsquery('english', ${f.q}) OR d.search_text ILIKE ${like})`,
     );
   }
+}
+
+function stateClauses(f: ExploreFilters, w: SQL[]): void {
   const states = new Set(f.states ?? []);
   if (f.region) {
     const inRegion = statesInRegion(f.region);
     if (states.size) {
-      for (const s of [...states]) if (!inRegion.includes(s)) states.delete(s);
+      for (const s of states) if (!inRegion.includes(s)) states.delete(s);
       if (!states.size) w.push(sql`false`);
     } else inRegion.forEach((s) => states.add(s));
   }
@@ -175,6 +207,9 @@ function whereClauses(f: ExploreFilters): SQL[] {
         sql`, `,
       )})`,
     );
+}
+
+function flagClauses(f: ExploreFilters, w: SQL[], cycle: string): void {
   if (f.status) w.push(sql`d.accreditation_status = ${f.status}`);
   if (f.type) w.push(sql`d.institution_type = ${f.type}`);
   if (f.partTime) w.push(sql`d.offers_part_time = true`);
@@ -185,6 +220,9 @@ function whereClauses(f: ExploreFilters): SQL[] {
     w.push(sql`EXISTS (SELECT 1 FROM application_deadlines ad JOIN admissions_cycles c ON c.id = ad.cycle_id
       WHERE ad.law_school_id = d.id AND c.label = ${cycle} AND ad.kind IN ('early_decision','early_decision_2') AND ad.verification_status = 'verified')`);
   }
+}
+
+function admissionsRangeClauses(f: ExploreFilters, w: SQL[]): void {
   if (f.lsatMin !== undefined) w.push(sql`d.lsat_50 >= ${f.lsatMin}`);
   if (f.lsatMax !== undefined) w.push(sql`d.lsat_50 <= ${f.lsatMax}`);
   if (f.gpaMin !== undefined) w.push(sql`d.gpa_50 >= ${f.gpaMin}`);
@@ -192,6 +230,9 @@ function whereClauses(f: ExploreFilters): SQL[] {
   if (f.tuitionMin !== undefined) w.push(sql`d.ft_resident_tuition >= ${f.tuitionMin}`);
   if (f.tuitionMax !== undefined) w.push(sql`d.ft_resident_tuition <= ${f.tuitionMax}`);
   if (f.grantsPctMin !== undefined) w.push(sql`d.receiving_grants_pct >= ${f.grantsPctMin}`);
+}
+
+function outcomeRangeClauses(f: ExploreFilters, w: SQL[]): void {
   if (f.acceptanceMin !== undefined) w.push(sql`d.acceptance_rate >= ${f.acceptanceMin}`);
   if (f.acceptanceMax !== undefined) w.push(sql`d.acceptance_rate <= ${f.acceptanceMax}`);
   if (f.classMin !== undefined) w.push(sql`d.first_year_enrollment >= ${f.classMin}`);
@@ -200,6 +241,9 @@ function whereClauses(f: ExploreFilters): SQL[] {
   if (f.employmentPctMin !== undefined) w.push(sql`d.bar_req_ft_lt_pct >= ${f.employmentPctMin}`);
   if (f.jdMin !== undefined) w.push(sql`en.total_jd >= ${f.jdMin}`);
   if (f.jdMax !== undefined) w.push(sql`en.total_jd <= ${f.jdMax}`);
+}
+
+function programClauses(f: ExploreFilters, w: SQL[]): void {
   if (f.program) {
     w.push(sql`EXISTS (SELECT 1 FROM programs p WHERE p.law_school_id = d.id AND p.verification_status = 'verified' AND p.status = 'active'
       AND to_tsvector('english', p.name || ' ' || coalesce(p.description, '')) @@ plainto_tsquery('english', ${f.program}))`);
@@ -208,11 +252,12 @@ function whereClauses(f: ExploreFilters): SQL[] {
     // Verified evidence only, in the area itself or one of its subareas. With a program type,
     // the evidence must be a program of that type ("an intellectual property clinic"), not an
     // IP certificate at a school that also has some unrelated clinic.
+    const kindFilter = f.programKind ? sql`AND e.relationship_type = ${f.programKind}` : sql``;
     w.push(sql`EXISTS (SELECT 1 FROM school_practice_area_evidence e
       JOIN practice_areas a ON a.id = e.practice_area_id
       LEFT JOIN practice_areas pa ON pa.id = a.parent_id
       WHERE e.law_school_id = d.id AND (a.slug = ${f.area} OR pa.slug = ${f.area})
-      ${f.programKind ? sql`AND e.relationship_type = ${f.programKind}` : sql``})`);
+      ${kindFilter})`);
   }
   if (f.programKind && !f.area) {
     w.push(sql`EXISTS (SELECT 1 FROM programs p WHERE p.law_school_id = d.id AND p.kind = ${f.programKind}
@@ -222,6 +267,17 @@ function whereClauses(f: ExploreFilters): SQL[] {
     w.push(sql`EXISTS (SELECT 1 FROM programs p WHERE p.law_school_id = d.id AND p.kind = 'joint_degree'
       AND p.degree_pairing = ${f.pairing} AND p.verification_status = 'verified' AND p.status = 'active')`);
   }
+}
+
+function whereClauses(f: ExploreFilters): SQL[] {
+  const w: SQL[] = [sql`d.directory_status = 'active'`];
+  const cycle = currentCycle().label;
+  textClauses(f, w);
+  stateClauses(f, w);
+  flagClauses(f, w, cycle);
+  admissionsRangeClauses(f, w);
+  outcomeRangeClauses(f, w);
+  programClauses(f, w);
   return w;
 }
 

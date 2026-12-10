@@ -5,9 +5,17 @@ export const MAX_BAR_TARGETS = 12;
 
 const CODES = new Set(BAR_JURISDICTIONS.map((j) => j.code));
 
+/** A code list as it arrives from a URL, form or stored row. */
+type RawCodes = string | string[] | null | undefined;
+
+function asList(raw: RawCodes): string[] {
+  if (Array.isArray(raw)) return raw;
+  return raw ? [raw] : [];
+}
+
 /** Known NCBE codes from a URL, form or stored list: upper-cased and unique, in input order. */
-export function uniqueBarCodes(raw: string | string[] | null | undefined): string[] {
-  const parts = (Array.isArray(raw) ? raw : raw ? [raw] : [])
+export function uniqueBarCodes(raw: RawCodes): string[] {
+  const parts = asList(raw)
     .flatMap((s) => s.split(","))
     .map((s) => s.trim().toUpperCase())
     .filter((c) => CODES.has(c));
@@ -15,7 +23,7 @@ export function uniqueBarCodes(raw: string | string[] | null | undefined): strin
 }
 
 /** `uniqueBarCodes`, capped at the most a student can keep. */
-export function normalizeBarCodes(raw: string | string[] | null | undefined): string[] {
+export function normalizeBarCodes(raw: RawCodes): string[] {
   return uniqueBarCodes(raw).slice(0, MAX_BAR_TARGETS);
 }
 

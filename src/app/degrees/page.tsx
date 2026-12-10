@@ -89,7 +89,7 @@ const PAIRING_EXAMPLES = [
   { pair: "J.D./M.S.", field: "a science, technology or environmental field" },
 ];
 
-function GlanceTable({ caption, rows }: { caption: string; rows: GlanceRow[] }) {
+function GlanceTable({ caption, rows }: Readonly<{ caption: string; rows: GlanceRow[] }>) {
   return (
     <DataTable caption={caption}>
       <thead>

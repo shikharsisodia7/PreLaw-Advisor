@@ -67,6 +67,34 @@ function ym(year: number, month: number) {
   return `${y}-${String(m).padStart(2, "0")}`;
 }
 
+/** Text style for the relative due label in the wide-screen "Due" column. */
+function dueLabelClass(u: ReturnType<typeof urgency>): string {
+  if (u === "past") return "text-danger font-semibold";
+  if (u === "today" || u === "this_week") return "text-warning font-semibold";
+  return "text-fg-muted";
+}
+
+/** Chip style for one deadline in a calendar cell. */
+function calendarItemClass(isDone: boolean, past: boolean): string {
+  if (isDone) return "border-border-strong bg-surface-muted text-fg-muted line-through";
+  return past
+    ? "border-danger bg-danger-soft text-danger"
+    : "border-primary bg-primary-soft text-primary-strong";
+}
+
+/** Tooltip for a calendar chip: the title, plus the school when there is one. */
+function calendarItemTitle(i: Item): string {
+  const school = i.school ? ` — ${i.school}` : "";
+  return `${i.d.title}${school}`;
+}
+
+/** Heading above the month's deadline list. */
+function monthListHeading(count: number, label: string): string {
+  if (!count) return `Nothing due in ${label}`;
+  const noun = count === 1 ? "deadline" : "deadlines";
+  return `${count} ${noun} in ${label}`;
+}
+
 /** Month name for a YYYY-MM value, formatted at UTC noon of day 1 so no zone can shift it. */
 function monthName(year: number, month: number) {
   return new Intl.DateTimeFormat("en-US", {
@@ -76,7 +104,7 @@ function monthName(year: number, month: number) {
   }).format(new Date(Date.UTC(year, month - 1, 1, 12)));
 }
 
-function DoneToggle({ item, action }: { item: Item; action: Action }) {
+function DoneToggle({ item, action }: Readonly<{ item: Item; action: Action }>) {
   const done = !!item.d.completedAt;
   return (
     <form action={action}>
@@ -104,13 +132,13 @@ function DeadlineTable({
   today,
   onToggle,
   onDelete,
-}: {
+}: Readonly<{
   caption: string;
   items: Item[];
   today: string;
   onToggle: Action;
   onDelete: Action;
-}) {
+}>) {
   return (
     <DataTable
       caption={caption}
@@ -185,16 +213,7 @@ function DeadlineTable({
                   {formatDateOnly(i.d.dueDate, { short: true, withWeekday: true })}
                 </span>
                 {!done ? (
-                  <span
-                    className={cn(
-                      "block text-xs",
-                      u === "past"
-                        ? "text-danger font-semibold"
-                        : u === "today" || u === "this_week"
-                          ? "text-warning font-semibold"
-                          : "text-fg-muted",
-                    )}
-                  >
+                  <span className={cn("block text-xs", dueLabelClass(u))}>
                     {relativeLabel(i.d.dueDate, today)}
                   </span>
                 ) : (
@@ -224,11 +243,214 @@ function DeadlineTable({
   );
 }
 
+function MonthCalendar({
+  grid,
+  byDate,
+  today,
+  label,
+}: Readonly<{
+  grid: (string | null)[][];
+  byDate: Map<string, Item[]>;
+  today: string;
+  label: string;
+}>) {
+  return (
+    <div className="border-border hidden overflow-hidden rounded-lg border sm:block">
+      <table className="w-full table-fixed border-collapse text-sm">
+        <caption className="sr-only">Deadlines in {label}</caption>
+        <thead>
+          <tr>
+            {WEEKDAYS.map(([short, long]) => (
+              <th
+                key={short}
+                scope="col"
+                className="border-border bg-surface-muted border-b px-2 py-2 text-left text-[0.8125rem] font-bold"
+              >
+                <abbr title={long} className="no-underline">
+                  {short}
+                </abbr>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {grid.map((week, wi) => (
+            <tr key={wi}>
+              {week.map((day, di) => {
+                const list = day ? (byDate.get(day) ?? []) : [];
+                return (
+                  <td
+                    key={di}
+                    className={cn(
+                      "border-border h-28 border-r border-b p-1.5 align-top last:border-r-0",
+                      !day && "bg-surface-muted",
+                    )}
+                  >
+                    {day ? (
+                      <>
+                        <span
+                          className={cn(
+                            "num inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-semibold",
+                            day === today ? "bg-primary text-surface" : "text-fg-muted",
+                          )}
+                        >
+                          {Number(day.slice(8))}
+                          {day === today ? <span className="sr-only"> (today)</span> : null}
+                        </span>
+                        {list.length ? (
+                          <ul className="mt-1 space-y-1">
+                            {list.slice(0, 3).map((i) => {
+                              const isDone = !!i.d.completedAt;
+                              const past = !isDone && i.d.dueDate < today;
+                              return (
+                                <li
+                                  key={i.d.id}
+                                  className={cn(
+                                    "truncate rounded border-l-[3px] px-1.5 py-0.5 text-xs leading-snug",
+                                    calendarItemClass(isDone, past),
+                                  )}
+                                  title={calendarItemTitle(i)}
+                                >
+                                  {i.d.title}
+                                  {isDone ? <span className="sr-only"> (done)</span> : null}
+                                </li>
+                              );
+                            })}
+                            {list.length > 3 ? (
+                              <li className="text-fg-muted px-1 text-xs">
+                                +{list.length - 3} more
+                              </li>
+                            ) : null}
+                          </ul>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function MonthDeadlines({
+  inMonth,
+  label,
+  today,
+  onToggle,
+  onDelete,
+}: Readonly<{
+  inMonth: Item[];
+  label: string;
+  today: string;
+  onToggle: Action;
+  onDelete: Action;
+}>) {
+  return (
+    <div>
+      <h3 className="mb-2 font-bold">{monthListHeading(inMonth.length, label)}</h3>
+      {inMonth.length ? (
+        <DeadlineTable
+          caption={`Deadlines in ${label}`}
+          items={inMonth}
+          today={today}
+          onToggle={onToggle}
+          onDelete={onDelete}
+        />
+      ) : (
+        <p className="text-fg-muted text-[0.9375rem]">
+          Use the arrows to move between months, or add a deadline below.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function DeadlineLists({
+  items,
+  upcoming,
+  overdue,
+  done,
+  today,
+  onToggle,
+  onDelete,
+}: Readonly<{
+  items: Item[];
+  upcoming: Item[];
+  overdue: Item[];
+  done: Item[];
+  today: string;
+  onToggle: Action;
+  onDelete: Action;
+}>) {
+  if (!items.length) {
+    return (
+      <EmptyState title="No deadlines yet">
+        Add your own with the form below, or open an application record and import that
+        school&rsquo;s verified official deadlines. They will appear here and on the month calendar.
+      </EmptyState>
+    );
+  }
+  return (
+    <div className="space-y-7">
+      <section aria-labelledby="upcoming-h" className="space-y-3">
+        <h2 id="upcoming-h" className="t-h3">
+          Upcoming
+        </h2>
+        {upcoming.length ? (
+          <DeadlineTable
+            caption="Upcoming deadlines"
+            items={upcoming}
+            today={today}
+            onToggle={onToggle}
+            onDelete={onDelete}
+          />
+        ) : (
+          <p className="text-fg-muted text-[0.9375rem]">
+            Nothing upcoming. Add the next date you are working toward below.
+          </p>
+        )}
+      </section>
+      {overdue.length ? (
+        <section aria-labelledby="overdue-h" className="space-y-3">
+          <h2 id="overdue-h" className="t-h3">
+            Past and not marked done
+          </h2>
+          <DeadlineTable
+            caption="Past deadlines not marked done"
+            items={overdue}
+            today={today}
+            onToggle={onToggle}
+            onDelete={onDelete}
+          />
+        </section>
+      ) : null}
+      {done.length ? (
+        <details className="group">
+          <summary className="t-h3 cursor-pointer">Done ({done.length})</summary>
+          <div className="mt-3">
+            <DeadlineTable
+              caption="Deadlines marked done"
+              items={done}
+              today={today}
+              onToggle={onToggle}
+              onDelete={onDelete}
+            />
+          </div>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 export default async function DeadlinesPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const user = await requireUser("/deadlines");
   const today = todayIn();
@@ -354,165 +576,26 @@ export default async function DeadlinesPage({
           <h2 id="month-h" className="t-h3">
             {label}
           </h2>
-          <div className="border-border hidden overflow-hidden rounded-lg border sm:block">
-            <table className="w-full table-fixed border-collapse text-sm">
-              <caption className="sr-only">Deadlines in {label}</caption>
-              <thead>
-                <tr>
-                  {WEEKDAYS.map(([short, long]) => (
-                    <th
-                      key={short}
-                      scope="col"
-                      className="border-border bg-surface-muted border-b px-2 py-2 text-left text-[0.8125rem] font-bold"
-                    >
-                      <abbr title={long} className="no-underline">
-                        {short}
-                      </abbr>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {grid.map((week, wi) => (
-                  <tr key={wi}>
-                    {week.map((day, di) => {
-                      const list = day ? (byDate.get(day) ?? []) : [];
-                      return (
-                        <td
-                          key={di}
-                          className={cn(
-                            "border-border h-28 border-r border-b p-1.5 align-top last:border-r-0",
-                            !day && "bg-surface-muted",
-                          )}
-                        >
-                          {day ? (
-                            <>
-                              <span
-                                className={cn(
-                                  "num inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-semibold",
-                                  day === today ? "bg-primary text-surface" : "text-fg-muted",
-                                )}
-                              >
-                                {Number(day.slice(8))}
-                                {day === today ? <span className="sr-only"> (today)</span> : null}
-                              </span>
-                              {list.length ? (
-                                <ul className="mt-1 space-y-1">
-                                  {list.slice(0, 3).map((i) => {
-                                    const isDone = !!i.d.completedAt;
-                                    const past = !isDone && i.d.dueDate < today;
-                                    return (
-                                      <li
-                                        key={i.d.id}
-                                        className={cn(
-                                          "truncate rounded border-l-[3px] px-1.5 py-0.5 text-xs leading-snug",
-                                          isDone
-                                            ? "border-border-strong bg-surface-muted text-fg-muted line-through"
-                                            : past
-                                              ? "border-danger bg-danger-soft text-danger"
-                                              : "border-primary bg-primary-soft text-primary-strong",
-                                        )}
-                                        title={`${i.d.title}${i.school ? ` — ${i.school}` : ""}`}
-                                      >
-                                        {i.d.title}
-                                        {isDone ? <span className="sr-only"> (done)</span> : null}
-                                      </li>
-                                    );
-                                  })}
-                                  {list.length > 3 ? (
-                                    <li className="text-fg-muted px-1 text-xs">
-                                      +{list.length - 3} more
-                                    </li>
-                                  ) : null}
-                                </ul>
-                              ) : null}
-                            </>
-                          ) : null}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <MonthCalendar grid={grid} byDate={byDate} today={today} label={label} />
 
-          <div>
-            <h3 className="mb-2 font-bold">
-              {inMonth.length
-                ? `${inMonth.length} ${inMonth.length === 1 ? "deadline" : "deadlines"} in ${label}`
-                : `Nothing due in ${label}`}
-            </h3>
-            {inMonth.length ? (
-              <DeadlineTable
-                caption={`Deadlines in ${label}`}
-                items={inMonth}
-                today={today}
-                onToggle={onToggle}
-                onDelete={onDelete}
-              />
-            ) : (
-              <p className="text-fg-muted text-[0.9375rem]">
-                Use the arrows to move between months, or add a deadline below.
-              </p>
-            )}
-          </div>
+          <MonthDeadlines
+            inMonth={inMonth}
+            label={label}
+            today={today}
+            onToggle={onToggle}
+            onDelete={onDelete}
+          />
         </section>
-      ) : items.length ? (
-        <div className="space-y-7">
-          <section aria-labelledby="upcoming-h" className="space-y-3">
-            <h2 id="upcoming-h" className="t-h3">
-              Upcoming
-            </h2>
-            {upcoming.length ? (
-              <DeadlineTable
-                caption="Upcoming deadlines"
-                items={upcoming}
-                today={today}
-                onToggle={onToggle}
-                onDelete={onDelete}
-              />
-            ) : (
-              <p className="text-fg-muted text-[0.9375rem]">
-                Nothing upcoming. Add the next date you are working toward below.
-              </p>
-            )}
-          </section>
-          {overdue.length ? (
-            <section aria-labelledby="overdue-h" className="space-y-3">
-              <h2 id="overdue-h" className="t-h3">
-                Past and not marked done
-              </h2>
-              <DeadlineTable
-                caption="Past deadlines not marked done"
-                items={overdue}
-                today={today}
-                onToggle={onToggle}
-                onDelete={onDelete}
-              />
-            </section>
-          ) : null}
-          {done.length ? (
-            <details className="group">
-              <summary className="t-h3 cursor-pointer">Done ({done.length})</summary>
-              <div className="mt-3">
-                <DeadlineTable
-                  caption="Deadlines marked done"
-                  items={done}
-                  today={today}
-                  onToggle={onToggle}
-                  onDelete={onDelete}
-                />
-              </div>
-            </details>
-          ) : null}
-        </div>
       ) : (
-        <EmptyState title="No deadlines yet">
-          Add your own with the form below, or open an application record and import that
-          school&rsquo;s verified official deadlines. They will appear here and on the month
-          calendar.
-        </EmptyState>
+        <DeadlineLists
+          items={items}
+          upcoming={upcoming}
+          overdue={overdue}
+          done={done}
+          today={today}
+          onToggle={onToggle}
+          onDelete={onDelete}
+        />
       )}
 
       <Panel

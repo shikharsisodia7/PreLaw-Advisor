@@ -23,12 +23,13 @@ export type AreaMatch = {
 type Matcher = { slug: string; parent?: string; term: string; re: RegExp; strong: boolean };
 
 function escape(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return s.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 function phrase(term: string): RegExp {
   // Whole words only, so "tax" never matches "taxonomy" and "art law" never matches "smart law".
-  return new RegExp(`(?<![a-z0-9])${escape(term).replace(/\s+/g, "[\\s-]+")}(?![a-z0-9])`, "i");
+  const body = escape(term).replace(/\s+/g, String.raw`[\s-]+`);
+  return new RegExp(`(?<![a-z0-9])${body}(?![a-z0-9])`, "i");
 }
 
 /**
@@ -66,7 +67,7 @@ function buildMatchers(areas: AreaSeed[]): Matcher[] {
     const terms = new Set<string>();
     for (const t of a.terms ?? []) terms.add(t.toLowerCase());
     for (const label of [a.name, ...(a.aliases ?? [])]) {
-      const t = label.toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
+      const t = label.toLowerCase().replaceAll("&", "and").replace(/\s+/g, " ").trim();
       // Bare abbreviations ("ip", "adr", "ir") are too ambiguous to propose a link.
       if (t.length >= 6) terms.add(t);
     }
@@ -96,7 +97,7 @@ const PARENT_OF = new Map(PRACTICE_AREAS.map((a) => [a.slug, a.parent]));
  */
 export function matchAreas(programName: string, kind: string): AreaMatch[] {
   if (!EVIDENCE_KINDS.has(kind)) return [];
-  const name = programName.toLowerCase().replace(/&/g, " and ").replace(/[’']/g, "'");
+  const name = programName.toLowerCase().replaceAll("&", " and ").replace(/[’']/g, "'");
   const found = new Map<string, AreaMatch>();
   for (const m of MATCHERS) {
     if (found.has(m.slug)) continue;

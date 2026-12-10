@@ -1,5 +1,12 @@
 import Image from "next/image";
 
+/** The smallest seal image that still renders sharply at `size` pixels. */
+function logoSrc(size: number): string {
+  if (size > 256) return "/brand/logo-512.png";
+  if (size > 64) return "/brand/logo-256.png";
+  return "/brand/logo-128.png";
+}
+
 /**
  * The PreLaw Advisor seal, supplied by the site owner. It sits on a white disc so the
  * maroon artwork keeps its contrast in the dark theme as well.
@@ -8,21 +15,15 @@ export function LogoMark({
   size = 56,
   className = "",
   title,
-}: {
+}: Readonly<{
   size?: number;
   className?: string;
   /** Provide when the mark stands alone; leave out when the name is written beside it. */
   title?: string;
-}) {
+}>) {
   return (
     <Image
-      src={
-        size > 256
-          ? "/brand/logo-512.png"
-          : size > 64
-            ? "/brand/logo-256.png"
-            : "/brand/logo-128.png"
-      }
+      src={logoSrc(size)}
       alt={title ?? ""}
       width={size}
       height={size}
@@ -33,7 +34,7 @@ export function LogoMark({
 }
 
 /** The seal beside the name. */
-export function Wordmark({ className = "" }: { className?: string }) {
+export function Wordmark({ className = "" }: Readonly<{ className?: string }>) {
   return (
     <span className={`inline-flex items-center gap-3 ${className}`}>
       <LogoMark size={56} className="!h-10 !w-10 sm:!h-12 sm:!w-12" />

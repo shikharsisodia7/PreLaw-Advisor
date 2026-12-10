@@ -18,12 +18,12 @@ export function MobileNav({
   admin,
   groups,
   workspace,
-}: {
+}: Readonly<{
   signedIn: boolean;
   admin: boolean;
   groups: NavGroup[];
   workspace: NavItem[];
-}) {
+}>) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const panelRef = useRef<HTMLDivElement>(null);

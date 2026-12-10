@@ -114,7 +114,9 @@ async function main() {
   console.info(problems.length ? problems.join("\n") : "No overflow, HTTP or page errors.");
 }
 
-main().catch((e) => {
+try {
+  await main();
+} catch (e) {
   console.error(e);
   process.exit(1);
-});
+}

@@ -81,7 +81,8 @@ function chipsFor(
   const out: { label: string; href: string }[] = [];
   const href = (next: Partial<OpportunityFilters>) => {
     const q = filtersToQuery({ ...f, ...next, page: 1 });
-    const v = view ? `${q ? "&" : ""}view=${view}` : "";
+    const sep = q ? "&" : "";
+    const v = view ? `${sep}view=${view}` : "";
     return `/experience${q || v ? "?" : ""}${q}${v}`;
   };
   const add = (cond: unknown, label: string, next: Partial<OpportunityFilters>) => {
@@ -113,10 +114,56 @@ function chipsFor(
   return out;
 }
 
-export default async function ExperiencePage({ searchParams }: { searchParams: SP }) {
+/** The directory address for a query, keeping the table view when it is on. */
+function experienceHref(q: string, viewParam: string | undefined): string {
+  const sep = q ? "&" : "";
+  const viewPart = viewParam ? `${sep}view=table` : "";
+  return `/experience${q || viewParam ? "?" : ""}${q}${viewPart}`;
+}
+
+function resultsTitle(facetsTotal: number, total: number, filtered: boolean): string {
+  if (facetsTotal === 0) return "Listings";
+  const plural = total === 1 ? "" : "s";
+  return `${total.toLocaleString("en-US")} listing${plural}${filtered ? " match" : ""}`;
+}
+
+function openCountLabel(n: number): string {
+  if (n <= 0) return "No open listings";
+  return `${n} open listing${n === 1 ? "" : "s"}`;
+}
+
+function viewFrom(raw: string | string[] | undefined): "table" | "list" {
+  const rawView = Array.isArray(raw) ? raw[0] : raw;
+  return rawView === "table" ? "table" : "list";
+}
+
+/** The "Showing a–b" line under the results title, when there are results. */
+function resultsMeta(total: number, page: number, pageSize: number): string | undefined {
+  if (total <= 0) return undefined;
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(total, page * pageSize);
+  return `Showing ${from}–${to}. Open listings come first. The order is not a ranking.`;
+}
+
+/** How the save control on one listing should render for this visitor. */
+function saveStateFor(
+  l: ListingSummary,
+  signedIn: boolean,
+  saved: Set<string>,
+  here: string,
+): ListingSaveState {
+  if (!signedIn) {
+    const next = `/experience/${l.slug}`;
+    return { kind: "anonymous", signInHref: `/sign-in?next=${encodeURIComponent(next)}` };
+  }
+  if (l.id && saved.has(l.id)) return { kind: "saved" };
+  return { kind: "unsaved", action: saveFromList.bind(null, l.id!, here) };
+}
+
+export default async function ExperiencePage({ searchParams }: Readonly<{ searchParams: SP }>) {
   const sp = await searchParams;
   const f = parseOpportunityFilters(sp);
-  const view = (Array.isArray(sp.view) ? sp.view[0] : sp.view) === "table" ? "table" : "list";
+  const view = viewFrom(sp.view);
   const today = todayIn(DEFAULT_TIME_ZONE);
   const [result, facets, areas, user] = await Promise.all([
     listPublishedOpportunities(f, today),
@@ -138,27 +185,18 @@ export default async function ExperiencePage({ searchParams }: { searchParams: S
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
   const suggestHref = user ? "/experience/suggest" : "/sign-in?next=%2Fexperience%2Fsuggest";
   const viewParam = view === "table" ? "table" : undefined;
-  const withView = (q: string) =>
-    `/experience${q || viewParam ? "?" : ""}${q}${viewParam ? `${q ? "&" : ""}view=table` : ""}`;
+  const withView = (q: string) => experienceHref(q, viewParam);
   const here = withView(filtersToQuery(f));
   const chips = chipsFor(f, areas, viewParam);
-  const from = result.total === 0 ? 0 : (f.page - 1) * result.pageSize + 1;
-  const to = Math.min(result.total, f.page * result.pageSize);
 
-  const saveFor = (l: ListingSummary): ListingSaveState => {
-    if (!user)
-      return {
-        kind: "anonymous",
-        signInHref: `/sign-in?next=${encodeURIComponent(`/experience/${l.slug}`)}`,
-      };
-    if (l.id && saved.has(l.id)) return { kind: "saved" };
-    return { kind: "unsaved", action: saveFromList.bind(null, l.id!, here) };
-  };
+  const saveFor = (l: ListingSummary): ListingSaveState => saveStateFor(l, !!user, saved, here);
 
   // Every filter except the keywords, carried by the band search.
   const carried: Record<string, string | undefined> = Object.fromEntries(
     new URLSearchParams(filtersToQuery({ ...f, q: null, page: 1 })),
   );
+  const query = filtersToQuery(f);
+  const suggestLabel = user ? "Suggest an opportunity" : "Sign in to suggest an opportunity";
 
   return (
     <div className="pb-24">
@@ -169,7 +207,7 @@ export default async function ExperiencePage({ searchParams }: { searchParams: S
         lead="Internships, court and government programs, and other legal experiences open to undergraduates. A listing appears here only after a person has read the organization's own application page and checked the details."
         actions={
           <ButtonLink href={suggestHref} variant="secondary">
-            {user ? "Suggest an opportunity" : "Sign in to suggest an opportunity"}
+            {suggestLabel}
           </ButtonLink>
         }
         aside={
@@ -188,203 +226,14 @@ export default async function ExperiencePage({ searchParams }: { searchParams: S
       <ExploreLayout
         sticky={false}
         filters={
-          <FilterShell
-            defaultOpenNarrow={filtered && !f.q}
-            summary={
-              <span className="flex items-baseline gap-3">
-                <span className="t-h3">Filters</span>
-                <span className="text-fg-muted text-[0.8125rem]">
-                  {filtered ? `${activeFilterCount(f)} applied` : "Narrow the list"}
-                </span>
-              </span>
-            }
-          >
-            <LiveForm
-              method="get"
-              action="/experience"
-              aria-label="Filter listings"
-              className="px-4 pb-4 text-sm lg:px-0"
-            >
-              {f.q ? <input type="hidden" name="q" value={f.q} /> : null}
-              {f.sort && f.sort !== "deadline" ? (
-                <input type="hidden" name="sort" value={f.sort} />
-              ) : null}
-              {viewParam ? <input type="hidden" name="view" value={viewParam} /> : null}
-              <div className="grid gap-y-7">
-                <FilterGroup legend="Kind of experience">
-                  <SmallField label="Category" htmlFor="category">
-                    <Select id="category" name="category" defaultValue={f.category ?? ""}>
-                      <option value="">Any category</option>
-                      {OPPORTUNITY_CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                          {CATEGORY_LABELS[c]}
-                        </option>
-                      ))}
-                    </Select>
-                  </SmallField>
-                  <SmallField label="Area of law" htmlFor="area">
-                    <Select id="area" name="area" defaultValue={f.area ?? ""}>
-                      <option value="">Any area</option>
-                      {areas.map((a) => (
-                        <option key={a.id} value={a.slug}>
-                          {a.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </SmallField>
-                  <SmallField label="Employer type" htmlFor="employer">
-                    <Select id="employer" name="employer" defaultValue={f.employer ?? ""}>
-                      <option value="">Any employer</option>
-                      {EMPLOYER_TYPES.map((e) => (
-                        <option key={e} value={e}>
-                          {EMPLOYER_TYPE_LABELS[e]}
-                        </option>
-                      ))}
-                    </Select>
-                  </SmallField>
-                </FilterGroup>
-
-                <FilterGroup legend="Location and format">
-                  <SmallField label="State" htmlFor="state">
-                    <Select id="state" name="state" defaultValue={f.state ?? ""}>
-                      <option value="">Any state</option>
-                      {Object.entries(STATES).map(([code, s]) => (
-                        <option key={code} value={code}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </SmallField>
-                  <SmallField label="City" htmlFor="city">
-                    <Input
-                      id="city"
-                      name="city"
-                      maxLength={80}
-                      defaultValue={f.city ?? ""}
-                      className="h-10"
-                    />
-                  </SmallField>
-                  <SmallField label="Format" htmlFor="mode">
-                    <Select id="mode" name="mode" defaultValue={f.mode ?? ""}>
-                      <option value="">Any format</option>
-                      <option value="in_person">In person</option>
-                      <option value="remote">Remote</option>
-                      <option value="hybrid">Hybrid</option>
-                    </Select>
-                  </SmallField>
-                </FilterGroup>
-
-                <FilterGroup legend="Timing and pay">
-                  <SmallField label="Term" htmlFor="term">
-                    <Select id="term" name="term" defaultValue={f.term ?? ""}>
-                      <option value="">Any term</option>
-                      {TERMS.map((t) => (
-                        <option key={t} value={t}>
-                          {TERM_LABELS[t]}
-                        </option>
-                      ))}
-                    </Select>
-                  </SmallField>
-                  <SmallField label="Hours" htmlFor="commitment">
-                    <Select id="commitment" name="commitment" defaultValue={f.commitment ?? ""}>
-                      <option value="">Any hours</option>
-                      <option value="full_time">Full time</option>
-                      <option value="part_time">Part time</option>
-                    </Select>
-                  </SmallField>
-                  <SmallField label="Pay" htmlFor="pay">
-                    <Select id="pay" name="pay" defaultValue={f.pay ?? ""}>
-                      <option value="">Any</option>
-                      <option value="paid">Paid or stipend</option>
-                      <option value="unpaid">Unpaid or credit only</option>
-                    </Select>
-                  </SmallField>
-                  <SmallField label="Deadline on or before" htmlFor="before">
-                    <Input
-                      id="before"
-                      name="before"
-                      type="date"
-                      defaultValue={f.before ?? ""}
-                      className="h-10"
-                    />
-                  </SmallField>
-                </FilterGroup>
-
-                <FilterGroup legend="Eligibility">
-                  <SmallField label="Class year" htmlFor="year">
-                    <Select id="year" name="year" defaultValue={f.year ?? ""}>
-                      <option value="">Any year</option>
-                      {CLASS_YEARS.map((y) => (
-                        <option key={y} value={y}>
-                          {CLASS_YEAR_LABELS[y]}
-                        </option>
-                      ))}
-                    </Select>
-                  </SmallField>
-                  <SmallField label="Major requirement" htmlFor="majorReq">
-                    <Select id="majorReq" name="majorReq" defaultValue={f.majorReq ?? ""}>
-                      <option value="">Either</option>
-                      <option value="none">None listed</option>
-                      <option value="has">Has one</option>
-                    </Select>
-                  </SmallField>
-                  <SmallField label="Experience required" htmlFor="expReq">
-                    <Select id="expReq" name="expReq" defaultValue={f.expReq ?? ""}>
-                      <option value="">Either</option>
-                      <option value="none">None listed</option>
-                      <option value="has">Has one</option>
-                    </Select>
-                  </SmallField>
-                  <Checkbox
-                    name="undergrad"
-                    value="1"
-                    defaultChecked={f.undergrad}
-                    label="Open to undergraduates"
-                  />
-                </FilterGroup>
-
-                <FilterGroup legend="Availability">
-                  <Checkbox
-                    name="accepting"
-                    value="1"
-                    defaultChecked={f.accepting}
-                    label="Accepting applications (recently verified)"
-                  />
-                  <Checkbox
-                    name="closed"
-                    value="1"
-                    defaultChecked={f.includeClosed}
-                    label="Include closed listings (closed or deadline passed)"
-                  />
-                </FilterGroup>
-              </div>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <button type="submit" className={buttonClass("primary", "sm", "h-9")}>
-                  Apply filters
-                </button>
-                {filtered ? (
-                  <Link href="/experience" className="link text-sm font-semibold">
-                    Clear filters
-                  </Link>
-                ) : null}
-              </div>
-            </LiveForm>
-          </FilterShell>
+          <ExperienceFilters f={f} areas={areas} viewParam={viewParam} filtered={filtered} />
         }
       >
         <section aria-labelledby="results-h" className="min-w-0">
           <FlashMessage sp={sp} />
           <ResultsHeader
-            title={
-              facets.total === 0
-                ? "Listings"
-                : `${result.total.toLocaleString("en-US")} listing${result.total === 1 ? "" : "s"}${filtered ? " match" : ""}`
-            }
-            meta={
-              result.total > 0
-                ? `Showing ${from}–${to}. Open listings come first. The order is not a ranking.`
-                : undefined
-            }
+            title={resultsTitle(facets.total, result.total, filtered)}
+            meta={resultsMeta(result.total, f.page, result.pageSize)}
             controls={
               result.rows.length ? (
                 <>
@@ -404,8 +253,8 @@ export default async function ExperiencePage({ searchParams }: { searchParams: S
                   />
                   <ViewToggle
                     current={view}
-                    listHref={`/experience${filtersToQuery(f) ? `?${filtersToQuery(f)}` : ""}`}
-                    tableHref={`/experience?${filtersToQuery(f)}${filtersToQuery(f) ? "&" : ""}view=table`}
+                    listHref={query ? `/experience?${query}` : "/experience"}
+                    tableHref={`/experience?${query}${query ? "&" : ""}view=table`}
                   />
                 </>
               ) : null
@@ -413,81 +262,22 @@ export default async function ExperiencePage({ searchParams }: { searchParams: S
           />
           <AppliedFilters chips={chips} clearHref="/experience" />
           {hiddenClosed > 0 && result.rows.length > 0 ? (
-            <p className="t-meta mt-3">
-              {hiddenClosed.toLocaleString("en-US")} closed or expired listing
-              {hiddenClosed === 1 ? " is" : "s are"} hidden.{" "}
-              <Link className="link" href={withClosedHref}>
-                Include closed listings
-              </Link>
-            </p>
+            <HiddenClosedLine hiddenClosed={hiddenClosed} withClosedHref={withClosedHref} />
           ) : null}
 
-          {facets.total === 0 ? (
-            <EmptyState
-              className="mt-6"
-              title="No verified listings yet"
-              action={
-                <ButtonLink href={suggestHref} variant="secondary" size="sm">
-                  {user ? "Suggest an opportunity" : "Sign in to suggest an opportunity"}
-                </ButtonLink>
-              }
-            >
-              <p>
-                Listings appear here only after a person has read the organization&rsquo;s official
-                application page and verified the details: eligibility, deadline and where to apply.
-                Nothing is copied in automatically.
-              </p>
-              <p className="mt-2">
-                Know of a program for undergraduates? Signed-in students can send us the official
-                link, and a reviewer will check it.
-              </p>
-            </EmptyState>
-          ) : result.rows.length === 0 && !filtered && facets.openTotal === 0 ? (
-            <EmptyState
-              className="mt-6"
-              title="No open listings right now"
-              action={
-                <Link className="link text-sm" href={withClosedHref}>
-                  Include closed listings
-                </Link>
-              }
-            >
-              Every published listing is closed or past its application deadline. Closed listings
-              are hidden by default; you can still view them, and the organization&rsquo;s own page
-              may announce a future cycle.
-            </EmptyState>
-          ) : result.rows.length === 0 ? (
-            <EmptyState
-              className="mt-6"
-              title="No listings match these filters"
-              action={
-                <Link className="link text-sm" href="/experience">
-                  Clear all filters
-                </Link>
-              }
-            >
-              Try removing a filter. &ldquo;Accepting applications&rdquo; shows only listings a
-              reviewer confirmed recently, so it is often the narrowest filter.
-              {hiddenClosed > 0 ? (
-                <>
-                  {" "}
-                  Closed and expired listings are hidden;{" "}
-                  <Link className="link" href={withClosedHref}>
-                    include closed listings
-                  </Link>{" "}
-                  to search them too.
-                </>
-              ) : null}
-            </EmptyState>
-          ) : view === "table" ? (
-            <ListingTable rows={result.rows} today={today} saves={saveFor} />
-          ) : (
-            <ul className="divide-border divide-y">
-              {result.rows.map((l) => (
-                <ListingRow key={l.id} l={l} today={today} save={saveFor(l)} />
-              ))}
-            </ul>
-          )}
+          <ExperienceResults
+            facetsTotal={facets.total}
+            openTotal={facets.openTotal}
+            rows={result.rows}
+            filtered={filtered}
+            hiddenClosed={hiddenClosed}
+            withClosedHref={withClosedHref}
+            suggestHref={suggestHref}
+            suggestLabel={suggestLabel}
+            view={view}
+            today={today}
+            saveFor={saveFor}
+          />
           <Pager
             page={f.page}
             pages={pages}
@@ -513,26 +303,9 @@ export default async function ExperiencePage({ searchParams }: { searchParams: S
         </p>
         <div className="border-border bg-surface mt-6 overflow-hidden rounded-lg border">
           <dl className="divide-border grid divide-y sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3">
-            {OPPORTUNITY_CATEGORIES.filter((c) => c !== "other").map((c) => {
-              const n = facets.byCategory[c] ?? 0;
-              return (
-                <div key={c} className="border-border px-5 py-4 sm:border-b">
-                  <dt className="font-bold">
-                    {n > 0 ? (
-                      <Link className="link" href={`/experience?category=${c}`}>
-                        {CATEGORY_LABELS[c]}
-                      </Link>
-                    ) : (
-                      CATEGORY_LABELS[c]
-                    )}{" "}
-                    <span className="t-meta font-normal">
-                      {n > 0 ? `${n} open listing${n === 1 ? "" : "s"}` : "No open listings"}
-                    </span>
-                  </dt>
-                  <dd className="text-fg-muted mt-0.5 text-sm">{CATEGORY_DESCRIPTIONS[c]}</dd>
-                </div>
-              );
-            })}
+            {OPPORTUNITY_CATEGORIES.filter((c) => c !== "other").map((c) => (
+              <CategoryEntry key={c} c={c} n={facets.byCategory[c] ?? 0} />
+            ))}
           </dl>
         </div>
       </Band>
@@ -540,15 +313,349 @@ export default async function ExperiencePage({ searchParams }: { searchParams: S
   );
 }
 
+type CategoryKey = (typeof OPPORTUNITY_CATEGORIES)[number];
+
+function CategoryEntry({ c, n }: Readonly<{ c: CategoryKey; n: number }>) {
+  return (
+    <div className="border-border px-5 py-4 sm:border-b">
+      <dt className="font-bold">
+        {n > 0 ? (
+          <Link className="link" href={`/experience?category=${c}`}>
+            {CATEGORY_LABELS[c]}
+          </Link>
+        ) : (
+          CATEGORY_LABELS[c]
+        )}{" "}
+        <span className="t-meta font-normal">{openCountLabel(n)}</span>
+      </dt>
+      <dd className="text-fg-muted mt-0.5 text-sm">{CATEGORY_DESCRIPTIONS[c]}</dd>
+    </div>
+  );
+}
+
+function HiddenClosedLine({
+  hiddenClosed,
+  withClosedHref,
+}: Readonly<{ hiddenClosed: number; withClosedHref: string }>) {
+  return (
+    <p className="t-meta mt-3">
+      {hiddenClosed.toLocaleString("en-US")} closed or expired listing
+      {hiddenClosed === 1 ? " is" : "s are"} hidden.{" "}
+      <Link className="link" href={withClosedHref}>
+        Include closed listings
+      </Link>
+    </p>
+  );
+}
+
+function ClosedHiddenNote({ withClosedHref }: Readonly<{ withClosedHref: string }>) {
+  return (
+    <>
+      {" "}
+      Closed and expired listings are hidden;{" "}
+      <Link className="link" href={withClosedHref}>
+        include closed listings
+      </Link>{" "}
+      to search them too.
+    </>
+  );
+}
+
+function ExperienceResults({
+  facetsTotal,
+  openTotal,
+  rows,
+  filtered,
+  hiddenClosed,
+  withClosedHref,
+  suggestHref,
+  suggestLabel,
+  view,
+  today,
+  saveFor,
+}: Readonly<{
+  facetsTotal: number;
+  openTotal: number;
+  rows: ListingSummary[];
+  filtered: boolean;
+  hiddenClosed: number;
+  withClosedHref: string;
+  suggestHref: string;
+  suggestLabel: string;
+  view: "table" | "list";
+  today: string;
+  saveFor: (l: ListingSummary) => ListingSaveState;
+}>) {
+  if (facetsTotal === 0)
+    return (
+      <EmptyState
+        className="mt-6"
+        title="No verified listings yet"
+        action={
+          <ButtonLink href={suggestHref} variant="secondary" size="sm">
+            {suggestLabel}
+          </ButtonLink>
+        }
+      >
+        <p>
+          Listings appear here only after a person has read the organization&rsquo;s official
+          application page and verified the details: eligibility, deadline and where to apply.
+          Nothing is copied in automatically.
+        </p>
+        <p className="mt-2">
+          Know of a program for undergraduates? Signed-in students can send us the official link,
+          and a reviewer will check it.
+        </p>
+      </EmptyState>
+    );
+  if (rows.length === 0 && !filtered && openTotal === 0)
+    return (
+      <EmptyState
+        className="mt-6"
+        title="No open listings right now"
+        action={
+          <Link className="link text-sm" href={withClosedHref}>
+            Include closed listings
+          </Link>
+        }
+      >
+        Every published listing is closed or past its application deadline. Closed listings are
+        hidden by default; you can still view them, and the organization&rsquo;s own page may
+        announce a future cycle.
+      </EmptyState>
+    );
+  if (rows.length === 0)
+    return (
+      <EmptyState
+        className="mt-6"
+        title="No listings match these filters"
+        action={
+          <Link className="link text-sm" href="/experience">
+            Clear all filters
+          </Link>
+        }
+      >
+        Try removing a filter. &ldquo;Accepting applications&rdquo; shows only listings a reviewer
+        confirmed recently, so it is often the narrowest filter.
+        {hiddenClosed > 0 ? <ClosedHiddenNote withClosedHref={withClosedHref} /> : null}
+      </EmptyState>
+    );
+  if (view === "table") return <ListingTable rows={rows} today={today} saves={saveFor} />;
+  return (
+    <ul className="divide-border divide-y">
+      {rows.map((l) => (
+        <ListingRow key={l.id} l={l} today={today} save={saveFor(l)} />
+      ))}
+    </ul>
+  );
+}
+
+function ExperienceFilters({
+  f,
+  areas,
+  viewParam,
+  filtered,
+}: Readonly<{
+  f: OpportunityFilters;
+  areas: { id: string; slug: string; name: string }[];
+  viewParam: string | undefined;
+  filtered: boolean;
+}>) {
+  return (
+    <FilterShell
+      defaultOpenNarrow={filtered && !f.q}
+      summary={
+        <span className="flex items-baseline gap-3">
+          <span className="t-h3">Filters</span>
+          <span className="text-fg-muted text-[0.8125rem]">
+            {filtered ? `${activeFilterCount(f)} applied` : "Narrow the list"}
+          </span>
+        </span>
+      }
+    >
+      <LiveForm
+        method="get"
+        action="/experience"
+        aria-label="Filter listings"
+        className="px-4 pb-4 text-sm lg:px-0"
+      >
+        {f.q ? <input type="hidden" name="q" value={f.q} /> : null}
+        {f.sort && f.sort !== "deadline" ? (
+          <input type="hidden" name="sort" value={f.sort} />
+        ) : null}
+        {viewParam ? <input type="hidden" name="view" value={viewParam} /> : null}
+        <div className="grid gap-y-7">
+          <FilterGroup legend="Kind of experience">
+            <SmallField label="Category" htmlFor="category">
+              <Select id="category" name="category" defaultValue={f.category ?? ""}>
+                <option value="">Any category</option>
+                {OPPORTUNITY_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_LABELS[c]}
+                  </option>
+                ))}
+              </Select>
+            </SmallField>
+            <SmallField label="Area of law" htmlFor="area">
+              <Select id="area" name="area" defaultValue={f.area ?? ""}>
+                <option value="">Any area</option>
+                {areas.map((a) => (
+                  <option key={a.id} value={a.slug}>
+                    {a.name}
+                  </option>
+                ))}
+              </Select>
+            </SmallField>
+            <SmallField label="Employer type" htmlFor="employer">
+              <Select id="employer" name="employer" defaultValue={f.employer ?? ""}>
+                <option value="">Any employer</option>
+                {EMPLOYER_TYPES.map((e) => (
+                  <option key={e} value={e}>
+                    {EMPLOYER_TYPE_LABELS[e]}
+                  </option>
+                ))}
+              </Select>
+            </SmallField>
+          </FilterGroup>
+
+          <FilterGroup legend="Location and format">
+            <SmallField label="State" htmlFor="state">
+              <Select id="state" name="state" defaultValue={f.state ?? ""}>
+                <option value="">Any state</option>
+                {Object.entries(STATES).map(([code, s]) => (
+                  <option key={code} value={code}>
+                    {s.name}
+                  </option>
+                ))}
+              </Select>
+            </SmallField>
+            <SmallField label="City" htmlFor="city">
+              <Input
+                id="city"
+                name="city"
+                maxLength={80}
+                defaultValue={f.city ?? ""}
+                className="h-10"
+              />
+            </SmallField>
+            <SmallField label="Format" htmlFor="mode">
+              <Select id="mode" name="mode" defaultValue={f.mode ?? ""}>
+                <option value="">Any format</option>
+                <option value="in_person">In person</option>
+                <option value="remote">Remote</option>
+                <option value="hybrid">Hybrid</option>
+              </Select>
+            </SmallField>
+          </FilterGroup>
+
+          <FilterGroup legend="Timing and pay">
+            <SmallField label="Term" htmlFor="term">
+              <Select id="term" name="term" defaultValue={f.term ?? ""}>
+                <option value="">Any term</option>
+                {TERMS.map((t) => (
+                  <option key={t} value={t}>
+                    {TERM_LABELS[t]}
+                  </option>
+                ))}
+              </Select>
+            </SmallField>
+            <SmallField label="Hours" htmlFor="commitment">
+              <Select id="commitment" name="commitment" defaultValue={f.commitment ?? ""}>
+                <option value="">Any hours</option>
+                <option value="full_time">Full time</option>
+                <option value="part_time">Part time</option>
+              </Select>
+            </SmallField>
+            <SmallField label="Pay" htmlFor="pay">
+              <Select id="pay" name="pay" defaultValue={f.pay ?? ""}>
+                <option value="">Any</option>
+                <option value="paid">Paid or stipend</option>
+                <option value="unpaid">Unpaid or credit only</option>
+              </Select>
+            </SmallField>
+            <SmallField label="Deadline on or before" htmlFor="before">
+              <Input
+                id="before"
+                name="before"
+                type="date"
+                defaultValue={f.before ?? ""}
+                className="h-10"
+              />
+            </SmallField>
+          </FilterGroup>
+
+          <FilterGroup legend="Eligibility">
+            <SmallField label="Class year" htmlFor="year">
+              <Select id="year" name="year" defaultValue={f.year ?? ""}>
+                <option value="">Any year</option>
+                {CLASS_YEARS.map((y) => (
+                  <option key={y} value={y}>
+                    {CLASS_YEAR_LABELS[y]}
+                  </option>
+                ))}
+              </Select>
+            </SmallField>
+            <SmallField label="Major requirement" htmlFor="majorReq">
+              <Select id="majorReq" name="majorReq" defaultValue={f.majorReq ?? ""}>
+                <option value="">Either</option>
+                <option value="none">None listed</option>
+                <option value="has">Has one</option>
+              </Select>
+            </SmallField>
+            <SmallField label="Experience required" htmlFor="expReq">
+              <Select id="expReq" name="expReq" defaultValue={f.expReq ?? ""}>
+                <option value="">Either</option>
+                <option value="none">None listed</option>
+                <option value="has">Has one</option>
+              </Select>
+            </SmallField>
+            <Checkbox
+              name="undergrad"
+              value="1"
+              defaultChecked={f.undergrad}
+              label="Open to undergraduates"
+            />
+          </FilterGroup>
+
+          <FilterGroup legend="Availability">
+            <Checkbox
+              name="accepting"
+              value="1"
+              defaultChecked={f.accepting}
+              label="Accepting applications (recently verified)"
+            />
+            <Checkbox
+              name="closed"
+              value="1"
+              defaultChecked={f.includeClosed}
+              label="Include closed listings (closed or deadline passed)"
+            />
+          </FilterGroup>
+        </div>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button type="submit" className={buttonClass("primary", "sm", "h-9")}>
+            Apply filters
+          </button>
+          {filtered ? (
+            <Link href="/experience" className="link text-sm font-semibold">
+              Clear filters
+            </Link>
+          ) : null}
+        </div>
+      </LiveForm>
+    </FilterShell>
+  );
+}
+
 function SmallField({
   label,
   htmlFor,
   children,
-}: {
+}: Readonly<{
   label: string;
   htmlFor: string;
   children: ReactNode;
-}) {
+}>) {
   return (
     <div>
       <label htmlFor={htmlFor} className="text-fg-muted mb-1 block text-xs">

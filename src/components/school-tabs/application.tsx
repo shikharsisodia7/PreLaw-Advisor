@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { CreateApplicationForm } from "@/components/workspace/create-application-form";
 import { SectionHeading, type TabProps } from "./shared";
 
-export function ApplicationTab({ school, ctx, signedIn }: TabProps) {
+export function ApplicationTab({ school, ctx, signedIn }: Readonly<TabProps>) {
   const cycle = currentCycle();
   const cycles = [cycle.label, `${cycle.entryYear}-${cycle.entryYear + 1}`];
   if (!signedIn) {

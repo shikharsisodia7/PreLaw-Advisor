@@ -500,7 +500,7 @@ describe("student privacy and sharing grants", () => {
     ).toBe(false);
     as(advisorA);
     okRes(await actions.respondToRelationship({ relationshipId: rel!.id, action: "accept" }));
-    expect((await relationship(student.id, advisorA.id, "active")).length).toBe(1);
+    expect(await relationship(student.id, advisorA.id, "active")).toHaveLength(1);
   });
 
   it("an accepted advisor still sees nothing until the student grants a scope", async () => {
@@ -768,7 +768,7 @@ describe("revocation and the sharing log", () => {
     const seenByAdvisor = await withUserScope(advisorA.id, (tx) =>
       tx.select().from(advisorSharingEvents).where(eq(advisorSharingEvents.studentId, student.id)),
     );
-    expect(seenByAdvisor.length).toBe(events.length);
+    expect(seenByAdvisor).toHaveLength(events.length);
   });
 
   it("the sharing log is append-only for everyone", async () => {

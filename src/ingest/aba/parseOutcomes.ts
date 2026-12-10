@@ -284,6 +284,72 @@ function breakdownRow(
   };
 }
 
+/**
+ * Builds a school's outcome rows in sheet order. `sortOrder` is a running counter shared by
+ * every dimension; breakdown categories consume a number even when absent from this layout.
+ */
+class OutcomeList {
+  readonly rows: EmploymentOutcome[] = [];
+  private order = 0;
+  private readonly c: ColumnResolver;
+  private readonly r: Cell[];
+
+  constructor(c: ColumnResolver, r: Cell[]) {
+    this.c = c;
+    this.r = r;
+  }
+
+  addBreakdowns(list: Breakdown[], dimension: EmploymentOutcome["dimension"]) {
+    for (const b of list) {
+      const row = breakdownRow(this.c, this.r, b, dimension, this.order++);
+      if (row) this.rows.push(row);
+    }
+  }
+
+  addTotalOnly(
+    dimension: EmploymentOutcome["dimension"],
+    category: string,
+    label: string,
+    total: number | null,
+  ) {
+    this.rows.push({
+      dimension,
+      category,
+      label,
+      ftLt: null,
+      ftSt: null,
+      ptLt: null,
+      ptSt: null,
+      total,
+      sortOrder: this.order++,
+    });
+  }
+}
+
+function employmentOutcomes(c: ColumnResolver, r: Cell[]): EmploymentOutcome[] {
+  const list = new OutcomeList(c, r);
+  list.addBreakdowns(STATUS_EMPLOYED, "status");
+  for (const s of STATUS_SINGLE) {
+    if (!c.has(s.headers)) continue;
+    list.addTotalOnly("status", s.category, s.label, parseInteger(c.get(r, s.headers)));
+  }
+  list.addBreakdowns(FIRM_SIZE, "firm_size");
+  list.addBreakdowns(EMPLOYER_TYPE, "employer_type");
+  list.addBreakdowns(FUNDED, "funded");
+  // Top three employment locations as reported by the school.
+  for (const [rank, key] of [
+    [1, "First"],
+    [2, "Second"],
+    [3, "Third"],
+  ] as const) {
+    const state = parseText(c.get(r, [`${key}LargestEmployment`]));
+    const count = parseInteger(c.get(r, [`${key}LargestEmploymentTotal`]));
+    if (!state) continue;
+    list.addTotalOnly("location", `location_${rank}`, titleCaseState(state), count);
+  }
+  return list.rows;
+}
+
 export function parseEmploymentSheet(
   sheet: Sheet,
 ): { schoolName: string; record: EmploymentRecord }[] {
@@ -294,59 +360,7 @@ export function parseEmploymentSheet(
   for (const r of sheet.rows) {
     const schoolName = parseText(r[nameIdx]);
     if (!schoolName) continue;
-    const outcomes: EmploymentOutcome[] = [];
-    let order = 0;
-    for (const b of STATUS_EMPLOYED) {
-      const row = breakdownRow(c, r, b, "status", order++);
-      if (row) outcomes.push(row);
-    }
-    for (const s of STATUS_SINGLE) {
-      if (!c.has(s.headers)) continue;
-      outcomes.push({
-        dimension: "status",
-        category: s.category,
-        label: s.label,
-        ftLt: null,
-        ftSt: null,
-        ptLt: null,
-        ptSt: null,
-        total: parseInteger(c.get(r, s.headers)),
-        sortOrder: order++,
-      });
-    }
-    for (const b of FIRM_SIZE) {
-      const row = breakdownRow(c, r, b, "firm_size", order++);
-      if (row) outcomes.push(row);
-    }
-    for (const b of EMPLOYER_TYPE) {
-      const row = breakdownRow(c, r, b, "employer_type", order++);
-      if (row) outcomes.push(row);
-    }
-    for (const b of FUNDED) {
-      const row = breakdownRow(c, r, b, "funded", order++);
-      if (row) outcomes.push(row);
-    }
-    // Top three employment locations as reported by the school.
-    for (const [rank, key] of [
-      [1, "First"],
-      [2, "Second"],
-      [3, "Third"],
-    ] as const) {
-      const state = parseText(c.get(r, [`${key}LargestEmployment`]));
-      const count = parseInteger(c.get(r, [`${key}LargestEmploymentTotal`]));
-      if (!state) continue;
-      outcomes.push({
-        dimension: "location",
-        category: `location_${rank}`,
-        label: titleCaseState(state),
-        ftLt: null,
-        ftSt: null,
-        ptLt: null,
-        ptSt: null,
-        total: count,
-        sortOrder: order++,
-      });
-    }
+    const outcomes = employmentOutcomes(c, r);
     out.push({
       schoolName,
       record: {
@@ -584,7 +598,7 @@ export function classifyBarSheets(sheets: Sheet[]): {
     const keys = new Set(s.headers.map(headerKey));
     if (keys.has("jurisdiction")) jurisdiction.push(s);
     else if (keys.has("totalfirsttimetakers")) firstTime.push(s);
-    else if (keys.has("passers") || [...keys].some((k) => /takers$/.test(k))) ultimate.push(s);
+    else if (keys.has("passers") || [...keys].some((k) => k.endsWith("takers"))) ultimate.push(s);
   }
   return { firstTime, jurisdiction, ultimate };
 }

@@ -34,7 +34,48 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 const KIND_ORDER = ["concentration", "certificate", "clinic", "center_institute", "externship"];
 
-export default async function AreaPage({ params }: { params: Params }) {
+type ByKind = { kind: string; n: number }[];
+
+function programsSummary(schools: number, byKind: ByKind): string {
+  const kinds = byKind
+    .map((k) => `${k.n} ${programTypeName(k.kind, k.n !== 1).toLowerCase()}`)
+    .join(" · ");
+  return `${schools} ${schools === 1 ? "school" : "schools"} · ${kinds}`;
+}
+
+function areaSections(has: { children: boolean; related: boolean; careers: boolean }) {
+  return [
+    { id: "covers", label: "What it covers" },
+    { id: "work", label: "Typical work" },
+    ...(has.children ? [{ id: "subareas", label: "Subareas" }] : []),
+    { id: "settings", label: "Where lawyers work" },
+    ...(has.related ? [{ id: "related", label: "Related areas" }] : []),
+    { id: "schools", label: "School programs" },
+    ...(has.careers ? [{ id: "careers", label: "Legal careers" }] : []),
+    { id: "sources", label: "Sources" },
+  ];
+}
+
+function areaFacts(
+  verified: number | string,
+  byKind: ByKind,
+  counts: { children: number; careers: number },
+) {
+  return [
+    {
+      label: "Schools with verified programs",
+      value: verified,
+    },
+    ...byKind.map((k) => ({
+      label: programTypeName(k.kind, true),
+      value: k.n,
+    })),
+    ...(counts.children ? [{ label: "Subareas", value: counts.children }] : []),
+    ...(counts.careers ? [{ label: "Linked legal careers", value: counts.careers }] : []),
+  ];
+}
+
+export default async function AreaPage({ params }: Readonly<{ params: Params }>) {
   const { slug } = await params;
   const [data, careers] = await Promise.all([getArea(slug), careersForArea(slug)]);
   if (!data) notFound();
@@ -45,16 +86,11 @@ export default async function AreaPage({ params }: { params: Params }) {
     n: evidence.filter((e) => e.relationship_type === k).length,
   })).filter((k) => k.n > 0);
 
-  const sections = [
-    { id: "covers", label: "What it covers" },
-    { id: "work", label: "Typical work" },
-    ...(children.length ? [{ id: "subareas", label: "Subareas" }] : []),
-    { id: "settings", label: "Where lawyers work" },
-    ...(related.length ? [{ id: "related", label: "Related areas" }] : []),
-    { id: "schools", label: "School programs" },
-    ...(careers.length ? [{ id: "careers", label: "Legal careers" }] : []),
-    { id: "sources", label: "Sources" },
-  ];
+  const sections = areaSections({
+    children: children.length > 0,
+    related: related.length > 0,
+    careers: careers.length > 0,
+  });
 
   return (
     <div className="bg-band pb-20">
@@ -79,18 +115,10 @@ export default async function AreaPage({ params }: { params: Params }) {
         aside={
           <KeyFacts
             title="At a glance"
-            items={[
-              {
-                label: "Schools with verified programs",
-                value: evidence.length ? schools : "None verified yet",
-              },
-              ...byKind.map((k) => ({
-                label: programTypeName(k.kind, true),
-                value: k.n,
-              })),
-              ...(children.length ? [{ label: "Subareas", value: children.length }] : []),
-              ...(careers.length ? [{ label: "Linked legal careers", value: careers.length }] : []),
-            ]}
+            items={areaFacts(evidence.length ? schools : "None verified yet", byKind, {
+              children: children.length,
+              careers: careers.length,
+            })}
             footer={<span className="text-fg-muted">Areas are described here, never ranked.</span>}
           />
         }
@@ -164,13 +192,7 @@ export default async function AreaPage({ params }: { params: Params }) {
           <Panel
             id="schools"
             title="Schools with verified programs"
-            description={
-              evidence.length
-                ? `${schools} ${schools === 1 ? "school" : "schools"} · ${byKind
-                    .map((k) => `${k.n} ${programTypeName(k.kind, k.n !== 1).toLowerCase()}`)
-                    .join(" · ")}`
-                : undefined
-            }
+            description={evidence.length ? programsSummary(schools, byKind) : undefined}
           >
             <p className="text-fg-muted max-w-[46rem] text-[0.9375rem]">
               A school is listed here only when its own website names a concentration, certificate,

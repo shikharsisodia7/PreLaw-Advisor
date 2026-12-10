@@ -75,7 +75,7 @@ const STATE_NAMES: Record<string, string> = {
 };
 const STATE_NAME_RE = Object.keys(STATE_NAMES)
   .sort((a, b) => b.length - a.length)
-  .map((n) => n.replace(/ /g, "\\s+"))
+  .map((n) => n.replaceAll(" ", String.raw`\s+`))
   .join("|");
 
 /**
@@ -105,15 +105,47 @@ function splitStreetFromCity(s: string): { street: string; city: string } | null
     .split(";")
     .map((p) => p.trim())
     .filter(Boolean);
-  if (semi.length > 1 && !/\d/.test(semi[semi.length - 1]!))
-    return { street: semi.slice(0, -1).join(", "), city: semi[semi.length - 1]! };
+  if (semi.length > 1 && !/\d/.test(semi.at(-1)!))
+    return { street: semi.slice(0, -1).join(", "), city: semi.at(-1)! };
   const m = STREET_CITY_RE.exec(s) ?? UNIT_CITY_RE.exec(s);
   return m ? { street: m[1]!.trim(), city: m[2]!.trim() } : null;
 }
 
-export function parseCityLine(
-  line: string,
-): { city: string; state: string; postalCode: string | null; streetPrefix: string | null } | null {
+type CityLine = {
+  city: string;
+  state: string;
+  postalCode: string | null;
+  streetPrefix: string | null;
+};
+
+function postalCodeOf(m: RegExpExecArray): string | null {
+  if (!m[3]) return null;
+  return m[4] ? `${m[3]}-${m[4]}` : m[3];
+}
+
+/** Split a street that shares the city part ("123 Main St, Springfield") off the city. */
+function splitCityPart(raw: string): { cityPart: string; streetPrefix: string | null } {
+  let cityPart = raw.trim().replace(/,$/, "");
+  let streetPrefix: string | null = null;
+  const parts = cityPart
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length > 1 && /\d/.test(parts[0]!)) {
+    cityPart = parts.at(-1)!;
+    streetPrefix = parts.slice(0, -1).join(", ");
+  }
+  if (/^\d/.test(cityPart)) {
+    const split = splitStreetFromCity(cityPart);
+    if (split) {
+      cityPart = split.city;
+      streetPrefix = [streetPrefix, split.street].filter(Boolean).join(", ");
+    }
+  }
+  return { cityPart, streetPrefix };
+}
+
+export function parseCityLine(line: string): CityLine | null {
   const zip = String.raw`(\d{5})(?:-(\d{4}))?`;
   const patterns: [RegExp, (m: RegExpExecArray) => string | undefined][] = [
     [
@@ -138,38 +170,29 @@ export function parseCityLine(
     if (!m) continue;
     const st = stateOf(m);
     if (!st) continue;
-    let cityPart = m[1]!.trim().replace(/,$/, "");
-    let streetPrefix: string | null = null;
-    const parts = cityPart
-      .split(",")
-      .map((p) => p.trim())
-      .filter(Boolean);
-    if (parts.length > 1 && /\d/.test(parts[0]!)) {
-      cityPart = parts[parts.length - 1]!;
-      streetPrefix = parts.slice(0, -1).join(", ");
-    }
-    if (/^\d/.test(cityPart)) {
-      const split = splitStreetFromCity(cityPart);
-      if (split) {
-        cityPart = split.city;
-        streetPrefix = [streetPrefix, split.street].filter(Boolean).join(", ");
-      }
-    }
+    const { cityPart, streetPrefix } = splitCityPart(m[1]!);
     if (/^\d/.test(cityPart) || cityPart.length < 2) continue;
     return {
       city: cityPart,
       state: st,
-      postalCode: m[3] ? (m[4] ? `${m[3]}-${m[4]}` : m[3]) : null,
+      postalCode: postalCodeOf(m),
       streetPrefix,
     };
   }
   return null;
 }
 
+/** Drop trailing ")", ",", "." and ";" (sentence punctuation after a printed website). */
+function stripTrailingPunctuation(value: string): string {
+  let end = value.length;
+  while (end > 0 && "),.;".includes(value[end - 1]!)) end--;
+  return value.slice(0, end);
+}
+
 /** Normalize a website as printed ("www.law.byu.edu") to an absolute https URL. */
 export function normalizeWebsite(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  let s = raw.trim().replace(/[),.;]+$/, "");
+  let s = stripTrailingPunctuation(raw.trim());
   if (!s) return null;
   if (!/^https?:\/\//i.test(s)) s = `https://${s.replace(/^\/+/, "")}`;
   try {
@@ -179,6 +202,46 @@ export function normalizeWebsite(raw: string | null | undefined): string | null 
   } catch {
     return null;
   }
+}
+
+function addressBlockEnd(phoneIdx: number, disclosuresIdx: number, lineCount: number): number {
+  if (phoneIdx > 0) return phoneIdx;
+  if (disclosuresIdx > 0) return disclosuresIdx;
+  return Math.min(lineCount, 6);
+}
+
+/**
+ * The city line of the address block: the last line that parses, else the whole block joined
+ * (a city line can wrap: "…901 12th Avenue, Seattle," / "WA 98122"). `index` is the line's
+ * position, `addressLines.length` when the whole block was consumed, or -1 when none parses.
+ */
+function findCityLine(addressLines: string[]): { parsed: CityLine | null; index: number } {
+  for (let i = addressLines.length - 1; i >= 0; i--) {
+    const parsed = parseCityLine(addressLines[i]!);
+    if (parsed) return { parsed, index: i };
+  }
+  if (addressLines.length > 1) {
+    const parsed = parseCityLine(addressLines.join(" ").replace(/,\s*$/, ""));
+    if (parsed) return { parsed, index: addressLines.length };
+  }
+  return { parsed: null, index: -1 };
+}
+
+/** Phone number and website printed on the phone line. */
+function parsePhoneLine(pl: string): { phone: string | null; websiteUrl: string | null } {
+  const pm = /^(\(?\d{3}\)?[\s.-]*\d{3}[\s.-]\d{4})\s*(.*)$/.exec(pl);
+  if (!pm) return { phone: null, websiteUrl: null };
+  const rest = pm[2]!.trim();
+  const w = /((?:https?:\/\/)?[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/\S*)?)/i.exec(rest);
+  return { phone: pm[1]!.replace(/\s+/g, " "), websiteUrl: normalizeWebsite(w?.[1]) };
+}
+
+function approvalYearOf(
+  approved: RegExpExecArray | null,
+  provisional: RegExpExecArray | null,
+): number | null {
+  if (approved) return Number(approved[1]);
+  return provisional ? Number(provisional[1]) : null;
 }
 
 /**
@@ -204,30 +267,14 @@ export function parseIdentity(text: string): SchoolIdentity | null {
     (l, i) => i > 0 && /^\(?\d{3}\)?[\s.-]*\d{3}[\s.-]\d{4}\b/.test(l),
   );
   const disclosuresIdx = lines.findIndex((l) => /abarequireddisclosures\.org/i.test(l));
-  const blockEnd =
-    phoneIdx > 0 ? phoneIdx : disclosuresIdx > 0 ? disclosuresIdx : Math.min(lines.length, 6);
+  const blockEnd = addressBlockEnd(phoneIdx, disclosuresIdx, lines.length);
   const addressLines = lines.slice(1, blockEnd);
 
-  let city: string | null = null;
-  let state: string | null = null;
-  let postalCode: string | null = null;
-  let cityLineIdx = -1;
-  let streetPrefix: string | null = null;
-  for (let i = addressLines.length - 1; i >= 0 && cityLineIdx < 0; i--) {
-    const parsed = parseCityLine(addressLines[i]!);
-    if (parsed) {
-      ({ city, state, postalCode, streetPrefix } = parsed);
-      cityLineIdx = i;
-    }
-  }
-  // A city line can wrap ("…901 12th Avenue, Seattle," / "WA 98122"): try the joined block.
-  if (cityLineIdx < 0 && addressLines.length > 1) {
-    const parsed = parseCityLine(addressLines.join(" ").replace(/,\s*$/, ""));
-    if (parsed) {
-      ({ city, state, postalCode, streetPrefix } = parsed);
-      cityLineIdx = addressLines.length; // the whole block was consumed
-    }
-  }
+  const { parsed: cityLine, index: cityLineIdx } = findCityLine(addressLines);
+  const city = cityLine?.city ?? null;
+  const state = cityLine?.state ?? null;
+  const postalCode = cityLine?.postalCode ?? null;
+  const streetPrefix = cityLine?.streetPrefix ?? null;
   const streetParts =
     cityLineIdx >= 0
       ? addressLines.slice(0, Math.min(cityLineIdx, addressLines.length))
@@ -236,18 +283,8 @@ export function parseIdentity(text: string): SchoolIdentity | null {
   if (streetPrefix) streetParts.push(streetPrefix);
   const street = streetParts.join(", ") || null;
 
-  let phone: string | null = null;
-  let websiteUrl: string | null = null;
-  if (phoneIdx > 0) {
-    const pl = lines[phoneIdx]!;
-    const pm = /^(\(?\d{3}\)?[\s.-]*\d{3}[\s.-]\d{4})\s*(.*)$/.exec(pl);
-    if (pm) {
-      phone = pm[1]!.replace(/\s+/g, " ");
-      const rest = pm[2]!.trim();
-      const w = /((?:https?:\/\/)?[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/\S*)?)/i.exec(rest);
-      websiteUrl = normalizeWebsite(w?.[1]);
-    }
-  }
+  const { phone, websiteUrl } =
+    phoneIdx > 0 ? parsePhoneLine(lines[phoneIdx]!) : { phone: null, websiteUrl: null };
 
   const header = lines.slice(0, Math.max(blockEnd + 3, 8)).join("\n");
   const approved = /Council Approved Since\s+(\d{4})/i.exec(header);
@@ -262,7 +299,7 @@ export function parseIdentity(text: string): SchoolIdentity | null {
     postalCode,
     phone,
     websiteUrl,
-    approvalYear: approved ? Number(approved[1]) : provisional ? Number(provisional[1]) : null,
+    approvalYear: approvalYearOf(approved, provisional),
     provisional: !approved && !!provisional,
   };
 }

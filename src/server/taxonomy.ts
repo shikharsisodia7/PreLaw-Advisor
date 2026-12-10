@@ -230,7 +230,8 @@ export async function searchMajors(query: string, limit = 12): Promise<MajorResu
   const q = query.trim().slice(0, 80);
   const norm = normalizeMajor(q);
   if (norm.length < 2) return [];
-  const like = `%${q.toLowerCase().replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+  const escaped = q.toLowerCase().replace(/[%_\\]/g, (c) => `\\${c}`);
+  const like = `%${escaped}%`;
   const prefix = `${norm}%`;
   const r = await getDb().execute<{
     code: string;

@@ -18,7 +18,10 @@ type ActionRow = {
 const when = (d: Date) => d.toISOString().replace("T", " ").slice(0, 16) + " UTC";
 
 /** Field-by-field changes (`{ field: { from, to } }`), collapsed by default unless `open`. */
-export function DiffList({ diff, open }: { diff: Record<string, unknown>; open?: boolean }) {
+export function DiffList({
+  diff,
+  open,
+}: Readonly<{ diff: Record<string, unknown>; open?: boolean }>) {
   const entries = Object.entries(diff).filter(
     ([, v]) => v && typeof v === "object" && "to" in (v as object),
   );
@@ -46,7 +49,7 @@ export function DiffList({ diff, open }: { diff: Record<string, unknown>; open?:
 }
 
 /** Append-only review history (newest first). */
-export function ReviewHistory({ rows }: { rows: ActionRow[] }) {
+export function ReviewHistory({ rows }: Readonly<{ rows: ActionRow[] }>) {
   if (!rows.length) return <p className="text-fg-muted text-sm">No review actions yet.</p>;
   return (
     <ol className="divide-border border-border divide-y border-y text-sm">
@@ -84,7 +87,7 @@ type VerificationRow = {
   actor: string | null;
 };
 
-export function VerificationHistory({ rows }: { rows: VerificationRow[] }) {
+export function VerificationHistory({ rows }: Readonly<{ rows: VerificationRow[] }>) {
   if (!rows.length) return <p className="text-fg-muted text-sm">No checks recorded yet.</p>;
   return (
     <ol className="divide-border border-border divide-y border-y text-sm">

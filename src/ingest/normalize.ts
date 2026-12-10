@@ -13,7 +13,7 @@ function clean(value: Cell): string | null {
   if (typeof value === "number") return Number.isFinite(value) ? String(value) : null;
   if (typeof value === "boolean") return value ? "true" : "false";
   if (value instanceof Date) return value.toISOString();
-  const s = value.replace(/ /g, " ").trim();
+  const s = value.replaceAll("\u00a0", " ").trim();
   return BLANK.has(s.toLowerCase()) ? null : s;
 }
 
@@ -22,9 +22,9 @@ export function parseMoney(value: Cell): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? Math.round(value) : null;
   const s = clean(value);
   if (s === null) return null;
-  const m = /^\(?-?\$?\s*([0-9][0-9,]*)(\.[0-9]+)?\)?$/.exec(s.replace(/\s+/g, ""));
+  const m = /^\(?-?\$?\s*(\d[\d,]*)(\.\d+)?\)?$/.exec(s.replace(/\s+/g, ""));
   if (!m) return null;
-  const n = Number(`${m[1]!.replace(/,/g, "")}${m[2] ?? ""}`);
+  const n = Number(`${m[1]!.replaceAll(",", "")}${m[2] ?? ""}`);
   if (!Number.isFinite(n)) return null;
   return Math.round(s.startsWith("-") || s.startsWith("(") ? -n : n);
 }
@@ -34,7 +34,7 @@ export function parseInteger(value: Cell): number | null {
   if (typeof value === "number") return Number.isInteger(value) ? value : null;
   const s = clean(value);
   if (s === null) return null;
-  const t = s.replace(/,/g, "");
+  const t = s.replaceAll(",", "");
   if (!/^-?\d+(\.0+)?$/.test(t)) return null;
   return Number.parseInt(t, 10);
 }
@@ -44,7 +44,7 @@ export function parseDecimal(value: Cell): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   const s = clean(value);
   if (s === null) return null;
-  const t = s.replace(/,/g, "");
+  const t = s.replaceAll(",", "");
   if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
   return Number(t);
 }
@@ -54,7 +54,7 @@ export function parsePercent(value: Cell): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   const s = clean(value);
   if (s === null) return null;
-  const t = s.replace(/%$/, "").replace(/,/g, "").trim();
+  const t = s.replace(/%$/, "").replaceAll(",", "").trim();
   if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
   return Number(t);
 }
@@ -87,7 +87,7 @@ export function normalizeSchoolName(name: string): string {
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/&/g, " and ")
+    .replaceAll("&", " and ")
     .replace(/[’'`]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .replace(/\b(the|of|at|in|school|college|law|university|center|centre)\b/g, " ")
@@ -100,10 +100,10 @@ export function slugify(input: string): string {
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/&/g, " and ")
+    .replaceAll("&", " and ")
     .replace(/[’'`.]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/^-|-$/g, "") // the step above collapses every run of dashes to one
     .slice(0, 80);
 }
 

@@ -8,7 +8,7 @@ import {
 } from "@/db/schema";
 import type { AutoCheckResult, FetchStatus, VerificationResult } from "@/db/schema/opportunities";
 import type { Database } from "@/lib/db/client";
-import { politeFetch, type FetchFailure, type FetchResult } from "@/ingest/http";
+import { politeFetch, type FetchFailure, type FetchResult, type FetchSuccess } from "@/ingest/http";
 import {
   DEFAULT_VERIFICATION_WINDOW_DAYS,
   FAILURE_FLAG_THRESHOLD,
@@ -20,7 +20,7 @@ import {
   hostOf,
   isNeverAutoFetchHost,
 } from "@/lib/opportunities/normalize";
-import { excerptStillPresent, extractLeads, pageTitle } from "./extract";
+import { excerptStillPresent, extractLeads, pageTitle, type Lead } from "./extract";
 
 /*
  * Discovery and re-verification. Both only ever:
@@ -71,16 +71,197 @@ export type DiscoverSummary = {
   candidatesFetchChecked: number;
 };
 
+type Source = typeof opportunitySources.$inferSelect;
+type Known = {
+  id: string;
+  organization: string | null;
+  title: string | null;
+  dedupeKey: string | null;
+  urls: (string | null | undefined)[];
+};
+type DiscoverOptions = {
+  fetcher?: Fetcher;
+  sourceId?: string;
+  limit?: number;
+  dryRun?: boolean;
+  log?: Log;
+  onFetchError?: (f: FetchFailure) => Promise<void>;
+};
+
+/** " (HTTP 404)" when the failure carries an HTTP status, else "". */
+function httpSuffix(status: number | null): string {
+  return status ? ` (HTTP ${status})` : "";
+}
+
+/** Why a registry source is not fetched automatically, or null when it may be. */
+function sourceSkipReason(s: Source): string | null {
+  if (s.automatedAccess !== "allowed") return `automated access ${s.automatedAccess}`;
+  if (isNeverAutoFetchHost(s.url)) return "LSAC pages are manual-only";
+  return null;
+}
+
+async function recordSourceFailure(
+  db: Database,
+  s: Source,
+  res: FetchFailure,
+  opts: DiscoverOptions,
+  now: Date,
+) {
+  if (opts.onFetchError) await opts.onFetchError(res);
+  if (!opts.dryRun)
+    await db
+      .update(opportunitySources)
+      .set({
+        lastCheckedAt: now,
+        lastFailureAt: now,
+        lastFailureReason: `${res.code}${httpSuffix(res.status)}: ${res.message}`.slice(0, 500),
+        consecutiveFailures: s.consecutiveFailures + 1,
+        updatedAt: now,
+      })
+      .where(eq(opportunitySources.id, s.id));
+}
+
+/** A known listing or candidate matches by key or URL (a similar title alone does not count). */
+function isStrongDuplicate(
+  proposal: { organization: string; title: string; url: string },
+  knownListings: Known[],
+  knownCandidates: Known[],
+): boolean {
+  const strong = (m: { reason: string }[]) => m.some((x) => x.reason !== "similar_title");
+  return (
+    strong(findDuplicates(proposal, knownListings)) ||
+    strong(findDuplicates(proposal, knownCandidates))
+  );
+}
+
+/** Insert one discovery candidate and its "created" review action. Returns the new id. */
+function createDiscoveryCandidate(
+  db: Database,
+  s: Source,
+  res: FetchSuccess,
+  lead: Lead,
+  key: string,
+): Promise<string> {
+  return db.transaction(async (tx) => {
+    const [c] = await tx
+      .insert(opportunityCandidates)
+      .values({
+        origin: "discovery",
+        status: "new",
+        sourceId: s.id,
+        organization: s.organization,
+        title: lead.title,
+        url: lead.url,
+        proposed: {
+          foundOn: res.finalUrl,
+          linkText: lead.title,
+          sourceAuthority: s.authorityLevel,
+        },
+        dedupeKey: key,
+        evidenceExcerpt: lead.context || null,
+        fetchStatus: lead.url === res.finalUrl ? "ok" : null,
+        httpStatus: lead.url === res.finalUrl ? res.status : null,
+        checkedAt: lead.url === res.finalUrl ? res.retrievedAt : null,
+      })
+      .returning({ id: opportunityCandidates.id });
+    await tx.insert(opportunityReviewActions).values({
+      candidateId: c!.id,
+      actorId: null,
+      action: "candidate_created",
+      toStatus: "new",
+      note: `Found by registry discovery on ${res.finalUrl}`,
+    });
+    return c!.id;
+  });
+}
+
+/** Turn a fetched registry page's leads into candidates, one at a time, skipping duplicates. */
+async function proposeLeads(
+  db: Database,
+  s: Source,
+  res: FetchSuccess,
+  ctx: {
+    dryRun: boolean | undefined;
+    summary: DiscoverSummary;
+    knownListings: Known[];
+    knownCandidates: Known[];
+  },
+) {
+  const { summary, knownListings, knownCandidates } = ctx;
+  const html = res.body.toString("utf8");
+  const leads = extractLeads(html, res.finalUrl);
+  // The registry page itself is also a lead (many programs live on one page).
+  const self = { title: pageTitle(html) ?? s.name, url: res.finalUrl, context: s.name };
+  for (const lead of [self, ...leads]) {
+    summary.leadsFound++;
+    const proposal = { organization: s.organization, title: lead.title, url: lead.url };
+    if (isStrongDuplicate(proposal, knownListings, knownCandidates)) {
+      summary.duplicatesSkipped++;
+      continue;
+    }
+    const key = dedupeKey(proposal);
+    if (ctx.dryRun) {
+      summary.candidatesCreated++;
+      knownCandidates.push({ id: "dry", ...proposal, dedupeKey: key, urls: [lead.url] });
+      continue;
+    }
+    const id = await createDiscoveryCandidate(db, s, res, lead, key);
+    knownCandidates.push({ id, ...proposal, dedupeKey: key, urls: [lead.url] });
+    summary.candidatesCreated++;
+  }
+}
+
+/** Check unfetched open candidates that live on an allowed registry host (politely, robots). */
+async function checkUnfetchedCandidates(
+  db: Database,
+  fetcher: Fetcher,
+  allowedHosts: Set<string>,
+  limit: number | undefined,
+  summary: DiscoverSummary,
+) {
+  const unchecked = await db
+    .select({ id: opportunityCandidates.id, url: opportunityCandidates.url })
+    .from(opportunityCandidates)
+    .where(
+      and(
+        isNull(opportunityCandidates.fetchStatus),
+        inArray(opportunityCandidates.status, ["new", "in_review", "needs_info"]),
+      ),
+    )
+    .limit(200);
+  const cap = limit ?? 50;
+  for (const c of unchecked) {
+    if (summary.candidatesFetchChecked >= cap) break;
+    const host = hostOf(c.url);
+    if (!allowedHosts.has(host) || isNeverAutoFetchHost(c.url)) continue;
+    summary.candidatesFetchChecked++;
+    const res = await fetcher(c.url);
+    // A 200 response with a non-HTML body (a PDF application form) is still a live page.
+    const reachable = res.ok || (res.code === "content_type" && !!res.status && res.status < 300);
+    await db
+      .update(opportunityCandidates)
+      .set(
+        reachable
+          ? {
+              fetchStatus: "ok",
+              httpStatus: res.status,
+              checkedAt: res.ok ? res.retrievedAt : new Date(),
+              updatedAt: new Date(),
+            }
+          : {
+              fetchStatus: fetchStatusOf(res as FetchFailure),
+              httpStatus: res.status,
+              checkedAt: new Date(),
+              updatedAt: new Date(),
+            },
+      )
+      .where(eq(opportunityCandidates.id, c.id));
+  }
+}
+
 export async function discoverFromRegistry(
   db: Database,
-  opts: {
-    fetcher?: Fetcher;
-    sourceId?: string;
-    limit?: number;
-    dryRun?: boolean;
-    log?: Log;
-    onFetchError?: (f: FetchFailure) => Promise<void>;
-  } = {},
+  opts: DiscoverOptions = {},
 ): Promise<DiscoverSummary> {
   const fetcher = opts.fetcher ?? defaultFetcher;
   const log = opts.log ?? (() => undefined);
@@ -129,16 +310,9 @@ export async function discoverFromRegistry(
   const allowedHosts = new Set<string>();
 
   for (const s of sources) {
-    if (s.automatedAccess !== "allowed") {
-      summary.sourcesSkipped.push({
-        id: s.id,
-        url: s.url,
-        reason: `automated access ${s.automatedAccess}`,
-      });
-      continue;
-    }
-    if (isNeverAutoFetchHost(s.url)) {
-      summary.sourcesSkipped.push({ id: s.id, url: s.url, reason: "LSAC pages are manual-only" });
+    const skip = sourceSkipReason(s);
+    if (skip) {
+      summary.sourcesSkipped.push({ id: s.id, url: s.url, reason: skip });
       continue;
     }
     if (opts.limit !== undefined && summary.sourcesChecked >= opts.limit) break;
@@ -150,22 +324,7 @@ export async function discoverFromRegistry(
     if (!res.ok) {
       summary.sourcesFailed++;
       log(`    ! ${res.code}: ${res.message}`);
-      if (opts.onFetchError) await opts.onFetchError(res);
-      if (!opts.dryRun)
-        await db
-          .update(opportunitySources)
-          .set({
-            lastCheckedAt: now,
-            lastFailureAt: now,
-            lastFailureReason:
-              `${res.code}${res.status ? ` (HTTP ${res.status})` : ""}: ${res.message}`.slice(
-                0,
-                500,
-              ),
-            consecutiveFailures: s.consecutiveFailures + 1,
-            updatedAt: now,
-          })
-          .where(eq(opportunitySources.id, s.id));
+      await recordSourceFailure(db, s, res, opts, now);
       continue;
     }
     if (!opts.dryRun)
@@ -173,103 +332,16 @@ export async function discoverFromRegistry(
         .update(opportunitySources)
         .set({ lastCheckedAt: now, lastSuccessAt: now, consecutiveFailures: 0, updatedAt: now })
         .where(eq(opportunitySources.id, s.id));
-    const html = res.body.toString("utf8");
-    const leads = extractLeads(html, res.finalUrl);
-    // The registry page itself is also a lead (many programs live on one page).
-    const self = { title: pageTitle(html) ?? s.name, url: res.finalUrl, context: s.name };
-    for (const lead of [self, ...leads]) {
-      summary.leadsFound++;
-      const proposal = { organization: s.organization, title: lead.title, url: lead.url };
-      const strong = (m: { reason: string }[]) => m.some((x) => x.reason !== "similar_title");
-      if (
-        strong(findDuplicates(proposal, knownListings)) ||
-        strong(findDuplicates(proposal, knownCandidates))
-      ) {
-        summary.duplicatesSkipped++;
-        continue;
-      }
-      const key = dedupeKey(proposal);
-      if (opts.dryRun) {
-        summary.candidatesCreated++;
-        knownCandidates.push({ id: "dry", ...proposal, dedupeKey: key, urls: [lead.url] });
-        continue;
-      }
-      const id = await db.transaction(async (tx) => {
-        const [c] = await tx
-          .insert(opportunityCandidates)
-          .values({
-            origin: "discovery",
-            status: "new",
-            sourceId: s.id,
-            organization: s.organization,
-            title: lead.title,
-            url: lead.url,
-            proposed: {
-              foundOn: res.finalUrl,
-              linkText: lead.title,
-              sourceAuthority: s.authorityLevel,
-            },
-            dedupeKey: key,
-            evidenceExcerpt: lead.context || null,
-            fetchStatus: lead.url === res.finalUrl ? "ok" : null,
-            httpStatus: lead.url === res.finalUrl ? res.status : null,
-            checkedAt: lead.url === res.finalUrl ? res.retrievedAt : null,
-          })
-          .returning({ id: opportunityCandidates.id });
-        await tx.insert(opportunityReviewActions).values({
-          candidateId: c!.id,
-          actorId: null,
-          action: "candidate_created",
-          toStatus: "new",
-          note: `Found by registry discovery on ${res.finalUrl}`,
-        });
-        return c!.id;
-      });
-      knownCandidates.push({ id, ...proposal, dedupeKey: key, urls: [lead.url] });
-      summary.candidatesCreated++;
-    }
+    await proposeLeads(db, s, res, {
+      dryRun: opts.dryRun,
+      summary,
+      knownListings,
+      knownCandidates,
+    });
   }
 
-  // Check unfetched open candidates that live on an allowed registry host (politely, robots).
   if (!opts.dryRun && allowedHosts.size) {
-    const unchecked = await db
-      .select({ id: opportunityCandidates.id, url: opportunityCandidates.url })
-      .from(opportunityCandidates)
-      .where(
-        and(
-          isNull(opportunityCandidates.fetchStatus),
-          inArray(opportunityCandidates.status, ["new", "in_review", "needs_info"]),
-        ),
-      )
-      .limit(200);
-    const cap = opts.limit ?? 50;
-    for (const c of unchecked) {
-      if (summary.candidatesFetchChecked >= cap) break;
-      const host = hostOf(c.url);
-      if (!allowedHosts.has(host) || isNeverAutoFetchHost(c.url)) continue;
-      summary.candidatesFetchChecked++;
-      const res = await fetcher(c.url);
-      // A 200 response with a non-HTML body (a PDF application form) is still a live page.
-      const reachable = res.ok || (res.code === "content_type" && !!res.status && res.status < 300);
-      await db
-        .update(opportunityCandidates)
-        .set(
-          reachable
-            ? {
-                fetchStatus: "ok",
-                httpStatus: res.status,
-                checkedAt: res.ok ? res.retrievedAt : new Date(),
-                updatedAt: new Date(),
-              }
-            : {
-                fetchStatus: fetchStatusOf(res as FetchFailure),
-                httpStatus: res.status,
-                checkedAt: new Date(),
-                updatedAt: new Date(),
-              },
-        )
-        .where(eq(opportunityCandidates.id, c.id));
-    }
+    await checkUnfetchedCandidates(db, fetcher, allowedHosts, opts.limit, summary);
   }
   return summary;
 }
@@ -285,11 +357,91 @@ export type ReverifySummary = {
   skippedManualOnly: number;
 };
 
+/** The verification result and note for one automated re-check. */
+function reverifyOutcome(
+  res: FetchResult,
+  evidenceExcerpt: string | null,
+): { result: VerificationResult; note: string } {
+  if (res.ok) {
+    const present = excerptStillPresent(res.body.toString("utf8"), evidenceExcerpt);
+    return {
+      result: present ? "confirmed" : "changed",
+      note: present
+        ? "Automated fetch: page reachable. Details were not re-read by a person."
+        : "Automated fetch: the recorded evidence excerpt no longer appears on the page.",
+    };
+  }
+  return {
+    result: verificationResultOf(res),
+    note: `Automated fetch failed: ${res.code}${httpSuffix(res.status)}.`,
+  };
+}
+
+/**
+ * Record one automated re-check. Only counters, the schedule and the "last automatic check"
+ * record change. Availability, verification (last_verified_at) and publication never do.
+ */
+function recordReverification(
+  db: Database,
+  c: {
+    opportunityId: string;
+    httpStatus: number | null;
+    result: VerificationResult;
+    note: string;
+    previousFailures: number;
+    failures: number;
+    flagged: boolean;
+    nextCheckDue: string;
+  },
+) {
+  const { result, note, failures } = c;
+  const flagNote = c.flagged
+    ? ` ${failures} problem checks in a row: flagged for human review.`
+    : "";
+  return db.transaction(async (tx) => {
+    await tx.insert(opportunityVerifications).values({
+      opportunityId: c.opportunityId,
+      method: "automated_fetch",
+      httpStatus: c.httpStatus,
+      result,
+      note,
+      actorId: null,
+    });
+    await tx
+      .update(legalOpportunities)
+      .set({
+        consecutiveCheckFailures: failures,
+        lastAutoCheckAt: new Date(),
+        lastAutoCheckResult: result as AutoCheckResult,
+        nextCheckDue: c.nextCheckDue,
+        updatedAt: new Date(),
+      })
+      .where(eq(legalOpportunities.id, c.opportunityId));
+    await tx.insert(opportunityReviewActions).values({
+      opportunityId: c.opportunityId,
+      actorId: null,
+      action: "reverified",
+      note: `${note}${flagNote}`,
+      diff: { result, consecutiveCheckFailures: { from: c.previousFailures, to: failures } },
+    });
+  });
+}
+
 /**
  * Re-check published listings that are due. A failed or changed check is recorded and counted;
  * it never changes availability, verification or publication — at FAILURE_FLAG_THRESHOLD
  * consecutive failures the listing appears in the admin queue for a person to decide.
  */
+/** Sources that do not allow automated access, and never-auto-fetch hosts, are checked by hand. */
+function isManualOnly(access: string | null, url: string, sourceUrl: string): boolean {
+  return access !== "allowed" || isNeverAutoFetchHost(url) || isNeverAutoFetchHost(sourceUrl);
+}
+
+/** A confirmed listing waits the full window; anything else is retried within a week. */
+function recheckAfterDays(result: string, window: number): number {
+  return result === "confirmed" ? window : Math.min(7, window);
+}
+
 export async function reverifyDue(
   db: Database,
   opts: { fetcher?: Fetcher; today: string; limit?: number; dryRun?: boolean; log?: Log },
@@ -330,24 +482,13 @@ export async function reverifyDue(
   };
   for (const o of due) {
     const url = o.applicationUrl ?? o.sourceUrl;
-    if (o.access !== "allowed" || isNeverAutoFetchHost(url) || isNeverAutoFetchHost(o.sourceUrl)) {
+    if (isManualOnly(o.access, url, o.sourceUrl)) {
       summary.skippedManualOnly++;
       continue;
     }
     summary.checked++;
     const res = await fetcher(url);
-    let result: VerificationResult;
-    let note: string;
-    if (res.ok) {
-      const present = excerptStillPresent(res.body.toString("utf8"), o.evidenceExcerpt);
-      result = present ? "confirmed" : "changed";
-      note = present
-        ? "Automated fetch: page reachable. Details were not re-read by a person."
-        : "Automated fetch: the recorded evidence excerpt no longer appears on the page.";
-    } else {
-      result = verificationResultOf(res);
-      note = `Automated fetch failed: ${res.code}${res.status ? ` (HTTP ${res.status})` : ""}.`;
-    }
+    const { result, note } = reverifyOutcome(res, o.evidenceExcerpt);
     const window = o.windowDays ?? DEFAULT_VERIFICATION_WINDOW_DAYS;
     const failures = result === "confirmed" ? 0 : o.failures + 1;
     if (result === "confirmed") summary.confirmed++;
@@ -356,34 +497,15 @@ export async function reverifyDue(
     if (flagged) summary.flaggedForReview++;
     log(`  · ${o.slug}: ${result}${flagged ? " (flagged for review)" : ""}`);
     if (opts.dryRun) continue;
-    await db.transaction(async (tx) => {
-      await tx.insert(opportunityVerifications).values({
-        opportunityId: o.id,
-        method: "automated_fetch",
-        httpStatus: res.status,
-        result,
-        note,
-        actorId: null,
-      });
-      // Only counters, the schedule and the "last automatic check" record change.
-      // Availability, verification (last_verified_at) and publication never do.
-      await tx
-        .update(legalOpportunities)
-        .set({
-          consecutiveCheckFailures: failures,
-          lastAutoCheckAt: new Date(),
-          lastAutoCheckResult: result as AutoCheckResult,
-          nextCheckDue: addDays(opts.today, result === "confirmed" ? window : Math.min(7, window)),
-          updatedAt: new Date(),
-        })
-        .where(eq(legalOpportunities.id, o.id));
-      await tx.insert(opportunityReviewActions).values({
-        opportunityId: o.id,
-        actorId: null,
-        action: "reverified",
-        note: `${note}${flagged ? ` ${failures} problem checks in a row: flagged for human review.` : ""}`,
-        diff: { result, consecutiveCheckFailures: { from: o.failures, to: failures } },
-      });
+    await recordReverification(db, {
+      opportunityId: o.id,
+      httpStatus: res.status,
+      result,
+      note,
+      previousFailures: o.failures,
+      failures,
+      flagged,
+      nextCheckDue: addDays(opts.today, recheckAfterDays(result, window)),
     });
   }
   return summary;

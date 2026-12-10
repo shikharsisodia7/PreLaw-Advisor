@@ -56,7 +56,7 @@ export type ListingDefaults = Partial<{
   practiceAreaIds: string[];
 }>;
 
-function Group({ legend, children }: { legend: string; children: ReactNode }) {
+function Group({ legend, children }: Readonly<{ legend: string; children: ReactNode }>) {
   return (
     <fieldset className="border-border space-y-4 border-t pt-4">
       <legend className="t-eyebrow text-fg-muted pr-2">{legend}</legend>
@@ -71,13 +71,13 @@ function CheckGroup({
   options,
   selected,
   labels,
-}: {
+}: Readonly<{
   name: string;
   legend: string;
   options: readonly string[];
   selected: string[];
   labels: Record<string, string>;
-}) {
+}>) {
   return (
     <fieldset>
       <legend className="text-fg mb-1.5 block text-sm font-medium">{legend}</legend>
@@ -104,11 +104,11 @@ export function ListingFields({
   d,
   sources,
   areas,
-}: {
+}: Readonly<{
   d: ListingDefaults;
   sources: { id: string; organization: string; name: string; authorityLevel: number }[];
   areas: { id: string; name: string }[];
-}) {
+}>) {
   const v = (x: string | null | undefined) => x ?? "";
   return (
     <div className="space-y-6">
@@ -432,10 +432,10 @@ export function ListingFields({
 export function ConfirmReadFields({
   today,
   required = false,
-}: {
+}: Readonly<{
   today: string;
   required?: boolean;
-}) {
+}>) {
   return (
     <fieldset className="border-warning/40 bg-warning-soft space-y-3 rounded-md border p-4">
       <legend className="px-1 text-sm font-semibold">Verification</legend>

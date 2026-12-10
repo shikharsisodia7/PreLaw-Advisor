@@ -14,7 +14,7 @@ export function Field({
   required,
   children,
   className,
-}: {
+}: Readonly<{
   label: ReactNode;
   htmlFor: string;
   hint?: ReactNode;
@@ -22,7 +22,7 @@ export function Field({
   required?: boolean;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <div className={cn("space-y-1.5", className)}>
       {/* Required fields are marked with an asterisk, as the portal does. */}
@@ -85,25 +85,28 @@ export function Checkbox({
   );
 }
 
+const MESSAGE_TONES: Record<"error" | "success" | "info", string> = {
+  error: "border-danger/30 bg-danger-soft text-danger",
+  success: "border-success/30 bg-success-soft text-success",
+  info: "border-info/30 bg-info-soft text-info",
+};
+
 export function FormMessage({
   tone,
   children,
-}: {
+}: Readonly<{
   tone: "error" | "success" | "info";
   children: ReactNode;
-}) {
-  const cls =
-    tone === "error"
-      ? "border-danger/30 bg-danger-soft text-danger"
-      : tone === "success"
-        ? "border-success/30 bg-success-soft text-success"
-        : "border-info/30 bg-info-soft text-info";
+}>) {
+  const cls = MESSAGE_TONES[tone];
+  if (tone === "error") {
+    return (
+      <div role="alert" className={cn("rounded-lg border px-3 py-2 text-sm", cls)}>
+        {children}
+      </div>
+    );
+  }
   return (
-    <div
-      role={tone === "error" ? "alert" : "status"}
-      className={cn("rounded-lg border px-3 py-2 text-sm", cls)}
-    >
-      {children}
-    </div>
+    <output className={cn("block rounded-lg border px-3 py-2 text-sm", cls)}>{children}</output>
   );
 }

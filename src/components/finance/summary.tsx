@@ -4,7 +4,11 @@ import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
 
 const usd = (n: number | null) => (n === null ? null : fmt.usd(Math.round(n)));
 
-function Stat({ label, value, hint }: { label: string; value: string | null; hint?: string }) {
+function Stat({
+  label,
+  value,
+  hint,
+}: Readonly<{ label: string; value: string | null; hint?: string }>) {
   return (
     <div className="border-border border-t pt-2">
       <dt className="t-meta">{label}</dt>
@@ -16,7 +20,7 @@ function Stat({ label, value, hint }: { label: string; value: string | null; hin
   );
 }
 
-export function ResultSummary({ r, years }: { r: ScenarioResult; years: number }) {
+export function ResultSummary({ r, years }: Readonly<{ r: ScenarioResult; years: number }>) {
   return (
     <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
       <Stat label={`Estimated gross cost (${years} years)`} value={usd(r.totalGross)} />
@@ -37,7 +41,7 @@ export function ResultSummary({ r, years }: { r: ScenarioResult; years: number }
   );
 }
 
-export function YearTable({ r }: { r: ScenarioResult }) {
+export function YearTable({ r }: Readonly<{ r: ScenarioResult }>) {
   return (
     <DataTable caption="Year-by-year estimate (calculated from your inputs)">
       <thead>
@@ -93,7 +97,9 @@ export function YearTable({ r }: { r: ScenarioResult }) {
  * support and savings, and estimated borrowing, stacked to the gross cost. Paired with the
  * comparison table, which carries the same numbers as text.
  */
-export function FundingBars({ items }: { items: { label: string; r: ScenarioResult }[] }) {
+export function FundingBars({
+  items,
+}: Readonly<{ items: { label: string; r: ScenarioResult }[] }>) {
   const max = Math.max(1, ...items.map((i) => i.r.totalGross));
   const W = 560;
   const rowH = 34;
@@ -147,15 +153,15 @@ export function FundingBars({ items }: { items: { label: string; r: ScenarioResu
       <figcaption className="t-meta flex flex-wrap gap-x-4 gap-y-1">
         <span>
           <span aria-hidden className="bg-success mr-1 inline-block h-3 w-3 align-middle" />
-          Scholarships &amp; grants
+          {"Scholarships & grants"}
         </span>
         <span>
           <span aria-hidden className="bg-info mr-1 inline-block h-3 w-3 align-middle" />
-          Family support, work income &amp; savings
+          {"Family support, work income & savings"}
         </span>
         <span>
           <span aria-hidden className="bg-warning mr-1 inline-block h-3 w-3 align-middle" />
-          Borrowing need (before fees)
+          {"Borrowing need (before fees)"}
         </span>
       </figcaption>
     </figure>

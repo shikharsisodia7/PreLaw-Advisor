@@ -10,7 +10,7 @@ export function normalizeText(v: string | null | undefined): string {
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
-    .replace(/&/g, " and ")
+    .replaceAll("&", " and ")
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
     .replace(/\s+/g, " ");
@@ -41,7 +41,7 @@ export function parseHttpUrl(raw: string | null | undefined): URL | null {
     return null;
   }
   if (u.protocol !== "https:" && u.protocol !== "http:") return null;
-  if (!u.hostname || !u.hostname.includes(".")) return null;
+  if (!u.hostname?.includes(".")) return null;
   if (u.username || u.password) return null;
   return u;
 }
@@ -50,13 +50,20 @@ export function isValidHttpUrl(raw: string | null | undefined): boolean {
   return parseHttpUrl(raw) !== null;
 }
 
+/** `s` without any run of `ch` at its end (a linear-time equivalent of `/ch+$/`). */
+function stripTrailing(s: string, ch: string): string {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === ch) end--;
+  return s.slice(0, end);
+}
+
 /** Host (without www.) and path (without trailing slash or index file), lowercased. */
 export function urlKey(raw: string | null | undefined): string {
   const u = parseHttpUrl(raw);
   if (!u) return "";
   const host = u.hostname.toLowerCase().replace(/^www\./, "");
   let path = decodeURIComponent(u.pathname).toLowerCase();
-  path = path.replace(/\/(index|default)\.(html?|aspx?|php)$/, "/").replace(/\/+$/, "");
+  path = stripTrailing(path.replace(/\/(index|default)\.(html?|aspx?|php)$/, "/"), "/");
   return `${host}${path}`;
 }
 
@@ -134,8 +141,8 @@ export function findDuplicates<
 
 /** URL-safe slug from organization and title (a suffix is added by the caller if taken). */
 export function slugify(organization: string, title: string): string {
-  const s = normalizeText(`${organization} ${title}`).replace(/ /g, "-").slice(0, 90);
-  return s.replace(/-+$/, "") || "opportunity";
+  const s = normalizeText(`${organization} ${title}`).replaceAll(" ", "-").slice(0, 90);
+  return stripTrailing(s, "-") || "opportunity";
 }
 
 /** Host of a URL without www., for display and access policy checks. */

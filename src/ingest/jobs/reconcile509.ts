@@ -19,12 +19,107 @@ import {
 
 export type ReconcileOptions = { year: number; school?: string; limit?: number };
 
+type SchoolRef = { id: string; name: string; code: number | null };
+
+/**
+ * Text figures read from a school's 509 PDF, or null (with an error recorded) when the PDF
+ * cannot be read or carries none of the labelled first-year figures.
+ */
+async function readPdfFigures(ctx: RunContext, school: SchoolRef, body: Buffer, year: number) {
+  let text: string;
+  try {
+    text = await pdfText(body);
+  } catch (err) {
+    await recordError(ctx, {
+      stage: "parse",
+      code: "pdf_unreadable",
+      message: String(err).slice(0, 300),
+      lawSchoolId: school.id,
+      sourceUrl: individual509Url(school.code!, year),
+    });
+    return null;
+  }
+  const pdf = parse509PdfFigures(text);
+  if (pdf.applications === null && pdf.lsat50 === null && pdf.gpa50 === null) {
+    await recordError(ctx, {
+      stage: "parse",
+      code: "pdf_layout_unrecognized",
+      message: `${year} 509 PDF for ${school.name}: no labelled first-year figures found`,
+      lawSchoolId: school.id,
+      sourceUrl: individual509Url(school.code!, year),
+    });
+    return null;
+  }
+  return pdf;
+}
+
+function nullableNumber(v: unknown): number | null {
+  return v === null || v === undefined ? null : Number(v);
+}
+
+/** The stored compilation values in the shape `compareFigures` expects. */
+function storedFigures(all: typeof admissionsStatistics.$inferSelect, livingAmount: unknown) {
+  return {
+    applications: all.applications,
+    offers: all.offers,
+    acceptanceRate: nullableNumber(all.acceptanceRate),
+    firstYearAll: all.firstYearEnrollment,
+    gpa75: nullableNumber(all.gpa75),
+    gpa50: nullableNumber(all.gpa50),
+    gpa25: nullableNumber(all.gpa25),
+    lsat75: all.lsat75,
+    lsat50: all.lsat50,
+    lsat25: all.lsat25,
+    livingOffCampus: nullableNumber(livingAmount),
+  };
+}
+
 /**
  * Cross-checks imported compilation values against each school's individual Standard 509 PDF
  * (`npm run data:reconcile509 -- --year 2025`). The PDF is stored as a snapshot. A disagreement
  * is recorded as a `pdf_compilation_mismatch` error for a reviewer; nothing is changed, because
  * the compilation and the PDF are both official and only a person can say which is current.
  */
+/** The verified off-campus living cost stored for the academic year the report covers. */
+async function storedLivingCost(ctx: RunContext, lawSchoolId: string, year: number) {
+  const [living] = await ctx.db
+    .select({ amount: costOfAttendanceComponents.amount })
+    .from(costOfAttendanceComponents)
+    .where(
+      and(
+        eq(costOfAttendanceComponents.lawSchoolId, lawSchoolId),
+        eq(costOfAttendanceComponents.academicYear, `${year}-${year + 1}`),
+        eq(costOfAttendanceComponents.component, "living_off_campus"),
+        eq(costOfAttendanceComponents.verificationStatus, "verified"),
+      ),
+    )
+    .limit(1);
+  return living;
+}
+
+type Mismatch = { school: string; field: string; pdf: number | null; stored: number | null };
+
+/** Record each mismatched figure, one at a time, and collect it for the summary. */
+async function recordMismatches(
+  ctx: RunContext,
+  s: SchoolRef & { slug: string },
+  year: number,
+  bad: ReturnType<typeof compareFigures>,
+  mismatches: Mismatch[],
+) {
+  for (const b of bad) {
+    mismatches.push({ school: s.slug, field: b.field, pdf: b.pdf, stored: b.stored });
+    await recordError(ctx, {
+      stage: "validate",
+      code: "pdf_compilation_mismatch",
+      message: `${s.name} ${year}: ${FIGURE_LABELS[b.field]} is ${b.pdf} in the school's 509 PDF and ${b.stored} in the ABA compilation`,
+      lawSchoolId: s.id,
+      sourceUrl: individual509Url(s.code!, year),
+      details: { field: b.field, pdf: b.pdf, stored: b.stored, year },
+    });
+  }
+}
+
 export async function runReconcile509Job(ctx: RunContext, opts: ReconcileOptions) {
   const src = await ensureDataSource(ctx.db, SOURCES.aba509);
   const f = opts.school?.toLowerCase();
@@ -49,8 +144,7 @@ export async function runReconcile509Job(ctx: RunContext, opts: ReconcileOptions
     noStoredRow: 0,
   };
   const fieldTally = { match: 0, mismatch: 0, pdf_missing: 0, stored_missing: 0 };
-  const mismatches: { school: string; field: string; pdf: number | null; stored: number | null }[] =
-    [];
+  const mismatches: Mismatch[] = [];
 
   for (const s of list) {
     ctx.counters.seen++;
@@ -84,75 +178,20 @@ export async function runReconcile509Job(ctx: RunContext, opts: ReconcileOptions
       parserVersion: PARSER_VERSION_RECONCILE,
       lawSchoolId: s.id,
     });
-    let text: string;
-    try {
-      text = await pdfText(res.body);
-    } catch (err) {
+    const pdf = await readPdfFigures(ctx, s, res.body, opts.year);
+    if (!pdf) {
       tally.unreadable++;
-      await recordError(ctx, {
-        stage: "parse",
-        code: "pdf_unreadable",
-        message: String(err).slice(0, 300),
-        lawSchoolId: s.id,
-        sourceUrl: individual509Url(s.code!, opts.year),
-      });
       continue;
     }
-    const pdf = parse509PdfFigures(text);
-    if (pdf.applications === null && pdf.lsat50 === null && pdf.gpa50 === null) {
-      tally.unreadable++;
-      await recordError(ctx, {
-        stage: "parse",
-        code: "pdf_layout_unrecognized",
-        message: `${opts.year} 509 PDF for ${s.name}: no labelled first-year figures found`,
-        lawSchoolId: s.id,
-        sourceUrl: individual509Url(s.code!, opts.year),
-      });
-      continue;
-    }
-    const [living] = await ctx.db
-      .select({ amount: costOfAttendanceComponents.amount })
-      .from(costOfAttendanceComponents)
-      .where(
-        and(
-          eq(costOfAttendanceComponents.lawSchoolId, s.id),
-          eq(costOfAttendanceComponents.academicYear, `${opts.year}-${opts.year + 1}`),
-          eq(costOfAttendanceComponents.component, "living_off_campus"),
-          eq(costOfAttendanceComponents.verificationStatus, "verified"),
-        ),
-      )
-      .limit(1);
-    const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
-    const results = compareFigures(pdf, {
-      applications: all.applications,
-      offers: all.offers,
-      acceptanceRate: n(all.acceptanceRate),
-      firstYearAll: all.firstYearEnrollment,
-      gpa75: n(all.gpa75),
-      gpa50: n(all.gpa50),
-      gpa25: n(all.gpa25),
-      lsat75: all.lsat75,
-      lsat50: all.lsat50,
-      lsat25: all.lsat25,
-      livingOffCampus: n(living?.amount),
-    });
+    const living = await storedLivingCost(ctx, s.id, opts.year);
+    const results = compareFigures(pdf, storedFigures(all, living?.amount));
     tally.schools++;
     for (const r of results) fieldTally[r.verdict]++;
     const bad = results.filter((r) => r.verdict === "mismatch");
     if (!bad.length) tally.matched++;
     else {
       tally.mismatched++;
-      for (const b of bad) {
-        mismatches.push({ school: s.slug, field: b.field, pdf: b.pdf, stored: b.stored });
-        await recordError(ctx, {
-          stage: "validate",
-          code: "pdf_compilation_mismatch",
-          message: `${s.name} ${opts.year}: ${FIGURE_LABELS[b.field]} is ${b.pdf} in the school's 509 PDF and ${b.stored} in the ABA compilation`,
-          lawSchoolId: s.id,
-          sourceUrl: individual509Url(s.code!, opts.year),
-          details: { field: b.field, pdf: b.pdf, stored: b.stored, year: opts.year },
-        });
-      }
+      await recordMismatches(ctx, s, opts.year, bad, mismatches);
     }
   }
   return { year: opts.year, ...tally, fields: fieldTally, mismatches: mismatches.slice(0, 200) };

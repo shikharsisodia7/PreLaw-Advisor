@@ -36,6 +36,40 @@ type Index = Record<
   }
 >;
 
+type PlanStep = {
+  qid: string;
+  key: string;
+  value: string;
+  evidence: string;
+  url: string;
+  retrievedAt: string;
+};
+
+/** Check one fact against its cited sentence: a known key, a real sentence, every figure printed. */
+function checkFact(
+  qid: string,
+  pages: Index[string]["pages"],
+  [key, value, ref]: [string, string, string],
+  keys: readonly string[],
+): { problem: string } | { step: PlanStep } {
+  const m = /^P(\d+)\.(\d+)$/.exec(ref);
+  const page = m ? pages.find((p) => p.n === Number(m[1])) : undefined;
+  const sentence = m && page ? page.sentences[Number(m[2]) - 1] : undefined;
+  if (!keys.includes(key)) return { problem: `${qid}: fact ${key}` };
+  if (!sentence || !page) return { problem: `${qid}: unknown sentence ${ref}` };
+  if (value.length > 240 || value.length < 3) return { problem: `${qid}: ${key} value length` };
+  // Every figure in the value must be printed in the cited sentence.
+  const printed = sentence.replaceAll(",", "");
+  const missing = (value.replaceAll(",", "").match(/\d+(?:\.\d+)?/g) ?? []).filter(
+    (n) => !printed.includes(n),
+  );
+  if (missing.length)
+    return { problem: `${qid}: ${key} value has ${missing.join(", ")} not printed in ${ref}` };
+  return {
+    step: { qid, key, value, evidence: sentence, url: page.url, retrievedAt: page.retrievedAt },
+  };
+}
+
 async function main() {
   const { getDb, getPool } = await import("@/lib/db/client");
   const { sql } = await import("drizzle-orm");
@@ -48,45 +82,16 @@ async function main() {
   const db = getDb();
 
   const problems: string[] = [];
-  const plan: {
-    qid: string;
-    key: string;
-    value: string;
-    evidence: string;
-    url: string;
-    retrievedAt: string;
-  }[] = [];
+  const plan: PlanStep[] = [];
   for (const [qid, facts] of Object.entries(findings)) {
     if (!index[qid]) {
       problems.push(`${qid}: not in the digest`);
       continue;
     }
-    for (const [key, value, ref] of facts) {
-      const m = /^P(\d+)\.(\d+)$/.exec(ref);
-      const page = m ? index[qid]!.pages.find((p) => p.n === Number(m[1])) : undefined;
-      const sentence = m && page ? page.sentences[Number(m[2]) - 1] : undefined;
-      if (!(WORLD_FACT_KEYS as readonly string[]).includes(key))
-        problems.push(`${qid}: fact ${key}`);
-      else if (!sentence || !page) problems.push(`${qid}: unknown sentence ${ref}`);
-      else if (value.length > 240 || value.length < 3) problems.push(`${qid}: ${key} value length`);
-      else {
-        // Every figure in the value must be printed in the cited sentence.
-        const printed = sentence.replace(/,/g, "");
-        const missing = (value.replace(/,/g, "").match(/\d+(?:\.\d+)?/g) ?? []).filter(
-          (n) => !printed.includes(n),
-        );
-        if (missing.length)
-          problems.push(`${qid}: ${key} value has ${missing.join(", ")} not printed in ${ref}`);
-        else
-          plan.push({
-            qid,
-            key,
-            value,
-            evidence: sentence,
-            url: page.url,
-            retrievedAt: page.retrievedAt,
-          });
-      }
+    for (const fact of facts) {
+      const checked = checkFact(qid, index[qid]!.pages, fact, WORLD_FACT_KEYS);
+      if ("problem" in checked) problems.push(checked.problem);
+      else plan.push(checked.step);
     }
   }
   if (problems.length) {
@@ -117,7 +122,9 @@ async function main() {
   await getPool().end();
 }
 
-main().catch((e) => {
+try {
+  await main();
+} catch (e) {
   console.error(e);
   process.exit(1);
-});
+}

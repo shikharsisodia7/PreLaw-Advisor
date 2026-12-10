@@ -67,8 +67,10 @@ export function toLocalInput(instant: Date, timeZone: string): string {
   return `${g("year")}-${g("month")}-${g("day")}T${g("hour")}:${g("minute")}`;
 }
 
+type InstantInput = Date | string | null | undefined;
+
 /** "Tue, Dec 8, 2026, 3:00 PM PST" in `timeZone`. */
-export function formatInZone(instant: Date | string | null | undefined, timeZone: string): string {
+export function formatInZone(instant: InstantInput, timeZone: string): string {
   if (!instant) return "Not scheduled";
   const d = typeof instant === "string" ? new Date(instant) : instant;
   if (Number.isNaN(d.getTime())) return "Not scheduled";
@@ -85,7 +87,7 @@ export function formatInZone(instant: Date | string | null | undefined, timeZone
 }
 
 /** "3:00 PM PST" — the end of a range on the same day. */
-export function formatTimeInZone(instant: Date | string | null | undefined, timeZone: string) {
+export function formatTimeInZone(instant: InstantInput, timeZone: string) {
   if (!instant) return "";
   const d = typeof instant === "string" ? new Date(instant) : instant;
   return new Intl.DateTimeFormat("en-US", {
@@ -97,7 +99,7 @@ export function formatTimeInZone(instant: Date | string | null | undefined, time
 }
 
 /** "Dec 8, 2026" for a timestamp, in `timeZone`. */
-export function formatDayInZone(instant: Date | string | null | undefined, timeZone: string) {
+export function formatDayInZone(instant: InstantInput, timeZone: string) {
   if (!instant) return "—";
   const d = typeof instant === "string" ? new Date(instant) : instant;
   if (Number.isNaN(d.getTime())) return "—";
@@ -115,7 +117,7 @@ export function isTimeZoneId(v: unknown): v is TimeZoneId {
 
 /** "Pacific (Los Angeles)" for a listed zone, otherwise the IANA id with spaces. */
 export function timeZoneLabel(zone: string): string {
-  return TIME_ZONES.find((t) => t.id === zone)?.label ?? zone.replace(/_/g, " ");
+  return TIME_ZONES.find((t) => t.id === zone)?.label ?? zone.replaceAll("_", " ");
 }
 
 /**

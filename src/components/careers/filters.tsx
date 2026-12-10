@@ -25,13 +25,13 @@ function FilterSelect({
   value,
   options,
   anyLabel,
-}: {
+}: Readonly<{
   id: string;
   label: string;
   value?: string;
   options: Option[];
   anyLabel: string;
-}) {
+}>) {
   return (
     <div>
       <label htmlFor={`f-${id}`} className="text-fg-muted mb-1 block text-xs">
@@ -63,12 +63,12 @@ export function CareerFilterForm({
   filters,
   areas,
   keep,
-}: {
+}: Readonly<{
   filters: CareerFilters;
   areas: { slug: string; name: string }[];
   /** Order and view to carry over. */
   keep?: Record<string, string | undefined>;
-}) {
+}>) {
   const active = careerFilterCount(filters);
   return (
     <FilterShell

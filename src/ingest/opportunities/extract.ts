@@ -1,5 +1,5 @@
 import * as cheerio from "cheerio";
-import { hostOf, normalizeText, parseHttpUrl, urlKey } from "@/lib/opportunities/normalize";
+import { normalizeText, parseHttpUrl, urlKey } from "@/lib/opportunities/normalize";
 
 /*
  * Lead extraction from an official registry page. Pages are untrusted input: they are parsed
@@ -102,4 +102,4 @@ export function excerptStillPresent(html: string, excerpt: string | null | undef
   return normalizeText(pageText(html)).includes(needle);
 }
 
-export { hostOf };
+export { hostOf } from "@/lib/opportunities/normalize";

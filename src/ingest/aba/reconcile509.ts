@@ -49,7 +49,7 @@ function percentile(text: string, header: RegExp, pct: 25 | 50 | 75): number | n
   const m = header.exec(text);
   if (!m) return null;
   const block = text.slice(m.index, m.index + 900);
-  const row = new RegExp(`^${pct}th Percentile\\s+([\\d.]+)`, "m").exec(block);
+  const row = new RegExp(String.raw`^${pct}th Percentile\s+([\d.]+)`, "m").exec(block);
   return num(row?.[1]);
 }
 

@@ -13,12 +13,12 @@ export function SectionFields({
   s,
   prefix,
   defaultPosition,
-}: {
+}: Readonly<{
   format: TestFormat;
   s?: SectionRow | null;
   prefix: string;
   defaultPosition?: number;
-}) {
+}>) {
   const id = (k: string) => `${prefix}-${k}`;
   const max = MAX_SECTIONS[format];
   const spent = s?.timeSpentSeconds ?? null;
