@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
@@ -29,6 +30,7 @@ import { ProgramsTab } from "@/components/school-tabs/programs";
 import { AreasTab } from "@/components/school-tabs/areas";
 import { ApplicationTab } from "@/components/school-tabs/application";
 import { SourcesTab } from "@/components/school-tabs/sources";
+import type { TabProps } from "@/components/school-tabs/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +43,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   // Runs before streaming starts, so unknown slugs get a real 404 status.
   if (!school) notFound();
   const loc = [school.city, stateName(school.state)].filter(Boolean).join(", ");
+  const where = loc ? ` (${loc})` : "";
   return {
     title: school.name,
-    description: `Official ABA-reported admissions statistics, costs, employment and bar-passage outcomes for ${school.name}${loc ? ` (${loc})` : ""}, with sources.`,
+    description: `Official ABA-reported admissions statistics, costs, employment and bar-passage outcomes for ${school.name}${where}, with sources.`,
   };
 }
 
@@ -65,13 +68,117 @@ type Key = {
   employment_class: number | null;
 };
 
+type School = NonNullable<Awaited<ReturnType<typeof getSchoolBySlug>>>;
+type Sources = Awaited<ReturnType<typeof keyFactSources>>;
+
+function schoolTabHref(slug: string, t: string): string {
+  const query = t === "overview" ? "" : `?tab=${t}`;
+  return `/schools/${slug}${query}`;
+}
+
+const gpa = (v: string | null) => (v === null ? null : Number(v).toFixed(2));
+const range = (lo: string | number | null, hi: string | number | null) =>
+  lo !== null && hi !== null ? `25th–75th: ${lo}–${hi}` : undefined;
+
+/** Full-time resident tuition, or the per-credit rate when only that is published. */
+function tuitionValue(k: Key | undefined): ReactNode {
+  if (k?.ft_resident_tuition) return fmt.usd(Number(k.ft_resident_tuition));
+  if (k?.ft_resident_per_credit)
+    return (
+      <>
+        {fmt.usd(Number(k.ft_resident_per_credit))}
+        <span className="text-fg-muted text-sm font-semibold"> / credit</span>
+      </>
+    );
+  return null;
+}
+
+/** The headline figures, each labelled with its class and source. */
+function keyFactItems(k: Key | undefined, sources: Sources) {
+  const classNote = k?.stats_year ? `Fall ${k.stats_year} entering class` : undefined;
+  return [
+    {
+      label: "Median LSAT",
+      value: k?.lsat_50 ?? null,
+      detail: range(k?.lsat_25 ?? null, k?.lsat_75 ?? null),
+      note: classNote,
+      source: sources.get("admissions"),
+    },
+    {
+      label: "Median GPA",
+      value: gpa(k?.gpa_50 ?? null),
+      detail: range(gpa(k?.gpa_25 ?? null), gpa(k?.gpa_75 ?? null)),
+      note: classNote,
+      source: sources.get("admissions"),
+    },
+    {
+      label: "Resident tuition",
+      value: tuitionValue(k),
+      note: k?.tuition_year ? `Full-time, ${k.tuition_year}` : undefined,
+      source: sources.get("tuition"),
+    },
+    {
+      label: "Bar passage",
+      value: k?.first_time_pass_pct ? fmt.pct(Number(k.first_time_pass_pct)) : null,
+      note: k?.bar_class ? `First-time takers, ${k.bar_class} graduates` : "First-time takers",
+      source: sources.get("bar"),
+    },
+    {
+      label: "Employment",
+      value: k?.bar_req_ft_lt_pct ? fmt.pct(Number(k.bar_req_ft_lt_pct)) : null,
+      note: k?.employment_class
+        ? `Full-time, long-term bar-required jobs, class of ${k.employment_class}`
+        : "Full-time, long-term bar-required jobs",
+      source: sources.get("employment"),
+    },
+    {
+      label: "First-year class",
+      value: k?.first_year_enrollment ? fmt.int(k.first_year_enrollment) : null,
+      note: k?.stats_year ? `Enrolled fall ${k.stats_year}` : undefined,
+      source: sources.get("admissions"),
+    },
+  ];
+}
+
+/** Accreditation, institution type, J.D. formats and listing status for the profile band. */
+function profileFacts(school: School) {
+  const formats = [
+    school.offersFullTime ? "Full-time" : null,
+    school.offersPartTime ? "Part-time" : null,
+    school.offersDistanceJd ? "Distance education" : null,
+  ].filter(Boolean);
+  return [
+    {
+      label: "Accreditation",
+      value: (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <AccreditationBadge status={school.accreditationStatus} />
+          {school.approvalYear ? <span>since {school.approvalYear}</span> : null}
+        </span>
+      ),
+    },
+    ...(school.institutionType
+      ? [
+          {
+            label: "Institution type",
+            value: school.institutionType === "public" ? "Public" : "Private",
+          },
+        ]
+      : []),
+    ...(formats.length ? [{ label: "J.D. formats", value: `${formats.join(" and ")} J.D.` }] : []),
+    ...(school.directoryStatus === "needs_review"
+      ? [{ label: "Listing status", value: "Listing under review" }]
+      : []),
+  ];
+}
+
 export default async function SchoolPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Params;
   searchParams: SP;
-}) {
+}>) {
   const { slug } = await params;
   const sp = await searchParams;
   const school = await getSchoolBySlug(slug);
@@ -93,7 +200,7 @@ export default async function SchoolPage({
   const k = keyRows.rows[0];
   const ctx = user ? await userContextForSchool(user.id, school.id) : null;
   const website = safeExternalUrl(school.websiteUrl);
-  const tabHref = (t: string) => `/schools/${school.slug}${t === "overview" ? "" : `?tab=${t}`}`;
+  const tabHref = (t: string) => schoolTabHref(school.slug, t);
   const common = {
     school,
     sp: {
@@ -106,15 +213,6 @@ export default async function SchoolPage({
     signedIn: !!user,
   };
   const location = [school.city, stateName(school.state)].filter(Boolean).join(", ");
-  const formats = [
-    school.offersFullTime ? "Full-time" : null,
-    school.offersPartTime ? "Part-time" : null,
-    school.offersDistanceJd ? "Distance education" : null,
-  ].filter(Boolean);
-  const gpa = (v: string | null) => (v === null ? null : Number(v).toFixed(2));
-  const range = (lo: string | number | null, hi: string | number | null) =>
-    lo !== null && hi !== null ? `25th–75th: ${lo}–${hi}` : undefined;
-  const classNote = k?.stats_year ? `Fall ${k.stats_year} entering class` : undefined;
 
   return (
     <div className="pb-20">
@@ -122,31 +220,7 @@ export default async function SchoolPage({
         name={school.name}
         location={location || "Location not reported in the school’s ABA report"}
         website={website}
-        facts={[
-          {
-            label: "Accreditation",
-            value: (
-              <span className="inline-flex flex-wrap items-center gap-2">
-                <AccreditationBadge status={school.accreditationStatus} />
-                {school.approvalYear ? <span>since {school.approvalYear}</span> : null}
-              </span>
-            ),
-          },
-          ...(school.institutionType
-            ? [
-                {
-                  label: "Institution type",
-                  value: school.institutionType === "public" ? "Public" : "Private",
-                },
-              ]
-            : []),
-          ...(formats.length
-            ? [{ label: "J.D. formats", value: `${formats.join(" and ")} J.D.` }]
-            : []),
-          ...(school.directoryStatus === "needs_review"
-            ? [{ label: "Listing status", value: "Listing under review" }]
-            : []),
-        ]}
+        facts={profileFacts(school)}
         actions={
           <>
             <SaveButton
@@ -167,57 +241,7 @@ export default async function SchoolPage({
       />
 
       <KeyFacts
-        items={[
-          {
-            label: "Median LSAT",
-            value: k?.lsat_50 ?? null,
-            detail: range(k?.lsat_25 ?? null, k?.lsat_75 ?? null),
-            note: classNote,
-            source: sources.get("admissions"),
-          },
-          {
-            label: "Median GPA",
-            value: gpa(k?.gpa_50 ?? null),
-            detail: range(gpa(k?.gpa_25 ?? null), gpa(k?.gpa_75 ?? null)),
-            note: classNote,
-            source: sources.get("admissions"),
-          },
-          {
-            label: "Resident tuition",
-            value: k?.ft_resident_tuition ? (
-              fmt.usd(Number(k.ft_resident_tuition))
-            ) : k?.ft_resident_per_credit ? (
-              <>
-                {fmt.usd(Number(k.ft_resident_per_credit))}
-                <span className="text-fg-muted text-sm font-semibold"> / credit</span>
-              </>
-            ) : null,
-            note: k?.tuition_year ? `Full-time, ${k.tuition_year}` : undefined,
-            source: sources.get("tuition"),
-          },
-          {
-            label: "Bar passage",
-            value: k?.first_time_pass_pct ? fmt.pct(Number(k.first_time_pass_pct)) : null,
-            note: k?.bar_class
-              ? `First-time takers, ${k.bar_class} graduates`
-              : "First-time takers",
-            source: sources.get("bar"),
-          },
-          {
-            label: "Employment",
-            value: k?.bar_req_ft_lt_pct ? fmt.pct(Number(k.bar_req_ft_lt_pct)) : null,
-            note: k?.employment_class
-              ? `Full-time, long-term bar-required jobs, class of ${k.employment_class}`
-              : "Full-time, long-term bar-required jobs",
-            source: sources.get("employment"),
-          },
-          {
-            label: "First-year class",
-            value: k?.first_year_enrollment ? fmt.int(k.first_year_enrollment) : null,
-            note: k?.stats_year ? `Enrolled fall ${k.stats_year}` : undefined,
-            source: sources.get("admissions"),
-          },
-        ]}
+        items={keyFactItems(k, sources)}
         footnote={
           <>
             Latest verified values from ABA required disclosures. Each figure describes a different
@@ -235,16 +259,7 @@ export default async function SchoolPage({
       <ProfileTabs tabs={SCHOOL_TABS} current={tab} href={tabHref} />
 
       <div className="page-x pt-10">
-        {tab === "overview" && <OverviewTab {...common} />}
-        {tab === "admissions" && <AdmissionsTab {...common} />}
-        {tab === "requirements" && <RequirementsTab {...common} />}
-        {tab === "costs" && <CostsTab {...common} />}
-        {tab === "outcomes" && <OutcomesTab {...common} />}
-        {tab === "bar" && <BarTab {...common} />}
-        {tab === "programs" && <ProgramsTab {...common} />}
-        {tab === "areas" && <AreasTab {...common} />}
-        {tab === "application" && <ApplicationTab {...common} />}
-        {tab === "sources" && <SourcesTab {...common} />}
+        <TabBody tab={tab} common={common} />
         <aside
           aria-label="Report a problem with this section"
           className="border-border bg-surface-muted mt-14 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-5 py-4"
@@ -264,5 +279,23 @@ export default async function SchoolPage({
       </div>
       <CompareTray />
     </div>
+  );
+}
+
+/** The selected tab's content. */
+function TabBody({ tab, common }: Readonly<{ tab: SchoolTab; common: TabProps }>) {
+  return (
+    <>
+      {tab === "overview" && <OverviewTab {...common} />}
+      {tab === "admissions" && <AdmissionsTab {...common} />}
+      {tab === "requirements" && <RequirementsTab {...common} />}
+      {tab === "costs" && <CostsTab {...common} />}
+      {tab === "outcomes" && <OutcomesTab {...common} />}
+      {tab === "bar" && <BarTab {...common} />}
+      {tab === "programs" && <ProgramsTab {...common} />}
+      {tab === "areas" && <AreasTab {...common} />}
+      {tab === "application" && <ApplicationTab {...common} />}
+      {tab === "sources" && <SourcesTab {...common} />}
+    </>
   );
 }

@@ -519,9 +519,8 @@ describe("student error reports", () => {
     }
     expect(url2).toMatch(/error=/);
     expect(
-      (await getDb().select().from(issueReports).where(eq(issueReports.opportunityId, draft.id)))
-        .length,
-    ).toBe(0);
+      await getDb().select().from(issueReports).where(eq(issueReports.opportunityId, draft.id)),
+    ).toHaveLength(0);
   });
 });
 
@@ -709,7 +708,7 @@ describe("registry, discovery and re-verification", () => {
       .from(opportunityCandidates)
       .where(eq(opportunityCandidates.origin, "discovery"));
     expect(discovered.every((c) => c.status === "new" && c.opportunityId === null)).toBe(true);
-    expect((await db.select({ id: legalOpportunities.id }).from(legalOpportunities)).length).toBe(
+    expect(await db.select({ id: legalOpportunities.id }).from(legalOpportunities)).toHaveLength(
       listingsBefore,
     );
   });

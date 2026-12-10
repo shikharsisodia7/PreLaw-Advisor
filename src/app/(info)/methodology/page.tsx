@@ -52,6 +52,12 @@ const STATE_NOTES: Record<keyof typeof COVERAGE_STATE_LABELS, string> = {
 const rowsClass =
   "border-border border-t text-base [&>div]:border-border [&>div]:grid [&>div]:gap-x-6 [&>div]:gap-y-1 [&>div]:border-b [&>div]:py-3 sm:[&>div]:grid-cols-[15rem_minmax(0,1fr)] [&_dd]:text-fg-muted [&_dt]:font-bold";
 
+/** " N items are waiting now." after the review-queue sentence, or nothing when the queue is empty. */
+function pendingNote(pending: number): string {
+  if (!pending) return "";
+  return ` ${pending.toLocaleString("en-US")} ${pending === 1 ? "item is" : "items are"} waiting now.`;
+}
+
 export default async function MethodologyPage() {
   const cycle = currentCycle().label;
   let latest: {
@@ -156,9 +162,7 @@ export default async function MethodologyPage() {
             </li>
             <li>
               A record that fails a check is held for review and is not published.
-              {latest.pending
-                ? ` ${latest.pending.toLocaleString("en-US")} ${latest.pending === 1 ? "item is" : "items are"} waiting now.`
-                : ""}
+              {pendingNote(latest.pending)}
             </li>
             <li>
               Anything read from a school&rsquo;s website is reviewed against the page before it is

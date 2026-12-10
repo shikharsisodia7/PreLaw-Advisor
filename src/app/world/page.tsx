@@ -19,9 +19,9 @@ export const metadata: Metadata = {
 
 export default async function WorldPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ q?: string }>;
-}) {
+}>) {
   const { q: rawQ } = await searchParams;
   const q = (rawQ ?? "").trim().slice(0, 80);
   if (q && !(await searchAllowed("world"))) return <TooManySearches />;
@@ -30,6 +30,7 @@ export default async function WorldPage({
     listCountries(),
     q ? searchWorldSchools(q) : Promise.resolve([]),
   ]);
+  const more = results.length === 60 ? "+" : "";
 
   return (
     <div className="pb-20">
@@ -79,7 +80,7 @@ export default async function WorldPage({
             <ResultsHeader
               title={
                 results.length
-                  ? `${results.length}${results.length === 60 ? "+" : ""} results for “${q}”`
+                  ? `${results.length}${more} results for “${q}”`
                   : `No schools match “${q}”`
               }
               meta={

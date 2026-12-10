@@ -45,9 +45,9 @@ const CATEGORIES = [
 
 export default async function ComparePage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+}>) {
   const sp = await searchParams;
   const raw = (Array.isArray(sp.schools) ? sp.schools[0] : sp.schools) ?? "";
   const slugs = [
@@ -167,7 +167,10 @@ export default async function ComparePage({
   const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
   const dash = <span className="text-fg-muted italic">Not reported</span>;
   const undetermined = <span className="text-fg-muted italic">Not yet determined</span>;
-  const yesNo = (v: unknown) => (v === null || v === undefined ? undetermined : v ? "Yes" : "No");
+  const yesNo = (v: unknown) => {
+    if (v === null || v === undefined) return undetermined;
+    return v ? "Yes" : "No";
+  };
   // Zero verified programs is not evidence that a school has none: the crawl may be incomplete.
   const noneVerified = <span className="text-fg-muted italic">None verified yet</span>;
   const pct = (v: unknown) => (num(v) === null ? dash : fmt.pct(num(v)!));
@@ -285,9 +288,9 @@ export default async function ComparePage({
           const e = (
             enrollRows as { law_school_id: string; total_jd: number | null; report_year: number }[]
           ).find((x) => x.law_school_id === c.d.id);
-          return !e || e.total_jd === null ? (
-            dash
-          ) : (
+          if (!e) return dash;
+          if (e.total_jd === null) return dash;
+          return (
             <>
               {fmt.int(e.total_jd)}
               <span className="t-meta block">{e.report_year} ABA report</span>
@@ -312,12 +315,11 @@ export default async function ComparePage({
       },
       {
         label: "Application fee (ABA-reported)",
-        render: (c) =>
-          num(c.d.aba_reported_fee) === null
-            ? dash
-            : num(c.d.aba_reported_fee) === 0
-              ? "None"
-              : fmt.usd(num(c.d.aba_reported_fee)!),
+        render: (c) => {
+          if (num(c.d.aba_reported_fee) === null) return dash;
+          if (num(c.d.aba_reported_fee) === 0) return "None";
+          return fmt.usd(num(c.d.aba_reported_fee)!);
+        },
         note: "As reported in the school's latest 509 report (prior cycle).",
       },
     ],
@@ -367,7 +369,8 @@ export default async function ComparePage({
           const r = (
             condRows as { law_school_id: string; received: number | null; reduced: number | null }[]
           ).find((x) => x.law_school_id === c.d.id);
-          if (!r || r.received === null || r.reduced === null) return dash;
+          if (!r) return dash;
+          if (r.received === null || r.reduced === null) return dash;
           if (r.received === 0) return "None awarded";
           return `${fmt.pct(((r.received - r.reduced) / r.received) * 100)} of ${r.received}`;
         },
@@ -593,13 +596,13 @@ function Percentiles({
   p75,
   fmt: f,
   scale,
-}: {
+}: Readonly<{
   p25: number | null;
   p50: number;
   p75: number | null;
   fmt: (n: number) => string;
   scale: { min: number; max: number };
-}) {
+}>) {
   return (
     <span className="block max-w-[12rem]">
       <span>

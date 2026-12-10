@@ -48,12 +48,12 @@ function Sub({
   title,
   children,
   first = false,
-}: {
+}: Readonly<{
   id?: string;
   title: string;
   children: ReactNode;
   first?: boolean;
-}) {
+}>) {
   return (
     <section
       id={id}
@@ -72,11 +72,11 @@ function RuledList({
   items,
   empty,
   columns = false,
-}: {
+}: Readonly<{
   items: string[];
   empty: string;
   columns?: boolean;
-}) {
+}>) {
   if (!items.length) return <p className="text-fg-muted text-[0.9375rem]">{empty}</p>;
   return (
     <ul className={columns ? "grid gap-x-8 sm:grid-cols-2" : undefined}>
@@ -89,7 +89,7 @@ function RuledList({
   );
 }
 
-function Para({ children }: { children: ReactNode }) {
+function Para({ children }: Readonly<{ children: ReactNode }>) {
   return <p className="max-w-[46rem] text-[1rem] leading-[1.7]">{children}</p>;
 }
 
@@ -106,7 +106,33 @@ const SECTIONS = [
   { id: "sources", label: "Official sources" },
 ];
 
-export default async function CareerPage({ params }: { params: Params }) {
+type CareerData = NonNullable<Awaited<ReturnType<typeof getCareer>>>;
+
+/** The requirement and pay facts shown beside the masthead. */
+function keyFactItems(c: CareerData["career"], labor: CareerData["labor"]) {
+  return [
+    { label: "J.D. required?", value: REQUIRES_JD_LABELS[c.requires_jd] },
+    {
+      label: "Bar license required?",
+      value: REQUIRES_LICENSE_LABELS[c.requires_license],
+    },
+    {
+      label: "Typical minimum education",
+      value: EDUCATION_LABELS[c.education_minimum],
+    },
+    {
+      label: "Median annual wage",
+      value: labor ? formatWage(labor.median_annual_wage) : "Not reported",
+      note: labor?.median_annual_wage ? `Reference period: ${labor.reference_period}` : undefined,
+    },
+    {
+      label: "Job outlook",
+      value: labor ? formatOutlook(labor) : "Not reported",
+    },
+  ];
+}
+
+export default async function CareerPage({ params }: Readonly<{ params: Params }>) {
   const { slug } = await params;
   const data = await getCareer(slug);
   if (!data) notFound();
@@ -136,28 +162,7 @@ export default async function CareerPage({ params }: { params: Params }) {
         aside={
           <KeyFacts
             title="Requirements at a glance"
-            items={[
-              { label: "J.D. required?", value: REQUIRES_JD_LABELS[c.requires_jd] },
-              {
-                label: "Bar license required?",
-                value: REQUIRES_LICENSE_LABELS[c.requires_license],
-              },
-              {
-                label: "Typical minimum education",
-                value: EDUCATION_LABELS[c.education_minimum],
-              },
-              {
-                label: "Median annual wage",
-                value: labor ? formatWage(labor.median_annual_wage) : "Not reported",
-                note: labor?.median_annual_wage
-                  ? `Reference period: ${labor.reference_period}`
-                  : undefined,
-              },
-              {
-                label: "Job outlook",
-                value: labor ? formatOutlook(labor) : "Not reported",
-              },
-            ]}
+            items={keyFactItems(c, labor)}
             footer={
               <a
                 href="#pay"
@@ -230,28 +235,7 @@ export default async function CareerPage({ params }: { params: Params }) {
                 </div>
               </div>
               <div className="space-y-6">
-                <div>
-                  <h3 className="text-base font-bold">Career settings</h3>
-                  {c.career_settings.length ? (
-                    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[0.9375rem]">
-                      {c.career_settings.map((s) => (
-                        <li key={s}>
-                          <Link href={`/careers?setting=${s}`} className="link">
-                            {careerSettingLabel(s)}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-fg-muted mt-2">Not described yet.</p>
-                  )}
-                </div>
-                <div>
-                  <h3 className="text-base font-bold">Industries</h3>
-                  <p className="mt-2 text-[0.9375rem]">
-                    {c.industries.length ? c.industries.join(" · ") : "Not described yet."}
-                  </p>
-                </div>
+                <SettingsAndIndustries settings={c.career_settings} industries={c.industries} />
               </div>
             </div>
             <p className="t-meta mt-5">
@@ -276,19 +260,11 @@ export default async function CareerPage({ params }: { params: Params }) {
               </p>
             </Sub>
             <Sub id="licensing" title="Licensing and credentials">
-              <div className="space-y-3">
-                <Para>{c.licensing_notes ?? "Not described yet."}</Para>
-                {c.certification ? <Para>{c.certification}</Para> : null}
-              </div>
-              {c.requires_license !== "not_required" ? (
-                <p className="t-meta mt-3">
-                  Bar admission rules differ by jurisdiction. Check the bar admission agency where
-                  you plan to practise.{" "}
-                  <Link href="/bar-admission" className="link">
-                    Bar admission by jurisdiction
-                  </Link>
-                </p>
-              ) : null}
+              <LicensingNotes
+                notes={c.licensing_notes}
+                certification={c.certification}
+                barRequired={c.requires_license !== "not_required"}
+              />
             </Sub>
             <Sub id="majors" title="Undergraduate majors">
               <Para>{c.majors_note ?? "No particular major is listed as a prerequisite."}</Para>
@@ -310,12 +286,7 @@ export default async function CareerPage({ params }: { params: Params }) {
                     empty="Not applicable: this role does not go through law school."
                   />
                 </div>
-                {c.law_courses.length ? (
-                  <p className="t-meta mt-2">
-                    Generic course names. Each school titles and schedules its courses differently.
-                    {lawPath ? "" : " A J.D. is not required for this role."}
-                  </p>
-                ) : null}
+                {c.law_courses.length ? <CoursesNote lawPath={lawPath} /> : null}
               </section>
               <section id="clinics" aria-labelledby="clinics-h" className="scroll-mt-44">
                 <h3 id="clinics-h" className="text-base font-bold">
@@ -354,21 +325,7 @@ export default async function CareerPage({ params }: { params: Params }) {
               </div>
               <div id="progression" className="scroll-mt-44">
                 <h3 className="text-base font-bold">Career progression</h3>
-                {c.progression.length ? (
-                  <ol className="mt-2">
-                    {c.progression.map((p, i) => (
-                      <li
-                        key={p}
-                        className="border-border grid grid-cols-[2rem_1fr] border-b py-2.5 text-[0.9375rem] last:border-b-0"
-                      >
-                        <span className="num text-fg-muted">{i + 1}.</span>
-                        <span>{p}</span>
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="text-fg-muted mt-2">Not described yet.</p>
-                )}
+                <Progression steps={c.progression} />
                 <p className="t-meta mt-2">One common sequence. Many people take other routes.</p>
               </div>
             </div>
@@ -387,105 +344,11 @@ export default async function CareerPage({ params }: { params: Params }) {
           </Panel>
 
           <Panel id="areas" title="Related areas of law and schools">
-            {areas.length ? (
-              <div className="grid gap-x-10 sm:grid-cols-2">
-                {areas.map((a) => (
-                  <PracticeAreaLink
-                    key={a.slug}
-                    slug={a.slug}
-                    name={a.name}
-                    description={a.short_description}
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className="text-fg-muted">No area of law is linked yet.</p>
-            )}
-            <h3 className="mt-8 text-base font-bold">
-              Schools with verified programs in these areas
-            </h3>
-            <p className="text-fg-muted mt-1 max-w-[46rem] text-sm">
-              Listed only where a school&rsquo;s own website names a concentration, certificate,
-              clinic, center or field placement in one of these areas, and a reviewer verified it.
-              Alphabetical, not a ranking. A program is not required for this career.
-            </p>
-            {schools.length ? (
-              <>
-                <DataTable
-                  className="mt-4"
-                  caption="Schools with verified programs in the related areas, alphabetical."
-                  captionHidden
-                >
-                  <thead>
-                    <tr>
-                      <Th>School</Th>
-                      <Th>Location</Th>
-                      <Th>Verified programs in</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {schools.map((s) => (
-                      <tr key={s.school_slug}>
-                        <Td>
-                          <Link href={`/schools/${s.school_slug}`} className="link font-semibold">
-                            {s.school_name}
-                          </Link>
-                        </Td>
-                        <Td>{[s.city, s.state].filter(Boolean).join(", ") || "Not reported"}</Td>
-                        <Td>{s.areas.join(", ")}</Td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </DataTable>
-                {schoolTotal > schools.length ? (
-                  <p className="t-meta mt-3">
-                    Showing {schools.length} of {schoolTotal} schools. See each area of law for the
-                    full list.
-                  </p>
-                ) : null}
-              </>
-            ) : (
-              <div className="border-border bg-surface-muted mt-4 rounded-lg border px-5 py-4">
-                <p className="font-semibold">No verified school programs yet</p>
-                <p className="text-fg-muted mt-1 text-sm">
-                  No school program has been verified in these areas so far. That reflects what has
-                  been reviewed, not what schools offer.
-                </p>
-              </div>
-            )}
+            <AreasAndSchools areas={areas} schools={schools} schoolTotal={schoolTotal} />
           </Panel>
 
           <Panel id="related" title="Related careers" flush>
-            {related.length ? (
-              <DataTable
-                caption="Related careers and whether each needs a J.D."
-                captionHidden
-                className="border-y-0!"
-              >
-                <thead>
-                  <tr>
-                    <Th>Career</Th>
-                    <Th>What it is</Th>
-                    <Th>J.D.</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {related.map((r) => (
-                    <tr key={r.slug}>
-                      <Td className="min-w-[11rem]">
-                        <Link href={`/careers/${r.slug}`} className="link font-semibold">
-                          {r.title}
-                        </Link>
-                      </Td>
-                      <Td className="text-fg-muted">{r.short_description}</Td>
-                      <Td className="min-w-[9rem]">{REQUIRES_JD_LABELS[r.requires_jd]}</Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-            ) : (
-              <p className="text-fg-muted px-5 py-4 sm:px-6">No related careers are listed.</p>
-            )}
+            <RelatedCareers related={related} />
           </Panel>
 
           <section id="sources" aria-label="Official sources" className="scroll-mt-44 pt-4">
@@ -512,5 +375,204 @@ export default async function CareerPage({ params }: { params: Params }) {
         </article>
       </div>
     </div>
+  );
+}
+
+function SettingsAndIndustries({
+  settings,
+  industries,
+}: Readonly<{ settings: CareerData["career"]["career_settings"]; industries: string[] }>) {
+  return (
+    <>
+      <div>
+        <h3 className="text-base font-bold">Career settings</h3>
+        {settings.length ? (
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[0.9375rem]">
+            {settings.map((s) => (
+              <li key={s}>
+                <Link href={`/careers?setting=${s}`} className="link">
+                  {careerSettingLabel(s)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-fg-muted mt-2">Not described yet.</p>
+        )}
+      </div>
+      <div>
+        <h3 className="text-base font-bold">Industries</h3>
+        <p className="mt-2 text-[0.9375rem]">
+          {industries.length ? industries.join(" · ") : "Not described yet."}
+        </p>
+      </div>
+    </>
+  );
+}
+
+function Progression({ steps }: Readonly<{ steps: string[] }>) {
+  return (
+    <>
+      {steps.length ? (
+        <ol className="mt-2">
+          {steps.map((p, i) => (
+            <li
+              key={p}
+              className="border-border grid grid-cols-[2rem_1fr] border-b py-2.5 text-[0.9375rem] last:border-b-0"
+            >
+              <span className="num text-fg-muted">{i + 1}.</span>
+              <span>{p}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-fg-muted mt-2">Not described yet.</p>
+      )}
+    </>
+  );
+}
+
+function AreasAndSchools({
+  areas,
+  schools,
+  schoolTotal,
+}: Readonly<Pick<CareerData, "areas" | "schools" | "schoolTotal">>) {
+  return (
+    <>
+      {areas.length ? (
+        <div className="grid gap-x-10 sm:grid-cols-2">
+          {areas.map((a) => (
+            <PracticeAreaLink
+              key={a.slug}
+              slug={a.slug}
+              name={a.name}
+              description={a.short_description}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="text-fg-muted">No area of law is linked yet.</p>
+      )}
+      <h3 className="mt-8 text-base font-bold">Schools with verified programs in these areas</h3>
+      <p className="text-fg-muted mt-1 max-w-[46rem] text-sm">
+        Listed only where a school&rsquo;s own website names a concentration, certificate, clinic,
+        center or field placement in one of these areas, and a reviewer verified it. Alphabetical,
+        not a ranking. A program is not required for this career.
+      </p>
+      {schools.length ? (
+        <>
+          <DataTable
+            className="mt-4"
+            caption="Schools with verified programs in the related areas, alphabetical."
+            captionHidden
+          >
+            <thead>
+              <tr>
+                <Th>School</Th>
+                <Th>Location</Th>
+                <Th>Verified programs in</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {schools.map((s) => (
+                <tr key={s.school_slug}>
+                  <Td>
+                    <Link href={`/schools/${s.school_slug}`} className="link font-semibold">
+                      {s.school_name}
+                    </Link>
+                  </Td>
+                  <Td>{[s.city, s.state].filter(Boolean).join(", ") || "Not reported"}</Td>
+                  <Td>{s.areas.join(", ")}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+          {schoolTotal > schools.length ? (
+            <p className="t-meta mt-3">
+              Showing {schools.length} of {schoolTotal} schools. See each area of law for the full
+              list.
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <div className="border-border bg-surface-muted mt-4 rounded-lg border px-5 py-4">
+          <p className="font-semibold">No verified school programs yet</p>
+          <p className="text-fg-muted mt-1 text-sm">
+            No school program has been verified in these areas so far. That reflects what has been
+            reviewed, not what schools offer.
+          </p>
+        </div>
+      )}
+    </>
+  );
+}
+
+function RelatedCareers({ related }: Readonly<Pick<CareerData, "related">>) {
+  return (
+    <>
+      {related.length ? (
+        <DataTable
+          caption="Related careers and whether each needs a J.D."
+          captionHidden
+          className="border-y-0!"
+        >
+          <thead>
+            <tr>
+              <Th>Career</Th>
+              <Th>What it is</Th>
+              <Th>J.D.</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {related.map((r) => (
+              <tr key={r.slug}>
+                <Td className="min-w-[11rem]">
+                  <Link href={`/careers/${r.slug}`} className="link font-semibold">
+                    {r.title}
+                  </Link>
+                </Td>
+                <Td className="text-fg-muted">{r.short_description}</Td>
+                <Td className="min-w-[9rem]">{REQUIRES_JD_LABELS[r.requires_jd]}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      ) : (
+        <p className="text-fg-muted px-5 py-4 sm:px-6">No related careers are listed.</p>
+      )}
+    </>
+  );
+}
+
+function LicensingNotes({
+  notes,
+  certification,
+  barRequired,
+}: Readonly<{ notes: string | null; certification: string | null; barRequired: boolean }>) {
+  return (
+    <>
+      <div className="space-y-3">
+        <Para>{notes ?? "Not described yet."}</Para>
+        {certification ? <Para>{certification}</Para> : null}
+      </div>
+      {barRequired ? (
+        <p className="t-meta mt-3">
+          Bar admission rules differ by jurisdiction. Check the bar admission agency where you plan
+          to practise.{" "}
+          <Link href="/bar-admission" className="link">
+            Bar admission by jurisdiction
+          </Link>
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function CoursesNote({ lawPath }: Readonly<{ lawPath: boolean }>) {
+  return (
+    <p className="t-meta mt-2">
+      Generic course names. Each school titles and schedules its courses differently.
+      {lawPath ? "" : " A J.D. is not required for this role."}
+    </p>
   );
 }

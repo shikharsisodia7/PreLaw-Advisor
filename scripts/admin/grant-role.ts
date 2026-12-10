@@ -14,7 +14,7 @@ async function main() {
   const revoke = process.argv.includes("--revoke");
   const role = (process.argv.find((a) => a.startsWith("--role="))?.slice(7) ?? "admin") as
     "admin" | "data_reviewer";
-  if (!email || !email.includes("@")) {
+  if (!email?.includes("@")) {
     console.error("Usage: npm run admin:grant -- <email> [--revoke] [--role=admin|data_reviewer]");
     process.exit(2);
   }
@@ -53,7 +53,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
+try {
+  await main();
+} catch (err) {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);
-});
+}

@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
   return (
     <div className="grid gap-1 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)]">
       <dt className="text-fg-muted text-sm">{label}</dt>
@@ -58,7 +58,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 const notPublished = <span className="text-fg-muted">Not published</span>;
 
-function ExternalLink({ url }: { url: string | null }) {
+function ExternalLink({ url }: Readonly<{ url: string | null }>) {
   const href = safeExternalUrl(url);
   if (!href) return notPublished;
   return (
@@ -72,10 +72,10 @@ function ExternalLink({ url }: { url: string | null }) {
 export default async function OpportunityPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Params;
   searchParams: Promise<Record<string, string | undefined>>;
-}) {
+}>) {
   const { slug } = await params;
   const sp = await searchParams;
   const o = await getPublishedOpportunity(slug);
@@ -130,7 +130,7 @@ export default async function OpportunityPage({
                   rel="noopener noreferrer"
                   className="bg-primary text-on-primary hover:bg-primary-strong inline-flex h-10 items-center rounded-full px-5 text-sm font-bold"
                 >
-                  Go to the official page
+                  {"Go to the official page"}
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               ) : (
@@ -144,22 +144,7 @@ export default async function OpportunityPage({
         <div className="page-x grid gap-6 pt-8 pb-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-6">
             <FlashMessage sp={sp} />
-            {notice ? (
-              <section
-                aria-labelledby="closed-h"
-                className="border-warning/40 bg-warning-soft rounded-md border-l-4 px-4 py-3"
-              >
-                <h2 id="closed-h" className="text-base font-bold">
-                  {notice.title}
-                </h2>
-                <p className="mt-1 text-sm">{notice.detail}</p>
-                <p className="mt-1 text-sm">
-                  <Link className="link" href="/experience">
-                    Browse open listings
-                  </Link>
-                </p>
-              </section>
-            ) : null}
+            {notice ? <ClosureBanner notice={notice} /> : null}
             <Panel id="about" title="About this opportunity">
               <p className="max-w-3xl leading-relaxed whitespace-pre-wrap">{o.description}</p>
             </Panel>
@@ -177,16 +162,10 @@ export default async function OpportunityPage({
                     : notPublished}
                 </Row>
                 <Row label="Compensation">
-                  {o.compensation === "not_published" ? (
-                    notPublished
-                  ) : (
-                    <>
-                      {labelOf(COMPENSATION_LABELS, o.compensation)}
-                      {o.compensationText ? (
-                        <span className="text-fg-muted block text-sm">{o.compensationText}</span>
-                      ) : null}
-                    </>
-                  )}
+                  <CompensationDetail
+                    compensation={o.compensation}
+                    compensationText={o.compensationText}
+                  />
                 </Row>
                 <Row label="Deadline">
                   <DeadlineText listing={o} />
@@ -271,35 +250,14 @@ export default async function OpportunityPage({
                   rel="noopener noreferrer"
                   className="pill-dark mt-4 inline-flex h-10 items-center rounded-full px-5 text-sm font-bold"
                 >
-                  Go to the official page
+                  {"Go to the official page"}
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               ) : null}
             </div>
             <div className="border-border bg-surface rounded-lg border p-5">
               <h2 className="t-eyebrow text-fg-muted">Your list</h2>
-              {!user ? (
-                <p className="mt-2 text-sm">
-                  <Link className="link" href={`/sign-in?next=${encodeURIComponent(path)}`}>
-                    Sign in
-                  </Link>{" "}
-                  to save this opportunity and track your application.
-                </p>
-              ) : saved ? (
-                <p className="mt-2 text-sm">
-                  Saved · {labelOf(SAVED_STATUS_LABELS, saved.status)}.{" "}
-                  <Link className="link" href="/saved-opportunities">
-                    Manage saved opportunities
-                  </Link>
-                </p>
-              ) : (
-                <form action={onSave} className="mt-3">
-                  <SubmitButton size="sm" variant="secondary" pendingText="Saving…">
-                    Save opportunity
-                  </SubmitButton>
-                  <p className="t-meta mt-2">Private to you.</p>
-                </form>
-              )}
+              <YourList signedIn={!!user} saved={saved} path={path} onSave={onSave} />
             </div>
             <p className="text-sm">
               <Link className="link" href={`/experience/${o.slug}/report`}>
@@ -310,5 +268,78 @@ export default async function OpportunityPage({
         </div>
       </div>
     </div>
+  );
+}
+
+function ClosureBanner({ notice }: Readonly<{ notice: { title: string; detail: string } }>) {
+  return (
+    <section
+      aria-labelledby="closed-h"
+      className="border-warning/40 bg-warning-soft rounded-md border-l-4 px-4 py-3"
+    >
+      <h2 id="closed-h" className="text-base font-bold">
+        {notice.title}
+      </h2>
+      <p className="mt-1 text-sm">{notice.detail}</p>
+      <p className="mt-1 text-sm">
+        <Link className="link" href="/experience">
+          Browse open listings
+        </Link>
+      </p>
+    </section>
+  );
+}
+
+function CompensationDetail({
+  compensation,
+  compensationText,
+}: Readonly<{ compensation: string; compensationText: string | null }>) {
+  if (compensation === "not_published") return notPublished;
+  return (
+    <>
+      {labelOf(COMPENSATION_LABELS, compensation)}
+      {compensationText ? (
+        <span className="text-fg-muted block text-sm">{compensationText}</span>
+      ) : null}
+    </>
+  );
+}
+
+function YourList({
+  signedIn,
+  saved,
+  path,
+  onSave,
+}: Readonly<{
+  signedIn: boolean;
+  saved: { status: string } | null | undefined;
+  path: string;
+  onSave: () => Promise<void>;
+}>) {
+  if (!signedIn)
+    return (
+      <p className="mt-2 text-sm">
+        <Link className="link" href={`/sign-in?next=${encodeURIComponent(path)}`}>
+          Sign in
+        </Link>{" "}
+        to save this opportunity and track your application.
+      </p>
+    );
+  if (saved)
+    return (
+      <p className="mt-2 text-sm">
+        Saved · {labelOf(SAVED_STATUS_LABELS, saved.status)}.{" "}
+        <Link className="link" href="/saved-opportunities">
+          Manage saved opportunities
+        </Link>
+      </p>
+    );
+  return (
+    <form action={onSave} className="mt-3">
+      <SubmitButton size="sm" variant="secondary" pendingText="Saving…">
+        Save opportunity
+      </SubmitButton>
+      <p className="t-meta mt-2">Private to you.</p>
+    </form>
   );
 }

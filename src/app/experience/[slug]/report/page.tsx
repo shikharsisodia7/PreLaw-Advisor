@@ -36,10 +36,10 @@ function formStartedAt(): number {
 export default async function ReportOpportunityPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Params;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+}>) {
   const { slug } = await params;
   const sp = await searchParams;
   const o = await getPublishedOpportunity(slug);
@@ -64,7 +64,7 @@ export default async function ReportOpportunityPage({
       <div className="page-x pt-10">
         <div className="bg-surface border-border max-w-2xl rounded-lg border p-5 sm:p-7">
           {sent ? (
-            <div role="status" className="border-success/30 bg-success-soft rounded-lg border p-5">
+            <output className="border-success/30 bg-success-soft block rounded-lg border p-5">
               <p className="text-success font-semibold">
                 Thank you. Your report{number && /^\d+$/.test(number) ? ` (#${number})` : ""} was
                 received.
@@ -78,7 +78,7 @@ export default async function ReportOpportunityPage({
                   Back to the listing
                 </Link>
               </p>
-            </div>
+            </output>
           ) : (
             <>
               <FlashMessage sp={sp} />

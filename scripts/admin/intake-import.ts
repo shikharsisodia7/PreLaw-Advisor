@@ -34,6 +34,32 @@ const TYPES: Record<string, string> = {
 };
 const MAX_BYTES = 2 * 1024 * 1024 * 1024;
 
+type IntakeFile = { full: string; size: number; type: string };
+
+/**
+ * A regular file to register, or why it is skipped: "" for hidden files and anything that is
+ * not a regular file (skipped quietly), otherwise the reason printed.
+ */
+function intakeEntry(dir: string, entry: fs.Dirent): IntakeFile | { skip: string } {
+  if (!entry.isFile() || entry.name.startsWith(".")) return { skip: "" };
+  const full = path.join(dir, entry.name);
+  const size = fs.statSync(full).size;
+  const type = TYPES[path.extname(entry.name).toLowerCase()];
+  if (!type || size > MAX_BYTES) return { skip: type ? "too large" : "unsupported type" };
+  return { full, size, type };
+}
+
+/** The SHA-256 of a file, read as a stream. */
+function sha256Of(full: string): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const h = crypto.createHash("sha256");
+    fs.createReadStream(full)
+      .on("data", (c) => h.update(c))
+      .on("end", () => resolve(h.digest("hex")))
+      .on("error", reject);
+  });
+}
+
 async function main() {
   const dir = process.env.INTAKE_DIR?.trim();
   const label = (process.env.INTAKE_LABEL?.trim() || "intake").slice(0, 80);
@@ -55,25 +81,14 @@ async function main() {
   let skipped = 0;
   try {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!entry.isFile() || entry.name.startsWith(".")) {
+      const file = intakeEntry(dir, entry);
+      if ("skip" in file) {
+        if (file.skip) console.info(`  skip ${entry.name} (${file.skip})`);
         skipped++;
         continue;
       }
-      const full = path.join(dir, entry.name);
-      const size = fs.statSync(full).size;
-      const type = TYPES[path.extname(entry.name).toLowerCase()];
-      if (!type || size > MAX_BYTES) {
-        console.info(`  skip ${entry.name} (${type ? "too large" : "unsupported type"})`);
-        skipped++;
-        continue;
-      }
-      const sha256 = await new Promise<string>((resolve, reject) => {
-        const h = crypto.createHash("sha256");
-        fs.createReadStream(full)
-          .on("data", (c) => h.update(c))
-          .on("end", () => resolve(h.digest("hex")))
-          .on("error", reject);
-      });
+      const { full, size, type } = file;
+      const sha256 = await sha256Of(full);
       if (dryRun) {
         console.info(`  would register ${entry.name} (${size} bytes, ${sha256.slice(0, 12)}…)`);
         added++;
@@ -103,7 +118,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
+try {
+  await main();
+} catch (err) {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);
-});
+}
