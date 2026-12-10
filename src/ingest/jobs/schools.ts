@@ -88,20 +88,28 @@ function parseYearApproved(lines: string[]): YearApproved[] {
   return out;
 }
 
-export async function runSchoolsJob(ctx: RunContext, opts: SchoolsJobOptions = {}) {
-  const { db } = ctx;
-  const src509 = await ensureDataSource(db, SOURCES.aba509);
-  const srcCouncil = await ensureDataSource(db, SOURCES.abaCouncilList);
+type LatestList = NonNullable<Awaited<ReturnType<typeof latestYearWithSchools>>>;
+type CouncilKey = "alphabetical" | "partTime" | "distanceJd" | "yearApproved";
+type CouncilPage = { lines: string[]; snapshotId: string | null; html: string };
+type CouncilPages = Partial<Record<CouncilKey, CouncilPage>>;
+type CouncilUrls = Record<CouncilKey, string>;
+type Identity = { identity: SchoolIdentity | null; snapshotId: string | null };
+type EarlierLists = { year: number; schools: DisclosureSchool[] }[];
 
-  // 1. Current disclosure school list (every ABA-approved school files a 509 report).
-  const latest = await latestYearWithSchools("509", opts.year ?? new Date().getFullYear());
+/** Step 1: the current disclosure school list, or null (with an error recorded) when none. */
+async function loadDisclosureList(
+  ctx: RunContext,
+  year: number | undefined,
+  src509: string,
+): Promise<LatestList | null> {
+  const latest = await latestYearWithSchools("509", year ?? new Date().getFullYear());
   if (!latest) {
     await recordError(ctx, {
       stage: "fetch",
       code: "no_school_list",
       message: "Could not retrieve any ABA 509 school list",
     });
-    return { schools: 0 };
+    return null;
   }
   ctx.log(`ABA 509 school list: ${latest.schools.length} schools for report year ${latest.year}`);
   if (latest.result.ok) {
@@ -113,16 +121,18 @@ export async function runSchoolsJob(ctx: RunContext, opts: SchoolsJobOptions = {
       parserVersion: PARSER_VERSION_IDENTITY,
     });
   }
+  return latest;
+}
 
-  // 2. Council lists.
-  const council: Partial<
-    Record<
-      "alphabetical" | "partTime" | "distanceJd" | "yearApproved",
-      { lines: string[]; snapshotId: string | null; html: string }
-    >
-  > = {};
-  const pages = { ...COUNCIL_PAGES, yearApproved: `${COUNCIL_LIST_BASE}/year-approved/` };
-  for (const [k, url] of Object.entries(pages) as [keyof typeof council, string][]) {
+/** Step 2: fetch and snapshot each Council list page, one at a time. */
+async function fetchCouncilPages(
+  ctx: RunContext,
+  opts: SchoolsJobOptions,
+  srcCouncil: string,
+  pages: CouncilUrls,
+): Promise<CouncilPages> {
+  const council: CouncilPages = {};
+  for (const [k, url] of Object.entries(pages) as [CouncilKey, string][]) {
     const res = await fetchCouncilPage(url, {
       htmlDir: opts.councilHtmlDir,
       allowBrowser: opts.browser,
@@ -145,137 +155,134 @@ export async function runSchoolsJob(ctx: RunContext, opts: SchoolsJobOptions = {
     const html = res.page.body.toString("utf8");
     council[k] = { lines: htmlToLines(html), snapshotId, html };
   }
+  return council;
+}
 
-  let entries: CouncilEntry[] = [];
-  if (council.alphabetical) {
-    try {
-      entries = parseAlphabeticalList(council.alphabetical.lines);
-      ctx.log(`Council alphabetical list: ${entries.length} entries`);
-    } catch (err) {
-      await recordError(ctx, {
-        stage: "parse",
-        code: "council_list_layout",
-        message: String(err),
-        sourceUrl: pages.alphabetical,
-      });
-    }
-  }
-  const councilLinks = council.alphabetical
-    ? parseCouncilLinks(council.alphabetical.html)
-    : new Map<string, string>();
-  let partTime: string[] | null = null;
-  if (council.partTime) {
-    try {
-      partTime = parsePartTimeList(council.partTime.lines);
-      ctx.log(`Part-time program list: ${partTime.length} entries`);
-    } catch (err) {
-      await recordError(ctx, {
-        stage: "parse",
-        code: "part_time_layout",
-        message: String(err),
-        sourceUrl: pages.partTime,
-      });
-    }
-  }
-  let distance: ReturnType<typeof parseDistanceJdList> | null = null;
-  if (council.distanceJd) {
-    try {
-      distance = parseDistanceJdList(council.distanceJd.lines);
-      ctx.log(`Distance-education J.D. list: ${distance.length} entries`);
-    } catch (err) {
-      await recordError(ctx, {
-        stage: "parse",
-        code: "distance_layout",
-        message: String(err),
-        sourceUrl: pages.distanceJd,
-      });
-    }
-  }
-  const yearApproved = council.yearApproved ? parseYearApproved(council.yearApproved.lines) : [];
-
-  // 3. Identity from each school's official 509 report.
-  const filter = opts.school?.toLowerCase();
-  const targets = latest.schools.filter(
-    (s) =>
-      !filter ||
-      String(s.schoolCode) === filter ||
-      s.schoolName.toLowerCase().includes(filter) ||
-      slugify(s.schoolName).includes(filter),
-  );
-  const identities = new Map<
-    number,
-    { identity: SchoolIdentity | null; snapshotId: string | null }
-  >();
-  for (const s of targets) {
-    const res = await fetchIndividual509Pdf(s.schoolCode, latest.year);
-    if (!res.ok) {
-      await recordError(ctx, { ...fetchFailureToError(res), code: `identity_${res.code}` });
-      identities.set(s.schoolCode, { identity: null, snapshotId: null });
-      continue;
-    }
-    let identity: SchoolIdentity | null = null;
-    try {
-      identity = parseIdentity(await pdfText(res.body));
-    } catch (err) {
-      await recordError(ctx, {
-        stage: "parse",
-        code: "identity_pdf",
-        message: String(err),
-        sourceUrl: individual509Url(s.schoolCode, latest.year),
-      });
-    }
-    if (!identity) {
-      await recordError(ctx, {
-        stage: "parse",
-        code: "identity_header",
-        message: `Unrecognised 509 header for ${s.schoolName}`,
-        sourceUrl: res.url,
-      });
-    }
-    let snapshotId = await saveSnapshot(ctx, {
-      dataSourceId: src509,
-      fetched: res,
-      title: `${identity?.officialName ?? s.schoolName} — ${latest.year} Standard 509 Information Report`,
-      effectiveYear: latest.year,
-      parserVersion: PARSER_VERSION_IDENTITY,
+/**
+ * Parse one fetched Council list. Returns null when the page was not fetched, or (with a
+ * layout error recorded) when it could not be parsed.
+ */
+async function parseCouncilPage<T extends unknown[]>(
+  ctx: RunContext,
+  page: CouncilPage | undefined,
+  parse: (lines: string[]) => T,
+  report: { label: string; code: string; sourceUrl: string },
+): Promise<T | null> {
+  if (!page) return null;
+  try {
+    const parsed = parse(page.lines);
+    ctx.log(`${report.label}: ${parsed.length} entries`);
+    return parsed;
+  } catch (err) {
+    await recordError(ctx, {
+      stage: "parse",
+      code: report.code,
+      message: String(err),
+      sourceUrl: report.sourceUrl,
     });
-    // Some reports print only a PO box. Fall back to the prior year's official report for
-    // the location, never to a guess.
-    if (identity && !identity.city) {
-      for (let back = 1; back <= 3 && !identity.city; back++) {
-        const prior = await fetchIndividual509Pdf(s.schoolCode, latest.year - back);
-        if (!prior.ok) continue;
-        let pi: SchoolIdentity | null = null;
-        try {
-          pi = parseIdentity(await pdfText(prior.body));
-        } catch {
-          pi = null;
-        }
-        if (pi?.city && pi.state) {
-          identity = {
-            ...identity,
-            streetAddress: pi.streetAddress,
-            city: pi.city,
-            state: pi.state,
-            postalCode: pi.postalCode,
-          };
-          snapshotId =
-            (await saveSnapshot(ctx, {
-              dataSourceId: src509,
-              fetched: prior,
-              title: `${pi.officialName} — ${latest.year - back} Standard 509 Information Report (address)`,
-              effectiveYear: latest.year - back,
-              parserVersion: PARSER_VERSION_IDENTITY,
-            })) ?? snapshotId;
-        }
-      }
-      // No recent report prints a city: the school's own site is resolved after the upsert.
-    }
-    identities.set(s.schoolCode, { identity, snapshotId });
+    return null;
   }
+}
 
-  // 4. Match Council entries to disclosure schools (name tokens + approval year).
-  const candidates = latest.schools.map((s) => ({
+/** Parse a 509 PDF's header, or null when the PDF cannot be read. */
+async function readIdentityQuietly(body: Buffer): Promise<SchoolIdentity | null> {
+  try {
+    return parseIdentity(await pdfText(body));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Some reports print only a PO box. Fall back to the prior years' official reports for the
+ * location, never to a guess. Returns the identity with the address filled in (when found)
+ * and the snapshot that supplied it.
+ */
+async function priorYearAddress(
+  ctx: RunContext,
+  s: DisclosureSchool,
+  year: number,
+  src509: string,
+  found: { identity: SchoolIdentity; snapshotId: string | null },
+): Promise<{ identity: SchoolIdentity; snapshotId: string | null }> {
+  let { identity, snapshotId } = found;
+  for (let back = 1; back <= 3 && !identity.city; back++) {
+    const prior = await fetchIndividual509Pdf(s.schoolCode, year - back);
+    if (!prior.ok) continue;
+    const pi = await readIdentityQuietly(prior.body);
+    if (pi?.city && pi.state) {
+      identity = {
+        ...identity,
+        streetAddress: pi.streetAddress,
+        city: pi.city,
+        state: pi.state,
+        postalCode: pi.postalCode,
+      };
+      snapshotId =
+        (await saveSnapshot(ctx, {
+          dataSourceId: src509,
+          fetched: prior,
+          title: `${pi.officialName} — ${year - back} Standard 509 Information Report (address)`,
+          effectiveYear: year - back,
+          parserVersion: PARSER_VERSION_IDENTITY,
+        })) ?? snapshotId;
+    }
+  }
+  return { identity, snapshotId };
+}
+
+/** Step 3: identity from one school's official 509 report. */
+async function readSchoolIdentity(
+  ctx: RunContext,
+  s: DisclosureSchool,
+  year: number,
+  src509: string,
+): Promise<Identity> {
+  const res = await fetchIndividual509Pdf(s.schoolCode, year);
+  if (!res.ok) {
+    await recordError(ctx, { ...fetchFailureToError(res), code: `identity_${res.code}` });
+    return { identity: null, snapshotId: null };
+  }
+  let identity: SchoolIdentity | null = null;
+  try {
+    identity = parseIdentity(await pdfText(res.body));
+  } catch (err) {
+    await recordError(ctx, {
+      stage: "parse",
+      code: "identity_pdf",
+      message: String(err),
+      sourceUrl: individual509Url(s.schoolCode, year),
+    });
+  }
+  if (!identity) {
+    await recordError(ctx, {
+      stage: "parse",
+      code: "identity_header",
+      message: `Unrecognised 509 header for ${s.schoolName}`,
+      sourceUrl: res.url,
+    });
+  }
+  const snapshotId = await saveSnapshot(ctx, {
+    dataSourceId: src509,
+    fetched: res,
+    title: `${identity?.officialName ?? s.schoolName} — ${year} Standard 509 Information Report`,
+    effectiveYear: year,
+    parserVersion: PARSER_VERSION_IDENTITY,
+  });
+  // No recent report prints a city: the school's own site is resolved after the upsert.
+  if (identity && !identity.city)
+    return priorYearAddress(ctx, s, year, src509, { identity, snapshotId });
+  return { identity, snapshotId };
+}
+
+/** Step 4: match Council entries to disclosure schools (name tokens + approval year). */
+function matchCouncilEntries(
+  ctx: RunContext,
+  schools: DisclosureSchool[],
+  identities: Map<number, Identity>,
+  entries: CouncilEntry[],
+) {
+  const candidates = schools.map((s) => ({
     key: s.schoolCode,
     names: [s.schoolName, identities.get(s.schoolCode)?.identity?.officialName ?? ""].filter(
       Boolean,
@@ -297,252 +304,453 @@ export async function runSchoolsJob(ctx: RunContext, opts: SchoolsJobOptions = {
   ctx.log(
     `Matched ${entryByCode.size} Council entries to disclosure schools; ${unmatchedEntries.length} unmatched`,
   );
+  return { candidates, entryByCode, unmatchedEntries };
+}
+
+type MatchCandidates = ReturnType<typeof matchCouncilEntries>["candidates"];
+
+/** Disclosure schools on the part-time list. Unmatched names that are not list-only are errors. */
+async function matchPartTime(
+  ctx: RunContext,
+  partTime: string[],
+  listed: MatchCandidates,
+  unmatchedEntries: CouncilEntry[],
+  sourceUrl: string,
+): Promise<Set<number>> {
+  const partTimeCodes = new Set<number>();
+  const a = assignEntries(
+    partTime.map((name) => ({ name })),
+    listed,
+  );
+  partTime.forEach((name, i) => {
+    const code = a.get(i);
+    if (code !== undefined) partTimeCodes.add(code);
+  });
+  const missed = partTime.filter((_, i) => !a.has(i));
+  for (const name of missed) {
+    const listOnly = unmatchedEntries.some((e) =>
+      nameTokens(name).includes(nameTokens(e.listName)[0] ?? "\u0000"),
+    );
+    if (!listOnly) {
+      await recordError(ctx, {
+        stage: "match",
+        code: "part_time_unmatched",
+        message: `Part-time list entry not matched: ${name}`,
+        sourceUrl,
+      });
+    }
+  }
+  return partTimeCodes;
+}
+
+/** Disclosure schools on the distance-education J.D. list. Unmatched entries are errors. */
+async function matchDistance(
+  ctx: RunContext,
+  distance: ReturnType<typeof parseDistanceJdList>,
+  listed: MatchCandidates,
+  sourceUrl: string,
+): Promise<Set<number>> {
+  const distanceCodes = new Set<number>();
+  const unique = [...new Map(distance.map((d) => [d.name, d])).values()];
+  const a = assignEntries(
+    unique.map((d) => ({ name: d.name })),
+    listed,
+    0.6,
+  );
+  for (const [i, d] of unique.entries()) {
+    const code = a.get(i);
+    if (code !== undefined) distanceCodes.add(code);
+    else
+      await recordError(ctx, {
+        stage: "match",
+        code: "distance_unmatched",
+        message: `Distance-education entry not matched: ${d.name}`,
+        sourceUrl,
+      });
+  }
+  return distanceCodes;
+}
+
+/** Everything step 5 needs to upsert one disclosure school. */
+type UpsertContext = {
+  identities: Map<number, Identity>;
+  entryByCode: Map<number, CouncilEntry>;
+  councilLinks: Map<string, string>;
+  usedSlugs: Set<string>;
+  councilEntryCount: number;
+  partTime: string[] | null;
+  partTimeCodes: Set<number>;
+  distance: ReturnType<typeof parseDistanceJdList> | null;
+  distanceCodes: Set<number>;
+  listSnapshotId: string | null | undefined;
+};
+
+type ExistingSchool = typeof lawSchools.$inferSelect;
+
+function disclosureSlug(
+  existing: ExistingSchool | undefined,
+  name: string,
+  disambiguator: string | number,
+  usedSlugs: Set<string>,
+): string {
+  let slug = existing?.slug;
+  if (!slug) {
+    slug = slugify(name);
+    if (usedSlugs.has(slug)) slug = slugify(`${name} ${disambiguator}`);
+    usedSlugs.add(slug);
+  }
+  return slug;
+}
+
+/**
+ * Directory status: with no Council list this run, keep what is stored; otherwise a school on
+ * the list is active and one missing from it needs review.
+ */
+function disclosureDirectoryStatus(
+  councilEntryCount: number,
+  entry: CouncilEntry | null,
+  existing: ExistingSchool | undefined,
+) {
+  if (councilEntryCount === 0) return existing?.directoryStatus ?? "active";
+  return entry ? "active" : "needs_review";
+}
+
+/** Apply the 509 report's address and contact details to the school's values. */
+function applyIdentityValues(
+  values: Record<string, unknown>,
+  identity: SchoolIdentity,
+  existing: ExistingSchool | undefined,
+  websiteUrl: string | null,
+) {
+  Object.assign(values, {
+    streetAddress: identity.streetAddress,
+    city: identity.city,
+    state: identity.state,
+    postalCode: identity.postalCode,
+    phone: identity.phone,
+    websiteUrl,
+  });
+  // A report with no city must not erase a location established from another source.
+  if (!identity.city && existing?.city) {
+    values.city = existing.city;
+    values.state = existing.state;
+    values.postalCode = existing.postalCode;
+  }
+}
+
+/** No recent report prints a city: try the school's own site, and record when that fails. */
+async function locateMissingCity(
+  ctx: RunContext,
+  a: { lawSchoolId: string; name: string; website: string; abaStreet: string | null; code: number },
+) {
+  const located = await locateOnSchoolSite(ctx, {
+    lawSchoolId: a.lawSchoolId,
+    name: a.name,
+    website: a.website,
+    abaStreet: a.abaStreet,
+    key: { abaSchoolCode: a.code },
+  });
+  if (!located) {
+    await recordError(ctx, {
+      stage: "parse",
+      code: "identity_no_city",
+      message: `No city/state on recent 509 reports for ${a.name}, and none could be read unambiguously from ${a.website}`,
+      lawSchoolId: a.lawSchoolId,
+      sourceUrl: a.website,
+    });
+  }
+}
+
+/** Step 5: upsert one disclosure school. Returns true when a row was written. */
+async function upsertDisclosureSchool(
+  ctx: RunContext,
+  s: DisclosureSchool,
+  u: UpsertContext,
+): Promise<boolean> {
+  const { db } = ctx;
+  const idn = u.identities.get(s.schoolCode);
+  const entry = u.entryByCode.get(s.schoolCode) ?? null;
+  const existing = (
+    await db.select().from(lawSchools).where(eq(lawSchools.abaSchoolCode, s.schoolCode))
+  )[0];
+  const identity = idn?.identity ?? null;
+  // A few reports print the school's name in list order ("X, University of").
+  const name = naturalOrderName(
+    identity?.officialName ?? existing?.name ?? naturalOrderName(s.schoolName),
+  );
+  const councilSite = entry ? (u.councilLinks.get(entry.listName) ?? null) : null;
+  const slug = disclosureSlug(existing, name, identity?.state ?? s.schoolCode, u.usedSlugs);
+  const status =
+    entry?.status ??
+    existing?.accreditationStatus ??
+    (identity?.provisional ? "aba_provisional" : "aba_approved");
+  const values: Record<string, unknown> = {
+    slug,
+    name,
+    abaListName: entry?.listName ?? existing?.abaListName ?? null,
+    abaDisclosureName: s.schoolName,
+    accreditationStatus: status,
+    directoryStatus: disclosureDirectoryStatus(u.councilEntryCount, entry, existing),
+    approvalYear: entry?.approvalYear ?? identity?.approvalYear ?? existing?.approvalYear ?? null,
+  };
+  const websiteUrl = identity
+    ? (identity.websiteUrl ?? existing?.websiteUrl ?? councilSite)
+    : undefined;
+  if (identity) applyIdentityValues(values, identity, existing, websiteUrl ?? null);
+  if (u.partTime) values.offersPartTime = u.partTimeCodes.has(s.schoolCode);
+  if (u.distance) values.offersDistanceJd = u.distanceCodes.has(s.schoolCode);
+
+  const res = await applyRecord(ctx, {
+    table: lawSchools,
+    tableName: "law_schools",
+    key: { abaSchoolCode: s.schoolCode },
+    values,
+    lawSchoolId: existing?.id ?? null,
+    snapshotId: idn?.snapshotId ?? null,
+    provenance: false,
+    checks: [validUrl("website_url", identity?.websiteUrl)],
+  });
+  const lawSchoolId = res.id ?? existing?.id;
+  if (!lawSchoolId || ctx.dryRun) return false;
+  if (!values.city && websiteUrl) {
+    await locateMissingCity(ctx, {
+      lawSchoolId,
+      name,
+      website: websiteUrl,
+      abaStreet: identity?.streetAddress ?? existing?.streetAddress ?? null,
+      code: s.schoolCode,
+    });
+  }
+
+  // Snapshot pointers are bookkeeping, not facts: update without change tracking.
+  await db
+    .update(lawSchools)
+    .set({
+      identitySnapshotId: idn?.snapshotId ?? existing?.identitySnapshotId ?? null,
+      listSnapshotId: u.listSnapshotId ?? existing?.listSnapshotId ?? null,
+      updatedAt: new Date(),
+    })
+    .where(eq(lawSchools.id, lawSchoolId));
+
+  await recordAccreditation(
+    ctx,
+    lawSchoolId,
+    status,
+    entry,
+    u.listSnapshotId ?? idn?.snapshotId ?? null,
+  );
+  const aliases: [string, string][] = [
+    [s.schoolName, "aba_disclosures"],
+    [name, "aba_509_report"],
+    ...(entry ? ([[entry.listName, "aba_council_list"]] as [string, string][]) : []),
+  ];
+  for (const [alias, source] of aliases) await addAlias(ctx, lawSchoolId, alias, source);
+  return true;
+}
+
+/**
+ * A school that has stopped filing (a teach-out) still has earlier reports: they hold its
+ * ABA school code and its last published address.
+ */
+async function fetchEarlierLists(latest: LatestList): Promise<EarlierLists> {
+  const earlier: EarlierLists = [];
+  const current = new Set(latest.schools.map((s) => s.schoolCode));
+  for (let y = latest.year - 1; y >= latest.year - 4; y--) {
+    const list = await fetchSchoolList("509", y);
+    if (list.result.ok)
+      earlier.push({ year: y, schools: list.schools.filter((s) => !current.has(s.schoolCode)) });
+  }
+  return earlier;
+}
+
+/** Everything step 6 needs to upsert one Council-only school. */
+type ListOnlyContext = {
+  yearApproved: YearApproved[];
+  usedSlugs: Set<string>;
+  councilLinks: Map<string, string>;
+  listSnapshotId: string | null;
+  earlier: EarlierLists;
+  src509: string;
+};
+
+/** Record accreditation, aliases and (when missing) the location of a Council-only school. */
+async function finishListOnlySchool(
+  ctx: RunContext,
+  id: string,
+  e: CouncilEntry,
+  found: { name: string; full: YearApproved | undefined; site: string | null },
+  listSnapshotId: string | null,
+) {
+  const { db } = ctx;
+  await db
+    .update(lawSchools)
+    .set({ listSnapshotId, updatedAt: new Date() })
+    .where(eq(lawSchools.id, id));
+  await recordAccreditation(ctx, id, e.status, e, listSnapshotId);
+  await addAlias(ctx, id, e.listName, "aba_council_list");
+  if (found.full) await addAlias(ctx, id, found.full.fullName, "aba_council_year_approved");
+  const now = (await db.select().from(lawSchools).where(eq(lawSchools.id, id)).limit(1))[0];
+  if (found.site && !now?.city) {
+    await locateOnSchoolSite(ctx, {
+      lawSchoolId: id,
+      name: found.name,
+      website: found.site,
+      abaStreet: now?.streetAddress ?? null,
+      key: { id },
+    });
+  }
+}
+
+/** Step 6: upsert one Council-listed school with no disclosure record. Returns its name. */
+async function upsertListOnlySchool(
+  ctx: RunContext,
+  e: CouncilEntry,
+  l: ListOnlyContext,
+): Promise<string> {
+  const { db } = ctx;
+  const full = l.yearApproved.find(
+    (y) =>
+      y.year === e.approvalYear &&
+      nameTokens(e.listName).every((t) => nameTokens(y.fullName).includes(t)),
+  );
+  const name = full?.fullName ?? e.listName;
+  const existing = (
+    await db
+      .select()
+      .from(lawSchools)
+      // Matched by list name alone: a school that stopped filing keeps the ABA code of
+      // its last report, and must still be found here on the next run.
+      .where(eq(lawSchools.abaListName, e.listName))
+  )[0];
+  let slug = existing?.slug ?? slugify(name);
+  if (!existing && l.usedSlugs.has(slug)) slug = slugify(`${name} ${e.approvalYear ?? ""}`);
+  l.usedSlugs.add(slug);
+  const site = l.councilLinks.get(e.listName) ?? existing?.websiteUrl ?? null;
+  const res = await applyRecord(ctx, {
+    table: lawSchools,
+    tableName: "law_schools",
+    key: existing ? { id: existing.id } : { abaListName: e.listName, abaSchoolCode: null },
+    values: {
+      slug,
+      name,
+      accreditationStatus: e.status,
+      directoryStatus: "active",
+      approvalYear: e.approvalYear,
+      ...(site ? { websiteUrl: site } : {}),
+    },
+    lawSchoolId: existing?.id ?? null,
+    snapshotId: l.listSnapshotId,
+    provenance: false,
+  });
+  if (res.id && !ctx.dryRun && !existing?.abaSchoolCode) {
+    await attachEarlierReport(ctx, res.id, e, name, l.earlier, l.src509);
+  }
+  if (res.id && !ctx.dryRun) {
+    await finishListOnlySchool(ctx, res.id, e, { name, full, site }, l.listSnapshotId);
+  }
+  return name;
+}
+
+export async function runSchoolsJob(ctx: RunContext, opts: SchoolsJobOptions = {}) {
+  const { db } = ctx;
+  const src509 = await ensureDataSource(db, SOURCES.aba509);
+  const srcCouncil = await ensureDataSource(db, SOURCES.abaCouncilList);
+
+  // 1. Current disclosure school list (every ABA-approved school files a 509 report).
+  const latest = await loadDisclosureList(ctx, opts.year, src509);
+  if (!latest) return { schools: 0 };
+
+  // 2. Council lists.
+  const pages = { ...COUNCIL_PAGES, yearApproved: `${COUNCIL_LIST_BASE}/year-approved/` };
+  const council = await fetchCouncilPages(ctx, opts, srcCouncil, pages);
+
+  const entries: CouncilEntry[] =
+    (await parseCouncilPage(ctx, council.alphabetical, parseAlphabeticalList, {
+      label: "Council alphabetical list",
+      code: "council_list_layout",
+      sourceUrl: pages.alphabetical,
+    })) ?? [];
+  const councilLinks = council.alphabetical
+    ? parseCouncilLinks(council.alphabetical.html)
+    : new Map<string, string>();
+  const partTime = await parseCouncilPage(ctx, council.partTime, parsePartTimeList, {
+    label: "Part-time program list",
+    code: "part_time_layout",
+    sourceUrl: pages.partTime,
+  });
+  const distance = await parseCouncilPage(ctx, council.distanceJd, parseDistanceJdList, {
+    label: "Distance-education J.D. list",
+    code: "distance_layout",
+    sourceUrl: pages.distanceJd,
+  });
+  const yearApproved = council.yearApproved ? parseYearApproved(council.yearApproved.lines) : [];
+
+  // 3. Identity from each school's official 509 report.
+  const filter = opts.school?.toLowerCase();
+  const targets = latest.schools.filter(
+    (s) =>
+      !filter ||
+      String(s.schoolCode) === filter ||
+      s.schoolName.toLowerCase().includes(filter) ||
+      slugify(s.schoolName).includes(filter),
+  );
+  const identities = new Map<number, Identity>();
+  for (const s of targets) {
+    identities.set(s.schoolCode, await readSchoolIdentity(ctx, s, latest.year, src509));
+  }
+
+  // 4. Match Council entries to disclosure schools (name tokens + approval year).
+  const { candidates, entryByCode, unmatchedEntries } = matchCouncilEntries(
+    ctx,
+    latest.schools,
+    identities,
+    entries,
+  );
 
   // Secondary lists: only disclosure schools that are on the Council list are eligible.
   const listed = candidates.filter((c) => entryByCode.has(c.key));
-  const partTimeCodes = new Set<number>();
-  if (partTime) {
-    const a = assignEntries(
-      partTime.map((name) => ({ name })),
-      listed,
-    );
-    partTime.forEach((name, i) => {
-      const code = a.get(i);
-      if (code !== undefined) partTimeCodes.add(code);
-    });
-    const missed = partTime.filter((_, i) => !a.has(i));
-    for (const name of missed) {
-      const listOnly = unmatchedEntries.some((e) =>
-        nameTokens(name).includes(nameTokens(e.listName)[0] ?? "\u0000"),
-      );
-      if (!listOnly) {
-        await recordError(ctx, {
-          stage: "match",
-          code: "part_time_unmatched",
-          message: `Part-time list entry not matched: ${name}`,
-          sourceUrl: pages.partTime,
-        });
-      }
-    }
-  }
-  const distanceCodes = new Set<number>();
-  if (distance) {
-    const unique = [...new Map(distance.map((d) => [d.name, d])).values()];
-    const a = assignEntries(
-      unique.map((d) => ({ name: d.name })),
-      listed,
-      0.6,
-    );
-    for (const [i, d] of unique.entries()) {
-      const code = a.get(i);
-      if (code !== undefined) distanceCodes.add(code);
-      else
-        await recordError(ctx, {
-          stage: "match",
-          code: "distance_unmatched",
-          message: `Distance-education entry not matched: ${d.name}`,
-          sourceUrl: pages.distanceJd,
-        });
-    }
-  }
+  const partTimeCodes = partTime
+    ? await matchPartTime(ctx, partTime, listed, unmatchedEntries, pages.partTime)
+    : new Set<number>();
+  const distanceCodes = distance
+    ? await matchDistance(ctx, distance, listed, pages.distanceJd)
+    : new Set<number>();
 
   // 5. Upsert disclosure schools.
   const usedSlugs = new Set(
     (await db.select({ slug: lawSchools.slug }).from(lawSchools)).map((r) => r.slug),
   );
+  const upsert: UpsertContext = {
+    identities,
+    entryByCode,
+    councilLinks,
+    usedSlugs,
+    councilEntryCount: entries.length,
+    partTime,
+    partTimeCodes,
+    distance,
+    distanceCodes,
+    listSnapshotId: council.alphabetical?.snapshotId,
+  };
   let upserted = 0;
   for (const s of targets) {
-    const idn = identities.get(s.schoolCode);
-    const entry = entryByCode.get(s.schoolCode) ?? null;
-    const existing = (
-      await db.select().from(lawSchools).where(eq(lawSchools.abaSchoolCode, s.schoolCode))
-    )[0];
-    const identity = idn?.identity ?? null;
-    // A few reports print the school's name in list order ("X, University of").
-    const name = naturalOrderName(
-      identity?.officialName ?? existing?.name ?? naturalOrderName(s.schoolName),
-    );
-    const councilSite = entry ? (councilLinks.get(entry.listName) ?? null) : null;
-    let slug = existing?.slug;
-    if (!slug) {
-      slug = slugify(name);
-      if (usedSlugs.has(slug)) slug = slugify(`${name} ${identity?.state ?? s.schoolCode}`);
-      usedSlugs.add(slug);
-    }
-    const status =
-      entry?.status ??
-      existing?.accreditationStatus ??
-      (identity?.provisional ? "aba_provisional" : "aba_approved");
-    const values: Record<string, unknown> = {
-      slug,
-      name,
-      abaListName: entry?.listName ?? existing?.abaListName ?? null,
-      abaDisclosureName: s.schoolName,
-      accreditationStatus: status,
-      directoryStatus:
-        entries.length === 0
-          ? (existing?.directoryStatus ?? "active")
-          : entry
-            ? "active"
-            : "needs_review",
-      approvalYear: entry?.approvalYear ?? identity?.approvalYear ?? existing?.approvalYear ?? null,
-    };
-    if (identity) {
-      Object.assign(values, {
-        streetAddress: identity.streetAddress,
-        city: identity.city,
-        state: identity.state,
-        postalCode: identity.postalCode,
-        phone: identity.phone,
-        websiteUrl: identity.websiteUrl ?? existing?.websiteUrl ?? councilSite,
-      });
-      // A report with no city must not erase a location established from another source.
-      if (!identity.city && existing?.city) {
-        values.city = existing.city;
-        values.state = existing.state;
-        values.postalCode = existing.postalCode;
-      }
-    }
-    if (partTime) values.offersPartTime = partTimeCodes.has(s.schoolCode);
-    if (distance) values.offersDistanceJd = distanceCodes.has(s.schoolCode);
-
-    const res = await applyRecord(ctx, {
-      table: lawSchools,
-      tableName: "law_schools",
-      key: { abaSchoolCode: s.schoolCode },
-      values,
-      lawSchoolId: existing?.id ?? null,
-      snapshotId: idn?.snapshotId ?? null,
-      provenance: false,
-      checks: [validUrl("website_url", identity?.websiteUrl)],
-    });
-    const lawSchoolId = res.id ?? existing?.id;
-    if (!lawSchoolId || ctx.dryRun) continue;
-    upserted++;
-    if (!values.city && values.websiteUrl) {
-      const located = await locateOnSchoolSite(ctx, {
-        lawSchoolId,
-        name,
-        website: String(values.websiteUrl),
-        abaStreet: identity?.streetAddress ?? existing?.streetAddress ?? null,
-        key: { abaSchoolCode: s.schoolCode },
-      });
-      if (!located) {
-        await recordError(ctx, {
-          stage: "parse",
-          code: "identity_no_city",
-          message: `No city/state on recent 509 reports for ${name}, and none could be read unambiguously from ${String(values.websiteUrl)}`,
-          lawSchoolId,
-          sourceUrl: String(values.websiteUrl),
-        });
-      }
-    }
-
-    // Snapshot pointers are bookkeeping, not facts: update without change tracking.
-    await db
-      .update(lawSchools)
-      .set({
-        identitySnapshotId: idn?.snapshotId ?? existing?.identitySnapshotId ?? null,
-        listSnapshotId: council.alphabetical?.snapshotId ?? existing?.listSnapshotId ?? null,
-        updatedAt: new Date(),
-      })
-      .where(eq(lawSchools.id, lawSchoolId));
-
-    await recordAccreditation(
-      ctx,
-      lawSchoolId,
-      status,
-      entry,
-      council.alphabetical?.snapshotId ?? idn?.snapshotId ?? null,
-    );
-    const aliases: [string, string][] = [
-      [s.schoolName, "aba_disclosures"],
-      [name, "aba_509_report"],
-      ...(entry ? ([[entry.listName, "aba_council_list"]] as [string, string][]) : []),
-    ];
-    for (const [alias, source] of aliases) await addAlias(ctx, lawSchoolId, alias, source);
+    if (await upsertDisclosureSchool(ctx, s, upsert)) upserted++;
   }
 
   // 6. Council-listed schools with no disclosure record yet (e.g. newly provisionally approved).
   const listOnly: string[] = [];
-  // A school that has stopped filing (a teach-out) still has earlier reports: they hold its
-  // ABA school code and its last published address.
-  const earlier: { year: number; schools: DisclosureSchool[] }[] = [];
-  if (!filter && unmatchedEntries.length) {
-    const current = new Set(latest.schools.map((s) => s.schoolCode));
-    for (let y = latest.year - 1; y >= latest.year - 4; y--) {
-      const list = await fetchSchoolList("509", y);
-      if (list.result.ok)
-        earlier.push({ year: y, schools: list.schools.filter((s) => !current.has(s.schoolCode)) });
-    }
-  }
+  const earlier = !filter && unmatchedEntries.length ? await fetchEarlierLists(latest) : [];
   if (!filter) {
+    const listOnlyContext: ListOnlyContext = {
+      yearApproved,
+      usedSlugs,
+      councilLinks,
+      listSnapshotId: council.alphabetical?.snapshotId ?? null,
+      earlier,
+      src509,
+    };
     for (const e of unmatchedEntries) {
-      const full = yearApproved.find(
-        (y) =>
-          y.year === e.approvalYear &&
-          nameTokens(e.listName).every((t) => nameTokens(y.fullName).includes(t)),
-      );
-      const name = full?.fullName ?? e.listName;
-      const existing = (
-        await db
-          .select()
-          .from(lawSchools)
-          // Matched by list name alone: a school that stopped filing keeps the ABA code of
-          // its last report, and must still be found here on the next run.
-          .where(eq(lawSchools.abaListName, e.listName))
-      )[0];
-      let slug = existing?.slug ?? slugify(name);
-      if (!existing && usedSlugs.has(slug)) slug = slugify(`${name} ${e.approvalYear ?? ""}`);
-      usedSlugs.add(slug);
-      const site = councilLinks.get(e.listName) ?? existing?.websiteUrl ?? null;
-      const res = await applyRecord(ctx, {
-        table: lawSchools,
-        tableName: "law_schools",
-        key: existing ? { id: existing.id } : { abaListName: e.listName, abaSchoolCode: null },
-        values: {
-          slug,
-          name,
-          accreditationStatus: e.status,
-          directoryStatus: "active",
-          approvalYear: e.approvalYear,
-          ...(site ? { websiteUrl: site } : {}),
-        },
-        lawSchoolId: existing?.id ?? null,
-        snapshotId: council.alphabetical?.snapshotId ?? null,
-        provenance: false,
-      });
-      listOnly.push(name);
-      if (res.id && !ctx.dryRun && !existing?.abaSchoolCode) {
-        await attachEarlierReport(ctx, res.id, e, name, earlier, src509);
-      }
-      if (res.id && !ctx.dryRun) {
-        await db
-          .update(lawSchools)
-          .set({ listSnapshotId: council.alphabetical?.snapshotId ?? null, updatedAt: new Date() })
-          .where(eq(lawSchools.id, res.id));
-        await recordAccreditation(
-          ctx,
-          res.id,
-          e.status,
-          e,
-          council.alphabetical?.snapshotId ?? null,
-        );
-        await addAlias(ctx, res.id, e.listName, "aba_council_list");
-        if (full) await addAlias(ctx, res.id, full.fullName, "aba_council_year_approved");
-        const now = (
-          await db.select().from(lawSchools).where(eq(lawSchools.id, res.id)).limit(1)
-        )[0];
-        if (site && !now?.city) {
-          await locateOnSchoolSite(ctx, {
-            lawSchoolId: res.id,
-            name,
-            website: site,
-            abaStreet: now?.streetAddress ?? null,
-            key: { id: res.id },
-          });
-        }
-      }
+      listOnly.push(await upsertListOnlySchool(ctx, e, listOnlyContext));
     }
     if (listOnly.length)
       ctx.log(`Council-listed schools without an ABA disclosure record: ${listOnly.join("; ")}`);
