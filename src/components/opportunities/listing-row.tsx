@@ -70,7 +70,7 @@ function sourceOf(l: ListingSummary): string | null {
   return l.sourceOrganization ?? l.sourceName ?? null;
 }
 
-function OfficialLink({ l }: { l: ListingSummary }) {
+function OfficialLink({ l }: Readonly<{ l: ListingSummary }>) {
   const href = safeExternalUrl(l.applicationUrl ?? null) ?? safeExternalUrl(l.sourceUrl ?? null);
   if (!href) return null;
   return (
@@ -87,7 +87,7 @@ function OfficialLink({ l }: { l: ListingSummary }) {
   );
 }
 
-function SaveControl({ l, save }: { l: ListingSummary; save?: ListingSaveState }) {
+function SaveControl({ l, save }: Readonly<{ l: ListingSummary; save?: ListingSaveState }>) {
   if (!save) return null;
   if (save.kind === "saved")
     return (
@@ -130,11 +130,11 @@ export function ListingRow({
   l,
   today,
   save,
-}: {
+}: Readonly<{
   l: ListingSummary;
   today: string;
   save?: ListingSaveState;
-}) {
+}>) {
   const source = sourceOf(l);
   return (
     <li className="grid gap-x-6 gap-y-3 py-5 sm:grid-cols-[minmax(0,1fr)_14rem]">
@@ -185,11 +185,11 @@ export function ListingTable({
   rows,
   today,
   saves,
-}: {
+}: Readonly<{
   rows: ListingSummary[];
   today: string;
   saves?: (l: ListingSummary) => ListingSaveState | undefined;
-}) {
+}>) {
   return (
     <DataTable
       className="mt-4"

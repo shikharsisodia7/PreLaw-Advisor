@@ -44,10 +44,10 @@ function withAdvisor(advisor: boolean): WorkspaceGroup[] {
 export function PortalTabs({
   advisor = false,
   alerts = 0,
-}: {
+}: Readonly<{
   advisor?: boolean;
   alerts?: number;
-}) {
+}>) {
   const pathname = usePathname();
   const groups = withAdvisor(advisor);
   const here = sectionFor(pathname, groups);
@@ -92,7 +92,7 @@ export function PortalTabs({
   );
 }
 
-function Mark({ mark }: { mark: SidebarMark }) {
+function Mark({ mark }: Readonly<{ mark: SidebarMark }>) {
   if (mark === "complete")
     return (
       <>
@@ -115,17 +115,46 @@ function Mark({ mark }: { mark: SidebarMark }) {
   );
 }
 
+/** After a link's label: an outbound arrow for the public explorer, or how many entries exist. */
+function LinkTrailer({
+  explorer,
+  count,
+}: Readonly<{ explorer: boolean; count: number | undefined }>) {
+  if (explorer) {
+    return (
+      <>
+        <ArrowUpRight className="text-fg-muted h-4 w-4 shrink-0" aria-hidden />
+        <span className="sr-only"> (public explorer)</span>
+      </>
+    );
+  }
+  if (!count) return null;
+  return (
+    <>
+      <span aria-hidden className="num text-fg-muted text-xs font-semibold">
+        {count}
+      </span>
+      <span className="sr-only"> ({count} entered)</span>
+    </>
+  );
+}
+
+function applicationMark(complete: boolean, done: number): SidebarMark {
+  if (complete) return "complete";
+  return done > 0 ? "started" : "empty";
+}
+
 function SidebarLink({
   link,
   pathname,
   state,
   onNavigate,
-}: {
+}: Readonly<{
   link: WorkspaceLink;
   pathname: string;
   state: SidebarState;
   onNavigate?: () => void;
-}) {
+}>) {
   const mark = state.marks[link.href];
   const count = state.counts[link.href];
   return (
@@ -138,19 +167,7 @@ function SidebarLink({
       >
         {mark ? <Mark mark={mark} /> : null}
         <span className="min-w-0 flex-1">{link.label}</span>
-        {link.explorer ? (
-          <>
-            <ArrowUpRight className="text-fg-muted h-4 w-4 shrink-0" aria-hidden />
-            <span className="sr-only"> (public explorer)</span>
-          </>
-        ) : count ? (
-          <>
-            <span aria-hidden className="num text-fg-muted text-xs font-semibold">
-              {count}
-            </span>
-            <span className="sr-only"> ({count} entered)</span>
-          </>
-        ) : null}
+        <LinkTrailer explorer={!!link.explorer} count={count} />
       </Link>
     </li>
   );
@@ -160,11 +177,11 @@ function ApplicationList({
   state,
   pathname,
   onNavigate,
-}: {
+}: Readonly<{
   state: SidebarState;
   pathname: string;
   onNavigate?: () => void;
-}) {
+}>) {
   if (!state.applications.length) return null;
   return (
     <div className="border-border mt-5 border-t pt-4">
@@ -182,7 +199,7 @@ function ApplicationList({
                 aria-current={current ? "page" : undefined}
                 className="ws-link text-fg hover:bg-band flex items-start gap-2.5 rounded-r-md px-3 py-2 text-[0.9375rem]"
               >
-                <Mark mark={complete ? "complete" : a.done > 0 ? "started" : "empty"} />
+                <Mark mark={applicationMark(complete, a.done)} />
                 <span className="min-w-0 flex-1 leading-snug">{a.schoolName}</span>
                 <span className="num text-fg-muted text-xs font-semibold whitespace-nowrap">
                   {a.applicable ? `${a.done}/${a.applicable}` : "—"}
@@ -217,12 +234,12 @@ function SidebarBody({
   pathname,
   state,
   onNavigate,
-}: {
+}: Readonly<{
   group: WorkspaceGroup;
   pathname: string;
   state: SidebarState;
   onNavigate?: () => void;
-}) {
+}>) {
   return (
     <>
       <ul className="space-y-0.5">
@@ -252,11 +269,11 @@ function SectionSidebar({
   group,
   pathname,
   state,
-}: {
+}: Readonly<{
   group: WorkspaceGroup;
   pathname: string;
   state: SidebarState;
-}) {
+}>) {
   const [open, setOpen] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
   if (pathname !== lastPath) {
@@ -323,11 +340,11 @@ export function WorkspaceFrame({
   advisor = false,
   state,
   children,
-}: {
+}: Readonly<{
   advisor?: boolean;
   state: SidebarState;
   children: ReactNode;
-}) {
+}>) {
   const pathname = usePathname();
   const groups = withAdvisor(advisor);
   const group = sectionFor(pathname, groups);

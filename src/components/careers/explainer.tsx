@@ -37,7 +37,7 @@ const ROWS = [
  * setting and an industry. A tax attorney (career) practises tax law (area) at a large firm
  * (setting) for clients in energy (industry).
  */
-export function ConceptExplainer({ className }: { className?: string }) {
+export function ConceptExplainer({ className }: Readonly<{ className?: string }>) {
   return (
     <section
       aria-labelledby="concepts-h"

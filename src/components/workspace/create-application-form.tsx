@@ -10,11 +10,11 @@ export function CreateApplicationForm({
   slug,
   cycles,
   partTimeAvailable,
-}: {
+}: Readonly<{
   slug: string;
   cycles: string[];
   partTimeAvailable: boolean;
-}) {
+}>) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();

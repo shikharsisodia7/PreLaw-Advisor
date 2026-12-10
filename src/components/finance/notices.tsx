@@ -27,7 +27,7 @@ export function EstimateDisclaimer() {
   );
 }
 
-export function FederalLoanNotice({ compact = false }: { compact?: boolean }) {
+export function FederalLoanNotice({ compact = false }: Readonly<{ compact?: boolean }>) {
   const items = compact ? FEDERAL_CHANGES_2026.slice(0, 3) : FEDERAL_CHANGES_2026;
   return (
     <div className="space-y-3 text-sm">
@@ -52,7 +52,7 @@ export function FederalLoanNotice({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function AssumptionsList({ heading = true }: { heading?: boolean }) {
+export function AssumptionsList({ heading = true }: Readonly<{ heading?: boolean }>) {
   return (
     <div className="border-border bg-surface-muted rounded-md border px-4 py-3">
       {heading ? <h3 className="t-h3 text-base">Assumptions in every calculation</h3> : null}
@@ -66,7 +66,7 @@ export function AssumptionsList({ heading = true }: { heading?: boolean }) {
 }
 
 /** Shown when estimated borrowing exceeds the federal professional-student limits. */
-export function CapFlagsAlert({ flags, label }: { flags: CapFlags; label?: string }) {
+export function CapFlagsAlert({ flags, label }: Readonly<{ flags: CapFlags; label?: string }>) {
   if (!flags.annualOverLimit && !flags.aggregateOverLimit && !flags.lifetimeOverLimit) return null;
   return (
     <div
@@ -113,33 +113,76 @@ export function CapFlagsAlert({ flags, label }: { flags: CapFlags; label?: strin
   );
 }
 
+/** The student's own renewal conditions, or a prompt to write them down. */
+function RenewalConditions({
+  conditional,
+  conditions,
+}: Readonly<{ conditional: boolean; conditions: string | null }>) {
+  return (
+    <div>
+      <h3 className="font-semibold">Your renewal conditions</h3>
+      {conditions ? (
+        <p className="mt-1 whitespace-pre-line">{conditions}</p>
+      ) : (
+        <p className="text-fg-muted mt-1">
+          {conditional
+            ? "You marked this scholarship as conditional but have not written down its conditions. Copy them from your award letter."
+            : "No conditions entered."}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The school's published ABA Standard 509 conditional-scholarship counts, in words. */
+function PublishedConditionalCounts({ stats }: Readonly<{ stats: ConditionalStats }>) {
+  return (
+    <>
+      <p className="mt-1">
+        For students entering in {stats.academicYear} (ABA Standard 509, {stats.reportYear} report):{" "}
+        {stats.studentsReceiving !== null ? (
+          <>
+            <span className="num font-semibold">{fmt.int(stats.studentsReceiving)}</span> received
+            conditional scholarships
+          </>
+        ) : (
+          <>the number receiving conditional scholarships was not reported</>
+        )}
+        {stats.reducedOrEliminated !== null ? (
+          <>
+            , and <span className="num font-semibold">{fmt.int(stats.reducedOrEliminated)}</span>{" "}
+            had them reduced or eliminated.
+          </>
+        ) : (
+          <>; the number reduced or eliminated was not reported.</>
+        )}
+        {stats.offers === false ? " The school reported that it did not offer them." : ""}
+      </p>
+      <p className="text-fg-muted mt-1">
+        These counts describe past students as a group. They do not predict what will happen to any
+        one student. A reduced or lost scholarship would raise the cost of later years above this
+        estimate.
+      </p>
+    </>
+  );
+}
+
 /** Published conditional-scholarship counts, plus the student's own renewal conditions. */
 export function ConditionalScholarshipPanel({
   stats,
   schoolName,
   conditional,
   conditions,
-}: {
+}: Readonly<{
   stats: ConditionalStats | null;
   schoolName: string | null;
   conditional: boolean;
   conditions: string | null;
-}) {
+}>) {
   if (!conditional && !conditions && !stats) return null;
   return (
     <div className="space-y-3 text-sm">
-      <div>
-        <h3 className="font-semibold">Your renewal conditions</h3>
-        {conditions ? (
-          <p className="mt-1 whitespace-pre-line">{conditions}</p>
-        ) : (
-          <p className="text-fg-muted mt-1">
-            {conditional
-              ? "You marked this scholarship as conditional but have not written down its conditions. Copy them from your award letter."
-              : "No conditions entered."}
-          </p>
-        )}
-      </div>
+      <RenewalConditions conditional={conditional} conditions={conditions} />
       {schoolName ? (
         <div>
           <h3 className="flex flex-wrap items-center gap-2 font-semibold">
@@ -147,35 +190,7 @@ export function ConditionalScholarshipPanel({
             {stats?.source ? <SourceCitation source={stats.source} /> : null}
           </h3>
           {stats ? (
-            <>
-              <p className="mt-1">
-                For students entering in {stats.academicYear} (ABA Standard 509, {stats.reportYear}{" "}
-                report):{" "}
-                {stats.studentsReceiving !== null ? (
-                  <>
-                    <span className="num font-semibold">{fmt.int(stats.studentsReceiving)}</span>{" "}
-                    received conditional scholarships
-                  </>
-                ) : (
-                  <>the number receiving conditional scholarships was not reported</>
-                )}
-                {stats.reducedOrEliminated !== null ? (
-                  <>
-                    , and{" "}
-                    <span className="num font-semibold">{fmt.int(stats.reducedOrEliminated)}</span>{" "}
-                    had them reduced or eliminated.
-                  </>
-                ) : (
-                  <>; the number reduced or eliminated was not reported.</>
-                )}
-                {stats.offers === false ? " The school reported that it did not offer them." : ""}
-              </p>
-              <p className="text-fg-muted mt-1">
-                These counts describe past students as a group. They do not predict what will happen
-                to any one student. A reduced or lost scholarship would raise the cost of later
-                years above this estimate.
-              </p>
-            </>
+            <PublishedConditionalCounts stats={stats} />
           ) : (
             <p className="text-fg-muted mt-1">
               No verified conditional-scholarship disclosure is on file for this school.

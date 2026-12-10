@@ -72,15 +72,25 @@ export function useCompare() {
   return { items, toggle, clear };
 }
 
+/** The tooltip: why the button is disabled, or (when the label is hidden) what it does. */
+function compareButtonTitle(
+  full: boolean,
+  compact: boolean,
+  selected: boolean,
+): string | undefined {
+  if (full) return `You can compare up to ${MAX_COMPARE} schools`;
+  if (!compact) return undefined;
+  return selected ? "In your comparison: remove" : "Add to comparison";
+}
 export function CompareToggle({
   slug,
   name,
   compact = false,
-}: {
+}: Readonly<{
   slug: string;
   name: string;
   compact?: boolean;
-}) {
+}>) {
   const { items, toggle } = useCompare();
   const selected = items.some((i) => i.slug === slug);
   const full = !selected && items.length >= MAX_COMPARE;
@@ -90,15 +100,7 @@ export function CompareToggle({
       onClick={() => toggle({ slug, name })}
       disabled={full}
       aria-pressed={selected}
-      title={
-        full
-          ? `You can compare up to ${MAX_COMPARE} schools`
-          : compact
-            ? selected
-              ? "In your comparison: remove"
-              : "Add to comparison"
-            : undefined
-      }
+      title={compareButtonTitle(full, compact, selected)}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50",
         compact ? "h-9 w-9 justify-center" : "h-10 px-5",

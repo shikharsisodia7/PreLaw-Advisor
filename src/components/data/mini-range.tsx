@@ -12,12 +12,12 @@ export function MiniRange({
   p50,
   p75,
   scale,
-}: {
+}: Readonly<{
   p25: Num;
   p50: Num;
   p75: Num;
   scale: { min: number; max: number };
-}) {
+}>) {
   if (p50 === null) return null;
   const pos = (n: number) => markerPercent(n, scale.min, scale.max);
   const lo = p25 === null ? Number(p50) : Number(p25);
@@ -38,7 +38,10 @@ export function MiniRange({
 }
 
 /** A single value drawn as a filled bar from the scale's minimum. */
-export function MiniBar({ value, scale }: { value: Num; scale: { min: number; max: number } }) {
+export function MiniBar({
+  value,
+  scale,
+}: Readonly<{ value: Num; scale: { min: number; max: number } }>) {
   if (value === null) return null;
   const w = markerPercent(Number(value), scale.min, scale.max);
   return (

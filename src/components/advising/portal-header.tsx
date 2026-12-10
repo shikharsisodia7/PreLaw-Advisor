@@ -6,11 +6,11 @@ export function PortalHeader({
   title,
   description,
   actions,
-}: {
+}: Readonly<{
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
-}) {
+}>) {
   return (
     <WorkspaceHeader
       section="Advisor Portal"
@@ -30,12 +30,12 @@ export function PortalHeaderCard({
   title,
   children,
   aside,
-}: {
+}: Readonly<{
   eyebrow?: string;
   title: ReactNode;
   children?: ReactNode;
   aside?: ReactNode;
-}) {
+}>) {
   return (
     <header
       className={

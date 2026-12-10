@@ -23,10 +23,10 @@ const MISSING_TEXT: Record<MissingReason, string> = {
 export function Missing({
   reason = "not_reported",
   className,
-}: {
+}: Readonly<{
   reason?: MissingReason;
   className?: string;
-}) {
+}>) {
   return (
     <span
       className={cn("text-fg-muted text-sm font-normal italic", className)}
@@ -42,12 +42,12 @@ export function Val({
   format,
   reason = "not_reported",
   className,
-}: {
+}: Readonly<{
   value: number | string | null | undefined;
   format?: (v: number) => ReactNode;
   reason?: MissingReason;
   className?: string;
-}) {
+}>) {
   if (value === null || value === undefined || value === "")
     return <Missing reason={reason} className={className} />;
   if (typeof value === "number")

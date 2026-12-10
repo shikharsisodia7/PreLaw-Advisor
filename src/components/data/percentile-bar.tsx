@@ -10,27 +10,29 @@ export function PercentileBar({
   p,
   userValue,
   scale,
-  format = (n) => String(n),
+  format = String,
   userLabel = "You",
-}: {
+}: Readonly<{
   label: string;
   p: Percentiles;
   userValue?: number | null;
   scale: { min: number; max: number };
   format?: (n: number) => string;
   userLabel?: string;
-}) {
+}>) {
   const complete = p.p25 !== null && p.p50 !== null && p.p75 !== null;
   const band = positionAgainst(userValue ?? null, p);
   const lo = complete ? Math.min(scale.min, p.p25!, userValue ?? Infinity) : scale.min;
   const hi = complete ? Math.max(scale.max, p.p75!, userValue ?? -Infinity) : scale.max;
   const pos = (n: number) => markerPercent(n, lo, hi);
-  const summary = complete
-    ? `${label}: published 25th percentile ${format(p.p25!)}, median ${format(p.p50!)}, 75th percentile ${format(p.p75!)}.` +
-      (userValue !== null && userValue !== undefined
+  let summary = `${label}: the school did not publish all three percentiles for this class.`;
+  if (complete) {
+    const userPart =
+      userValue !== null && userValue !== undefined
         ? ` Your ${label} ${format(userValue)} — ${BAND_LABELS[band].toLowerCase()}.`
-        : "")
-    : `${label}: the school did not publish all three percentiles for this class.`;
+        : "";
+    summary = `${label}: published 25th percentile ${format(p.p25!)}, median ${format(p.p50!)}, 75th percentile ${format(p.p75!)}.${userPart}`;
+  }
 
   return (
     <figure className="w-full">

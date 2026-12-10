@@ -8,7 +8,84 @@ import { EmptyState } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
 import { Note, SectionHeading, YearPicker, type TabProps } from "./shared";
 
-export async function AdmissionsTab({ school, sp, ctx }: TabProps) {
+/** Attrition and transfer figures, each a label and its rendered value. */
+function attritionItems(
+  d: Awaited<ReturnType<typeof loadAdmissions>>,
+): [string, React.ReactNode][] {
+  const jd1 = d.attrition.find((a) => a.jdLevel === "jd1");
+  const ul = d.attrition.find((a) => a.jdLevel === "upper_level");
+  return [
+    ["1L academic attrition", jd1 ? <Val value={jd1.academicPct} format={fmt.pct} /> : <Missing />],
+    ["1L other attrition", jd1 ? <Val value={jd1.otherPct} format={fmt.pct} /> : <Missing />],
+    [
+      "Upper-level academic attrition",
+      ul ? <Val value={ul.academicPct} format={fmt.pct} /> : <Missing />,
+    ],
+    ["Transfers in", <Val key="ti" value={d.transfers?.transfersIn ?? null} />],
+    ["1L transfers out", <Val key="to" value={d.transfers?.transfersOut ?? null} />],
+    [
+      "Transfer GPA median",
+      <Val
+        key="tg"
+        value={d.transfers?.transferGpa50 ?? null}
+        format={fmt.gpa}
+        reason="not_reported"
+      />,
+    ],
+  ];
+}
+
+type AdmissionsRow = NonNullable<Awaited<ReturnType<typeof loadAdmissions>>["all"]>;
+
+/** The first-year class table: one row per measure, one column per cohort. */
+const CLASS_MEASURES: [string, (r: AdmissionsRow) => React.ReactNode][] = [
+  [
+    "Completed applications",
+    (r) =>
+      r.cohort === "all" ? <Val value={r.applications} /> : <Missing reason="not_applicable" />,
+  ],
+  [
+    "Offers of admission",
+    (r) => (r.cohort === "all" ? <Val value={r.offers} /> : <Missing reason="not_applicable" />),
+  ],
+  [
+    "Acceptance rate",
+    (r) =>
+      r.cohort === "all" ? (
+        <Val value={r.acceptanceRate} format={fmt.pct} />
+      ) : (
+        <Missing reason="not_applicable" />
+      ),
+  ],
+  ["First-year enrollment", (r) => <Val value={r.firstYearEnrollment} />],
+  [
+    "LSAT 25th / 50th / 75th",
+    (r) =>
+      r.lsat50 ? (
+        <span className="num">
+          {r.lsat25 ?? "—"} / <strong>{r.lsat50}</strong> / {r.lsat75 ?? "—"}
+        </span>
+      ) : (
+        <Missing reason="not_reported" />
+      ),
+  ],
+  [
+    "UGPA 25th / 50th / 75th",
+    (r) =>
+      r.gpa50 ? (
+        <span className="num">
+          {r.gpa25?.toFixed(2) ?? "—"} / <strong>{r.gpa50.toFixed(2)}</strong> /{" "}
+          {r.gpa75?.toFixed(2) ?? "—"}
+        </span>
+      ) : (
+        <Missing reason="not_reported" />
+      ),
+  ],
+  ["Students with GRE scores", (r) => <Val value={r.greEnrollees} />],
+  ["Students with JD-Next scores", (r) => <Val value={r.jdNextEnrollees} reason="not_reported" />],
+];
+
+export async function AdmissionsTab({ school, sp, ctx }: Readonly<TabProps>) {
   const years = await stat509Years(school.id);
   const year = await pickYear(years, sp.year);
   if (!year) {
@@ -79,66 +156,7 @@ export async function AdmissionsTab({ school, sp, ctx }: TabProps) {
               </tr>
             </thead>
             <tbody className="divide-border divide-y">
-              {(
-                [
-                  [
-                    "Completed applications",
-                    (r) =>
-                      r.cohort === "all" ? (
-                        <Val value={r.applications} />
-                      ) : (
-                        <Missing reason="not_applicable" />
-                      ),
-                  ],
-                  [
-                    "Offers of admission",
-                    (r) =>
-                      r.cohort === "all" ? (
-                        <Val value={r.offers} />
-                      ) : (
-                        <Missing reason="not_applicable" />
-                      ),
-                  ],
-                  [
-                    "Acceptance rate",
-                    (r) =>
-                      r.cohort === "all" ? (
-                        <Val value={r.acceptanceRate} format={fmt.pct} />
-                      ) : (
-                        <Missing reason="not_applicable" />
-                      ),
-                  ],
-                  ["First-year enrollment", (r) => <Val value={r.firstYearEnrollment} />],
-                  [
-                    "LSAT 25th / 50th / 75th",
-                    (r) =>
-                      r.lsat50 ? (
-                        <span className="num">
-                          {r.lsat25 ?? "—"} / <strong>{r.lsat50}</strong> / {r.lsat75 ?? "—"}
-                        </span>
-                      ) : (
-                        <Missing reason="not_reported" />
-                      ),
-                  ],
-                  [
-                    "UGPA 25th / 50th / 75th",
-                    (r) =>
-                      r.gpa50 ? (
-                        <span className="num">
-                          {r.gpa25?.toFixed(2) ?? "—"} / <strong>{r.gpa50.toFixed(2)}</strong> /{" "}
-                          {r.gpa75?.toFixed(2) ?? "—"}
-                        </span>
-                      ) : (
-                        <Missing reason="not_reported" />
-                      ),
-                  ],
-                  ["Students with GRE scores", (r) => <Val value={r.greEnrollees} />],
-                  [
-                    "Students with JD-Next scores",
-                    (r) => <Val value={r.jdNextEnrollees} reason="not_reported" />,
-                  ],
-                ] as [string, (r: NonNullable<typeof d.all>) => React.ReactNode][]
-              ).map(([label, render]) => (
+              {CLASS_MEASURES.map(([label, render]) => (
                 <tr key={label}>
                   <th scope="row" className="text-fg-muted px-4 py-2.5 text-left font-normal">
                     {label}
@@ -248,42 +266,12 @@ export async function AdmissionsTab({ school, sp, ctx }: TabProps) {
         <section aria-labelledby="attr-h">
           <SectionHeading id="attr-h">Attrition &amp; transfers</SectionHeading>
           <dl className="grid grid-cols-2 gap-3 text-sm">
-            {(() => {
-              const jd1 = d.attrition.find((a) => a.jdLevel === "jd1");
-              const ul = d.attrition.find((a) => a.jdLevel === "upper_level");
-              return (
-                [
-                  [
-                    "1L academic attrition",
-                    jd1 ? <Val value={jd1.academicPct} format={fmt.pct} /> : <Missing />,
-                  ],
-                  [
-                    "1L other attrition",
-                    jd1 ? <Val value={jd1.otherPct} format={fmt.pct} /> : <Missing />,
-                  ],
-                  [
-                    "Upper-level academic attrition",
-                    ul ? <Val value={ul.academicPct} format={fmt.pct} /> : <Missing />,
-                  ],
-                  ["Transfers in", <Val key="ti" value={d.transfers?.transfersIn ?? null} />],
-                  ["1L transfers out", <Val key="to" value={d.transfers?.transfersOut ?? null} />],
-                  [
-                    "Transfer GPA median",
-                    <Val
-                      key="tg"
-                      value={d.transfers?.transferGpa50 ?? null}
-                      format={fmt.gpa}
-                      reason="not_reported"
-                    />,
-                  ],
-                ] as [string, React.ReactNode][]
-              ).map(([k, v]) => (
-                <div key={k} className="border-border bg-surface rounded-lg border px-3 py-2">
-                  <dt className="text-fg-muted text-xs">{k}</dt>
-                  <dd className="font-semibold">{v}</dd>
-                </div>
-              ));
-            })()}
+            {attritionItems(d).map(([k, v]) => (
+              <div key={k} className="border-border bg-surface rounded-lg border px-3 py-2">
+                <dt className="text-fg-muted text-xs">{k}</dt>
+                <dd className="font-semibold">{v}</dd>
+              </div>
+            ))}
           </dl>
           <Note>
             Transfer GPA percentiles are only published when a school admits 12 or more transfer
@@ -339,7 +327,7 @@ const GROUP_LABELS: Record<string, string> = {
 
 function DemographicsTable({
   rows,
-}: {
+}: Readonly<{
   rows: {
     group: string;
     total: number | null;
@@ -349,7 +337,7 @@ function DemographicsTable({
     genderNotReported: number | null;
     jdDegreesAwarded: number | null;
   }[];
-}) {
+}>) {
   const all = rows.find((r) => r.group === "total")?.total ?? null;
   const share = (n: number | null) => (n === null || !all ? <Missing /> : fmt.pct((n / all) * 100));
   return (

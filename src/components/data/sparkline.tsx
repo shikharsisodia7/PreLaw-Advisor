@@ -10,15 +10,15 @@ export function Sparkline({
   points,
   format,
   unit,
-}: {
+}: Readonly<{
   title: string;
   points: Point[];
   format: (n: number) => string;
   unit?: string;
-}) {
+}>) {
   const pts = [...points].sort((a, b) => a.year - b.year);
   if (pts.length === 0) return null;
-  const last = pts[pts.length - 1]!;
+  const last = pts.at(-1)!;
   const first = pts[0]!;
   const w = 220;
   const h = 64;
@@ -33,7 +33,8 @@ export function Sparkline({
   const path = pts
     .map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`)
     .join(" ");
-  const summary = `${title}: ${pts.map((p) => `${p.year} ${format(p.value)}${unit ?? ""}`).join(", ")}.`;
+  const readings = pts.map((p) => `${p.year} ${format(p.value)}${unit ?? ""}`).join(", ");
+  const summary = `${title}: ${readings}.`;
   return (
     <figure className="border-border bg-surface rounded-lg border p-4">
       <figcaption className="text-fg-muted text-sm font-semibold">{title}</figcaption>

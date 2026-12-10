@@ -29,7 +29,7 @@ const DEFINITIONS: Record<string, string> = {
 const EQ_INSTRUCTIONS =
   "https://backend.abarequireddisclosures.org/api/EmploymentOutcomes/DownloadEQInstructions";
 
-export async function OutcomesTab({ school, sp }: TabProps) {
+export async function OutcomesTab({ school, sp }: Readonly<TabProps>) {
   const years = await employmentYears(school.id);
   const year = await pickYear(years, sp.empYear);
   if (!year)

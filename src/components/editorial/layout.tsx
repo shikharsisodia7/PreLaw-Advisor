@@ -28,7 +28,7 @@ export function Band({
   id,
   labelledBy,
   flush = false,
-}: {
+}: Readonly<{
   tone?: Tone;
   className?: string;
   innerClassName?: string;
@@ -37,7 +37,7 @@ export function Band({
   labelledBy?: string;
   /** Skip the vertical padding (for bands that manage their own). */
   flush?: boolean;
-}) {
+}>) {
   return (
     <section id={id} aria-labelledby={labelledBy} className={cn(BAND[tone], className)}>
       <div className={cn("page-x", !flush && "section-y", innerClassName)}>{children}</div>
@@ -45,12 +45,15 @@ export function Band({
   );
 }
 
-export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
+export function Eyebrow({
+  children,
+  className,
+}: Readonly<{ children: ReactNode; className?: string }>) {
   return <p className={cn("t-eyebrow text-primary", className)}>{children}</p>;
 }
 
 /** Breadcrumb trail. The last item is the current page and is not a link. */
-export function Breadcrumbs({ items }: { items: { href?: string; label: string }[] }) {
+export function Breadcrumbs({ items }: Readonly<{ items: { href?: string; label: string }[] }>) {
   return (
     <nav aria-label="Breadcrumb" className="t-meta">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -84,7 +87,7 @@ export function PageMasthead({
   breadcrumbs,
   actions,
   aside,
-}: {
+}: Readonly<{
   eyebrow?: ReactNode;
   title: ReactNode;
   lead?: ReactNode;
@@ -92,7 +95,7 @@ export function PageMasthead({
   actions?: ReactNode;
   aside?: ReactNode;
   tone?: "warm" | "fog" | "plain";
-}) {
+}>) {
   return (
     <header className="field-hero masthead">
       <div className="page-x pt-6 pb-9 sm:pt-7 sm:pb-11">
@@ -129,14 +132,14 @@ export function SectionIntro({
   id,
   action,
   className,
-}: {
+}: Readonly<{
   eyebrow?: ReactNode;
   title: ReactNode;
   children?: ReactNode;
   id?: string;
   action?: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <div className={cn("flex flex-wrap items-end justify-between gap-x-8 gap-y-4", className)}>
       <div className="max-w-3xl min-w-0">
@@ -157,12 +160,12 @@ export function ArrowLink({
   children,
   className,
   invert = false,
-}: {
+}: Readonly<{
   href: string;
   children: ReactNode;
   className?: string;
   invert?: boolean;
-}) {
+}>) {
   return (
     <Link
       href={href}
@@ -187,12 +190,12 @@ export function SplitFeature({
   children,
   reverse = false,
   className,
-}: {
+}: Readonly<{
   heading: ReactNode;
   children: ReactNode;
   reverse?: boolean;
   className?: string;
-}) {
+}>) {
   return (
     <div
       className={cn(
@@ -212,11 +215,11 @@ export function CTASection({
   title,
   children,
   actions,
-}: {
+}: Readonly<{
   title: ReactNode;
   children?: ReactNode;
   actions: ReactNode;
-}) {
+}>) {
   return (
     <section className="field-hero">
       <div className="page-x grid gap-8 py-14 sm:py-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
@@ -231,7 +234,10 @@ export function CTASection({
 }
 
 /** Long-form text column with comfortable measure and spacing between elements. */
-export function Prose({ children, className }: { children: ReactNode; className?: string }) {
+export function Prose({
+  children,
+  className,
+}: Readonly<{ children: ReactNode; className?: string }>) {
   return (
     <div
       className={cn(

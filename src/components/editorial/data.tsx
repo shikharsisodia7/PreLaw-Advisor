@@ -15,22 +15,23 @@ export type Stat = {
   note?: ReactNode;
 };
 
+const STAT_COLUMNS: Record<3 | 4 | 6, string> = {
+  6: "sm:grid-cols-3 lg:grid-cols-6",
+  4: "sm:grid-cols-2 lg:grid-cols-4",
+  3: "sm:grid-cols-3",
+};
+
 /** A row of figures in one bordered strip, divided by hairlines (no card per figure). */
 export function StatStrip({
   stats,
   className,
   columns = 6,
-}: {
+}: Readonly<{
   stats: Stat[];
   className?: string;
   columns?: 3 | 4 | 6;
-}) {
-  const cols =
-    columns === 6
-      ? "sm:grid-cols-3 lg:grid-cols-6"
-      : columns === 4
-        ? "sm:grid-cols-2 lg:grid-cols-4"
-        : "sm:grid-cols-3";
+}>) {
+  const cols = STAT_COLUMNS[columns];
   return (
     <dl
       className={cn(
@@ -54,10 +55,10 @@ export function StatStrip({
 export function MetadataRow({
   items,
   className,
-}: {
+}: Readonly<{
   items: { label: ReactNode; value: ReactNode }[];
   className?: string;
-}) {
+}>) {
   return (
     <dl className={cn("divide-border border-border divide-y border-y", className)}>
       {items.map((it, i) => (
@@ -75,11 +76,11 @@ export function TagList({
   tags,
   className,
   label,
-}: {
+}: Readonly<{
   tags: { label: string; href?: string }[];
   className?: string;
   label?: string;
-}) {
+}>) {
   if (!tags.length) return null;
   return (
     <ul aria-label={label} className={cn("flex flex-wrap gap-x-1 gap-y-1 text-sm", className)}>
@@ -110,14 +111,14 @@ export function PracticeAreaLink({
   description,
   count,
   className,
-}: {
+}: Readonly<{
   slug: string;
   name: string;
   description?: string | null;
   /** Number of schools with verified evidence, when known. */
   count?: number | null;
   className?: string;
-}) {
+}>) {
   return (
     <Link
       href={`/areas-of-law/${slug}`}
@@ -150,9 +151,14 @@ export type SourceItem = {
   note?: string | null;
 };
 
+/** A date-only string is read at noon UTC so it never shifts to the previous day. */
+function parseDateText(d: string): Date {
+  return new Date(d.length === 10 ? `${d}T12:00:00Z` : d);
+}
+
 export function formatMonthYear(d: string | Date | null | undefined): string | null {
   if (!d) return null;
-  const date = typeof d === "string" ? new Date(d.length === 10 ? `${d}T12:00:00Z` : d) : d;
+  const date = typeof d === "string" ? parseDateText(d) : d;
   if (Number.isNaN(date.getTime())) return null;
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
@@ -167,12 +173,12 @@ export function SourceBlock({
   title = "Sources",
   id = "sources",
   children,
-}: {
+}: Readonly<{
   sources: SourceItem[];
   title?: string;
   id?: string;
   children?: ReactNode;
-}) {
+}>) {
   if (!sources.length) return null;
   return (
     <section aria-labelledby={`${id}-h`} className="rule-top pt-6">
@@ -216,10 +222,10 @@ export function SourceBlock({
 export function DataFreshness({
   children,
   className,
-}: {
+}: Readonly<{
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   return <p className={cn("t-meta border-border-strong border-l-2 pl-3", className)}>{children}</p>;
 }
 
@@ -228,11 +234,11 @@ export function FilterGroup({
   legend,
   children,
   className,
-}: {
+}: Readonly<{
   legend: ReactNode;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <fieldset className={cn("min-w-0", className)}>
       <legend className="t-eyebrow text-fg border-rule mb-3 w-full border-b pb-2">{legend}</legend>

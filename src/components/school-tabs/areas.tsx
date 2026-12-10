@@ -12,7 +12,7 @@ import { Note, SectionHeading, type TabProps } from "./shared";
  * Areas of law a school has verified programs in. Each area is followed by the programs that
  * put it there, so a reader can see why it appears. Areas are alphabetical and unranked.
  */
-export async function AreasTab({ school }: TabProps) {
+export async function AreasTab({ school }: Readonly<TabProps>) {
   const [evidence, state] = await Promise.all([
     areasForSchool(school.id),
     getDb().execute<{ state: CoverageState; reason: string }>(

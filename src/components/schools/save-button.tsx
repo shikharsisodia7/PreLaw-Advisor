@@ -12,13 +12,13 @@ export function SaveButton({
   signedIn,
   compact = false,
   schoolName,
-}: {
+}: Readonly<{
   slug: string;
   initialSaved: boolean;
   signedIn: boolean;
   compact?: boolean;
   schoolName: string;
-}) {
+}>) {
   const [saved, setSaved] = useState(initialSaved);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -40,6 +40,7 @@ export function SaveButton({
     });
   }
 
+  const saveTitle = saved ? "Saved: remove" : "Save this school";
   return (
     <span className="inline-flex flex-col items-start">
       <button
@@ -47,7 +48,7 @@ export function SaveButton({
         onClick={onClick}
         disabled={pending}
         aria-pressed={saved}
-        title={compact ? (saved ? "Saved: remove" : "Save this school") : undefined}
+        title={compact ? saveTitle : undefined}
         className={cn(
           "inline-flex items-center gap-1.5 rounded-full text-sm font-bold transition-colors disabled:opacity-60",
           compact ? "h-9 w-9 justify-center" : "h-10 px-5",

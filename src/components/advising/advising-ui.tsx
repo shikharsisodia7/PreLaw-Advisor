@@ -9,10 +9,10 @@ import type { ReportSection } from "@/lib/advising/report";
 export function StatusBadge({
   map,
   value,
-}: {
+}: Readonly<{
   map: Record<string, { label: string; tone: Tone }>;
   value: string;
-}) {
+}>) {
   const s = map[value];
   return <Badge tone={s?.tone ?? "neutral"}>{s?.label ?? value}</Badge>;
 }
@@ -21,10 +21,10 @@ export function StatusBadge({
 export function ScopeChips({
   scopes,
   empty = "Nothing shared",
-}: {
+}: Readonly<{
   scopes: string[];
   empty?: string;
-}) {
+}>) {
   if (!scopes.length) return <span className="text-fg-muted text-sm">{empty}</span>;
   const counts = new Map<string, number>();
   for (const s of scopes) counts.set(s, (counts.get(s) ?? 0) + 1);
@@ -43,7 +43,7 @@ export function ScopeChips({
 }
 
 /** Placeholder for a section the student has not granted. Says so in words, with a lock. */
-export function NotShared({ what }: { what: string }) {
+export function NotShared({ what }: Readonly<{ what: string }>) {
   return (
     <div className="border-border-strong/60 bg-surface-muted text-fg-muted flex items-start gap-3 rounded-md border border-dashed px-4 py-3 text-sm">
       <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -56,7 +56,7 @@ export function NotShared({ what }: { what: string }) {
   );
 }
 
-export function DefinitionList({ rows }: { rows: Array<[ReactNode, ReactNode]> }) {
+export function DefinitionList({ rows }: Readonly<{ rows: Array<[ReactNode, ReactNode]> }>) {
   return (
     <dl className="divide-border border-border divide-y border-y text-sm">
       {rows.map(([k, v], i) => (
@@ -73,10 +73,10 @@ export function DefinitionList({ rows }: { rows: Array<[ReactNode, ReactNode]> }
 export function ReportTables({
   sections,
   idPrefix,
-}: {
+}: Readonly<{
   sections: ReportSection[];
   idPrefix: string;
-}) {
+}>) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-6 xl:grid-cols-2">
       {sections.map((s) => (

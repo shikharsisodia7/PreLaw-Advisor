@@ -36,13 +36,13 @@ export function ConfirmSubmit({
   className,
   variant = "danger",
   size = "sm",
-}: {
+}: Readonly<{
   children: React.ReactNode;
   message: string;
   className?: string;
   variant?: "danger" | "ghost" | "secondary";
   size?: "sm" | "md";
-}) {
+}>) {
   const { pending } = useFormStatus();
   return (
     <button

@@ -3,7 +3,7 @@ import { BAR_RETRIEVED_ON, NCBE_URLS } from "@/lib/bar/catalog";
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
-function Src({ href, children = "NCBE" }: { href: string; children?: React.ReactNode }) {
+function Src({ href, children = "NCBE" }: Readonly<{ href: string; children?: React.ReactNode }>) {
   return (
     <a href={href} className="link whitespace-nowrap" {...ext}>
       {children}

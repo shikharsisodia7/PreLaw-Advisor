@@ -17,7 +17,7 @@ export function RosterTable({
   tz,
   onEnd,
   flush = false,
-}: {
+}: Readonly<{
   rows: Rel[];
   names: Map<string, { name: string; email: string }>;
   scopesFor: (studentId: string) => string[];
@@ -26,7 +26,7 @@ export function RosterTable({
   onEnd: (fd: FormData) => Promise<void>;
   /** Inside a flush Panel: drop the outer borders and pad the first and last cells. */
   flush?: boolean;
-}) {
+}>) {
   const name = (id: string) => names.get(id)?.name ?? "Student";
   return (
     <DataTable

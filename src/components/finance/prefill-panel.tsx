@@ -22,14 +22,14 @@ export function PrefillPanel({
   requested,
   residency,
   living,
-}: {
+}: Readonly<{
   path: string;
   schools: SchoolOption[];
   prefill: Prefill | null;
   requested: boolean;
   residency: string;
   living: string;
-}) {
+}>) {
   const filled = prefill ? Object.entries(prefill.values) : [];
   return (
     <div className="border-border bg-surface-muted space-y-4 rounded-lg border px-4 py-4 sm:px-5">
@@ -59,7 +59,7 @@ export function PrefillPanel({
         </p>
       ) : null}
       {prefill ? (
-        <div role="status" className="space-y-2 text-sm">
+        <output className="block space-y-2 text-sm">
           {filled.length ? (
             <>
               <p className="flex flex-wrap items-center gap-2">
@@ -96,7 +96,7 @@ export function PrefillPanel({
             Published figures describe one academic year. Your annual increase assumption, not the
             school, sets later years.
           </p>
-        </div>
+        </output>
       ) : null}
     </div>
   );

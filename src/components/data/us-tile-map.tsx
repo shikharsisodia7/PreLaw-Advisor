@@ -65,20 +65,19 @@ const LAYOUT: Record<string, [number, number]> = {
 const COLS = 11;
 const ROWS = 8;
 
+function shadeLevel(n: number, max: number): number {
+  if (n === 0) return 0;
+  const share = n / max;
+  if (share > 0.66) return 5;
+  if (share > 0.4) return 4;
+  if (share > 0.2) return 3;
+  if (share > 0.08) return 2;
+  return 1;
+}
+
 /** Six shades from none to many; the text color travels with each shade in both themes. */
 function shade(n: number, max: number): { bg: string; fg: string } {
-  const level =
-    n === 0
-      ? 0
-      : n / max > 0.66
-        ? 5
-        : n / max > 0.4
-          ? 4
-          : n / max > 0.2
-            ? 3
-            : n / max > 0.08
-              ? 2
-              : 1;
+  const level = shadeLevel(n, max);
   return { bg: `var(--tile-${level})`, fg: `var(--tile-${level}-fg)` };
 }
 
@@ -86,12 +85,12 @@ export function UsTileMap({
   counts,
   hrefFor = (code) => `/schools?state=${code}`,
   caption = "Number of ABA-listed law schools in each state or territory. Select a state to see them.",
-}: {
+}: Readonly<{
   counts: { state: string; schools: number }[];
   /** Where a state's tile links to (defaults to the directory filtered to that state). */
   hrefFor?: (code: string) => string;
   caption?: ReactNode;
-}) {
+}>) {
   const byState = new Map(counts.map((c) => [c.state, c.schools]));
   const max = Math.max(1, ...counts.map((c) => c.schools));
   return (

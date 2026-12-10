@@ -32,7 +32,9 @@ const RESOURCES: { name: string; href: string; what: string }[] = [
   },
 ];
 
-export async function ScholarshipResources({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
+export async function ScholarshipResources({
+  headingLevel = 2,
+}: Readonly<{ headingLevel?: 2 | 3 }>) {
   const listings = await getDb()
     .select()
     .from(externalScholarships)

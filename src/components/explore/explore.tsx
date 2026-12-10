@@ -24,7 +24,7 @@ export function MastheadSearch({
   button = "Search",
   maxLength = 80,
   srOnlyLabel = false,
-}: {
+}: Readonly<{
   action: string;
   id: string;
   label: string;
@@ -36,7 +36,7 @@ export function MastheadSearch({
   button?: string;
   maxLength?: number;
   srOnlyLabel?: boolean;
-}) {
+}>) {
   return (
     <form method="get" action={action} role="search">
       <label htmlFor={id} className={cn("t-eyebrow text-fg-muted block", srOnlyLabel && "sr-only")}>
@@ -78,13 +78,13 @@ export function ExploreLayout({
   children,
   filtersLabel = "Filters",
   sticky = true,
-}: {
+}: Readonly<{
   filters: ReactNode;
   children: ReactNode;
   filtersLabel?: string;
   /** Keep the column in view while scrolling. Turn off for long filter lists. */
   sticky?: boolean;
-}) {
+}>) {
   return (
     <div className="page-x mt-8 grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
       <aside
@@ -108,13 +108,13 @@ export function ResultsHeader({
   meta,
   controls,
   className,
-}: {
+}: Readonly<{
   id?: string;
   title: ReactNode;
   meta?: ReactNode;
   controls?: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <div
       className={cn(
@@ -142,7 +142,7 @@ export function SortControl({
   id = "sort",
   name = "sort",
   label = "Order by",
-}: {
+}: Readonly<{
   action: string;
   value: string;
   options: { value: string; label: string }[];
@@ -150,7 +150,7 @@ export function SortControl({
   id?: string;
   name?: string;
   label?: string;
-}) {
+}>) {
   return (
     <LiveForm method="get" action={action} className="flex items-end gap-2">
       {Object.entries(hidden ?? {}).map(([k, v]) =>
@@ -185,11 +185,11 @@ export function ViewToggle({
   current,
   listHref,
   tableHref,
-}: {
+}: Readonly<{
   current: "list" | "table";
   listHref: string;
   tableHref: string;
-}) {
+}>) {
   const item = (v: "list" | "table", href: string, label: string, Icon: typeof List) => (
     <Link
       href={href}
@@ -222,11 +222,11 @@ export function AppliedFilters({
   chips,
   clearHref,
   className,
-}: {
+}: Readonly<{
   chips: { label: string; href: string }[];
   clearHref: string;
   className?: string;
-}) {
+}>) {
   if (!chips.length) return null;
   return (
     <div
@@ -257,11 +257,11 @@ export function Pager({
   page,
   pages,
   href,
-}: {
+}: Readonly<{
   page: number;
   pages: number;
   href: (page: number) => string;
-}) {
+}>) {
   if (pages <= 1) return null;
   return (
     <nav
@@ -297,11 +297,11 @@ export function KeyFacts({
   title = "Key facts",
   items,
   footer,
-}: {
+}: Readonly<{
   title?: string;
   items: { label: ReactNode; value: ReactNode; note?: ReactNode }[];
   footer?: ReactNode;
-}) {
+}>) {
   return (
     <section aria-label={title} className="bg-surface border-border rounded-lg border">
       <h2 className="t-eyebrow text-fg-muted border-border border-b px-5 py-3">{title}</h2>
@@ -325,10 +325,10 @@ export function KeyFacts({
 export function OnThisPage({
   sections,
   className,
-}: {
+}: Readonly<{
   sections: { id: string; label: string }[];
   className?: string;
-}) {
+}>) {
   return (
     <nav
       aria-label="On this page"

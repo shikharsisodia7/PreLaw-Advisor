@@ -6,6 +6,12 @@ import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, Input } from "@/components/ui/form";
 
+/** A text field's value; every field read here is a password input, so it is always a string. */
+function formText(fd: FormData, name: string): string {
+  const v = fd.get(name);
+  return typeof v === "string" ? v : "";
+}
+
 export function ChangePasswordForm() {
   const [msg, setMsg] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -16,14 +22,14 @@ export function ChangePasswordForm() {
         e.preventDefault();
         const form = e.currentTarget;
         const fd = new FormData(form);
-        const newPassword = String(fd.get("new"));
-        if (newPassword !== String(fd.get("confirm"))) {
+        const newPassword = formText(fd, "new");
+        if (newPassword !== formText(fd, "confirm")) {
           setMsg({ tone: "error", text: "New passwords don't match." });
           return;
         }
         setBusy(true);
         const { error } = await authClient.changePassword({
-          currentPassword: String(fd.get("current")),
+          currentPassword: formText(fd, "current"),
           newPassword,
           revokeOtherSessions: true,
         });
@@ -81,7 +87,7 @@ export function ChangePasswordForm() {
   );
 }
 
-export function AccountDeletion({ email }: { email: string }) {
+export function AccountDeletion({ email }: Readonly<{ email: string }>) {
   const [typed, setTyped] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);

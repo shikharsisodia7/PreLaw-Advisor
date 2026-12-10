@@ -19,7 +19,7 @@ const n = (v: string | number | null) => (v === null ? null : Number(v));
  * The compared schools on one shared scale per measure, so a difference is visible before it is
  * read. It describes each school's published figures and never orders or scores the schools.
  */
-export function CompareCharts({ schools }: { schools: D[] }) {
+export function CompareCharts({ schools }: Readonly<{ schools: D[] }>) {
   const blocks: {
     title: string;
     note: string;

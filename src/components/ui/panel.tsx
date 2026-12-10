@@ -17,7 +17,7 @@ export function Panel({
   className,
   bodyClassName,
   flush = false,
-}: {
+}: Readonly<{
   id: string;
   title: ReactNode;
   description?: ReactNode;
@@ -27,7 +27,7 @@ export function Panel({
   bodyClassName?: string;
   /** Let tables and lists run to the panel's edges. */
   flush?: boolean;
-}) {
+}>) {
   const act =
     action && typeof action === "object" && "href" in (action as object) ? (
       <Link
@@ -66,13 +66,13 @@ export function ProgressBar({
   label,
   className,
   tone = "primary",
-}: {
+}: Readonly<{
   /** 0–100 */
   value: number;
   label: string;
   className?: string;
   tone?: "primary" | "success";
-}) {
+}>) {
   const v = Math.max(0, Math.min(100, Math.round(value)));
   return (
     <div
@@ -94,7 +94,10 @@ export function ProgressBar({
 export type Completion = "complete" | "started" | "empty";
 
 /** The completion mark used in section lists and the sidebar. Text, not color, carries it. */
-export function CompletionMark({ state, className }: { state: Completion; className?: string }) {
+export function CompletionMark({
+  state,
+  className,
+}: Readonly<{ state: Completion; className?: string }>) {
   const cls = cn("h-5 w-5 shrink-0", className);
   if (state === "complete")
     return (
@@ -122,10 +125,10 @@ export function CompletionMark({ state, className }: { state: Completion; classN
 export function FactList({
   items,
   className,
-}: {
+}: Readonly<{
   items: { label: ReactNode; value: ReactNode; note?: ReactNode }[];
   className?: string;
-}) {
+}>) {
   return (
     <dl className={cn("divide-border divide-y text-[0.9375rem]", className)}>
       {items.map((it, i) => (

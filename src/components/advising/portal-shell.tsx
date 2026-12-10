@@ -36,11 +36,11 @@ function ownsLayout(pathname: string) {
 export function AdvisorPortalFrame({
   identity,
   children,
-}: {
+}: Readonly<{
   /** "Display name · Role", shown beside the tabs on wide screens. */
   identity: string;
   children: ReactNode;
-}) {
+}>) {
   const pathname = usePathname();
   const bare = ownsLayout(pathname);
   return (

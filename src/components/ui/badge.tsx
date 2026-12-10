@@ -18,12 +18,12 @@ export function Badge({
   children,
   className,
   icon,
-}: {
+}: Readonly<{
   tone?: Tone;
   children: ReactNode;
   className?: string;
   icon?: ReactNode;
-}) {
+}>) {
   return (
     <span
       className={cn(

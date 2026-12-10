@@ -19,9 +19,9 @@ const KINDS: [string, string][] = [
 
 export function DocumentUploader({
   applications,
-}: {
+}: Readonly<{
   applications: { id: string; label: string }[];
-}) {
+}>) {
   const [msg, setMsg] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -106,7 +106,7 @@ export function DocumentUploader({
   );
 }
 
-export function DeleteDocumentButton({ id, title }: { id: string; title: string }) {
+export function DeleteDocumentButton({ id, title }: Readonly<{ id: string; title: string }>) {
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   return (

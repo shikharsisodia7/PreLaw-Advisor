@@ -60,13 +60,13 @@ export function FilterPanel({
   view,
   facets,
   hasQuery,
-}: {
+}: Readonly<{
   filters: ExploreFilters;
   sort: string;
   view: "list" | "map";
   facets: Facets;
   hasQuery: boolean;
-}) {
+}>) {
   const active = appliedCount(filters);
   const clearHref = view === "map" ? "/schools?view=map" : "/schools";
   return (
@@ -87,11 +87,7 @@ export function FilterPanel({
         {view === "map" ? <input type="hidden" name="view" value="map" /> : null}
 
         <div className="border-rule flex items-center justify-between gap-3 border-b-2 pb-3">
-          <p className="text-fg-muted text-[0.8125rem]">
-            {active > 0
-              ? `${active} ${active === 1 ? "filter" : "filters"} applied`
-              : "Every school is shown"}
-          </p>
+          <p className="text-fg-muted text-[0.8125rem]">{activeFiltersText(active)}</p>
           {active > 0 ? (
             <Link href={clearHref} className="link text-[0.8125rem] font-bold">
               Clear filters
@@ -339,7 +335,7 @@ function Range({
   max,
   step,
   placeholder,
-}: {
+}: Readonly<{
   legend: string;
   minName: string;
   maxName: string;
@@ -347,7 +343,7 @@ function Range({
   max?: number;
   step: string;
   placeholder: [string, string];
-}) {
+}>) {
   return (
     <fieldset className="min-w-0">
       <legend className="text-fg mb-1 text-[0.8125rem] font-semibold">{legend}</legend>
@@ -387,12 +383,12 @@ function Minimum({
   name,
   label,
   value,
-}: {
+}: Readonly<{
   id: string;
   name: string;
   label: string;
   value?: number;
-}) {
+}>) {
   return (
     <div>
       <FilterLabel htmlFor={id}>{label}</FilterLabel>
@@ -411,20 +407,15 @@ function Minimum({
   );
 }
 
-/** The filters in force, each a link that removes it. */
-export function ActiveChips({
-  filters,
-  sort,
-  view,
-  facets,
-}: {
-  filters: ExploreFilters;
-  sort: string;
-  view: "list" | "map";
-  facets: Facets;
-}) {
-  type Chip = { label: string; drop: Key[] };
-  const f = filters;
+type Chip = { label: string; drop: Key[] };
+
+function activeFiltersText(active: number): string {
+  if (active <= 0) return "Every school is shown";
+  return `${active} ${active === 1 ? "filter" : "filters"} applied`;
+}
+
+/** Location, control, ABA status and program-format chips, in display order. */
+function basicChips(f: ExploreFilters): Chip[] {
   const chips: Chip[] = [];
   if (f.states?.length)
     chips.push({
@@ -440,17 +431,23 @@ export function ActiveChips({
   if (f.distance) chips.push({ label: "Distance J.D.", drop: ["distance"] });
   if (f.greReported) chips.push({ label: "Enrolled GRE-admitted students", drop: ["greReported"] });
   if (f.earlyDecision) chips.push({ label: "Early Decision", drop: ["earlyDecision"] });
+  return chips;
+}
+
+function rangeLabel(name: string, lo: number | undefined, hi: number | undefined): string {
+  if (lo !== undefined && hi !== undefined) return `${name} ${lo}–${hi}`;
+  if (lo !== undefined) return `${name} ≥ ${lo}`;
+  return `${name} ≤ ${hi}`;
+}
+
+/** Numeric range and minimum chips, in display order. */
+function rangeChips(f: ExploreFilters): Chip[] {
+  const chips: Chip[] = [];
   const range = (name: string, keys: [Key, Key]) => {
     const lo = f[keys[0]] as number | undefined;
     const hi = f[keys[1]] as number | undefined;
     if (lo === undefined && hi === undefined) return;
-    const label =
-      lo !== undefined && hi !== undefined
-        ? `${name} ${lo}–${hi}`
-        : lo !== undefined
-          ? `${name} ≥ ${lo}`
-          : `${name} ≤ ${hi}`;
-    chips.push({ label, drop: keys });
+    chips.push({ label: rangeLabel(name, lo, hi), drop: keys });
   };
   range("LSAT", ["lsatMin", "lsatMax"]);
   range("GPA", ["gpaMin", "gpaMax"]);
@@ -464,6 +461,12 @@ export function ActiveChips({
     chips.push({ label: `Bar-required jobs ≥ ${f.employmentPctMin}%`, drop: ["employmentPctMin"] });
   if (f.grantsPctMin !== undefined)
     chips.push({ label: `With grants ≥ ${f.grantsPctMin}%`, drop: ["grantsPctMin"] });
+  return chips;
+}
+
+/** Area of law and program chips, in display order. */
+function programChips(f: ExploreFilters, facets: Facets): Chip[] {
+  const chips: Chip[] = [];
   if (f.area)
     chips.push({
       label: `Area: ${facets.areaNames.find((a) => a.slug === f.area)?.name ?? f.area}`,
@@ -476,6 +479,23 @@ export function ActiveChips({
     });
   if (f.pairing) chips.push({ label: `Joint degree: ${f.pairing}`, drop: ["pairing"] });
   if (f.program) chips.push({ label: `Program: ${f.program}`, drop: ["program"] });
+  return chips;
+}
+
+/** The filters in force, each a link that removes it. */
+export function ActiveChips({
+  filters,
+  sort,
+  view,
+  facets,
+}: Readonly<{
+  filters: ExploreFilters;
+  sort: string;
+  view: "list" | "map";
+  facets: Facets;
+}>) {
+  const f = filters;
+  const chips = [...basicChips(f), ...rangeChips(f), ...programChips(f, facets)];
   if (!chips.length) return null;
   const extra = {
     sort: sort === "name" ? undefined : sort,

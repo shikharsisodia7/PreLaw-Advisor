@@ -26,10 +26,10 @@ export type CompareSection = {
 export function CompareTable({
   columns,
   sections,
-}: {
+}: Readonly<{
   columns: CompareColumn[];
   sections: CompareSection[];
-}) {
+}>) {
   const stickyCol =
     "bg-surface sticky left-0 z-10 shadow-[inset_-1px_0_0_var(--border)] lg:shadow-none";
   return (

@@ -17,13 +17,13 @@ export function ProfileBand({
   facts,
   website,
   actions,
-}: {
+}: Readonly<{
   name: string;
   location: string;
   facts: { label: string; value: ReactNode }[];
   website: string | null;
   actions: ReactNode;
-}) {
+}>) {
   return (
     <header className="field-hero masthead">
       <div className="page-x pt-6 pb-20 sm:pt-7 sm:pb-24">
@@ -85,7 +85,10 @@ export type KeyFactItem = {
  * The key-facts panel: the headline published figures, each with the year it describes, its
  * source and "Not reported" when the school has no verified value.
  */
-export function KeyFacts({ items, footnote }: { items: KeyFactItem[]; footnote: ReactNode }) {
+export function KeyFacts({
+  items,
+  footnote,
+}: Readonly<{ items: KeyFactItem[]; footnote: ReactNode }>) {
   return (
     <section aria-label="Key facts" className="page-x relative -mt-14 sm:-mt-16">
       <dl className="border-border bg-surface shadow-card grid grid-cols-2 rounded-lg border sm:grid-cols-3 lg:grid-cols-6">
@@ -150,11 +153,11 @@ export function ProfileTabs({
   tabs,
   current,
   href,
-}: {
+}: Readonly<{
   tabs: readonly { key: string; label: string }[];
   current: string;
   href: (key: string) => string;
-}) {
+}>) {
   return (
     <nav
       aria-label="School sections"

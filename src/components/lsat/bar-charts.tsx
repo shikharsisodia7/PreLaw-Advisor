@@ -8,7 +8,7 @@ import { monthDay } from "@/lib/lsat/dates";
  * a text summary, and the caller passes an equivalent table.
  */
 
-function TableDisclosure({ children }: { children: ReactNode }) {
+function TableDisclosure({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <details className="mt-3 text-sm">
       <summary className="text-primary cursor-pointer font-semibold underline-offset-4 hover:underline">
@@ -25,19 +25,19 @@ export function WeeklyMinutesChart({
   goal,
   summary,
   table,
-}: {
+}: Readonly<{
   weeks: { week: string; actual: number }[];
   goal: number | null;
   summary: string;
   table: ReactNode;
-}) {
+}>) {
   const uid = useId();
   const W = 640;
   const H = 220;
   const pad = { l: 44, r: 12, t: 14, b: 30 };
   const max = Math.max(goal ?? 0, ...weeks.map((w) => w.actual), 60);
   const ticks = niceTicks(0, max, 4);
-  const top = Math.max(max, ticks[ticks.length - 1] ?? max);
+  const top = Math.max(max, ticks.at(-1) ?? max);
   const y = (v: number) => H - pad.b - (v / top) * (H - pad.t - pad.b);
   const band = (W - pad.l - pad.r) / Math.max(weeks.length, 1);
   const bw = Math.max(2, Math.min(36, band * 0.7));
@@ -133,12 +133,12 @@ export function ScoreBars({
   rows,
   summary,
   table,
-}: {
+}: Readonly<{
   title: string;
   rows: { label: string; value: number | null; note: string }[];
   summary: string;
   table: ReactNode;
-}) {
+}>) {
   const uid = useId();
   const W = 640;
   const rowH = 34;

@@ -16,13 +16,13 @@ export function CardHeader({
   action,
   as: As = "h2",
   id,
-}: {
+}: Readonly<{
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
   as?: "h2" | "h3";
   id?: string;
-}) {
+}>) {
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
@@ -44,12 +44,12 @@ export function StatTile({
   value,
   sub,
   className,
-}: {
+}: Readonly<{
   label: ReactNode;
   value: ReactNode;
   sub?: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <div className={cn("border-border bg-surface rounded-lg border px-4 py-4", className)}>
       <div className="t-eyebrow text-fg-muted">{label}</div>

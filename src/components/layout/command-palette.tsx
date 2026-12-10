@@ -67,7 +67,7 @@ const PAGES: Item[] = [
  * Quick search: press Ctrl+K (or ⌘K, or "/") anywhere to jump to a school, an area of law or a
  * page. It uses the platform's modal dialog, so focus is trapped and Escape closes it.
  */
-export function CommandPalette({ variant = "icon" }: { variant?: "icon" | "utility" }) {
+export function CommandPalette({ variant = "icon" }: Readonly<{ variant?: "icon" | "utility" }>) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
