@@ -48,7 +48,7 @@ See `docs/pilot.md` for the full table. In short:
 
 1. **Scope.** A pilot for invited students and advisors, or a service for all students.
 2. **Hosting.** Keep the current Vercel and Neon setup under the institution's own accounts, or
-   move to institution-managed infrastructure. Both work: the app needs Node.js 24+, Postgres 17+
+   move to institution-managed infrastructure. Both work: the app needs Node.js 22+, Postgres 17+
    and an SMTP-compatible or Resend email sender.
 3. **Sign-in.** Email and password today. Campus single sign-on (SAML or OIDC) would be new work.
 4. **Privacy review.** Whether student workspace data counts as education records for the
