@@ -75,6 +75,35 @@ describe("robots.txt", () => {
     expect(isPathAllowed(star, "/private/public/a")).toBe(true);
     expect(parseRobots("User-agent: *\nCrawl-delay: 5").crawlDelayMs).toBe(5000);
   });
+  it("combines every group that applies to the agent (RFC 9309 §2.2.1)", () => {
+    // Shape of a real school's file: a blanket `Disallow: /` group for `*`, named crawlers
+    // allowed, then a second `*` group that allows the site. Allow and disallow of the same
+    // length tie, and a tie allows.
+    const twoStar = parseRobots(
+      [
+        "User-agent: *",
+        "Disallow: /",
+        "",
+        "User-agent: GPTBot",
+        "Allow: /",
+        "",
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /wp-admin/",
+        "Crawl-delay: 2",
+      ].join("\n"),
+    );
+    expect(isPathAllowed(twoStar, "/admissions/")).toBe(true);
+    expect(isPathAllowed(twoStar, "/wp-admin/x")).toBe(false);
+    expect(twoStar.crawlDelayMs).toBe(2000);
+    // A single `Disallow: /` group still refuses everything.
+    expect(isPathAllowed(parseRobots("User-agent: *\nDisallow: /"), "/admissions/")).toBe(false);
+    // A group naming the agent replaces the `*` groups entirely.
+    const named = parseRobots(
+      "User-agent: *\nAllow: /\n\nUser-agent: PreLawAdvisorBot\nDisallow: /",
+    );
+    expect(isPathAllowed(named, "/admissions/")).toBe(false);
+  });
 });
 
 describe("document validation", () => {

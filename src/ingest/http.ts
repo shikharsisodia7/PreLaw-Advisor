@@ -207,12 +207,17 @@ export function parseRobots(text: string, agentToken = "prelawadvisorbot"): Robo
     lastWasAgent = false;
     if (current) applyRobotsRule(current, field, value);
   }
-  const specific = groups.find((g) => g.agents.some((a) => a !== "*" && agentToken.includes(a)));
-  const wildcard = groups.find((g) => g.agents.includes("*"));
-  const g = specific ?? wildcard;
-  return g
-    ? { allow: g.allow, disallow: g.disallow, crawlDelayMs: g.delay }
-    : { allow: [], disallow: [], crawlDelayMs: null };
+  // RFC 9309 §2.2.1: every group that names our agent applies, combined into one; only when
+  // none does, every `*` group applies, combined.
+  const specific = groups.filter((g) => g.agents.some((a) => a !== "*" && agentToken.includes(a)));
+  const chosen = specific.length ? specific : groups.filter((g) => g.agents.includes("*"));
+  if (!chosen.length) return { allow: [], disallow: [], crawlDelayMs: null };
+  const delays = chosen.map((g) => g.delay).filter((d): d is number => d !== null);
+  return {
+    allow: chosen.flatMap((g) => g.allow),
+    disallow: chosen.flatMap((g) => g.disallow),
+    crawlDelayMs: delays.length ? Math.max(...delays) : null,
+  };
 }
 
 function patternToRegex(pattern: string): RegExp {
