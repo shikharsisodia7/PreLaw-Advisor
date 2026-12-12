@@ -206,6 +206,8 @@ export function DocNote({
 export const ABOUT_LINKS: SectionNavLink[] = [
   { href: "/about", label: "About PreLaw Advisor" },
   { href: "/methodology", label: "Data & methodology" },
+  { href: "/for-advisors", label: "For pre-law advisors" },
+  { href: "/for-institutions", label: "For law schools & institutions" },
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms of use" },
 ];
