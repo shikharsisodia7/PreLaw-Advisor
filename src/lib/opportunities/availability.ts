@@ -1,4 +1,4 @@
-import type { Availability, DeadlineKind } from "@/db/schema/opportunities";
+import type { Availability, DeadlineKind, Recurrence } from "@/db/schema/opportunities";
 import { DEFAULT_TIME_ZONE, daysUntil, formatDateOnly, todayIn } from "@/lib/deadlines";
 
 /*
@@ -9,6 +9,9 @@ import { DEFAULT_TIME_ZONE, daysUntil, formatDateOnly, todayIn } from "@/lib/dea
  *   source's verification window; otherwise the reader sees when it was last verified and is
  *   sent to the official page.
  * - No deadline published renders "Not published", never a guess.
+ * - A recurring program is "accepting" only when its current cycle was verified open within the
+ *   window. Otherwise it is shown as a recurring program (between cycles, or not confirmed open),
+ *   never as accepting.
  */
 
 export const DEFAULT_VERIFICATION_WINDOW_DAYS = 30;
@@ -20,10 +23,21 @@ export type AvailabilityInput = {
   deadline: string | null;
   lastVerifiedAt: Date | string | null;
   verificationStatus: string;
+  /** Missing on older callers: treated as "unknown". */
+  recurrence?: Recurrence | null;
+  /** The cycle the deadline belongs to ("Summer 2027"), when published. */
+  cycle?: string | null;
 };
 
 export type AvailabilityDisplay = {
-  kind: "deadline_passed" | "accepting" | "upcoming" | "closed" | "check_official" | "not_verified";
+  kind:
+    | "deadline_passed"
+    | "accepting"
+    | "upcoming"
+    | "closed"
+    | "recurring"
+    | "check_official"
+    | "not_verified";
   label: string;
   /** Longer sentence for detail pages. */
   detail: string;
@@ -73,6 +87,17 @@ export function displayAvailability(
     ? `Last verified ${formatDateOnly(verifiedOn)} — check the official page`
     : "Not verified — check the official page";
 
+  const recurring = input.recurrence === "recurring";
+  const cycle = input.cycle ? ` ${input.cycle}` : "";
+  if (recurring && (deadlinePassed(input, opts.today) || input.availability === "closed"))
+    return {
+      kind: "recurring",
+      label: "Recurring program — current cycle closed",
+      detail: deadlinePassed(input, opts.today)
+        ? `The${cycle} deadline (${formatDateOnly(input.deadline)}) has passed. The program runs each cycle; check the official page for when the next one opens.`
+        : `The${cycle || " current"} cycle was recorded closed. The program runs each cycle; check the official page for when the next one opens.`,
+      tone: "info",
+    };
   if (deadlinePassed(input, opts.today))
     return {
       kind: "deadline_passed",
@@ -101,7 +126,16 @@ export function displayAvailability(
     return {
       kind: "upcoming",
       label: "Not yet open",
-      detail: `When verified on ${formatDateOnly(verifiedOn)}, applications had not opened yet.`,
+      detail: `When verified on ${formatDateOnly(verifiedOn)}, applications${cycle ? ` for${cycle}` : ""} had not opened yet.`,
+      tone: "info",
+    };
+  if (recurring)
+    return {
+      kind: "recurring",
+      label: "Recurring program — check the current cycle",
+      detail: verifiedOn
+        ? `The program runs each cycle. When a reviewer read the official page on ${formatDateOnly(verifiedOn)}, it did not confirm an open application period${input.availability === "accepting" ? " recently enough to show it as accepting" : ""}. Check the official page before applying.`
+        : "The program runs each cycle, but no one has verified the current application period. Check the official page.",
       tone: "info",
     };
   if (verifiedOn)
@@ -117,6 +151,39 @@ export function displayAvailability(
     detail: "No one has verified whether applications are open. Check the official page.",
     tone: "warning",
   };
+}
+
+/*
+ * One status per listing for filters and counts (the SQL in src/server/opportunities.ts mirrors
+ * this rule exactly; see `listingStatusSql`).
+ *
+ * - accepting:   verified open within the window, deadline (if any) not passed
+ * - upcoming:    verified not yet open, or a recurring program that is not confirmed open now
+ *                (between cycles, closed for this cycle, or not re-verified recently)
+ * - unconfirmed: a one-time or unknown-recurrence listing whose open status is not confirmed
+ * - closed:      a one-time or unknown-recurrence listing recorded closed or past its deadline
+ */
+export const LISTING_STATUSES = ["accepting", "upcoming", "unconfirmed", "closed"] as const;
+export type ListingStatus = (typeof LISTING_STATUSES)[number];
+export const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
+  accepting: "Accepting applications",
+  upcoming: "Upcoming or recurring",
+  unconfirmed: "Open status not confirmed",
+  closed: "Closed",
+};
+
+export function listingStatus(
+  input: AvailabilityInput,
+  opts: { today: string; windowDays?: number | null; timeZone?: string },
+): ListingStatus {
+  const windowDays = opts.windowDays ?? DEFAULT_VERIFICATION_WINDOW_DAYS;
+  const recurring = input.recurrence === "recurring";
+  if (deadlinePassed(input, opts.today) || input.availability === "closed")
+    return recurring ? "upcoming" : "closed";
+  const fresh = verifiedWithinWindow(input, opts.today, windowDays, opts.timeZone);
+  if (input.availability === "accepting" && fresh) return "accepting";
+  if (input.availability === "upcoming" && fresh) return "upcoming";
+  return recurring ? "upcoming" : "unconfirmed";
 }
 
 /*
@@ -149,7 +216,19 @@ export function listingClosure(
 }
 
 /** One sentence for a closed or expired listing, with the date (date-only formatting). */
-export function closureNotice(c: ListingClosure): { title: string; detail: string } {
+export function closureNotice(
+  c: ListingClosure,
+  opts: { recurring?: boolean } = {},
+): { title: string; detail: string } {
+  if (opts.recurring)
+    return {
+      title:
+        c.kind === "expired"
+          ? `This cycle's deadline passed on ${formatDateOnly(c.date)}`
+          : "This cycle is closed",
+      detail:
+        "This is a recurring program: it runs again in later cycles, but it is not accepting applications for the cycle recorded here. Check the organization's own page for when the next cycle opens.",
+    };
   if (c.kind === "expired")
     return {
       title: `Deadline passed on ${formatDateOnly(c.date)}`,
@@ -171,7 +250,8 @@ export function displayDeadline(input: {
 }): string {
   if (input.deadlineKind === "fixed" && input.deadline) return formatDateOnly(input.deadline);
   if (input.deadlineKind === "rolling") return "Rolling";
-  return "Not published";
+  // The page gives timing without a dated deadline ("Fall: July 1"); its wording is shown below.
+  return input.deadlineText ? "No dated deadline" : "Not published";
 }
 
 /** Next re-verification date: `today` plus `days` (date-only arithmetic). */

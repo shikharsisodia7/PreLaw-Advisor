@@ -218,6 +218,13 @@
       "when": 1790620024000,
       "tag": "0030_goals_follow_up",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1790620033000,
+      "tag": "0033_opportunity_cycles",
+      "breakpoints": true
     }
   ]
 }

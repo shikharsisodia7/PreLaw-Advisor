@@ -11,6 +11,7 @@ import {
   COMMITMENT_LABELS,
   COMPENSATION_LABELS,
   EMPLOYER_TYPE_LABELS,
+  RECURRENCE_LABELS,
   SAVED_STATUS_LABELS,
   TERM_LABELS,
   UNDERGRAD_LABELS,
@@ -39,10 +40,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const o = await getPublishedOpportunity(slug);
   if (!o) notFound();
   const closure = listingClosure(o, todayIn(DEFAULT_TIME_ZONE));
+  const recurring = o.recurrence === "recurring";
   return {
-    title: `${closure ? "Closed: " : ""}${o.title} — ${o.organization}`,
+    title: `${closure && !recurring ? "Closed: " : ""}${o.title} — ${o.organization}`,
     description: `${labelOf(CATEGORY_LABELS, o.category)} at ${o.organization}. ${
-      closure ? `${closureNotice(closure).title}.` : "Verified against the official page."
+      closure
+        ? `${closureNotice(closure, { recurring }).title}.`
+        : "Verified against the official page."
     }`,
   };
 }
@@ -96,7 +100,9 @@ export default async function OpportunityPage({
   const applyHref = safeExternalUrl(o.applicationUrl) ?? safeExternalUrl(o.sourceUrl);
   // Closed or expired listings stay reachable (saved links keep working) and say so first.
   const closure = listingClosure(o, today);
-  const notice = closure ? closureNotice(closure) : null;
+  const notice = closure
+    ? closureNotice(closure, { recurring: o.recurrence === "recurring" })
+    : null;
 
   return (
     <div className="bg-band pb-24">
@@ -170,6 +176,8 @@ export default async function OpportunityPage({
                 <Row label="Deadline">
                   <DeadlineText listing={o} />
                 </Row>
+                <Row label="Application cycle">{o.cycle ?? notPublished}</Row>
+                <Row label="Program schedule">{labelOf(RECURRENCE_LABELS, o.recurrence)}</Row>
                 {o.areas.length ? (
                   <Row label="Areas of law">
                     {o.areas.map((a, i) => (

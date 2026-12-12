@@ -51,6 +51,8 @@ export const OPPORTUNITY_CATEGORIES = [
   "compliance_internship",
   "regulatory_affairs",
   "summer_fellowship",
+  "prelaw_pipeline",
+  "court_volunteer",
   "other",
 ] as const;
 export type OpportunityCategory = (typeof OPPORTUNITY_CATEGORIES)[number];
@@ -91,6 +93,8 @@ export type Compensation =
 export type Commitment = "full_time" | "part_time" | "varies" | "unknown";
 export type DeadlineKind = "fixed" | "rolling" | "not_published";
 export type Availability = "accepting" | "upcoming" | "closed" | "unknown";
+/** Whether the program runs again each cycle (drizzle/0033). */
+export type Recurrence = "recurring" | "one_time" | "unknown";
 export type PublicationStatus =
   "draft" | "in_review" | "published" | "unpublished" | "rejected" | "archived";
 export type CandidateOrigin = "discovery" | "student_suggestion" | "admin_entry" | "reverification";
@@ -117,7 +121,17 @@ export type ReviewAction =
   | "report_received"
   | "edit_proposed"
   | "edit_approved"
-  | "edit_rejected";
+  | "edit_rejected"
+  | "expired";
+export type SavedOpportunityStatus =
+  | "interested"
+  | "applying"
+  | "applied"
+  | "interviewing"
+  | "offer"
+  | "accepted"
+  | "not_selected"
+  | "not_pursuing";
 export type RevisionStatus = "pending" | "approved" | "rejected" | "superseded";
 /** Results an automated fetch can record (never "closed": only a person closes a listing). */
 export type AutoCheckResult = Exclude<VerificationResult, "closed">;
@@ -187,6 +201,12 @@ export const legalOpportunities = pgTable(
     deadline: date("deadline"),
     deadlineKind: text("deadline_kind").$type<DeadlineKind>().notNull().default("not_published"),
     deadlineText: text("deadline_text"),
+    /** The application cycle the deadline belongs to, as the page names it ("Summer 2027"). */
+    cycle: text("cycle"),
+    /** A recurring program is never "accepting" unless its current cycle was verified open. */
+    recurrence: text("recurrence").$type<Recurrence>().notNull().default("unknown"),
+    /** When the automated expiration job closed the listing (fixed deadline passed). */
+    expiredAt: ts("expired_at"),
     applicationUrl: text("application_url"),
     sourceUrl: text("source_url").notNull(),
     sourceId: uuid("source_id").references(() => opportunitySources.id, { onDelete: "set null" }),
@@ -351,11 +371,12 @@ export const savedOpportunities = pgTable(
     opportunityId: uuid("opportunity_id")
       .notNull()
       .references(() => legalOpportunities.id, { onDelete: "cascade" }),
-    status: text("status")
-      .$type<"interested" | "applying" | "applied" | "not_pursuing">()
-      .notNull()
-      .default("interested"),
+    status: text("status").$type<SavedOpportunityStatus>().notNull().default("interested"),
     notes: text("notes"),
+    /** The student's own target date (date-only), e.g. when they plan to submit. */
+    ownDeadline: date("own_deadline"),
+    /** When the student says they applied (date-only). */
+    appliedOn: date("applied_on"),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },

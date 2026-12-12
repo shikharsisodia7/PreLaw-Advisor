@@ -10,6 +10,8 @@ import {
   type FetchStatus,
   type OpportunityCategory,
   type PublicationStatus,
+  type Recurrence,
+  type SavedOpportunityStatus,
   type ReviewAction,
   type SourceType,
   type VerificationResult,
@@ -52,6 +54,8 @@ export const CATEGORY_LABELS: Record<OpportunityCategory, string> = {
   compliance_internship: "Compliance internship",
   regulatory_affairs: "Regulatory affairs",
   summer_fellowship: "Summer fellowship",
+  prelaw_pipeline: "Pre-law pipeline program",
+  court_volunteer: "Court volunteer program",
   other: "Other",
 };
 
@@ -88,6 +92,10 @@ export const CATEGORY_DESCRIPTIONS: Record<OpportunityCategory, string> = {
   compliance_internship: "Internships in an organization's compliance function.",
   regulatory_affairs: "Roles working with government regulation and regulators.",
   summer_fellowship: "Structured summer fellowships with a legal or policy focus.",
+  prelaw_pipeline:
+    "Programs that prepare undergraduates for law school: workshops, LSAT preparation, mentoring and application support.",
+  court_volunteer:
+    "Volunteer programs run by or for courts, such as self-help centers and court-appointed advocate programs.",
   other: "Experiences that do not fit another category.",
 };
 
@@ -181,6 +189,13 @@ export const DEADLINE_KIND_LABELS: Record<DeadlineKind, string> = {
   not_published: "Not published",
 };
 
+export const RECURRENCES = ["recurring", "one_time", "unknown"] as const;
+export const RECURRENCE_LABELS: Record<Recurrence, string> = {
+  recurring: "Recurring program (runs each cycle)",
+  one_time: "One-time posting",
+  unknown: "Not stated",
+};
+
 export const AVAILABILITIES = ["accepting", "upcoming", "closed", "unknown"] as const;
 export const AVAILABILITY_LABELS: Record<Availability, string> = {
   accepting: "Accepting applications",
@@ -251,6 +266,7 @@ export const REVIEW_ACTION_LABELS: Record<ReviewAction, string> = {
   edit_proposed: "Edit proposed (awaiting administrator)",
   edit_approved: "Proposed edit approved",
   edit_rejected: "Proposed edit rejected",
+  expired: "Closed automatically (deadline passed)",
 };
 
 /**
@@ -265,14 +281,36 @@ export const AUTO_CHECK_RESULT_LABELS: Record<AutoCheckResult, string> = {
   blocked: "Blocked (robots.txt or access denied)",
 };
 
-export const SAVED_STATUSES = ["interested", "applying", "applied", "not_pursuing"] as const;
+export const SAVED_STATUSES = [
+  "interested",
+  "applying",
+  "applied",
+  "interviewing",
+  "offer",
+  "accepted",
+  "not_selected",
+  "not_pursuing",
+] as const satisfies readonly SavedOpportunityStatus[];
 export type SavedStatus = (typeof SAVED_STATUSES)[number];
 export const SAVED_STATUS_LABELS: Record<SavedStatus, string> = {
   interested: "Interested",
-  applying: "Applying",
+  applying: "Preparing an application",
   applied: "Applied",
+  interviewing: "Interviewing",
+  offer: "Offer received",
+  accepted: "Accepted",
+  not_selected: "Not selected",
   not_pursuing: "Not pursuing",
 };
+/** Statuses after which the listing's own deadline no longer matters to the student. */
+export const SAVED_DONE_STATUSES: readonly SavedStatus[] = [
+  "applied",
+  "interviewing",
+  "offer",
+  "accepted",
+  "not_selected",
+  "not_pursuing",
+];
 
 export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
   employer_page: "Employer's own page",
