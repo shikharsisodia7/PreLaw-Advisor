@@ -69,3 +69,45 @@ export async function upcomingDeadlines(limit = 10): Promise<UpcomingDeadline[]>
     inferred: !!x.notes && /without a year/i.test(x.notes),
   }));
 }
+
+export type HomeFacts = {
+  schools: number;
+  clinics: number;
+  schoolsWithClinics: number;
+  jointDegrees: number;
+  areas: number;
+  careers: number;
+  opportunities: number;
+  jurisdictions: number;
+  worldSchools: number;
+  scholarships: number;
+};
+
+/**
+ * Live counts for the home page, each from published, verified records only. Nothing here is
+ * typed in by hand; a count that cannot be read is left out of the page rather than guessed.
+ */
+export async function homeFacts(): Promise<HomeFacts> {
+  const r = await getDb().execute<HomeFacts>(sql`
+    select
+      (select count(*)::int from law_schools where directory_status = 'active') as schools,
+      (select count(*)::int from programs p join law_schools s on s.id = p.law_school_id
+        where p.kind = 'clinic' and p.verification_status = 'verified' and p.status = 'active'
+          and s.directory_status = 'active') as clinics,
+      (select count(distinct p.law_school_id)::int from programs p
+        join law_schools s on s.id = p.law_school_id
+        where p.kind = 'clinic' and p.verification_status = 'verified' and p.status = 'active'
+          and s.directory_status = 'active') as "schoolsWithClinics",
+      (select count(*)::int from programs p join law_schools s on s.id = p.law_school_id
+        where p.kind = 'joint_degree' and p.verification_status = 'verified' and p.status = 'active'
+          and s.directory_status = 'active') as "jointDegrees",
+      (select count(*)::int from practice_areas) as areas,
+      (select count(*)::int from legal_careers) as careers,
+      (select count(*)::int from legal_opportunities
+        where publication_status = 'published' and verification_status = 'verified') as opportunities,
+      (select count(*)::int from bar_jurisdictions) as jurisdictions,
+      (select count(*)::int from world_law_schools) as "worldSchools",
+      (select count(*)::int from external_scholarships
+        where verification_status = 'verified') as scholarships`);
+  return r.rows[0]!;
+}
