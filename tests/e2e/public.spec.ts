@@ -87,20 +87,35 @@ test("comparison shows schools side by side without a winner", async ({ page }) 
 test("home page leads to the four starting points", async ({ page }) => {
   await page.goto("/");
   const main = page.locator("main");
-  await expect(main.getByRole("link", { name: /Browse all \d+ schools/ })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Explore law schools" })).toBeVisible();
+  // One unified journey panel with four stages.
+  await expect(main.getByRole("heading", { level: 3, name: /^Stage [1-4]:/ })).toHaveCount(4);
   await main.getByRole("link", { name: /All \d+ areas of law/ }).click();
   await expect(page).toHaveURL(/\/areas-of-law$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/law majors?\b/i);
 });
 
-test("primary navigation groups pages under Explore, Prepare, Plan and About", async ({ page }) => {
+test("primary navigation follows the applicant journey", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Primary" });
-  for (const group of ["Explore", "Prepare", "Plan", "About"])
+  await expect(nav.getByRole("link", { name: "Find law schools" })).toBeVisible();
+  for (const group of [
+    "About",
+    "Explore law",
+    "Prepare for law school",
+    "Apply to law school",
+    "Pay for law school",
+  ])
     await expect(nav.getByRole("button", { name: group })).toBeVisible();
-  await nav.getByRole("button", { name: "Explore" }).click();
-  await nav.getByRole("link", { name: /Areas of Law/ }).click();
+  const explore = nav.getByRole("button", { name: "Explore law" });
+  await explore.click();
+  await expect(explore).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(explore).toHaveAttribute("aria-expanded", "false");
+  await expect(explore).toBeFocused();
+  await explore.click();
+  await nav.getByRole("link", { name: /Areas of law/i }).click();
   await expect(page).toHaveURL(/\/areas-of-law/);
 });
 

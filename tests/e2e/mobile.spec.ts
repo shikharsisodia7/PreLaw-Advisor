@@ -7,7 +7,7 @@ test("mobile navigation opens, links work and closes on navigation", async ({ pa
   await menu.click();
   await page
     .getByRole("navigation", { name: "Mobile" })
-    .getByRole("link", { name: "Law Schools", exact: true })
+    .getByRole("link", { name: "Find law schools", exact: true })
     .click();
   await expect(page).toHaveURL(/\/schools/);
   await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
