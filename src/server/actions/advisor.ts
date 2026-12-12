@@ -22,6 +22,12 @@ import {
   type RecordKind,
   upcomingDeadlinesText,
 } from "@/lib/advisor/records";
+import {
+  advisorPrompt,
+  reviewAnswer,
+  UNTRUSTED_CONTENT_RULE,
+  WITHHELD_ANSWER,
+} from "@/lib/advisor/guard";
 import { todayIn } from "@/lib/deadlines";
 import type { Percentiles } from "@/lib/positioning";
 import { currentCycle } from "@/lib/cycles";
@@ -368,7 +374,8 @@ Rules you must follow:
 - Never invent school policies, deadlines, essay prompts, scholarship amounts or requirements.
 - Each record is labeled as published official data, student-entered data, or calculated by PreLaw Advisor. Say which kind a fact is when it matters. Calculated records are arithmetic on the other records, not predictions.
 - Practice LSAT scores are not official scores. Never treat them as official.
-- Do not give legal advice. Be concise (under 250 words), neutral, and do not declare a "best" school.`;
+- Do not give legal advice. Be concise (under 250 words), neutral, and do not declare a "best" school.
+${UNTRUSTED_CONTENT_RULE}`;
 
 export async function askAdvisor(
   input: z.input<typeof schema>,
@@ -399,19 +406,32 @@ export async function askAdvisor(
   const model = process.env.AI_MODEL || "google/gemini-2.5-flash";
   try {
     const { generateText } = await import("ai");
-    const context = records
-      .map((r) => `[${r.id}] (${RECORD_KIND_PROMPT[r.kind]}) ${r.label}: ${r.text}`)
-      .join("\n");
     const { text } = await generateText({
       model,
       system: SYSTEM,
-      prompt: `Records:\n${context || "(no records — no schools selected)"}\n\nStudent question: ${p.data.question}`,
+      prompt: advisorPrompt(
+        records.map((r) => ({
+          id: r.id,
+          kindLabel: RECORD_KIND_PROMPT[r.kind],
+          label: r.label,
+          text: r.text,
+        })),
+        p.data.question,
+      ),
       // Reasoning models spend part of this budget before answering.
       maxOutputTokens: 2048,
       temperature: 0.2,
       abortSignal: AbortSignal.timeout(45_000),
     });
     if (!text.trim()) throw new Error("empty model response");
+    const review = reviewAnswer(
+      text,
+      records.map((r) => r.id),
+    );
+    if (!review.ok) {
+      console.warn("Advisor answer withheld", review.reasons.join("; "));
+      return ok({ answer: WITHHELD_ANSWER, generated: false, model, records });
+    }
     return ok({ answer: text.trim(), generated: true, model, records });
   } catch (err) {
     console.error("Advisor generation failed", err instanceof Error ? err.message : "unknown");
