@@ -398,6 +398,7 @@ describe("automated expiration", () => {
     const visible = await loaders.listPublishedOpportunities(
       parseOpportunityFilters({ q: `Status Fixture ${run}`, status: "upcoming" }),
       today,
+      500,
     );
     expect(visible.rows.map((r) => r.id)).toContain(recurring.id);
     const open = await loaders.listPublishedOpportunities(
