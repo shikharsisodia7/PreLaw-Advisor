@@ -170,6 +170,22 @@ requirements and deadlines). Only HTTP 404/410 counts as broken (`broken_source_
 401/403/429, robots.txt refusal or timeout is "could not check" (`source_link_blocked`,
 `source_link_unreachable`). Nothing is unpublished automatically.
 
+## Scheduled refresh
+
+`.github/workflows/data-refresh.yml` runs every Monday at 14:00 UTC and on demand (Actions → Data
+refresh → Run workflow). It runs the current-cycle admissions crawl, re-verifies published
+opportunities, checks official links, then runs `data:verify` and the coverage report, which is
+kept as a workflow artifact for 90 days. The annual ABA datasets (509, employment, bar passage)
+run only when "annual" is ticked on a manual run.
+
+Nothing is published by the schedule: crawled requirements and changed values become candidate
+changes in the review queue, and link problems become data-health issues. The ABA Council list
+(`data:schools`) is not scheduled because that page sits behind a bot challenge; run it by hand.
+
+The workflow does nothing until the site owner adds the repository secret `PRELAW_DATABASE_URL`
+(the production database URL, ideally a role limited to the ingestion tables). Each run then
+writes to that database, so add the secret only once you want the schedule live.
+
 ## Admin-requested jobs (`npm run data:queue`)
 
 Admins queue jobs from **Admin > Data jobs** or a school's data-health page

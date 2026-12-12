@@ -1,0 +1,87 @@
+name: Data refresh
+
+# Keeps official data current without publishing anything automatically. Every job here writes
+# through applyRecord: crawled current-cycle requirements and changed values become candidate
+# changes for review, link problems become data-health issues, and nothing is unpublished.
+#
+# Runs only when the repository secret PRELAW_DATABASE_URL is set (the site owner adds it in
+# Settings → Secrets and variables → Actions). Without it every job exits successfully and does
+# nothing. See docs/ingestion.md#scheduled-refresh.
+
+on:
+  schedule:
+    # Mondays 14:00 UTC (6–7 a.m. Pacific), outside most schools' business hours.
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
+    inputs:
+      annual:
+        description: "Also re-read the annual ABA datasets (509, employment, bar passage)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh and check official data
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      DATABASE_URL: ${{ secrets.PRELAW_DATABASE_URL }}
+      CRAWL_CACHE_DIR: .data/crawl-cache
+    steps:
+      - name: Check configuration
+        id: cfg
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::PRELAW_DATABASE_URL is not set; skipping the data refresh."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.enabled == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.enabled == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.cfg.outputs.enabled == 'true'
+      - name: Annual ABA datasets
+        if: steps.cfg.outputs.enabled == 'true' && inputs.annual
+        run: |
+          npm run data:aba509
+          npm run data:employment
+          npm run data:bar
+      - name: Current-cycle requirements and deadlines (to review)
+        if: steps.cfg.outputs.enabled == 'true'
+        run: npm run data:admissions
+        continue-on-error: true
+      - name: Re-verify published opportunities
+        if: steps.cfg.outputs.enabled == 'true'
+        run: npm run data:opportunities -- reverify --limit 100
+        continue-on-error: true
+      - name: Check official links
+        if: steps.cfg.outputs.enabled == 'true'
+        run: npm run data:links
+        continue-on-error: true
+      - name: Verification and coverage report
+        if: steps.cfg.outputs.enabled == 'true'
+        run: |
+          npm run data:verify
+          npm run data:coverage -- --json .data/coverage.json --md .data/COVERAGE.md
+      - uses: actions/upload-artifact@v4
+        if: steps.cfg.outputs.enabled == 'true' && always()
+        with:
+          name: coverage-${{ github.run_id }}
+          path: |
+            .data/coverage.json
+            .data/COVERAGE.md
+          if-no-files-found: ignore
+          retention-days: 90
