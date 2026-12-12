@@ -24,6 +24,7 @@ import {
   listingClosure,
 } from "@/lib/opportunities/availability";
 import { parseOpportunityFilters } from "@/lib/opportunities/filters";
+import { trackedDates } from "@/lib/opportunities/tracking";
 import { createUser } from "./helpers";
 
 // Identity comes only from the (mocked) session; roles are read from user_roles.
@@ -73,6 +74,7 @@ const A = await import("@/server/actions/opportunities");
 const { submitIssueReport } = await import("@/server/actions/issues");
 const loaders = await import("@/server/opportunities");
 const { dashboardExtras } = await import("@/server/workspace-queries");
+const { notificationsFor } = await import("@/server/notifications");
 const { discoverFromRegistry, reverifyDue } = await import("@/ingest/opportunities/pipeline");
 const { seedRegistry, REGISTRY_SEED } = await import("@/ingest/opportunities/registry-seed");
 
@@ -586,6 +588,88 @@ describe("saved opportunities (RLS)", () => {
     as(student);
     expect((await A.updateSavedOpportunity({ id: entry.id, status: "applied" })).ok).toBe(false);
     expect((await A.removeSavedOpportunity(entry.id)).ok).toBe(true);
+  });
+});
+
+describe("saved opportunities: application tracking", () => {
+  it("records status, own deadline and applied date privately; dates reach the calendar and notifications", async () => {
+    const l = await makeListing({ publish: true, over: { deadline: addDays(today, 10) } });
+    as(student);
+    expect((await A.saveOpportunity(l.id)).ok).toBe(true);
+    const entry = (await loaders.listSavedOpportunities(student.id)).find(
+      (m) => m.opportunityId === l.id,
+    )!;
+    expect(entry.status).toBe("interested");
+    expect(
+      (
+        await A.updateSavedOpportunity({
+          id: entry.id,
+          status: "applying",
+          ownDeadline: addDays(today, 5),
+          notes: "Ask for a letter",
+        })
+      ).ok,
+    ).toBe(true);
+    // A future "applied on" date is refused; a bad status is refused.
+    expect(
+      (
+        await A.updateSavedOpportunity({
+          id: entry.id,
+          status: "applied",
+          appliedOn: addDays(today, 1),
+        })
+      ).ok,
+    ).toBe(false);
+    expect((await A.updateSavedOpportunity({ id: entry.id, status: "hired" })).ok).toBe(false);
+
+    const mine = (await loaders.listSavedOpportunities(student.id)).find((m) => m.id === entry.id)!;
+    expect([mine.status, mine.ownDeadline, mine.appliedOn]).toEqual([
+      "applying",
+      addDays(today, 5),
+      null,
+    ]);
+    const dates = trackedDates([mine], today);
+    expect(dates.map((d) => [d.kind, d.date])).toEqual([
+      ["own_deadline", addDays(today, 5)],
+      ["listing_deadline", addDays(today, 10)],
+    ]);
+    const notes = await notificationsFor(student.id, today);
+    expect(notes.some((n) => n.kind === "opportunity_target" && n.date === addDays(today, 5))).toBe(
+      true,
+    );
+    expect(notes.some((n) => n.kind === "opportunity_deadline" && n.title === l.title)).toBe(true);
+
+    // Another user sees nothing and cannot change the row (RLS).
+    as(other);
+    expect((await loaders.listSavedOpportunities(other.id)).map((r) => r.id)).not.toContain(
+      entry.id,
+    );
+    expect(
+      (await A.updateSavedOpportunity({ id: entry.id, status: "accepted", ownDeadline: today })).ok,
+    ).toBe(false);
+    const rows = await withUserScope(other.id, (tx) =>
+      tx
+        .update(savedOpportunities)
+        .set({ ownDeadline: today })
+        .where(eq(savedOpportunities.id, entry.id))
+        .returning({ id: savedOpportunities.id }),
+    );
+    expect(rows).toHaveLength(0);
+
+    // Once applied, the listing deadline and target date stop producing reminders.
+    as(student);
+    expect(
+      (await A.updateSavedOpportunity({ id: entry.id, status: "applied", appliedOn: today })).ok,
+    ).toBe(true);
+    const applied = (await loaders.listSavedOpportunities(student.id)).find(
+      (m) => m.id === entry.id,
+    )!;
+    expect(applied.appliedOn).toBe(today);
+    expect(trackedDates([applied], today)).toEqual([]);
+    const after = await notificationsFor(student.id, today);
+    expect(after.some((n) => n.kind === "opportunity_target" && n.key.endsWith(entry.id))).toBe(
+      false,
+    );
   });
 });
 
