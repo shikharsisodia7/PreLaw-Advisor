@@ -22,6 +22,9 @@
  *   npm run data:careers                    (publishes the legal careers catalog)
  *   npm run data:opportunities -- discover|reverify [--source <id> --limit N]
  *                                           (creates review candidates; never publishes)
+ *   npm run data:opportunities -- expire    (closes listings whose fixed deadline passed; daily)
+ *   npm run data:opportunities -- curated [--file <path>] [--publish] [--actor <email>]
+ *                                           (loads human-read curated files through review)
  *   npm run data:bar-jurisdictions          (publishes verified bar admission authorities)
  *   npm run data:interview-questions        (publishes the interview practice bank)
  *
@@ -189,15 +192,19 @@ async function exec(cmd: string | undefined, args: Args) {
     }
     case "opportunities": {
       // npm run data:opportunities -- discover --seed-registry | discover [--source <id>]
-      //   [--limit N] | reverify [--limit N]
+      //   [--limit N] | reverify [--limit N] | expire | curated [--file F] [--publish]
       const { runOpportunitiesJob } = await import("@/ingest/jobs/opportunities");
-      const mode = args._[1] === "reverify" ? "reverify" : "discover";
+      const modes = ["reverify", "expire", "curated"] as const;
+      const mode = modes.find((m) => m === args._[1]) ?? "discover";
       await run("opportunities", (ctx) =>
         runOpportunitiesJob(ctx, {
           mode,
           source: flag("source"),
           limit,
           seedRegistry: mode === "discover" && args.flags["seed-registry"] === true,
+          files: flag("file") ? [flag("file")!] : undefined,
+          publish: args.flags.publish === true,
+          actorEmail: flag("actor"),
         }),
       );
       break;
