@@ -2,16 +2,36 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import type { NavGroup } from "./nav-data";
+import { cn } from "@/lib/cn";
+import { DIRECTORY_LINK, type NavGroup } from "./nav-data";
+
+const pathOf = (href: string) => href.split(/[?#]/)[0]!;
+const isUnder = (pathname: string, href: string) => {
+  const p = pathOf(href);
+  return pathname === p || pathname.startsWith(`${p}/`);
+};
 
 /**
- * Primary navigation for wide screens. Each group is a disclosure: a button that shows and
- * hides a panel of links. Links are ordinary anchors, so the menu needs no roving focus, and
- * every destination is also reachable from the footer without JavaScript.
+ * A row of disclosure menus: each group is a button that shows and hides a panel of links
+ * (the disclosure navigation pattern, so links stay ordinary anchors with no roving focus).
+ * Escape closes the open panel and returns focus to its button; clicking elsewhere, moving
+ * focus out or following a link closes it too.
  */
-export function DesktopNav({ groups }: Readonly<{ groups: NavGroup[] }>) {
+function MenuRow({
+  groups,
+  label,
+  variant,
+  before,
+  after,
+}: Readonly<{
+  groups: NavGroup[];
+  label: string;
+  variant: "primary" | "utility";
+  before?: ReactNode;
+  after?: ReactNode;
+}>) {
   const [open, setOpen] = useState<string | null>(null);
   const pathname = usePathname();
   const ref = useRef<HTMLElement>(null);
@@ -42,62 +62,77 @@ export function DesktopNav({ groups }: Readonly<{ groups: NavGroup[] }>) {
     };
   }, [open]);
 
-  // The directory has its own top-level link, so it does not also mark the Explore menu.
-  const isCurrent = (g: NavGroup) =>
-    g.links.some(
-      (l) => l.href !== "/schools" && (pathname === l.href || pathname.startsWith(`${l.href}/`)),
-    );
+  const current = (g: NavGroup) =>
+    g.links.some((l) => l.href !== DIRECTORY_LINK.href && isUnder(pathname, l.href));
 
   return (
     <nav
       ref={ref}
-      aria-label="Primary"
-      className="hidden items-stretch lg:flex"
+      aria-label={label}
+      className={cn("flex items-stretch", variant === "primary" ? "h-full" : "h-full gap-1")}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(null);
       }}
     >
-      <Link
-        href="/schools"
-        aria-current={
-          pathname === "/schools" || pathname.startsWith("/schools/") ? "page" : undefined
-        }
-        className="hover:text-primary relative mr-2 inline-flex items-center px-3 text-[0.875rem] font-bold tracking-[0.1em] whitespace-nowrap uppercase aria-[current=page]:shadow-[inset_0_-3px_0_var(--primary)]"
-      >
-        Law Schools
-      </Link>
-      {groups.map((g) => {
+      {before}
+      {groups.map((g, i) => {
         const expanded = open === g.key;
+        const alignRight = variant === "utility" || i >= groups.length - 2;
         return (
           <div key={g.key} className="relative flex">
             <button
               type="button"
               data-group={g.key}
               aria-expanded={expanded}
-              aria-controls={`nav-panel-${g.key}`}
+              aria-controls={`menu-${g.key}`}
               onClick={() => setOpen(expanded ? null : g.key)}
-              data-current={isCurrent(g) || undefined}
-              className="hover:text-primary aria-expanded:text-primary relative inline-flex items-center gap-1 px-3 text-[0.9375rem] font-medium whitespace-nowrap data-[current]:font-bold data-[current]:shadow-[inset_0_-3px_0_var(--primary)]"
+              data-current={(variant === "primary" && current(g)) || undefined}
+              className={cn(
+                "inline-flex items-center gap-1 whitespace-nowrap",
+                variant === "primary"
+                  ? "nav-item px-2 text-[0.9375rem] font-medium 2xl:px-3.5"
+                  : "utility-item rounded-full px-3 text-[0.875rem] font-semibold",
+              )}
             >
-              {g.label}
+              {g.short ? (
+                <>
+                  <span className="min-[1440px]:hidden" aria-hidden>
+                    {g.short}
+                  </span>
+                  <span className="sr-only min-[1440px]:not-sr-only min-[1440px]:whitespace-nowrap">
+                    {g.label}
+                  </span>
+                </>
+              ) : (
+                g.label
+              )}
               <ChevronDown
-                className={`h-4 w-4 fill-current transition-transform ${expanded ? "rotate-180" : ""}`}
+                className={cn(
+                  "h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none",
+                  expanded && "rotate-180",
+                )}
                 aria-hidden
               />
             </button>
             <div
-              id={`nav-panel-${g.key}`}
+              id={`menu-${g.key}`}
               hidden={!expanded}
-              className="border-border bg-surface shadow-card border-t-primary absolute top-full left-0 z-50 w-[22rem] rounded-b-lg border border-t-[3px]"
+              className={cn(
+                "border-border bg-surface text-fg shadow-card border-t-primary absolute top-full z-50 w-[23rem] rounded-b-lg border border-t-[3px]",
+                alignRight ? "right-0" : "left-0",
+              )}
             >
+              <p className="t-eyebrow text-fg-muted border-border border-b px-5 pt-4 pb-3">
+                {g.label}
+              </p>
               <ul className="divide-border divide-y">
                 {g.links.map((l) => (
                   <li key={l.href}>
                     <Link
                       href={l.href}
-                      aria-current={pathname === l.href ? "page" : undefined}
+                      aria-current={pathname === pathOf(l.href) ? "page" : undefined}
                       onClick={() => setOpen(null)}
-                      className="group hover:bg-band-warm block px-5 py-3.5"
+                      className="group hover:bg-band-warm aria-[current=page]:bg-primary-soft block px-5 py-3"
                     >
                       <span className="group-hover:text-primary block text-[0.9375rem] font-bold">
                         {l.label}
@@ -113,6 +148,53 @@ export function DesktopNav({ groups }: Readonly<{ groups: NavGroup[] }>) {
           </div>
         );
       })}
+      {after}
     </nav>
+  );
+}
+
+/** Primary navigation for wide screens: the directory link, then the journey menus. */
+export function DesktopNav({ groups }: Readonly<{ groups: NavGroup[] }>) {
+  const pathname = usePathname();
+  return (
+    <div className="hidden h-full xl:flex">
+      <MenuRow
+        label="Primary"
+        variant="primary"
+        groups={groups}
+        before={
+          <Link
+            href={DIRECTORY_LINK.href}
+            aria-current={isUnder(pathname, DIRECTORY_LINK.href) ? "page" : undefined}
+            className="nav-item mr-1 inline-flex items-center px-2 text-[0.8125rem] font-extrabold tracking-[0.12em] whitespace-nowrap uppercase 2xl:mr-2 2xl:px-3.5"
+          >
+            {DIRECTORY_LINK.label}
+          </Link>
+        }
+      />
+    </div>
+  );
+}
+
+/** Audience menus and links in the utility bar. */
+export function UtilityNav({
+  groups,
+  links,
+}: Readonly<{ groups: NavGroup[]; links: { href: string; label: string }[] }>) {
+  return (
+    <MenuRow
+      label="Audiences"
+      variant="utility"
+      groups={groups}
+      after={links.map((l) => (
+        <Link
+          key={l.href}
+          href={l.href}
+          className="utility-item inline-flex items-center rounded-full px-3 text-[0.875rem] font-semibold whitespace-nowrap"
+        >
+          {l.label}
+        </Link>
+      ))}
+    />
   );
 }

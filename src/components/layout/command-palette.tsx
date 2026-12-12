@@ -1,79 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Search } from "lucide-react";
-
-type Item = {
-  href: string;
-  label: string;
-  hint: string;
-  group: "Pages" | "Schools" | "Areas of law";
-};
-
-const PAGES: Item[] = [
-  {
-    href: "/schools",
-    label: "Law school directory",
-    hint: "Search and filter every school",
-    group: "Pages",
-  },
-  { href: "/compare", label: "Compare schools", hint: "Up to four side by side", group: "Pages" },
-  {
-    href: "/areas-of-law",
-    label: "Areas of law",
-    hint: "What lawyers do, and where it is taught",
-    group: "Pages",
-  },
-  {
-    href: "/degrees",
-    label: "Degrees and program types",
-    hint: "J.D. formats, LL.M. and more",
-    group: "Pages",
-  },
-  {
-    href: "/costs-and-outcomes",
-    label: "Costs and outcomes",
-    hint: "Tuition, employment, bar passage",
-    group: "Pages",
-  },
-  {
-    href: "/admissions-guide",
-    label: "Admissions guide",
-    hint: "How an application is put together",
-    group: "Pages",
-  },
-  {
-    href: "/planner",
-    label: "Application planner",
-    hint: "Checklists, essays, deadlines",
-    group: "Pages",
-  },
-  {
-    href: "/world",
-    label: "Law schools worldwide",
-    hint: "Schools in over a hundred countries",
-    group: "Pages",
-  },
-  {
-    href: "/methodology",
-    label: "Data and methodology",
-    hint: "Where every figure comes from",
-    group: "Pages",
-  },
-];
+import { useQuickSearch, type SearchItem } from "./quick-search";
 
 /**
- * Quick search: press Ctrl+K (or ⌘K, or "/") anywhere to jump to a school, an area of law or a
- * page. It uses the platform's modal dialog, so focus is trapped and Escape closes it.
+ * Quick search for narrow screens, where the utility bar is hidden: a search button that opens
+ * the platform's modal dialog (focus is trapped and Escape closes it). Ctrl+K, ⌘K or "/" open
+ * it while it is the visible search.
  */
-export function CommandPalette({ variant = "icon" }: Readonly<{ variant?: "icon" | "utility" }>) {
+export function CommandPalette() {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
-  const [found, setFound] = useState<Item[]>([]);
   const [active, setActive] = useState(0);
   const listId = useId();
 
@@ -103,51 +45,9 @@ export function CommandPalette({ variant = "icon" }: Readonly<{ variant?: "icon"
     return () => window.removeEventListener("keydown", onKey);
   }, [open, close]);
 
-  useEffect(() => {
-    if (q.trim().length < 2) return;
-    const ctl = new AbortController();
-    const t = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/quick-search?q=${encodeURIComponent(q.trim())}`, {
-          signal: ctl.signal,
-        });
-        const data = (await res.json()) as {
-          schools: { slug: string; name: string; city: string | null; state: string | null }[];
-          areas: { slug: string; name: string }[];
-        };
-        setFound([
-          ...data.schools.map((s) => ({
-            href: `/schools/${s.slug}`,
-            label: s.name,
-            hint: [s.city, s.state].filter(Boolean).join(", "),
-            group: "Schools" as const,
-          })),
-          ...data.areas.map((a) => ({
-            href: `/areas-of-law/${a.slug}`,
-            label: a.name,
-            hint: "Area of law",
-            group: "Areas of law" as const,
-          })),
-        ]);
-        setActive(0);
-      } catch {
-        // Aborted or offline: keep what is shown.
-      }
-    }, 140);
-    return () => {
-      clearTimeout(t);
-      ctl.abort();
-    };
-  }, [q]);
+  const items = useQuickSearch(q);
 
-  const items = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    if (term.length < 2) return PAGES;
-    const pages = PAGES.filter((p) => `${p.label} ${p.hint}`.toLowerCase().includes(term));
-    return [...found, ...pages];
-  }, [q, found]);
-
-  const go = (item: Item | undefined) => {
+  const go = (item: SearchItem | undefined) => {
     if (!item) return;
     close();
     router.push(item.href);
@@ -155,36 +55,20 @@ export function CommandPalette({ variant = "icon" }: Readonly<{ variant?: "icon"
 
   return (
     <>
-      {variant === "utility" ? (
-        <button
-          ref={trigger}
-          type="button"
-          onClick={open}
-          className="text-fg flex h-7 w-72 items-center gap-2 rounded-full bg-white px-3 text-left text-[0.8125rem] hover:ring-2 hover:ring-white/40"
-        >
-          <Search className="h-4 w-4 shrink-0 text-[#55585e]" aria-hidden />
-          <span className="flex-1 truncate text-[#55585e]">Search schools, areas, pages</span>
-          <kbd className="rounded border border-[#dcdcde] px-1.5 text-[0.6875rem] text-[#55585e]">
-            Ctrl K
-          </kbd>
-        </button>
-      ) : (
-        <button
-          ref={trigger}
-          type="button"
-          onClick={open}
-          className="hover:bg-band inline-flex h-10 w-10 items-center justify-center rounded-full"
-        >
-          <Search className="h-5 w-5" aria-hidden />
-          <span className="sr-only">Search</span>
-        </button>
-      )}
+      <button
+        ref={trigger}
+        type="button"
+        onClick={open}
+        className="nav-icon-button inline-flex h-10 w-10 items-center justify-center rounded-full"
+      >
+        <Search className="h-5 w-5" aria-hidden />
+        <span className="sr-only">Search</span>
+      </button>
       <dialog // NOSONAR: backdrop click only; Escape closes the native dialog
         ref={dialog}
         aria-label="Quick search"
         onClose={() => {
           setQ("");
-          setFound([]);
           setActive(0);
         }}
         onClick={(e) => e.target === dialog.current && close()}
@@ -198,9 +82,12 @@ export function CommandPalette({ variant = "icon" }: Readonly<{ variant?: "icon"
             aria-expanded="true"
             aria-controls={listId}
             aria-activedescendant={items[active] ? `${listId}-${active}` : undefined}
-            aria-label="Search schools, areas of law and pages"
+            aria-label="Search schools, areas of law, careers and pages"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setActive(0);
+            }}
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") {
                 e.preventDefault();
@@ -213,7 +100,7 @@ export function CommandPalette({ variant = "icon" }: Readonly<{ variant?: "icon"
                 go(items[active]);
               }
             }}
-            placeholder="Search schools, areas of law, pages"
+            placeholder="Search schools, areas of law, careers"
             className="text-fg h-14 w-full bg-transparent text-base outline-none"
           />
         </div>
@@ -243,7 +130,7 @@ export function CommandPalette({ variant = "icon" }: Readonly<{ variant?: "icon"
                 <span
                   className={`shrink-0 text-xs ${i === active ? "text-on-primary/90" : "text-fg-muted"}`}
                 >
-                  {it.group === "Pages" ? it.hint : it.hint || it.group}
+                  {it.hint || it.group}
                 </span>
               </li>
             ))

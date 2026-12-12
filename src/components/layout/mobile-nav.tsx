@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
-import type { NavGroup } from "./nav-data";
+import { DIRECTORY_LINK, type NavGroup } from "./nav-data";
 
 type NavItem = { href: string; label: string };
 
@@ -17,11 +17,13 @@ export function MobileNav({
   signedIn,
   admin,
   groups,
+  audiences,
   workspace,
 }: Readonly<{
   signedIn: boolean;
   admin: boolean;
   groups: NavGroup[];
+  audiences: NavGroup[];
   workspace: NavItem[];
 }>) {
   const [open, setOpen] = useState(false);
@@ -67,14 +69,14 @@ export function MobileNav({
   );
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         ref={buttonRef}
         type="button"
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
         onClick={() => setOpen((v) => !v)}
-        className="pill-outline inline-flex h-10 w-10 items-center justify-center rounded-full"
+        className="nav-pill-outline inline-flex h-10 w-10 items-center justify-center rounded-full"
       >
         {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
         <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
@@ -83,7 +85,7 @@ export function MobileNav({
         <div
           id="mobile-nav-panel"
           ref={panelRef}
-          className="bg-bg fixed inset-x-0 top-[var(--header-h,6.5rem)] bottom-0 z-40 overflow-y-auto px-5 pt-2 pb-12"
+          className="bg-bg text-fg fixed inset-x-0 top-[var(--header-h,4.5rem)] bottom-0 z-40 overflow-y-auto px-5 pt-2 pb-12"
         >
           <nav aria-label="Mobile">
             {signedIn ? (
@@ -97,7 +99,10 @@ export function MobileNav({
                 </ul>
               </section>
             ) : null}
-            {groups.map((g) => (
+            <ul className="mt-4">
+              {link({ href: DIRECTORY_LINK.href, label: DIRECTORY_LINK.label })}
+            </ul>
+            {[...groups, ...audiences].map((g) => (
               <section key={g.key} aria-labelledby={`m-${g.key}`} className="mt-6">
                 <h2 id={`m-${g.key}`} className="t-eyebrow text-primary">
                   {g.label}
