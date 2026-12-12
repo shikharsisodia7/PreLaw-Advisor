@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import {
   admissionsCycles,
   admissionsDecisions,
@@ -255,7 +255,7 @@ export async function dashboardExtras(userId: string, today: string) {
       })
       .from(savedOpportunities)
       .innerJoin(legalOpportunities, eq(legalOpportunities.id, savedOpportunities.opportunityId))
-      .where(ne(savedOpportunities.status, "not_pursuing"))
+      .where(notInArray(savedOpportunities.status, ["not_pursuing", "not_selected"]))
       // Open listings first; closed or past-deadline ones (labelled on the page) after them.
       .orderBy(
         sql`case when ${legalOpportunities.availability} = 'closed' or (${legalOpportunities.deadlineKind} = 'fixed' and ${legalOpportunities.deadline} < ${today}::date) then 1 else 0 end`,

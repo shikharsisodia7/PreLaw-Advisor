@@ -27,6 +27,8 @@ import { DataTable, Td, Th } from "@/components/ui/table";
 import { FilterTabs, StatGrid } from "@/components/workspace/filter-tabs";
 import { WorkspaceHeader } from "@/components/workspace/page-header";
 import { cn } from "@/lib/cn";
+import { trackedDates, type TrackedDate } from "@/lib/opportunities/tracking";
+import { listSavedOpportunities } from "@/server/opportunities";
 
 export const metadata: Metadata = { title: "Deadlines" };
 export const dynamic = "force-dynamic";
@@ -473,6 +475,7 @@ export default async function DeadlinesPage({
       .orderBy(asc(lawSchools.name)),
   }));
 
+  const savedDates = trackedDates(await listSavedOpportunities(user.id), today);
   const thisMonth = ym(year, month);
   const calHref = (v: string) => `/deadlines?view=calendar&month=${v}`;
   const self = calendar ? calHref(thisMonth) : "/deadlines";
@@ -598,6 +601,8 @@ export default async function DeadlinesPage({
         />
       )}
 
+      {savedDates.length ? <SavedOpportunityDates dates={savedDates} today={today} /> : null}
+
       <Panel
         id="add-deadline"
         title="Add a deadline"
@@ -646,5 +651,51 @@ export default async function DeadlinesPage({
         </form>
       </Panel>
     </div>
+  );
+}
+
+/** Dates from saved Experience Finder opportunities (read-only here; edit them on that page). */
+function SavedOpportunityDates({
+  dates,
+  today,
+}: Readonly<{ dates: TrackedDate[]; today: string }>) {
+  return (
+    <Panel
+      id="saved-opportunity-dates"
+      title="Saved opportunity dates"
+      description="Published deadlines and your own target dates for saved opportunities you have not applied to yet. They are included in the calendar export."
+    >
+      <DataTable caption="Saved opportunity dates" captionHidden>
+        <thead>
+          <tr>
+            <Th>Date</Th>
+            <Th>Opportunity</Th>
+            <Th>Kind</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {dates.map((d) => (
+            <tr key={d.uid}>
+              <Td className="whitespace-nowrap">
+                {formatDateOnly(d.date)}
+                <span className="t-meta block">{relativeLabel(d.date, today)}</span>
+              </Td>
+              <Td>
+                <Link className="link font-semibold" href={`/experience/${d.slug}`}>
+                  {d.title}
+                </Link>
+                <span className="block text-sm">{d.organization}</span>
+              </Td>
+              <Td>{d.kind === "own_deadline" ? "Your target date" : "Published deadline"}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
+      <p className="t-meta mt-3">
+        <Link className="link" href="/saved-opportunities">
+          Manage saved opportunities
+        </Link>
+      </p>
+    </Panel>
   );
 }

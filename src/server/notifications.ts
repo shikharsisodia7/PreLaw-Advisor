@@ -11,6 +11,7 @@ export type NotificationKind =
   | "letter_overdue"
   | "letter_follow_up"
   | "opportunity_deadline"
+  | "opportunity_target"
   | "status_change"
   | "lsat_test";
 
@@ -81,8 +82,17 @@ export async function notificationsFor(userId: string, today: string): Promise<N
         select 'opportunity_deadline', o.id::text, o.deadline::text, o.title, o.organization, o.slug
           from saved_opportunities so
           join legal_opportunities o on o.id = so.opportunity_id
-         where so.status <> 'not_pursuing'
+         where so.status in ('interested', 'applying')
+           and o.deadline_kind = 'fixed'
+           and o.availability <> 'closed'
            and o.deadline between ${today}::date and ${horizon}::date
+        union all
+        select 'opportunity_target', so.id::text, so.own_deadline::text, o.title, o.organization, o.slug
+          from saved_opportunities so
+          join legal_opportunities o on o.id = so.opportunity_id
+         where so.status in ('interested', 'applying')
+           and so.own_deadline <= ${horizon}::date
+           and so.own_deadline >= ${since}::date
         union all
         select 'status_change', h.id::text, (h.changed_at at time zone 'UTC')::date::text,
                s.name, h.to_status::text, h.application_id::text
@@ -162,6 +172,19 @@ export async function notificationsFor(userId: string, today: string): Promise<N
             detail: `${r.detail} · saved opportunity closes`,
             href: `/experience/${r.ref}`,
             urgent: false,
+          };
+        case "opportunity_target":
+          return {
+            key: `${r.kind}-${r.id}`,
+            kind: r.kind,
+            date: r.date,
+            title: r.title,
+            detail:
+              r.date < today
+                ? `${r.detail} · your target date has passed`
+                : `${r.detail} · your target date`,
+            href: "/saved-opportunities",
+            urgent: r.date < today,
           };
         case "status_change":
           return {
