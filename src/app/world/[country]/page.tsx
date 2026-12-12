@@ -51,6 +51,7 @@ export default async function CountryPage({
   return (
     <div>
       <PageMasthead
+        tone="slate"
         breadcrumbs={[
           { href: "/", label: "Home" },
           { href: "/world", label: "World" },

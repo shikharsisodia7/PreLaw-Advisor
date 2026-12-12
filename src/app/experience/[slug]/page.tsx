@@ -101,6 +101,7 @@ export default async function OpportunityPage({
   return (
     <div className="bg-band pb-24">
       <PageMasthead
+        tone="sand"
         breadcrumbs={[
           { href: "/", label: "Home" },
           { href: "/experience", label: "Experience Finder" },

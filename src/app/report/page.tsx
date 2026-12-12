@@ -45,6 +45,7 @@ export default async function ReportPage({ searchParams }: Readonly<{ searchPara
   return (
     <div className="pb-24">
       <PageMasthead
+        tone="slate"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Report an issue" }]}
         title="Report an issue"
         lead="Seen a figure that looks wrong, a deadline that has changed, a missing clinic or a page that does not work? Tell us. A person checks every report against the official source before anything changes."

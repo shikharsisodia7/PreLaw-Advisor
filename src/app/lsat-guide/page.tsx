@@ -112,6 +112,7 @@ export default function LsatGuidePage() {
   return (
     <div>
       <PageMasthead
+        tone="sand"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "LSAT guide" }]}
         eyebrow="Resources"
         title="The LSAT, from LSAC's own pages"

@@ -64,7 +64,7 @@ export default async function ComparePage({
     return (
       <>
         <PageMasthead
-          tone="fog"
+          tone="slate"
           eyebrow="Plan"
           title="Compare schools"
           lead="Put up to four schools side by side: admissions figures, cost, employment and bar passage, each from its official source."

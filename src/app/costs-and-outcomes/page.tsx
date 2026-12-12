@@ -120,6 +120,7 @@ export default async function CostsOutcomesPage() {
   return (
     <div className="pb-0">
       <PageMasthead
+        tone="slate"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Costs & outcomes" }]}
         eyebrow="Plan"
         title="Costs & outcomes"

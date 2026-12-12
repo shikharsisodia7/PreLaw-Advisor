@@ -201,6 +201,7 @@ export default async function ExperiencePage({ searchParams }: Readonly<{ search
   return (
     <div className="pb-24">
       <PageMasthead
+        tone="sand"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Experience Finder" }]}
         eyebrow="Prepare"
         title="Experience Finder"

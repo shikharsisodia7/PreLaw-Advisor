@@ -105,6 +105,7 @@ export default async function WorldSchoolPage({
   return (
     <div className="bg-band pb-20">
       <PageMasthead
+        tone="slate"
         breadcrumbs={[
           { href: "/", label: "Home" },
           { href: "/world", label: "World" },

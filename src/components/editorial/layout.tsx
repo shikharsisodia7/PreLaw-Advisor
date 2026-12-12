@@ -76,9 +76,17 @@ export function Breadcrumbs({ items }: Readonly<{ items: { href?: string; label:
   );
 }
 
+const MASTHEAD: Record<"red" | "slate" | "sand", { band: string; eyebrow: string; lead: string }> =
+  {
+    red: { band: "field-hero masthead", eyebrow: "text-field-accent", lead: "text-white/95" },
+    slate: { band: "field-slate", eyebrow: "text-slate-accent", lead: "text-white/90" },
+    sand: { band: "field-sand", eyebrow: "text-primary", lead: "text-fg" },
+  };
+
 /**
- * The opening of a research page: the red band (as portals open their explore pages with a
- * colored band), carrying breadcrumbs, eyebrow, title, a lead paragraph and optional actions.
+ * The opening of a research page: a colored band (as portals open each section with its own
+ * color), carrying breadcrumbs, eyebrow, title, a lead paragraph and optional actions. Red opens
+ * the guides about law and applying, slate the directory pages, and sand the preparation pages.
  */
 export function PageMasthead({
   eyebrow,
@@ -87,6 +95,7 @@ export function PageMasthead({
   breadcrumbs,
   actions,
   aside,
+  tone = "red",
 }: Readonly<{
   eyebrow?: ReactNode;
   title: ReactNode;
@@ -94,24 +103,25 @@ export function PageMasthead({
   breadcrumbs?: { href?: string; label: string }[];
   actions?: ReactNode;
   aside?: ReactNode;
-  tone?: "warm" | "fog" | "plain";
+  tone?: "red" | "slate" | "sand";
 }>) {
+  const t = MASTHEAD[tone];
   return (
-    <header className="field-hero masthead">
-      <div className="page-x pt-6 pb-9 sm:pt-7 sm:pb-11">
+    <header className={t.band}>
+      <div className="page-x pt-7 pb-10 sm:pt-9 sm:pb-14">
         {breadcrumbs ? <Breadcrumbs items={breadcrumbs} /> : null}
         <div
           className={cn(
             "grid gap-8",
-            !!breadcrumbs && "mt-5",
+            !!breadcrumbs && "mt-6",
             !!aside && "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end",
           )}
         >
           <div className="min-w-0">
-            {eyebrow ? <p className="t-eyebrow text-field-accent">{eyebrow}</p> : null}
+            {eyebrow ? <p className={cn("t-eyebrow", t.eyebrow)}>{eyebrow}</p> : null}
             <h1 className={cn("t-h1", !!eyebrow && "mt-3")}>{title}</h1>
             {lead ? (
-              <p className="mt-3 max-w-3xl text-[1.0625rem] leading-relaxed text-white/95">
+              <p className={cn("mt-4 max-w-3xl text-[1.0625rem] leading-relaxed", t.lead)}>
                 {lead}
               </p>
             ) : null}
