@@ -89,7 +89,10 @@ Atomic Postgres upsert counters (`rate_limits`) work across serverless instances
 - Student data is included only when the student ticks it for that question (highest official LSAT and GPA, LSAT history, saved opportunities, deadlines in the next 30 days), and always through `withUserScope`. Every record is labeled published, student-entered or calculated; the answer itself is labeled model-generated. Practice LSAT scores are never presented as official, and saved listings that are closed or past their deadline are marked CLOSED in the record text.
 - Without `AI_GATEWAY_API_KEY`/OIDC, or when the model call fails, the records are shown without generated text.
 - It is rate limited per user and is optional: the UI explains when it is not configured.
+- Prompt injection (`src/lib/advisor/guard.ts`): records and the question are sent inside fenced `<records>` and `<question>` blocks with delimiter tags and control characters removed, and the system prompt treats their contents as data. The model has no tools, so injected text cannot fetch or change anything.
+- Every generated answer is checked before it is shown. An admission chance, a best-school verdict, repeated instructions or a citation to a record that was not supplied withholds the answer; the student sees the verified records instead.
 
 ## Reporting
 
-This is a private repository. Report issues to the repository owner.
+The repository is public. Report a vulnerability privately to the repository owner through
+GitHub's "Report a vulnerability" (Security tab), not in a public issue or pull request.
