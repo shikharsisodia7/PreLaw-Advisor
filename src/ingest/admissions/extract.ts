@@ -113,20 +113,72 @@ function decodeEntity(m: string): string {
 
 /** Visible text from HTML, one block per line, scripts/styles/nav removed. */
 export function htmlToText(html: string): string {
-  return html
-    .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1(?:\s[^>]*)?>/gi, " ")
-    .replace(/<(nav|header|footer)\b[\s\S]*?<\/\1(?:\s[^>]*)?>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(
-      /<(br|\/p|\/li|\/div|\/h\d|\/tr|\/td|\/th|\/section|\/article|\/dt|\/dd)\b[^>]*>/gi,
-      "\n",
-    )
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&(?:#\d+|[a-z]+);/g, decodeEntity)
-    .split("\n")
-    .map((l) => l.replace(/\s+/g, " ").trim())
-    .filter((l) => l.length > 0)
-    .join("\n");
+  return (
+    html
+      .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1(?:\s[^>]*)?>/gi, " ")
+      .replace(/<(nav|header|footer)\b[\s\S]*?<\/\1(?:\s[^>]*)?>/gi, " ")
+      .replace(/<!--[\s\S]*?-->/g, " ")
+      // A line break in the source is only whitespace; the blocks below decide the lines.
+      .replace(/[\r\n]+/g, " ")
+      .replace(
+        /<(br|\/p|\/li|\/div|\/h\d|\/tr|\/td|\/th|\/section|\/article|\/dt|\/dd)\b[^>]*>/gi,
+        "\n",
+      )
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&(?:#\d+|[a-z]+);/g, decodeEntity)
+      .split("\n")
+      .map((l) => l.replace(/\s+/g, " ").trim())
+      .filter((l) => l.length > 0)
+      .join("\n")
+  );
+}
+
+const MONTH_WORDS =
+  "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
+/** A line that is nothing but a date ("APRIL 1", "Monday, December 7, 2026", "Feb. 1"). */
+const DATE_ONLY_LINE = new RegExp(
+  String.raw`^(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\.?,?\s+)?(?:${MONTH_WORDS})\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?\.?\*?$`,
+  "i",
+);
+const isDateLine = (l: string | undefined) => l !== undefined && DATE_ONLY_LINE.test(l.trim());
+
+/**
+ * Keep a date with the words it belongs to when a page prints them as separate blocks. Two
+ * layouts are common on deadline pages, and both lose the date when text is split into
+ * sentences:
+ *  - a label ending in a colon, then the date ("Priority application date:" / "March 1"), or
+ *    a table row whose cells were split ("Applications open:" / "— September 1");
+ *  - a date heading, then what it is for, with "+" lines adding more items for the same date
+ *    ("APRIL 1" / "+ General Admission priority deadline." / "+ FAFSA priority deadline.").
+ * The joined line ("label: date", or "date — item") prints both, so a reviewer can cite one
+ * sentence for the label and its date. Nothing is added that the page does not print.
+ */
+export function joinDateLines(text: string): string {
+  const lines = text.split("\n");
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    const next = lines[i + 1];
+    // A table cell carried over as "— September 1" belongs to the label before it, too.
+    const cell = next?.trim().startsWith("— ") ? next.trim().slice(2) : null;
+    if (line.trimEnd().endsWith(":") && (cell || isDateLine(next))) {
+      out.push(`${line} ${cell ?? next!.trim()}`);
+      i++;
+    } else if (
+      isDateLine(line) &&
+      next?.trim() &&
+      !isDateLine(next) &&
+      !next.trim().endsWith(":")
+    ) {
+      const date = line.trim().replace(/\.$/, "");
+      out.push(`${date} — ${next.trim()}`);
+      i++;
+      while (lines[i + 1]?.trim().startsWith("+")) out.push(`${date} — ${lines[++i]!.trim()}`);
+    } else {
+      out.push(line);
+    }
+  }
+  return out.join("\n");
 }
 
 /** Split text into sentence-sized chunks (lines, further split on sentence punctuation). */

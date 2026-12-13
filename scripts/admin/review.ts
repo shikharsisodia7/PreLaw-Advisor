@@ -5,8 +5,16 @@
  *
  *   npm run admin:review -- list [--table <entity_table>] [--out file.jsonl]
  *   npm run admin:review -- apply decisions.json --reviewer "Name (role)" [--dry-run]
+ *   npm run admin:review -- export --reviewer "Name (role)" --since 2026-12-12 --out portable.json
+ *   npm run admin:review -- replay portable.json --reviewer "Name (role)" [--dry-run] [--no-refetch]
  *
  * decisions.json: [{ "id": "<candidate uuid>", "decision": "approve" | "reject", "note": "…" }]
+ *
+ * `export` writes the decisions a reviewer made since a date, and the coverage states they
+ * recorded, with records named by natural identifiers instead of database ids. `replay`
+ * applies such a file to another database (see src/server/review-replay-apply.ts): pending
+ * candidates are matched by table, key and field; a value that is not pending is proposed
+ * again only after its source page has been re-read and the cited text found on it.
  *
  * Use PRELAW_ENV_FILE to target another database (e.g. PRELAW_ENV_FILE=.env.neon-prod).
  */
@@ -88,6 +96,43 @@ async function applyDecisions(db: Db) {
   console.log(JSON.stringify(tally));
 }
 
+/** Write the reviewer's decisions since a date as a portable file. */
+async function exportPortable(db: Db) {
+  const reviewer = arg("--reviewer");
+  const since = arg("--since");
+  const out = arg("--out");
+  if (!reviewer || !since || !out) {
+    console.error(
+      'Usage: npm run admin:review -- export --reviewer "Name (role)" --since <date> --out file.json',
+    );
+    process.exit(2);
+  }
+  const { exportDecisions } = await import("@/server/review-replay");
+  const file = await exportDecisions(db, { reviewer, since });
+  fs.writeFileSync(out, JSON.stringify(file, null, 2) + "\n");
+  console.log(`${file.decisions.length} decision(s), ${file.states.length} state(s) → ${out}`);
+}
+
+/** Apply a portable decisions file to this database. */
+async function replayPortable(db: Db) {
+  const file = process.argv[3];
+  const reviewer = arg("--reviewer");
+  if (!file || !reviewer) {
+    console.error('Usage: npm run admin:review -- replay file.json --reviewer "Name (role)"');
+    process.exit(2);
+  }
+  const { replayDecisions } = await import("@/server/review-replay-apply");
+  const report = await replayDecisions(db, JSON.parse(fs.readFileSync(file, "utf8")), {
+    reviewer,
+    dryRun: process.argv.includes("--dry-run"),
+    refetch: !process.argv.includes("--no-refetch"),
+  });
+  for (const l of report.lines)
+    if (!["approved", "rejected", "already_published", "nothing_pending"].includes(l.outcome))
+      console.log(`${l.outcome}\t${l.table}\t${l.label}${l.detail ? `\t${l.detail}` : ""}`);
+  console.log(JSON.stringify({ decisions: report.tally, states: report.states }));
+}
+
 async function main() {
   const cmd = process.argv[2];
   const { getDb, getPool } = await import("@/lib/db/client");
@@ -102,7 +147,15 @@ async function main() {
       await applyDecisions(db);
       return;
     }
-    console.error("Usage: npm run admin:review -- list|apply …");
+    if (cmd === "export") {
+      await exportPortable(db);
+      return;
+    }
+    if (cmd === "replay") {
+      await replayPortable(db);
+      return;
+    }
+    console.error("Usage: npm run admin:review -- list|apply|export|replay …");
     process.exit(2);
   } finally {
     await getPool().end();

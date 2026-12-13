@@ -103,10 +103,12 @@ export function withinSchoolSite(url: string, base: string): boolean {
     const u = new URL(url);
     const b = new URL(base);
     if (host(u.hostname) !== host(b.hostname)) return false;
-    const basePath = stripTrailingSlashes(b.pathname).replace(/\/(index|home|default)\.\w+$/i, "");
+    const page = stripTrailingSlashes(b.pathname).replace(/\/(index|home|default)\.\w+$/i, "");
+    // A site recorded as a page ("/university/law.html") owns the section of the same name.
+    const basePath = page.replace(/\.(html?|php|aspx?|cfm|jsp)$/i, "");
     if (!basePath) return true;
     const p = stripTrailingSlashes(u.pathname);
-    return p === basePath || p.startsWith(`${basePath}/`);
+    return p === page || p === basePath || p.startsWith(`${basePath}/`);
   } catch {
     return false;
   }

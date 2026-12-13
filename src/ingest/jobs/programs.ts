@@ -23,6 +23,8 @@ import type { CheckResult } from "../validate";
 
 export type ProgramsOptions = {
   school?: string;
+  /** Exactly these school slugs. */
+  slugs?: string[];
   state?: string;
   /** Only propose programs of this type (a program_types key). */
   kind?: string;
@@ -31,6 +33,11 @@ export type ProgramsOptions = {
   forceRefresh?: boolean;
   /** Pages fetched per school, homepage included. */
   maxPages?: number;
+  /**
+   * Extra pages to start from, per school slug, for a school whose homepage does not link to
+   * its program lists. Only pages inside the school's own site are read.
+   */
+  starts?: Record<string, string[]>;
 };
 
 /** Crawled values always require human review before publication. */
@@ -68,6 +75,7 @@ export async function runProgramsJob(ctx: RunContext, opts: ProgramsOptions = {}
     .where(and(eq(lawSchools.directoryStatus, "active"), isNotNull(lawSchools.websiteUrl)));
   const targets = all
     .filter((s) => !opts.school || s.slug.includes(opts.school))
+    .filter((s) => !opts.slugs || opts.slugs.includes(s.slug))
     .filter((s) => !opts.state || s.state === opts.state.toUpperCase())
     .slice(0, opts.limit ?? Infinity);
 
@@ -159,6 +167,13 @@ async function recordHomepageFailure(
   });
 }
 
+/** Reviewer-named start pages inside the school's own site, read before anything else. */
+export function startLinks(urls: string[] | undefined, site: string): ProgramLink[] {
+  return (urls ?? [])
+    .filter((u) => withinSchoolSite(u, site))
+    .map((url) => ({ url, text: "start page", score: 99 }));
+}
+
 /** Queue the strongest list links found on an index page that are not already seen or queued. */
 function enqueueListLinks(queue: ProgramLink[], seen: Set<string>, links: ProgramLink[]) {
   for (const next of links.filter((l) => l.score >= 5).slice(0, 6)) {
@@ -244,6 +259,7 @@ async function crawlSchool(
   const maxPages = opts.maxPages ?? 14;
   const seen = new Set<string>([home.finalUrl.replace(/\/$/, "")]);
   const queue = scoreProgramLinks(home.body.toString("utf8"), home.finalUrl, site).slice(0, 12);
+  queue.unshift(...startLinks(opts.starts?.[s.slug], site));
   const found: Found[] = [];
   let pages = 1;
 

@@ -22,6 +22,21 @@ describe("a crawl stays on the law school's own site", () => {
   it("accepts any path when the school has its own host", () => {
     expect(withinSchoolSite("https://law.duke.edu/clinics/", "https://law.duke.edu/")).toBe(true);
     expect(withinSchoolSite("https://www.law.duke.edu/x", "https://law.duke.edu")).toBe(true);
+    // A site recorded as a page owns the section of the same name, and nothing beside it.
+    const villanova = "https://www.villanova.edu/university/law.html";
+    expect(withinSchoolSite("https://www.villanova.edu/university/law.html", villanova)).toBe(true);
+    expect(
+      withinSchoolSite(
+        "https://www.villanova.edu/university/law/academics/clinics.html",
+        villanova,
+      ),
+    ).toBe(true);
+    expect(withinSchoolSite("https://www.villanova.edu/university/nursing.html", villanova)).toBe(
+      false,
+    );
+    expect(withinSchoolSite("https://www.villanova.edu/university/lawn/x.html", villanova)).toBe(
+      false,
+    );
   });
   it("requires the school's path when it is a section of a university site", () => {
     const base = "https://www.umt.edu/law/";

@@ -78,11 +78,12 @@ function savedIdsFor(userId: string | undefined, listed: Listed): Promise<Set<st
 }
 
 /** Verified program evidence for the listed schools in the chosen area. */
-function evidenceFor(area: string | undefined, listed: Listed) {
+function evidenceFor(area: string | undefined, programKind: string | undefined, listed: Listed) {
   if (!area || !listed.length) return Promise.resolve(new Map<string, AreaEvidence[]>());
   return evidenceForSchools(
     listed.map((r) => r.id),
     area,
+    programKind,
   );
 }
 
@@ -166,7 +167,7 @@ export default async function SchoolsPage({ searchParams }: Readonly<{ searchPar
   const listed = view === "list" ? rows : [];
   const [savedIds, evidence] = await Promise.all([
     savedIdsFor(user?.id, listed),
-    evidenceFor(filters.area, listed),
+    evidenceFor(filters.area, filters.programKind, listed),
   ]);
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));

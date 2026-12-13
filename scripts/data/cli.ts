@@ -11,7 +11,7 @@
  *   npm run data:majors    [-- --file <CIPCode2020.csv> --dry-run]
  *   npm run data:practice-areas [-- --dry-run]           (publishes the taxonomy catalog)
  *   npm run data:programs  [-- --school <slug> --state CA --kind clinic --limit 20 --dry-run
- *                              --force-refresh --max-pages 14]
+ *                              --force-refresh --max-pages 14 --slugs a,b --starts starts.json]
  *   npm run data:area-links [-- --school <slug> --area <slug> --dry-run]
  *   npm run data:verify
  *   npm run data:refresh   (schools + latest 509/employment/bar + verify)
@@ -36,6 +36,7 @@
  * One school failing never aborts a batch: failures are recorded as ingestion errors and
  * summarised at the end.
  */
+import fs from "node:fs";
 import { sql } from "drizzle-orm";
 import { loadEnv } from "../lib/load-env";
 
@@ -318,6 +319,10 @@ async function exec(cmd: string | undefined, args: Args) {
           limit,
           forceRefresh: !!args.flags["force-refresh"],
           maxPages: args.flags["max-pages"] ? Number(args.flags["max-pages"]) : undefined,
+          slugs: flag("slugs")?.split(",").filter(Boolean),
+          starts: flag("starts")
+            ? (JSON.parse(fs.readFileSync(flag("starts")!, "utf8")) as Record<string, string[]>)
+            : undefined,
         }),
       );
       break;

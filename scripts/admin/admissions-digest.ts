@@ -4,7 +4,8 @@
  *   npx tsx scripts/admin/admissions-digest.ts <out-dir> [--school <slug>] [--all] [--per-file 12]
  *     [--slugs a,b,c] [--starts starts.json] [--max-sentences 50] [--browser] [--focus]
  *
- * --render (with --browser) reads every page in the browser, for sites built by scripts.
+ * --render reads every page that the plain request fetched again in the browser, for sites built
+ * by scripts. On its own it never reads a page the site refused; add --browser for that.
  * --focus prints only the sentences that bear on the dimensions still unresolved for the school,
  * for a second reading of long pages.
  *
@@ -56,10 +57,10 @@ const FOCUS_ON: Record<string, RegExp> = {
   applicationRequirements:
     /application fee|fee waiver|waive|no (application )?fee|credential assembly|\bCAS\b|r[ée]sum[ée]|\bCV\b|interview|rolling/i,
   applicationDeadline:
-    /deadline|applications? (open|opens|due|must|will be accepted|are accepted)|apply by|must be (submitted|received|completed)|early decision|early action|priority|rolling|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*.? d{1,2}\b/i,
-  testPolicy: /\bLSAT\b|\bGRE\b|JD[-s]?Next|\bGMAT\b/i,
+    /deadline|applications? (open|opens|due|must|will be accepted|are accepted)|apply by|must be (submitted|received|completed)|early decision|early action|priority|rolling|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.? \d{1,2}\b|no later than|fecha l[ií]mite|\d{1,2} de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/i,
+  testPolicy: /\bLSAT\b|\bGRE\b|JD[-\s]?Next|\bGMAT\b/i,
   essays:
-    /personal statement|addend|optional (essay|statement)|diversity statement|supplemental|essay|why [A-Z]|page(s)? (limit|maximum|in length)|double[-s]spaced|words/i,
+    /personal statement|addend|optional (essay|statement)|diversity statement|supplemental|essay|why [A-Z]|page(s)? (limit|maximum|in length)|double[-\s]spaced|words/i,
   recommendations: /recommend/i,
 };
 const CHALLENGE =
@@ -81,7 +82,7 @@ const WANTED: [RegExp, number][] = [
 ];
 
 const KEEP =
-  /application fee|fee waiver|waive|no (application )?fee|credential assembly|\bCAS\b|r[ée]sum[ée]|\bCV\b|interview|rolling|recommendation|\bLSAT\b|\bGRE\b|JD[-\s]?Next|\bGMAT\b|deadline|applications? (open|opens|due|must|will be accepted|are accepted)|final date|accept (an )?applications?|apply by|must be (submitted|received|completed)|personal statement|addend|optional (essay|statement)|diversity statement|supplemental|why [A-Z]|page(s)? (limit|maximum|in length)|double[-\s]spaced|words|early decision|early action|priority|binding|fall 20\d\d|20\d\d[-–]20?\d\d/i;
+  /application fee|fee waiver|waive|no (application )?fee|credential assembly|\bCAS\b|r[ée]sum[ée]|\bCV\b|interview|rolling|recommendation|\bLSAT\b|\bGRE\b|JD[-\s]?Next|\bGMAT\b|deadline|applications? (are )?(open|opens|due|must|will be accepted|are accepted)|final date|accept (an )?applications?|apply by|must be (submitted|received|completed)|personal statement|addend|optional (essay|statement)|diversity statement|supplemental|why [A-Z]|page(s)? (limit|maximum|in length)|double[-\s]spaced|words|early decision|early action|priority|binding|fall 20\d\d|20\d\d[-–]20?\d\d|no later than|fecha l[ií]mite|\d{1,2} de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/i;
 
 /**
  * Pages that print a date as a heading and the deadlines under it as a list ("<h3>February
@@ -280,7 +281,7 @@ async function main() {
   const { sql } = await import("drizzle-orm");
   const http = await import("@/ingest/http");
   const { parseRobots, isPathAllowed, USER_AGENT } = http;
-  const { htmlToText, sentences } = await import("@/ingest/admissions/extract");
+  const { htmlToText, joinDateLines, sentences } = await import("@/ingest/admissions/extract");
   const { sameSite } = await import("@/ingest/admissions/discover");
   const { ensureDataSource, saveSnapshot, startRun, finishRun } = await import("@/ingest/store");
   const { SOURCES } = await import("@/ingest/sources");
@@ -392,7 +393,7 @@ async function main() {
     o: Parameters<typeof http.politeFetch>[1],
   ): Promise<import("@/ingest/http").FetchResult> {
     const res = await http.politeFetch(url, o);
-    if (res.ok && RENDER && USE_BROWSER) {
+    if (res.ok && RENDER) {
       // robots.txt was already honoured by the plain request above.
       const got = await browserGet(url);
       if (got?.status !== 200 || CHALLENGE.test(got.title)) return res;
@@ -482,7 +483,7 @@ async function main() {
     const html = res.body.toString("utf8");
     // Keep a table row on one line ("Deadline — Jan 15") so a date stays with its label.
     const text = htmlToText(dateHeadingLists(html).replace(/<\/t[dh]>\s*(?=<t[dh]\b)/gi, " — "));
-    const kept = keptSentences(sentences(text), s.unresolved, said);
+    const kept = keptSentences(sentences(joinDateLines(text)), s.unresolved, said);
     if (c.depth < 2) queueLinks(links(html, res.finalUrl, s.website_url), c.depth, queue, done);
     if (kept.length < 3 || !CORE.test(kept.join(" "))) return null;
     for (const t of kept) said.add(t);

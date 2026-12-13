@@ -1,0 +1,139 @@
+# Review decisions for replay
+
+Each JSON file here holds the review decisions one reviewer made on a clone of production's public data. The files are written by `npm run admin:review -- export`. Records are named by natural keys: schools by slug, cycles by label, programs by school, kind and name. The files hold no database ids and no private data. Evidence passages are the schools' own public words.
+
+## 2026-12-12-delegated-review.json
+
+**Reviewer:** Claude (AI assistant) - delegated review for the site owner.
+
+**What was done:** a third pass over current-cycle (2026-2027) deadlines, program offerings, area-of-law links and the remaining admissions requirement gaps. Every value was read on the school's own site. Each approval note gives the page and the words read, and each rejection note gives the ground. The working method and the rules used are in [`docs/admin.md`](../../admin.md#third-pass-deadlines-programs-and-area-links-2026-12-12).
+
+### Decisions
+
+| Table | Approved | Rejected |
+| --- | ---: | ---: |
+| `application_deadlines` | 159 | 0 |
+| `admissions_requirements` | 7 | 0 |
+| `test_policies` | 6 | 0 |
+| `essay_prompts` | 5 | 0 |
+| `recommendation_requirements` | 3 | 0 |
+| `law_schools` (web address corrections) | 4 | 0 |
+| `programs` | 198 | 106 |
+| `program_practice_area_links` | 88 | 2 |
+| **Total** | **470** | **108** |
+
+The 4 web address corrections:
+
+- Creighton: `www.law.creighton.edu`, which no longer resolves, becomes `www.creighton.edu/law`.
+- Villanova: `www1.villanova.edu`, which redirects, becomes `www.villanova.edu`.
+- Thurgood Marshall: the recorded `index.php` returns 404, so the address becomes the section root.
+- Ohio Northern: the address becomes `law.onu.edu`, not the university's home page.
+
+There are also 2 coverage states, both `verified_not_published` for `applicationDeadline`:
+
+- Widener Delaware: the only dates given are for GRE applicants.
+- Wilmington: an opening date is given but no closing date.
+
+### Coverage on the working clone (198 schools)
+
+Value is the share of schools with a verified value. Resolved also counts explained states: rolling with no fixed deadline, not published, or not applicable.
+
+| Dimension | Value before | Value after | Resolved before | Resolved after |
+| --- | ---: | ---: | ---: | ---: |
+| Current-cycle application deadline | 57.1% | 81.8% | 90.4% | 96.5% |
+| Program offerings | 81.8% | 89.4% | 81.8% | 89.4% |
+| Area-of-law mapping | 77.8% | 84.3% | 81.8% | 89.4% |
+| Admissions requirements | 95.5% | 97.5% | 96.0% | 98.0% |
+| Test policy | 94.9% | 97.0% | 95.5% | 97.5% |
+| Essays | 90.9% | 92.9% | 91.4% | 93.4% |
+| Recommendations | 85.9% | 87.4% | 86.4% | 87.9% |
+
+Unresolved school/dimension pairs fell from 154 to 97. The "before" figures match production's report of 2026-10-23. `docs/coverage/COVERAGE.md` and `coverage.json` were regenerated on the working clone. Production reaches those figures only after the replay below.
+
+Deadline states after the pass:
+
+| State | Schools |
+| --- | ---: |
+| `verified_present` | 162 |
+| `verified_rolling_no_fixed_deadline` | 26 |
+| `verified_not_published` | 2 |
+| `verified_not_applicable` (teach-out) | 1 |
+| `parse_failed` | 4 |
+| `retrieval_blocked` | 3 |
+
+### Still unresolved, and why
+
+**Deadlines (7)**
+
+- **Faulkner and West Virginia:** the sites answer the crawler with HTTP 403. This is a refusal, so they were not read in a browser.
+- **Inter American:** the site now reads, but its admissions page gives intake terms (August and January) and no date.
+- **Drexel:** the J.D. dates on the how-to-apply page print no year ("March 1", "April 1: we cannot guarantee applications will be read past this date"). The same page also lists a fall 2026 master's deadline, so the recorder refuses to infer the year. A reviewer who confirms the cycle can record them.
+- **Illinois:** the "general timeline" gives "March 15: preferred deadline". The page also links to a fall 2026 schedule, so no year is inferred, and a preferred date is not a deadline in any case.
+- **Regent and St. Thomas (Florida):** the pages that were read print no deadline. The St. Thomas page sits under a `__trashed` path. Neither page is evidence of absence.
+
+**Program offerings (21)**
+
+- **Refused with HTTP 403 (13):** American, Baylor, Faulkner, Gonzaga, Southern, Stetson, UC Davis, Michigan, North Carolina, Penn, Virginia, Vermont, West Virginia.
+- **Texas A&M:** `law.tamu.edu` redirects to a host that returns 404 for every path.
+- **Pages read but no specific program found (7):**
+  - BYU: script-built pages, and no listing URL could be found.
+  - Jacksonville and Lincoln Memorial: only externship pages and dual-degree marketing pages.
+  - South Dakota and Wilmington: no program listing pages.
+  - Drexel: 14 pages, none naming a specific program.
+  - Golden Gate: on a teach-out.
+
+**Area-of-law mapping (21):** the same 21 schools, which have no verified programs to link. Their mapping state now carries the program reason, and they stay unresolved.
+
+**Requirements:** recommendations 24, essays 13, test policy 5, requirements 4. Most pages that were read mention letters or statements but give no count or requirement, for example "letters of recommendation may be sent ..." or "Who should write my letters?". Those were left unrecorded instead of guessed.
+
+## Replaying against production
+
+Run every command from the repository root. Do a dry run first, read the tally, then run for real.
+
+1. **Deploy the code first.** The replay needs:
+   - `admin:review export|replay`;
+   - the recorder and digest changes;
+   - the date-line parser;
+   - the program site-scoping fix;
+   - the area-mapping state change.
+
+2. **Build the certificate bundle for the re-reads.** Many school sites send incomplete certificate chains. Without the bundle, Node cannot read their robots.txt and treats it as "disallow all". The bundle only completes verification. On macOS:
+
+   ```bash
+   mkdir -p .data/ca && cd .data/ca
+   security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain > macos-system-roots.pem
+   curl -sO http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt
+   curl -sO http://crt.sectigo.com/InCommonRSAServerCA2.crt
+   curl -sO http://crt.sectigo.com/SectigoPublicServerAuthenticationRootR46.p7c
+   openssl x509 -inform DER -in SectigoPublicServerAuthenticationCADVR36.crt -out SectigoPublicServerAuthenticationCADVR36.pem
+   openssl x509 -inform DER -in InCommonRSAServerCA2.crt -out InCommonRSAServerCA2.pem
+   openssl pkcs7 -inform DER -in SectigoPublicServerAuthenticationRootR46.p7c -print_certs -out R46-cross.pem
+   cat macos-system-roots.pem SectigoPublicServerAuthenticationCADVR36.pem InCommonRSAServerCA2.pem R46-cross.pem > ../extra-ca.pem
+   cd ../..
+   ```
+
+   On Linux, start from `/etc/ssl/certs/ca-certificates.crt` instead of the keychain export.
+
+3. **Dry run against production.** Nothing is written:
+
+   ```bash
+   PRELAW_ENV_FILE=.env.neon-prod NODE_EXTRA_CA_CERTS=.data/extra-ca.pem \
+     npm run admin:review -- replay docs/coverage/decisions/2026-12-12-delegated-review.json \
+     --reviewer "Claude (AI assistant) - delegated review for the site owner" --dry-run
+   ```
+
+   Expect `would_apply` for most items. Before going on, read every `value_differs`, `missing_reference`, `evidence_not_found` and `source_unreadable` line. Those items are not applied; they need a fresh look.
+
+4. **Apply** with the same command without `--dry-run`. On production, a value that is not already pending is re-read from the school's page before it is proposed, and the cited words must still be on the page. A school that has changed its page since 2026-12-12 is therefore skipped, not overwritten.
+
+5. **Refresh the derived states and the report:**
+
+   ```bash
+   PRELAW_ENV_FILE=.env.neon-prod npm run data:admissions -- --skip-crawl
+   PRELAW_ENV_FILE=.env.neon-prod npm run data:area-links
+   PRELAW_ENV_FILE=.env.neon-prod npm run data:coverage
+   ```
+
+   `data:area-links` proposes links for any program that replay published. Links that this file already decided are matched and approved by the replay when they are pending.
+
+To check the file against the clone it came from, run `--dry-run --no-refetch`. It reports `already_published` 470 and `nothing_pending` 108.

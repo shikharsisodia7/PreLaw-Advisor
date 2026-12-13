@@ -18,7 +18,8 @@
  *     "essays": [["personal_statement", "Personal statement", "required", "P1.27", { "pageLimit": 3 }]],
  *     "recs": [2, null, "P1.10"],
  *     "site": ["https://law.example.edu/", "P1"],
- *     "notPublished": { "recommendations": "P3" }
+ *     "notPublished": { "recommendations": "P3",
+ *                       "applicationDeadline": ["P1", "The pages give dates only for fall 2026."] }
  *   }
  */
 import fs from "node:fs";
@@ -50,7 +51,8 @@ type Finding = {
   recs?: [number | null, number | null, string];
   /** The school's working web address, with a page read there, when the recorded one is dead. */
   site?: [string, string];
-  notPublished?: Record<string, string>;
+  /** A page id, or [page id, what the pages say instead] when a reason fits better. */
+  notPublished?: Record<string, string | [string, string]>;
 };
 type Index = Record<
   string,
@@ -87,7 +89,10 @@ const DEADLINE_KINDS = new Set([
   "scholarship",
   "financial_aid",
   "seat_deposit",
+  "second_deposit",
   "application_open",
+  // Transfer, international and other labelled dates; the label says which.
+  "other",
 ]);
 const TESTS = new Set(["lsat", "gre", "jd_next"]);
 const ESSAY_KINDS = new Set([
@@ -121,7 +126,10 @@ function checkDeadline(
   out: string[],
 ): void {
   if (!DEADLINE_KINDS.has(d[0])) out.push(`${slug}: deadline kind ${d[0]}`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d[2]) || d[2] < info.startsOn || d[2] > info.endsOn)
+  // Some schools take fall applications until early August of the entry year ("will close on
+  // August 1, 2027"); those dates still belong to the cycle, so the window runs to August 31.
+  const latest = `${info.endsOn.slice(0, 4)}-08-31`;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d[2]) || d[2] < info.startsOn || d[2] > latest)
     out.push(`${slug}: date ${d[2]} is outside the ${info.label} cycle`);
   const r = resolve(slug, d[3]);
   if (!r) return;
@@ -204,9 +212,9 @@ function validateFinding(
   if (f.recs) resolve(slug, f.recs[2]);
   if (f.site) problems.push(...siteProblems(slug, f.site, resolve));
   problems.push(...reqProblems(slug, f.req, resolve));
-  for (const [dim, ref] of Object.entries(f.notPublished ?? {})) {
+  for (const [dim, given] of Object.entries(f.notPublished ?? {})) {
     if (!NOT_PUBLISHED_DIMENSIONS.has(dim)) problems.push(`${slug}: dimension ${dim}`);
-    resolve(slug, ref);
+    resolve(slug, Array.isArray(given) ? given[0] : given);
   }
 }
 
@@ -224,6 +232,13 @@ function deadlineEvidence(inferred: boolean, r: Resolved, label: string, today: 
   if (r.page.mentionsCycle)
     return `[Year not printed; taken from the page's reference to the ${label} cycle] ${r.sentence}`;
   return `[Year not printed; page read ${today}] ${r.sentence}`;
+}
+
+/** The note stored with an approval: where the reviewer read the value, and the words read. */
+function approvalNote(url: string | null, evidence: string | null, today: string): string {
+  const where = url ? `Read on ${url} on ${today}` : `Read on the school's own page on ${today}`;
+  const words = (evidence ?? "").replace(/\s+/g, " ").trim().slice(0, 1500);
+  return words ? `${where}: “${words}”` : where;
 }
 
 /** The references behind the requirement values, in the order they are quoted. */
@@ -426,8 +441,16 @@ async function main() {
   /** Approve this run's pending candidates for the school in the reviewer's name. */
   async function approvePending(slug: string, lawSchoolId: string) {
     const pending = await db
-      .select({ id: schema.candidateChanges.id })
+      .select({
+        id: schema.candidateChanges.id,
+        evidence: schema.candidateChanges.evidenceExcerpt,
+        url: schema.sourceSnapshots.url,
+      })
       .from(schema.candidateChanges)
+      .leftJoin(
+        schema.sourceSnapshots,
+        eq(schema.sourceSnapshots.id, schema.candidateChanges.snapshotId),
+      )
       .where(
         and(
           eq(schema.candidateChanges.runId, ctx.runId),
@@ -437,12 +460,10 @@ async function main() {
       );
     tally.proposed += pending.length;
     for (const p of pending) {
-      const res = await approveCandidate(
-        db,
-        p.id,
-        "Read on the school's own first-year J.D. application page; the value is stated in the quoted sentence.",
-        { userId: null, label: reviewer! },
-      );
+      const res = await approveCandidate(db, p.id, approvalNote(p.url, p.evidence, today), {
+        userId: null,
+        label: reviewer!,
+      });
       if (res.ok) tally.approved++;
       else {
         tally.failed++;
@@ -452,15 +473,17 @@ async function main() {
   }
 
   async function writeNotPublished(slug: string, f: Finding, lawSchoolId: string) {
-    for (const [dim, ref] of Object.entries(f.notPublished ?? {})) {
+    for (const [dim, given] of Object.entries(f.notPublished ?? {})) {
+      const [ref, said] = Array.isArray(given) ? given : [given, null];
       const r = resolve(slug, ref)!;
       const pages = index[slug]!.pages.map((p) => p.url).join(", ");
+      const what = said ?? "The school's J.D. application pages do not state this.";
       const ok = await setCoverageStateDb(db, {
         lawSchoolId,
         cycleId,
         dimension: dim as "essays",
         state: "verified_not_published",
-        reason: `The school's J.D. application pages do not state this. Pages read: ${pages}`,
+        reason: `${what} Pages read: ${pages}`,
         sourceUrl: r.page.url,
         snapshotId: r.page.snapshotId,
         determinedBy: reviewer!,

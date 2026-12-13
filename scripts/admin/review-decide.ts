@@ -28,6 +28,8 @@ const REASONS: Record<string, string> = {
   duplicate: "Duplicate or variant wording of a program approved under another name.",
   course_or_competition:
     "A course title, a list entry that is not a formal concentration, or an outside competition, not a structured program of the school.",
+  wrong_program_kind:
+    "Filed under the wrong kind of program (for example a center filed as a moot court team), so it would be listed in the wrong place.",
   mangled_name:
     "The extracted name includes text that is not part of the program's name, so it would be published inaccurately.",
   wrong_area: "The program's name does not show that it belongs to this area of law.",
