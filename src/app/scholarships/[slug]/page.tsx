@@ -57,6 +57,41 @@ function Row({ label, children }: Readonly<{ label: string; children: ReactNode 
 
 const notReported = <span className="text-fg-muted">Not reported</span>;
 
+/** The date a reviewer last verified the record, or that no one has. */
+const verifiedLabel = (on: string | null) => (on ? formatDateOnly(on) : "Not verified");
+
+type PublicScholarship = NonNullable<Awaited<ReturnType<typeof getPublicScholarship>>>;
+
+/** Who may apply: stated eligibility, stages, academic requirements and geography. */
+function EligibilityPanel({ s }: Readonly<{ s: PublicScholarship }>) {
+  return (
+    <Panel id="eligibility" title="Eligibility">
+      <dl className="divide-border divide-y">
+        <Row label="Who can apply">
+          {s.eligibility ? (
+            <span className="whitespace-pre-wrap">{s.eligibility}</span>
+          ) : (
+            notReported
+          )}
+        </Row>
+        <Row label="Stage">
+          {s.audienceStages.length
+            ? s.audienceStages.map((st) => STAGE_LABELS[st]).join("; ")
+            : notReported}
+        </Row>
+        <Row label="Academic requirements">{s.academicRequirements ?? notReported}</Row>
+        <Row label="Geography">
+          {GEOGRAPHY_SCOPE_LABELS[s.geographyScope]}
+          {s.geographyStates.length ? ` — ${geographyLabel(s).split(": ")[1]}` : ""}
+          {s.geographyNote ? (
+            <span className="text-fg-muted block text-sm">{s.geographyNote}</span>
+          ) : null}
+        </Row>
+      </dl>
+    </Panel>
+  );
+}
+
 function ExternalHref({ url }: Readonly<{ url: string | null }>) {
   const href = safeExternalUrl(url);
   if (!href) return notReported;
@@ -122,7 +157,7 @@ export default async function ScholarshipPage({
               { label: "Where", value: geographyLabel(s) },
               {
                 label: "Last verified",
-                value: verifiedOn ? formatDateOnly(verifiedOn) : "Not verified",
+                value: verifiedLabel(verifiedOn),
               },
             ]}
             footer={
@@ -173,30 +208,7 @@ export default async function ScholarshipPage({
             </dl>
           </Panel>
 
-          <Panel id="eligibility" title="Eligibility">
-            <dl className="divide-border divide-y">
-              <Row label="Who can apply">
-                {s.eligibility ? (
-                  <span className="whitespace-pre-wrap">{s.eligibility}</span>
-                ) : (
-                  notReported
-                )}
-              </Row>
-              <Row label="Stage">
-                {s.audienceStages.length
-                  ? s.audienceStages.map((st) => STAGE_LABELS[st]).join("; ")
-                  : notReported}
-              </Row>
-              <Row label="Academic requirements">{s.academicRequirements ?? notReported}</Row>
-              <Row label="Geography">
-                {GEOGRAPHY_SCOPE_LABELS[s.geographyScope]}
-                {s.geographyStates.length ? ` — ${geographyLabel(s).split(": ")[1]}` : ""}
-                {s.geographyNote ? (
-                  <span className="text-fg-muted block text-sm">{s.geographyNote}</span>
-                ) : null}
-              </Row>
-            </dl>
-          </Panel>
+          <EligibilityPanel s={s} />
 
           <Panel id="dates" title="Dates">
             <dl className="divide-border divide-y">
@@ -228,9 +240,7 @@ export default async function ScholarshipPage({
                 </Row>
               ) : null}
               <Row label="Read on">{retrievedOn ? formatDateOnly(retrievedOn) : notReported}</Row>
-              <Row label="Last verified">
-                {verifiedOn ? formatDateOnly(verifiedOn) : "Not verified"}
-              </Row>
+              <Row label="Last verified">{verifiedLabel(verifiedOn)}</Row>
               <Row label="Verified by">{s.reviewedBy ?? notReported}</Row>
             </dl>
             {evidence.length ? (
