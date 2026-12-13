@@ -14,6 +14,7 @@ import {
 } from "@/lib/resources/filters";
 import {
   RESOURCE_CATEGORIES,
+  type OrganizationType,
   type ResourceAudience,
   type ResourceCategory,
 } from "@/lib/resources/labels";
@@ -121,7 +122,12 @@ export async function activeResourceTotal(): Promise<number> {
  */
 export async function relatedResources(
   categories: readonly ResourceCategory[],
-  opts: { limit?: number; audience?: Exclude<ResourceAudience, "both"> } = {},
+  opts: {
+    limit?: number;
+    audience?: Exclude<ResourceAudience, "both">;
+    /** Only these kinds of publisher (for example professional associations). */
+    organizationTypes?: readonly OrganizationType[];
+  } = {},
 ): Promise<PublicResource[]> {
   if (!categories.length) return [];
   const cats = [...new Set(categories)];
@@ -129,6 +135,8 @@ export async function relatedResources(
   const where: SQL[] = [ACTIVE, sql`${lr.categories} && ${sql.param(cats)}::text[]`];
   if (opts.audience)
     where.push(inArray(lr.audience, [opts.audience, "both"] as ResourceAudience[]));
+  if (opts.organizationTypes?.length)
+    where.push(inArray(lr.organizationType, [...opts.organizationTypes]));
   // A link known to be broken is not recommended in context (it stays in the library, flagged).
   where.push(sql`${lr.linkStatus} <> 'broken'`);
   const rows = await getDb()

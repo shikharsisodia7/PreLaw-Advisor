@@ -14,6 +14,7 @@ import {
 import { careerSettingLabel } from "@/lib/taxonomy/career-settings";
 import { formatOutlook, formatWage } from "@/lib/careers/format";
 import { ButtonLink } from "@/components/ui/button";
+import { RelatedResources } from "@/components/resources/related-resources";
 import { Panel } from "@/components/ui/panel";
 import { DataTable, Td, Th } from "@/components/ui/table";
 import { PageMasthead } from "@/components/editorial/layout";
@@ -103,6 +104,7 @@ const SECTIONS = [
   { id: "pay", label: "Salary and job outlook" },
   { id: "areas", label: "Areas of law and schools" },
   { id: "related", label: "Related careers" },
+  { id: "organizations", label: "Professional organizations" },
   { id: "sources", label: "Official sources" },
 ];
 
@@ -350,6 +352,16 @@ export default async function CareerPage({ params }: Readonly<{ params: Params }
           <Panel id="related" title="Related careers" flush>
             <RelatedCareers related={related} />
           </Panel>
+
+          <div id="organizations" className="scroll-mt-44">
+            <RelatedResources
+              categories={["legal_careers"]}
+              organizationTypes={["professional_association"]}
+              limit={8}
+              title="Professional organizations"
+              description="Bar associations and professional groups from the Resource Library. They serve law students and lawyers generally and are not specific to this role or listed in any order of preference."
+            />
+          </div>
 
           <section id="sources" aria-label="Official sources" className="scroll-mt-44 pt-4">
             <SourceBlock
