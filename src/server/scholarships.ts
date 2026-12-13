@@ -423,12 +423,10 @@ export async function awardedScholarships(userId: string) {
 export type AdminScholarshipView = "attention" | "all" | "unverified";
 
 export async function listScholarshipsForAdmin(view: AdminScholarshipView, today: string) {
-  const where =
-    view === "attention"
-      ? sql`(${s.needsReview} or ${s.consecutiveCheckFailures} > 0 or ${s.lastAutoCheckResult} in ('changed', 'not_found', 'blocked', 'fetch_failed'))`
-      : view === "unverified"
-        ? sql`${s.verificationStatus} <> 'verified'`
-        : undefined;
+  let where: SQL | undefined;
+  if (view === "attention")
+    where = sql`(${s.needsReview} or ${s.consecutiveCheckFailures} > 0 or ${s.lastAutoCheckResult} in ('changed', 'not_found', 'blocked', 'fetch_failed'))`;
+  else if (view === "unverified") where = sql`${s.verificationStatus} <> 'verified'`;
   return await getDb()
     .select({
       id: s.id,

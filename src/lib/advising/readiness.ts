@@ -43,16 +43,19 @@ export type AppReadiness = ReadinessApp & {
   stage: "decided" | "submitted" | "in_progress";
 };
 
+/** Decided once a decision is recorded; submitted once sent (by status or a submitted date). */
+function stageOf(a: ReadinessApp): AppReadiness["stage"] {
+  if (a.decision) return "decided";
+  if (!BEFORE_SUBMISSION.has(a.status) || a.submittedOn) return "submitted";
+  return "in_progress";
+}
+
 export function applicationReadiness(apps: readonly ReadinessApp[]): AppReadiness[] {
   return apps
     .map((a) => ({
       ...a,
       openItems: Math.max(0, a.checklistTotal - a.checklistDone),
-      stage: (a.decision
-        ? "decided"
-        : !BEFORE_SUBMISSION.has(a.status) || a.submittedOn
-          ? "submitted"
-          : "in_progress") as AppReadiness["stage"],
+      stage: stageOf(a),
     }))
     .sort((x, y) => {
       const order = { in_progress: 0, submitted: 1, decided: 2 } as const;

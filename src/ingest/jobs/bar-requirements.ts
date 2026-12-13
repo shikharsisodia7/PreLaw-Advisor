@@ -58,7 +58,11 @@ export function factRow(seed: BarRequirementsSeed, f: SeedFact): Row {
   const charts = [f.source, ...f.alsoSources]
     .map((k) => `${seed.sources[k]!.url} (page dated ${seed.sources[k]!.modifiedOn ?? "unknown"})`)
     .join(", ");
-  const reviewNote = `${BAR_REVIEWER_PREFIX} Read ${charts} on ${seed.retrievedOn}. Value taken from the chart's main table (desktop view; the phone-only remarks copy is out of date and was ignored).${noteFor(f.code, f.field) ? " The note summarizes NCBE's supplemental remark in this site's words." : ""}${hold ? ` Held for review: ${hold}` : ""}`;
+  const remark = noteFor(f.code, f.field)
+    ? " The note summarizes NCBE's supplemental remark in this site's words."
+    : "";
+  const held = hold ? ` Held for review: ${hold}` : "";
+  const reviewNote = `${BAR_REVIEWER_PREFIX} Read ${charts} on ${seed.retrievedOn}. Value taken from the chart's main table (desktop view; the phone-only remarks copy is out of date and was ignored).${remark}${held}`;
   return {
     jurisdictionCode: f.code,
     field: f.field,

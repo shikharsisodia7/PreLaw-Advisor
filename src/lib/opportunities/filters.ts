@@ -158,7 +158,9 @@ const one = (sp: SP, k: string): string | undefined => {
 /** Every value of a repeated parameter (`pay=paid&pay=stipend`) or a comma list. */
 const many = (sp: SP, k: string): string[] => {
   const v = sp[k];
-  const list = Array.isArray(v) ? v : typeof v === "string" ? [v] : [];
+  let list: string[] = [];
+  if (Array.isArray(v)) list = v;
+  else if (typeof v === "string") list = [v];
   return list
     .flatMap((x) => x.split(","))
     .map((x) => x.trim())

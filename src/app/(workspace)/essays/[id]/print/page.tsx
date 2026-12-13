@@ -39,7 +39,8 @@ export default async function EssayPrintPage({
       ? essay.customKind
       : (ESSAY_KIND_LABELS[essay.kind] ?? "Essay");
   const limits = essayLimitsText(essay);
-  const exportHref = `/api/essays/${essay.id}/export${version ? `?v=${version.versionNumber}` : ""}`;
+  const versionQuery = version ? `?v=${version.versionNumber}` : "";
+  const exportHref = `/api/essays/${essay.id}/export${versionQuery}`;
 
   return (
     <div className="space-y-6">

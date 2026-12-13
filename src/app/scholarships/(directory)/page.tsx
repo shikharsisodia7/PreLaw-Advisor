@@ -74,12 +74,21 @@ async function saveFromList(scholarshipId: string, back: string) {
 }
 
 function directoryHref(q: string, view: "table" | "list"): string {
-  const v = view === "table" ? `${q ? "&" : ""}view=table` : "";
+  let v = "";
+  if (view === "table") v = q ? "&view=table" : "view=table";
   return `/scholarships${q || v ? "?" : ""}${q}${v}`;
 }
 
 function viewFrom(raw: string | string[] | undefined): "table" | "list" {
-  return (Array.isArray(raw) ? raw[0] : raw) === "table" ? "table" : "list";
+  const first = Array.isArray(raw) ? raw[0] : raw;
+  return first === "table" ? "table" : "list";
+}
+
+/** The place filter's chip label, such as "California only". */
+function stateChipLabel(f: ScholarshipFilters): string {
+  if (!f.state) return "";
+  const name = STATES[f.state]?.name ?? f.state;
+  return f.stateOnly ? `${name} only` : name;
 }
 
 /** Applied filters as chips; each links to the same results without that filter. */
@@ -92,10 +101,7 @@ function chipsFor(f: ScholarshipFilters, areas: Area[], view: "table" | "list") 
   };
   add(f.q, `Keywords: “${f.q}”`, { q: null });
   add(f.stage, f.stage ? STAGE_FILTER_LABELS[f.stage] : "", { stage: null });
-  add(f.state, f.state ? `${STATES[f.state]?.name ?? f.state}${f.stateOnly ? " only" : ""}` : "", {
-    state: null,
-    stateOnly: false,
-  });
+  add(f.state, stateChipLabel(f), { state: null, stateOnly: false });
   add(f.scope, f.scope === "national" ? "National only" : "Limited to a place", { scope: null });
   add(f.area, `Area: ${areas.find((a) => a.slug === f.area)?.name ?? f.area}`, { area: null });
   add(f.sponsor, f.sponsor ? SPONSOR_TYPE_LABELS[f.sponsor] : "", { sponsor: null });
@@ -126,11 +132,10 @@ function saveStateFor(
   saved: Set<string>,
   here: string,
 ): ScholarshipSaveState {
-  if (!signedIn)
-    return {
-      kind: "anonymous",
-      signInHref: `/sign-in?next=${encodeURIComponent(`/scholarships/${s.slug}`)}`,
-    };
+  if (!signedIn) {
+    const page = `/scholarships/${s.slug}`;
+    return { kind: "anonymous", signInHref: `/sign-in?next=${encodeURIComponent(page)}` };
+  }
   if (saved.has(s.id)) return { kind: "saved" };
   return { kind: "unsaved", action: saveFromList.bind(null, s.id, here) };
 }

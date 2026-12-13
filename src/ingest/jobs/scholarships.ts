@@ -187,6 +187,15 @@ async function syncAreas(
 }
 
 /** Insert or update one seed record; returns what happened. */
+/**
+ * The columns that clear the expiry flag when a new cycle's deadline arrives. When the seed does
+ * not own the review state, the review flag the expire job set is cleared with it.
+ */
+function expiryClearing(owns: boolean) {
+  if (owns) return { expiredOn: null };
+  return { expiredOn: null, needsReview: false, needsReviewReason: null };
+}
+
 async function loadOne(
   ctx: RunContext,
   x: ScholarshipSeed,
@@ -216,12 +225,7 @@ async function loadOne(
   if (ctx.dryRun) return "updated";
   // A new cycle's deadline clears the expiry flag the expire job set for the old one.
   const newCycle = "deadline" in diff || "deadlineKind" in diff;
-  const clearExpiry =
-    newCycle && prev.expiredOn !== null
-      ? owns
-        ? { expiredOn: null }
-        : { expiredOn: null, needsReview: false, needsReviewReason: null }
-      : {};
+  const clearExpiry = newCycle && prev.expiredOn !== null ? expiryClearing(owns) : {};
   await ctx.db.transaction(async (tx) => {
     await tx.insert(externalScholarshipRevisions).values({
       scholarshipId: prev.id,
@@ -398,9 +402,8 @@ export async function reverifyScholarships(
     ctx.counters.seen++;
     const c = await checkOne(ctx, row);
     tally[c.result] = (tally[c.result] ?? 0) + 1;
-    ctx.log(
-      `  ${c.result.padEnd(12)} ${row.slug}${c.missing.length ? ` (missing: ${c.missing.join(", ")})` : ""}`,
-    );
+    const missing = c.missing.length ? ` (missing: ${c.missing.join(", ")})` : "";
+    ctx.log(`  ${c.result.padEnd(12)} ${row.slug}${missing}`);
     if (c.flag) flagged.push(row.slug);
     if (ctx.dryRun) continue;
     const now = new Date();
@@ -467,7 +470,8 @@ export async function expireScholarships(
   ctx.counters.seen += expired.length + stale.length;
   if (!ctx.dryRun) {
     for (const e of expired) {
-      const reason = `The ${e.cycle ? `${e.cycle} ` : ""}deadline (${formatDateOnly(e.deadline)}) passed. Read the provider's page for the next cycle and update the seed.`;
+      const cycle = e.cycle ? `${e.cycle} ` : "";
+      const reason = `The ${cycle}deadline (${formatDateOnly(e.deadline)}) passed. Read the provider's page for the next cycle and update the seed.`;
       await ctx.db.transaction(async (tx) => {
         await tx
           .update(s)

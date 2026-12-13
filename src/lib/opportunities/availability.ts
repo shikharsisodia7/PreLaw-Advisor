@@ -76,6 +76,22 @@ export function verifiedWithinWindow(
   return age >= 0 && age <= windowDays;
 }
 
+/** Why a recurring program's current cycle shows as closed. */
+function recurringClosedDetail(input: AvailabilityInput, today: string, cycle: string): string {
+  if (deadlinePassed(input, today))
+    return `The${cycle} deadline (${formatDateOnly(input.deadline)}) has passed. The program runs each cycle; check the official page for when the next one opens.`;
+  return `The${cycle || " current"} cycle was recorded closed. The program runs each cycle; check the official page for when the next one opens.`;
+}
+
+/** A recurring program with no confirmed open period: when it was last read, if ever. */
+function recurringDetail(verifiedOn: string | null, input: AvailabilityInput): string {
+  if (!verifiedOn)
+    return "The program runs each cycle, but no one has verified the current application period. Check the official page.";
+  const stale =
+    input.availability === "accepting" ? " recently enough to show it as accepting" : "";
+  return `The program runs each cycle. When a reviewer read the official page on ${formatDateOnly(verifiedOn)}, it did not confirm an open application period${stale}. Check the official page before applying.`;
+}
+
 export function displayAvailability(
   input: AvailabilityInput,
   opts: { today: string; windowDays?: number | null; timeZone?: string },
@@ -89,13 +105,12 @@ export function displayAvailability(
 
   const recurring = input.recurrence === "recurring";
   const cycle = input.cycle ? ` ${input.cycle}` : "";
+  const forCycle = input.cycle ? ` for ${input.cycle}` : "";
   if (recurring && (deadlinePassed(input, opts.today) || input.availability === "closed"))
     return {
       kind: "recurring",
       label: "Recurring program — current cycle closed",
-      detail: deadlinePassed(input, opts.today)
-        ? `The${cycle} deadline (${formatDateOnly(input.deadline)}) has passed. The program runs each cycle; check the official page for when the next one opens.`
-        : `The${cycle || " current"} cycle was recorded closed. The program runs each cycle; check the official page for when the next one opens.`,
+      detail: recurringClosedDetail(input, opts.today, cycle),
       tone: "info",
     };
   if (deadlinePassed(input, opts.today))
@@ -126,16 +141,14 @@ export function displayAvailability(
     return {
       kind: "upcoming",
       label: "Not yet open",
-      detail: `When verified on ${formatDateOnly(verifiedOn)}, applications${cycle ? ` for${cycle}` : ""} had not opened yet.`,
+      detail: `When verified on ${formatDateOnly(verifiedOn)}, applications${forCycle} had not opened yet.`,
       tone: "info",
     };
   if (recurring)
     return {
       kind: "recurring",
       label: "Recurring program — check the current cycle",
-      detail: verifiedOn
-        ? `The program runs each cycle. When a reviewer read the official page on ${formatDateOnly(verifiedOn)}, it did not confirm an open application period${input.availability === "accepting" ? " recently enough to show it as accepting" : ""}. Check the official page before applying.`
-        : "The program runs each cycle, but no one has verified the current application period. Check the official page.",
+      detail: recurringDetail(verifiedOn, input),
       tone: "info",
     };
   if (verifiedOn)

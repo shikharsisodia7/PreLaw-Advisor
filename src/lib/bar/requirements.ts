@@ -143,12 +143,16 @@ function list(items: string[], conj: "or" | "and" = "or"): string {
 /** NCBE's conditions, which may be cumulative or alternative: listed without a conjunction. */
 const conditions = (items: string[]) => items.map(lowerFirst).join("; ");
 
-const yesNo = (v: boolean | null, yes: string, no: string): string | null =>
-  v === null ? null : v ? yes : no;
+function yesNo(v: boolean | null, yes: string, no: string): string | null {
+  if (v === null) return null;
+  return v ? yes : no;
+}
 
 function examFormatSummary(v: ExamFormatValue): string {
-  if (v.format === "ube")
-    return `Uniform Bar Examination (UBE) jurisdiction${v.firstUbe ? ` since ${v.firstUbe}` : ""}. A passing UBE score can be transferred to other UBE jurisdictions.`;
+  if (v.format === "ube") {
+    const since = v.firstUbe ? ` since ${v.firstUbe}` : "";
+    return `Uniform Bar Examination (UBE) jurisdiction${since}. A passing UBE score can be transferred to other UBE jurisdictions.`;
+  }
   const parts = [
     v.mbe ? "the Multistate Bar Examination (MBE)" : null,
     v.mee ? "the Multistate Essay Examination (MEE)" : null,
@@ -156,7 +160,9 @@ function examFormatSummary(v: ExamFormatValue): string {
     v.local ? "questions it drafts itself" : null,
   ].filter((x): x is string => !!x);
   const unknown = v.mbe === null || v.mee === null || v.mpt === null;
-  return `Not a UBE jurisdiction: it gives its own bar exam${parts.length ? `, which includes ${list(parts, "and")}` : ""}.${unknown ? " NCBE does not say whether the exam uses the other NCBE components." : ""}`;
+  const includes = parts.length ? `, which includes ${list(parts, "and")}` : "";
+  const note = unknown ? " NCBE does not say whether the exam uses the other NCBE components." : "";
+  return `Not a UBE jurisdiction: it gives its own bar exam${includes}.${note}`;
 }
 
 function mpreValiditySummary(v: MpreValidityValue): string {
@@ -350,25 +356,27 @@ const strings = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 
 const intIn = (v: unknown, lo: number, hi: number) =>
   typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
 
+function examFormatProblem(v: Record<string, unknown>): string | null {
+  if (v.format === "ube")
+    return v.firstUbe === null || typeof v.firstUbe === "string" ? null : "firstUbe";
+  return v.format === "non_ube" && [v.mbe, v.mee, v.mpt, v.local].every(boolOrNull)
+    ? null
+    : "format";
+}
+
+function educationProblem(v: Record<string, unknown>): string | null {
+  if (!(bool(v.abaOnly) && strings(v.alternatives) && strings(v.additional) && bool(v.seeRemarks)))
+    return "shape";
+  return v.abaOnly && (v.alternatives as string[]).length ? "ABA-only with alternatives" : null;
+}
+
 const VALUE_CHECKS: { [F in BarFactField]: (v: Record<string, unknown>) => string | null } = {
-  exam_format: (v) =>
-    v.format === "ube"
-      ? v.firstUbe === null || typeof v.firstUbe === "string"
-        ? null
-        : "firstUbe"
-      : v.format === "non_ube" && [v.mbe, v.mee, v.mpt, v.local].every(boolOrNull)
-        ? null
-        : "format",
+  exam_format: examFormatProblem,
   mpre_validity: (v) =>
     ["time_limit", "no_time_limit", "not_required", "see_remarks"].includes(v.rule as string)
       ? null
       : "rule",
-  education: (v) =>
-    bool(v.abaOnly) && strings(v.alternatives) && strings(v.additional) && bool(v.seeRemarks)
-      ? v.abaOnly && (v.alternatives as string[]).length
-        ? "ABA-only with alternatives"
-        : null
-      : "shape",
+  education: educationProblem,
   foreign_education: (v) =>
     bool(v.eligible) && strings(v.requirements) && boolOrNull(v.llmAlone) && bool(v.seeRemarks)
       ? null
@@ -413,32 +421,49 @@ const VALUE_CHECKS: { [F in BarFactField]: (v: Record<string, unknown>) => strin
     v.acceptsFrom === null || monthKey(v.acceptsFrom as string) ? null : "acceptsFrom",
 };
 
-/** Seed problems; an empty list means the seed may be published. */
-export function validateBarSeed(seed: BarRequirementsSeed, knownCodes: Set<string>): string[] {
+/** Problems with the seed's cited sources. */
+function sourceProblems(sources: BarRequirementsSeed["sources"]): string[] {
   const problems: string[] = [];
-  if (!DATE.test(seed.retrievedOn)) problems.push("retrievedOn must be YYYY-MM-DD");
-  for (const [key, s] of Object.entries(seed.sources)) {
+  for (const [key, s] of Object.entries(sources)) {
     if (!/^https:\/\/[^\s/]+\//.test(s.url)) problems.push(`source ${key}: URL must be https`);
     if (!s.title.trim()) problems.push(`source ${key}: title missing`);
     if (s.modifiedOn !== null && !DATE.test(s.modifiedOn))
       problems.push(`source ${key}: modifiedOn must be YYYY-MM-DD`);
   }
+  return problems;
+}
+
+/** Problems with one fact; `seen` collects the `CODE:field` keys read so far. */
+function factProblems(
+  f: BarRequirementsSeed["facts"][number],
+  seed: BarRequirementsSeed,
+  knownCodes: Set<string>,
+  seen: Set<string>,
+): string[] {
+  const problems: string[] = [];
+  const id = `${f.code}:${f.field}`;
+  if (!knownCodes.has(f.code)) problems.push(`${id}: unknown jurisdiction`);
+  if (!(BAR_FACT_FIELDS as readonly string[]).includes(f.field))
+    problems.push(`${id}: unknown field`);
+  if (seen.has(id)) problems.push(`${id}: duplicate fact`);
+  seen.add(id);
+  for (const k of [f.source, ...f.alsoSources])
+    if (!seed.sources[k]) problems.push(`${id}: unknown source ${k}`);
+  if (f.effectiveMonth !== null && !MONTH.test(f.effectiveMonth))
+    problems.push(`${id}: effectiveMonth must be YYYY-MM`);
+  const check = VALUE_CHECKS[f.field as BarFactField];
+  const bad = check ? check(f.value as unknown as Record<string, unknown>) : "field";
+  if (bad) problems.push(`${id}: invalid value (${bad})`);
+  return problems;
+}
+
+/** Seed problems; an empty list means the seed may be published. */
+export function validateBarSeed(seed: BarRequirementsSeed, knownCodes: Set<string>): string[] {
+  const problems: string[] = [];
+  if (!DATE.test(seed.retrievedOn)) problems.push("retrievedOn must be YYYY-MM-DD");
+  problems.push(...sourceProblems(seed.sources));
   const seen = new Set<string>();
-  for (const f of seed.facts) {
-    const id = `${f.code}:${f.field}`;
-    if (!knownCodes.has(f.code)) problems.push(`${id}: unknown jurisdiction`);
-    if (!(BAR_FACT_FIELDS as readonly string[]).includes(f.field))
-      problems.push(`${id}: unknown field`);
-    if (seen.has(id)) problems.push(`${id}: duplicate fact`);
-    seen.add(id);
-    for (const k of [f.source, ...f.alsoSources])
-      if (!seed.sources[k]) problems.push(`${id}: unknown source ${k}`);
-    if (f.effectiveMonth !== null && !MONTH.test(f.effectiveMonth))
-      problems.push(`${id}: effectiveMonth must be YYYY-MM`);
-    const check = VALUE_CHECKS[f.field as BarFactField];
-    const bad = check ? check(f.value as unknown as Record<string, unknown>) : "field";
-    if (bad) problems.push(`${id}: invalid value (${bad})`);
-  }
+  for (const f of seed.facts) problems.push(...factProblems(f, seed, knownCodes, seen));
   for (const g of seed.gaps) {
     const id = `${g.code}:${g.field}`;
     if (seen.has(id)) problems.push(`${id}: listed both as a fact and as a gap`);

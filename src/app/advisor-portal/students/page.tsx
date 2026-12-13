@@ -126,7 +126,8 @@ export default async function AdvisorStudentsPage({
             tz={DEFAULT_TIME_ZONE}
             onEnd={onRespond}
           />
-        ) : active.length ? null : (
+        ) : null}
+        {shown.length || active.length ? null : (
           <EmptyState title="No connected students yet">
             Students connect with your invite code, from the directory if you are listed, or by
             accepting an invitation you send. Nothing is shared until they choose.

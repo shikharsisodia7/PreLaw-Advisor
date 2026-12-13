@@ -30,6 +30,8 @@ export const dynamic = "force-dynamic";
 const NR = <span className="text-fg-muted">Not reported</span>;
 
 /** Writing is reported to one decimal place; Verbal and Quant are whole numbers. */
+const schoolsWord = (n: number) => (n === 1 ? "school" : "schools");
+
 const show = (m: GreMeasure, v: number | null) => {
   if (v === null) return null;
   return m === "writing" ? v.toFixed(1) : String(v);
@@ -143,7 +145,7 @@ export default async function GreHistoryPage() {
           ABA Standard 509 reports include GRE percentiles only for the schools that reported them,
           and most schools report none.{" "}
           {schools.length
-            ? `${withFigures.length} of your ${schools.length} saved ${schools.length === 1 ? "school" : "schools"} reported GRE figures in its latest report.`
+            ? `${withFigures.length} of your ${schools.length} saved ${schoolsWord(schools.length)} reported GRE figures in its latest report.`
             : ""}{" "}
           A school without figures shows &ldquo;Not reported&rdquo;; that is not a statement about
           whether it accepts the GRE.

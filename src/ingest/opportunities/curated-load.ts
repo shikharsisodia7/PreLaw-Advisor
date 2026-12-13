@@ -72,11 +72,10 @@ export async function excerptCheck(
     minHostIntervalMs: 2_000,
     cache: true,
   });
-  if (!res.ok)
-    return {
-      ok: false,
-      reason: `fetch failed: ${res.code}${res.status ? ` (HTTP ${res.status})` : ""}`,
-    };
+  if (!res.ok) {
+    const http = res.status ? ` (HTTP ${res.status})` : "";
+    return { ok: false, reason: `fetch failed: ${res.code}${http}` };
+  }
   if (!excerptStillPresent(res.body.toString("utf8"), l.evidenceExcerpt))
     return { ok: false, reason: "evidence excerpt not found on the page" };
   return { ok: true, status: res.status, finalUrl: res.finalUrl, retrievedAt: res.retrievedAt };
@@ -119,7 +118,7 @@ async function uniqueSlug(tx: Tx, base: string): Promise<string> {
     .select({ slug: legalOpportunities.slug })
     .from(legalOpportunities)
     .where(
-      or(eq(legalOpportunities.slug, base), sql`${legalOpportunities.slug} like ${`${base}-%`}`),
+      or(eq(legalOpportunities.slug, base), sql`${legalOpportunities.slug} like ${base + "-%"}`),
     );
   const set = new Set(taken.map((t) => t.slug));
   if (!set.has(base)) return base;
@@ -487,11 +486,9 @@ export async function loadCurated(db: Database, opts: LoadOptions): Promise<Cura
         { deadlineKind: l.deadlineKind, deadline: l.deadline },
         opts.today,
       );
-      const reason = !check.ok
-        ? check.reason
-        : passed
-          ? `the published deadline (${l.deadline}) passed before loading`
-          : null;
+      let reason: string | null = null;
+      if (!check.ok) reason = check.reason;
+      else if (passed) reason = `the published deadline (${l.deadline}) passed before loading`;
       if (reason) {
         summary.sentToReview++;
         log(`    ? ${l.organization} — ${l.title}: ${reason}`);
