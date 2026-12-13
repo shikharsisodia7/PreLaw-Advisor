@@ -38,6 +38,8 @@ import { highestOfficialLsat } from "@/lib/lsat/official";
 import { listingClosure } from "@/lib/opportunities/availability";
 import { getSessionUser } from "@/lib/session";
 import { advisorConfigured } from "@/server/advisor-config";
+import { recordAdvisorUsage } from "@/server/advisor-usage";
+import { gatewayUsageFacts, tokenCount } from "@/lib/advisor/usage";
 import { type ActionResult, fail, ok } from "./result";
 
 export type AdvisorRecord = {
@@ -377,6 +379,11 @@ Rules you must follow:
 - Do not give legal advice. Be concise (under 250 words), neutral, and do not declare a "best" school.
 ${UNTRUSTED_CONTENT_RULE}`;
 
+function usageOutcome(review: { ok: boolean } | null): "answered" | "withheld" | "failed" {
+  if (!review) return "failed";
+  return review.ok ? "answered" : "withheld";
+}
+
 export async function askAdvisor(
   input: z.input<typeof schema>,
 ): Promise<ActionResult<AdvisorAnswer>> {
@@ -406,7 +413,7 @@ export async function askAdvisor(
   const model = process.env.AI_MODEL || "google/gemini-2.5-flash";
   try {
     const { generateText } = await import("ai");
-    const { text } = await generateText({
+    const { text, usage, providerMetadata } = await generateText({
       model,
       system: SYSTEM,
       prompt: advisorPrompt(
@@ -422,12 +429,23 @@ export async function askAdvisor(
       maxOutputTokens: 2048,
       temperature: 0.2,
       abortSignal: AbortSignal.timeout(45_000),
+      // Tagged so the gateway's spend report can separate advisor answers from other use.
+      providerOptions: { gateway: { tags: ["advisor"] } },
     });
-    if (!text.trim()) throw new Error("empty model response");
-    const review = reviewAnswer(
-      text,
-      records.map((r) => r.id),
-    );
+    const review = text.trim()
+      ? reviewAnswer(
+          text,
+          records.map((r) => r.id),
+        )
+      : null;
+    await recordAdvisorUsage({
+      model,
+      outcome: usageOutcome(review),
+      inputTokens: tokenCount(usage?.inputTokens),
+      outputTokens: tokenCount(usage?.outputTokens),
+      ...gatewayUsageFacts(providerMetadata),
+    });
+    if (!review) throw new Error("empty model response");
     if (!review.ok) {
       console.warn("Advisor answer withheld", review.reasons.join("; "));
       return ok({ answer: WITHHELD_ANSWER, generated: false, model, records });

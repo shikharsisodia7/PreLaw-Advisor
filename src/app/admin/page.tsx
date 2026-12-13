@@ -51,10 +51,20 @@ function Bar({ value, label }: Readonly<{ value: number; label: string }>) {
   );
 }
 
+/** The reported gateway cost; calls without a reported cost are counted, never priced at 0. */
+function aiUsageNote(ai: { calls: number; answered: number; priced: number; cost: string | null }) {
+  if (ai.calls === 0) return "no model calls";
+  const cost =
+    ai.cost === null ? "cost not reported" : `$${Number(ai.cost).toFixed(4)} reported cost`;
+  const unpriced = ai.calls - ai.priced;
+  const note = unpriced > 0 ? ` (${unpriced} without a cost)` : "";
+  return `${ai.answered} answered · ${cost}${note}`;
+}
+
 export default async function AdminOverview() {
   await requireAdminPage("/admin");
   const db = getDb();
-  const [coverage, counts, runs, freshness, blocked, problems] = await Promise.all([
+  const [coverage, counts, runs, freshness, blocked, problems, aiUsage] = await Promise.all([
     buildCoverageReport(db),
     db.execute<{
       pending: number;
@@ -98,7 +108,14 @@ export default async function AdminOverview() {
         and run_id = (select id from ingestion_runs where job = 'verify' and params->'argv' ? 'links'
           order by started_at desc limit 1)`),
     problemCounts(db),
+    db.execute<{ calls: number; answered: number; priced: number; cost: string | null }>(sql`
+      select count(*)::int as calls,
+        count(*) filter (where outcome = 'answered')::int as answered,
+        count(cost_usd)::int as priced,
+        sum(cost_usd)::text as cost
+      from advisor_usage where created_at > now() - interval '30 days'`),
   ]);
+  const ai = aiUsage.rows[0]!;
   const c = counts.rows[0]!;
   const blockedLinks = blocked.rows[0]?.blocked_links ?? 0;
   const hasRuns = freshness.rows.length > 0;
@@ -179,6 +196,7 @@ export default async function AdminOverview() {
           }
         />
         <StatTile label="Stale schools" value={c.stale} sub="from latest verify run" />
+        <StatTile label="AI advisor, 30 days" value={ai.calls} sub={aiUsageNote(ai)} />
       </div>
 
       <WorkspaceSection id="accr" title="Schools by accreditation status">
