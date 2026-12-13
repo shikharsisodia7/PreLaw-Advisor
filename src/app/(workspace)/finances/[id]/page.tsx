@@ -32,6 +32,8 @@ import { RelatedResources } from "@/components/resources/related-resources";
 export const metadata: Metadata = { title: "Cost scenario" };
 export const dynamic = "force-dynamic";
 
+const yearsOfStudy = (years: number) => `${years} ${years === 1 ? "year" : "years"} of study`;
+
 async function onDelete(fd: FormData) {
   "use server";
   const id = str(fd, "id");
@@ -77,7 +79,7 @@ export default async function ScenarioPage({
                 {" · "}
               </>
             ) : null}
-            {s.years} {s.years === 1 ? "year" : "years"} of study
+            {yearsOfStudy(s.years)}
             {s.prefillSource ? ` · Prefilled from ${s.prefillSource}` : ""}
           </>
         }

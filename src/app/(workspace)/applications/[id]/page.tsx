@@ -145,6 +145,13 @@ function buildSummary({
   ];
 }
 
+const trackLabel = (track: string) => (track === "part_time" ? "Part-time" : "Full-time");
+
+/** "4 of 6", or a dash when no checklist item applies. */
+function progressCount(p: { done: number; applicable: number }): string {
+  return p.applicable ? `${p.done} of ${p.applicable}` : "—";
+}
+
 export default async function ApplicationPage({
   params,
   searchParams,
@@ -431,7 +438,7 @@ export default async function ApplicationPage({
           <h1 className="t-h2 mt-1.5">{data.school.name}</h1>
           <p className="text-fg-muted mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.9375rem]">
             <Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge>
-            <span>{a.track === "part_time" ? "Part-time" : "Full-time"} J.D.</span>
+            <span>{trackLabel(a.track)} J.D.</span>
             {a.earlyDecision ? <span>Early Decision</span> : null}
             <Link href={`/schools/${data.school.slug}`} className="link">
               School profile
@@ -447,9 +454,7 @@ export default async function ApplicationPage({
         <div>
           <p className="flex items-baseline justify-between text-sm">
             <span className="font-semibold">{progress.label}</span>
-            <span className="num text-fg-muted">
-              {progress.applicable ? `${progress.done} of ${progress.applicable}` : "—"}
-            </span>
+            <span className="num text-fg-muted">{progressCount(progress)}</span>
           </p>
           <ProgressBar
             className="mt-2"

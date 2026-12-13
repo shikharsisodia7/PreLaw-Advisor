@@ -77,6 +77,27 @@ function LivingCell({ basis, living }: Readonly<{ basis: LivingBasis; living: nu
   return <span className="text-fg-muted">Not reported</span>;
 }
 
+type CostBasis = {
+  c: { academic_year?: string | null; per_credit?: unknown } | null | undefined;
+  rateBasis: string;
+  perCredit: unknown;
+  conditional: unknown;
+};
+
+/** Where a row's figures come from, and how the school bills tuition when that matters. */
+function costBasisNote(x: CostBasis): string {
+  const year = x.c?.academic_year
+    ? `${x.c.academic_year} ABA 509 figures`
+    : "No verified cost data";
+  const perCredit =
+    x.rateBasis === "not_reported" && x.c?.per_credit && !x.perCredit
+      ? " · tuition billed per credit; no annual figure"
+      : "";
+  const single = x.rateBasis === "single_rate" ? " · one published rate for all students" : "";
+  const conditional = x.conditional ? " · includes a conditional award" : "";
+  return year + perCredit + single + conditional;
+}
+
 function TuitionCell({
   tf,
   perCredit,
@@ -385,18 +406,7 @@ export default async function CostsPage({
                         >
                           {x.name}
                         </Link>
-                        <span className="t-meta block">
-                          {x.c?.academic_year
-                            ? `${x.c.academic_year} ABA 509 figures`
-                            : "No verified cost data"}
-                          {x.rateBasis === "not_reported" && x.c?.per_credit && !x.perCredit
-                            ? " · tuition billed per credit; no annual figure"
-                            : ""}
-                          {x.rateBasis === "single_rate"
-                            ? " · one published rate for all students"
-                            : ""}
-                          {x.conditional ? " · includes a conditional award" : ""}
-                        </span>
+                        <span className="t-meta block">{costBasisNote(x)}</span>
                         {x.perCredit ? (
                           <span className="t-meta mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                             <ProvenanceBadge kind="published" />
