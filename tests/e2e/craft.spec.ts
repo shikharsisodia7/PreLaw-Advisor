@@ -18,6 +18,17 @@ test("site search opens with Ctrl+K, finds a school and opens it from the keyboa
   await expect(page).toHaveURL(/\/schools\/yale-law-school/);
 });
 
+test("the header search combobox suggests a school from part of its name", async ({ page }) => {
+  await page.goto("/schools");
+  const box = page.getByRole("combobox", { name: /Search law schools, areas of law/ });
+  await box.fill("santa cl");
+  await expect(box).toHaveAttribute("aria-expanded", "true");
+  const listbox = page.getByRole("listbox");
+  await expect(
+    listbox.getByRole("option", { name: /Santa Clara University Law School/ }),
+  ).toBeVisible();
+});
+
 test("site search suggests pages and Escape closes then clears", async ({ page }) => {
   await page.goto("/");
   const box = page.getByRole("combobox", { name: /Search law schools, areas of law/ });
