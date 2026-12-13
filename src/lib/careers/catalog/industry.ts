@@ -5,6 +5,15 @@ import type { CareerSeed } from "../types";
 export const INDUSTRY_CAREERS: CareerSeed[] = [
   attorney({
     slug: "healthcare-attorney",
+    organizations: [
+      {
+        name: "American Health Law Association (AHLA)",
+        url: "https://www.americanhealthlaw.org/",
+        focus: "Lawyers and other professionals who work on health care law and regulation.",
+        readOn: "2026-12-12",
+        pageTitle: "AHLA - Home",
+      },
+    ],
     title: "Health care attorney",
     family: "industry",
     aliases: [
@@ -61,6 +70,23 @@ export const INDUSTRY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "fda-regulatory-attorney",
+    organizations: [
+      {
+        name: "Regulatory Affairs Professionals Society (RAPS)",
+        url: "https://www.raps.org/",
+        focus:
+          "Regulatory professionals in health products such as drugs, medical devices and biologics.",
+        readOn: "2026-12-12",
+        pageTitle: "Homepage | RAPS",
+      },
+      {
+        name: "American Health Law Association (AHLA)",
+        url: "https://www.americanhealthlaw.org/",
+        focus: "Lawyers and other professionals who work on health care law and regulation.",
+        readOn: "2026-12-12",
+        pageTitle: "AHLA - Home",
+      },
+    ],
     title: "Pharmaceutical and FDA regulatory attorney",
     family: "industry",
     aliases: [
@@ -117,6 +143,23 @@ export const INDUSTRY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "environmental-attorney",
+    organizations: [
+      {
+        name: "American College of Environmental Lawyers (ACOEL)",
+        url: "https://acoel.org/",
+        focus: "Experienced environmental lawyers; membership is by election.",
+        readOn: "2026-12-12",
+        pageTitle: "The American College of Environmental Lawyers (ACOEL)",
+      },
+      {
+        name: "Environmental Law Institute (ELI)",
+        url: "https://www.eli.org/",
+        focus:
+          "Environmental lawyers, scientists and policy professionals; a research institute with members.",
+        readOn: "2026-12-12",
+        pageTitle: "ELI Home | Environmental Law Institute",
+      },
+    ],
     title: "Environmental attorney",
     family: "industry",
     aliases: ["Environmental lawyer", "Environmental counsel", "Natural resources attorney"],
@@ -168,6 +211,15 @@ export const INDUSTRY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "energy-attorney",
+    organizations: [
+      {
+        name: "Energy Bar Association (EBA)",
+        url: "https://www.eba-net.org/",
+        focus: "Lawyers and professionals who work on energy regulation, markets and projects.",
+        readOn: "2026-12-12",
+        pageTitle: "The Energy Bar Association - EBA",
+      },
+    ],
     title: "Energy attorney",
     family: "industry",
     aliases: [
@@ -219,6 +271,16 @@ export const INDUSTRY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "real-estate-attorney",
+    organizations: [
+      {
+        name: "American Land Title Association (ALTA)",
+        url: "https://www.alta.org/",
+        focus:
+          "The title insurance and abstract industry, including title searchers, examiners and agents.",
+        readOn: "2026-12-12",
+        pageTitle: "ALTA - American Land Title Association",
+      },
+    ],
     title: "Real estate attorney",
     family: "industry",
     aliases: [
@@ -322,6 +384,24 @@ export const INDUSTRY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "sports-attorney",
+    organizations: [
+      {
+        name: "Sports Lawyers Association",
+        url: "https://www.sportslaw.org/",
+        focus:
+          "Lawyers and professionals who work on legal matters in professional and amateur sports.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | The Sports Lawyers Association",
+      },
+      {
+        name: "Black Entertainment and Sports Lawyers Association (BESLA)",
+        url: "https://besla.org/",
+        focus: "Lawyers and professionals in entertainment, sports and related business.",
+        readOn: "2026-12-12",
+        pageTitle:
+          "BESLA – Black Entertainment and Sports Lawyers Association – 45 years as the legal vanguard of entertainment, sports, and business",
+      },
+    ],
     title: "Sports attorney",
     family: "industry",
     aliases: ["Sports lawyer", "Sports agent attorney", "Athletics counsel"],
@@ -371,6 +451,23 @@ export const INDUSTRY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "entertainment-attorney",
+    organizations: [
+      {
+        name: "Black Entertainment and Sports Lawyers Association (BESLA)",
+        url: "https://besla.org/",
+        focus: "Lawyers and professionals in entertainment, sports and related business.",
+        readOn: "2026-12-12",
+        pageTitle:
+          "BESLA – Black Entertainment and Sports Lawyers Association – 45 years as the legal vanguard of entertainment, sports, and business",
+      },
+      {
+        name: "The Copyright Society",
+        url: "https://copyrightsociety.org/",
+        focus: "Lawyers, scholars and professionals who work with copyright.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | The Copyright Society - The Copyright Society",
+      },
+    ],
     title: "Entertainment attorney",
     family: "industry",
     aliases: [
@@ -416,6 +513,16 @@ export const INDUSTRY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "media-attorney",
+    organizations: [
+      {
+        name: "Media Law Resource Center (MLRC)",
+        url: "https://medialaw.org/",
+        focus:
+          "Media organizations and the lawyers who defend them on speech, press and newsgathering issues.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - Media Law Resource Center",
+      },
+    ],
     title: "Media and First Amendment attorney",
     family: "industry",
     aliases: ["Media lawyer", "First Amendment lawyer", "Press attorney", "Publishing counsel"],
@@ -462,6 +569,22 @@ export const INDUSTRY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "aviation-space-attorney",
+    organizations: [
+      {
+        name: "Lawyer-Pilots Bar Association",
+        url: "https://lawyer-pilots.org/",
+        focus: "Lawyers with ties to aviation, many of them pilots, who work on aviation law.",
+        readOn: "2026-12-12",
+        pageTitle: "Lawyer-Pilots Bar Association",
+      },
+      {
+        name: "International Institute of Space Law (IISL)",
+        url: "https://iisl.space/",
+        focus: "Lawyers and scholars who work on the law of outer space.",
+        readOn: "2026-12-12",
+        pageTitle: "IISL – International Institute of Space Law",
+      },
+    ],
     title: "Aviation and space attorney",
     family: "industry",
     aliases: [
@@ -507,6 +630,15 @@ export const INDUSTRY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "maritime-attorney",
+    organizations: [
+      {
+        name: "Maritime Law Association of the United States",
+        url: "https://www.mlaus.org/",
+        focus: "Lawyers who practise admiralty and maritime law in the United States.",
+        readOn: "2026-12-12",
+        pageTitle: "Maritime Law Association",
+      },
+    ],
     title: "Maritime attorney",
     family: "industry",
     aliases: ["Admiralty lawyer", "Maritime lawyer", "Shipping attorney"],
@@ -546,6 +678,15 @@ export const INDUSTRY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "trade-attorney",
+    organizations: [
+      {
+        name: "Customs and International Trade Bar Association (CITBA)",
+        url: "https://citba.org/",
+        focus: "Lawyers who practise customs and international trade law.",
+        readOn: "2026-12-12",
+        pageTitle: "CITBA",
+      },
+    ],
     title: "International trade attorney",
     family: "industry",
     aliases: [
@@ -651,6 +792,23 @@ export const INDUSTRY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "insurance-attorney",
+    organizations: [
+      {
+        name: "Federation of Defense & Corporate Counsel (FDCC)",
+        url: "https://www.thefederation.org/",
+        focus: "Civil defense lawyers, insurance counsel and corporate counsel.",
+        readOn: "2026-12-12",
+        pageTitle: "Home",
+      },
+      {
+        name: "DRI",
+        url: "https://www.dri.org/",
+        focus:
+          "Civil defense lawyers and in-house counsel who defend businesses and individuals in litigation.",
+        readOn: "2026-12-12",
+        pageTitle: "DRI | Association of Lawyers Defending Business",
+      },
+    ],
     title: "Insurance attorney",
     family: "industry",
     aliases: [

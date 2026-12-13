@@ -14,7 +14,6 @@ import {
 import { careerSettingLabel } from "@/lib/taxonomy/career-settings";
 import { formatOutlook, formatWage } from "@/lib/careers/format";
 import { ButtonLink } from "@/components/ui/button";
-import { RelatedResources } from "@/components/resources/related-resources";
 import { Panel } from "@/components/ui/panel";
 import { DataTable, Td, Th } from "@/components/ui/table";
 import { PageMasthead } from "@/components/editorial/layout";
@@ -26,6 +25,7 @@ import {
   SourceBlock,
 } from "@/components/editorial/data";
 import { LaborFigures, NoLaborFigure } from "@/components/careers/labor";
+import { CareerOrganizations } from "@/components/careers/organizations";
 import { KeyFacts, OnThisPage } from "@/components/explore/explore";
 
 export const dynamic = "force-dynamic";
@@ -139,7 +139,8 @@ export default async function CareerPage({ params }: Readonly<{ params: Params }
   const data = await getCareer(slug);
   if (!data) notFound();
   const { career: c, aliases, areas, related, sources, labor, schools, schoolTotal } = data;
-  const mapped = !!findCareer(c.slug)?.soc;
+  const seed = findCareer(c.slug);
+  const mapped = !!seed?.soc;
   const lawPath = c.requires_jd !== "not_required";
 
   return (
@@ -354,13 +355,7 @@ export default async function CareerPage({ params }: Readonly<{ params: Params }
           </Panel>
 
           <div id="organizations" className="scroll-mt-44">
-            <RelatedResources
-              categories={["legal_careers"]}
-              organizationTypes={["professional_association"]}
-              limit={8}
-              title="Professional organizations"
-              description="Bar associations and professional groups from the Resource Library. They serve law students and lawyers generally and are not specific to this role or listed in any order of preference."
-            />
+            <CareerOrganizations title={c.title} organizations={seed?.organizations} />
           </div>
 
           <section id="sources" aria-label="Official sources" className="scroll-mt-44 pt-4">

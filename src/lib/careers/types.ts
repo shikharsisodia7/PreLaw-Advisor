@@ -12,6 +12,23 @@ import type { SocKey } from "./labor";
 export type { CareerFamily, CareerPathway, EducationMinimum, RequiresJd, RequiresLicense };
 
 /**
+ * A professional association that serves people in a role. Listed only after its official
+ * page was fetched with the project's crawler (robots.txt respected) on `readOn`. Never ranked:
+ * the page lists them alphabetically. `focus` is PreLaw Advisor's own one-line description.
+ */
+export type CareerOrganization = {
+  name: string;
+  /** The association's own site (https). */
+  url: string;
+  /** Who it serves, in PreLaw Advisor's words. At most 160 characters. */
+  focus: string;
+  /** Date-only: the day the page was fetched. */
+  readOn: string;
+  /** The page title seen when it was fetched. */
+  pageTitle: string;
+};
+
+/**
  * One legal career (a ROLE or job title) in PreLaw Advisor's catalog. Every sentence is
  * original writing. Requirement fields describe the role in general terms; anything that
  * varies by state or employer says so in the notes rather than being stated as a rule.
@@ -60,4 +77,6 @@ export type CareerSeed = {
   soc?: SocKey;
   /** Extra caveat shown with the labor figures for this role. */
   laborNote?: string;
+  /** 1–4 professional associations for this role, each read on its official site. */
+  organizations?: CareerOrganization[];
 };
