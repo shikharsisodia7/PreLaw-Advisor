@@ -3,7 +3,7 @@ import Link from "next/link";
 import { and, eq, inArray } from "drizzle-orm";
 import { admissionsDecisions, applications, lawSchools, userScholarshipOffers } from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
-import { estimateCost } from "@/lib/costs";
+import { estimateCost, tuitionFor, type TuitionRates } from "@/lib/costs";
 import { requireUser } from "@/lib/session";
 import { latestCosts } from "@/server/costs";
 import { awardedScholarships } from "@/server/scholarships";
@@ -30,6 +30,16 @@ function parseLivingBasis(v: string | undefined): LivingBasis {
   if (v === "on") return "on";
   if (v === "none") return "none";
   return "off";
+}
+
+function ratesOf(c: SchoolCosts | undefined): TuitionRates {
+  return {
+    resident: n(c?.ft_res),
+    residentFees: n(c?.ft_res_fees),
+    nonresident: n(c?.ft_nr),
+    nonresidentFees: n(c?.ft_nr_fees),
+    institutionType: c?.institution_type ?? null,
+  };
 }
 
 function livingExpensesFor(basis: LivingBasis, c: SchoolCosts | undefined): number | null {
@@ -97,9 +107,8 @@ export default async function CostsPage({
     const c = costs.get(a.lawSchoolId);
     const myOffers = offers.filter((o) => o.applicationId === a.appId);
     const annualScholarship = myOffers.reduce((s, o) => s + o.annualAmount, 0);
-    const tuition = residency === "resident" ? n(c?.ft_res) : (n(c?.ft_nr) ?? n(c?.ft_res));
-    const fees =
-      residency === "resident" ? n(c?.ft_res_fees) : (n(c?.ft_nr_fees) ?? n(c?.ft_res_fees));
+    const rate = tuitionFor(ratesOf(c), residency);
+    const { tuition, fees } = rate;
     const est = estimateCost({
       tuition,
       fees,
@@ -111,7 +120,14 @@ export default async function CostsPage({
       annualScholarship,
       years,
     });
-    return { ...a, c, myOffers, est, conditional: myOffers.some((o) => o.isConditional) };
+    return {
+      ...a,
+      c,
+      myOffers,
+      est,
+      rateBasis: rate.basis,
+      conditional: myOffers.some((o) => o.isConditional),
+    };
   });
 
   const schoolOptions = [...new Map(allApps.map((a) => [a.lawSchoolId, a])).values()].map((a) => {
@@ -120,10 +136,7 @@ export default async function CostsPage({
       id: a.lawSchoolId,
       name: a.name,
       academicYear: c?.academic_year ?? null,
-      resident: n(c?.ft_res),
-      residentFees: n(c?.ft_res_fees),
-      nonresident: n(c?.ft_nr),
-      nonresidentFees: n(c?.ft_nr_fees),
+      rates: ratesOf(c),
       living: n(c?.living_off),
     };
   });
@@ -246,6 +259,12 @@ export default async function CostsPage({
                           {x.c?.academic_year
                             ? `${x.c.academic_year} ABA 509 figures`
                             : "No verified cost data"}
+                          {x.rateBasis === "not_reported" && x.c?.per_credit
+                            ? " · tuition billed per credit; no annual figure"
+                            : ""}
+                          {x.rateBasis === "single_rate"
+                            ? " · one published rate for all students"
+                            : ""}
                           {x.conditional ? " · includes a conditional award" : ""}
                         </span>
                       </Td>

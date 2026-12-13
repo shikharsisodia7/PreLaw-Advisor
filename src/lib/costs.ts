@@ -88,6 +88,44 @@ export function estimateCost(input: CostEstimateInput): CostEstimate {
   };
 }
 
+export type TuitionRates = {
+  resident: number | null;
+  residentFees: number | null;
+  nonresident: number | null;
+  nonresidentFees: number | null;
+  /** From `law_schools.institution_type`; null when the school's type is not on file. */
+  institutionType: "public" | "private" | null;
+};
+
+export type TuitionPick = {
+  tuition: number | null;
+  fees: number | null;
+  /**
+   * Which published row the figures came from. "single_rate" = a private school that reported
+   * one full-time annual rate (the resident column), which applies whatever your residency.
+   */
+  basis: "resident" | "nonresident" | "single_rate" | "not_reported";
+};
+
+/**
+ * The full-time annual tuition and fees that apply to a residency. A missing out-of-state figure
+ * is never filled from the in-state one at a public school (where they differ, and a school may
+ * bill nonresidents by the credit instead); only a private school's single published rate is
+ * used for both, and it is labelled as such.
+ */
+export function tuitionFor(r: TuitionRates, residency: "resident" | "nonresident"): TuitionPick {
+  if (residency === "resident") {
+    return r.resident === null && r.residentFees === null
+      ? { tuition: null, fees: null, basis: "not_reported" }
+      : { tuition: r.resident, fees: r.residentFees, basis: "resident" };
+  }
+  if (r.nonresident !== null)
+    return { tuition: r.nonresident, fees: r.nonresidentFees, basis: "nonresident" };
+  if (r.institutionType === "private" && r.resident !== null)
+    return { tuition: r.resident, fees: r.residentFees, basis: "single_rate" };
+  return { tuition: null, fees: null, basis: "not_reported" };
+}
+
 /** Net tuition only (tuition + fees − scholarship), floored at zero. */
 export function netTuition(
   tuition: number,
