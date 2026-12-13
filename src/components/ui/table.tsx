@@ -19,8 +19,7 @@ export function DataTable({
   const id = useId();
   // The scroll container is focusable so keyboard users can scroll a wide table (WCAG 2.1.1).
   return (
-    <div
-      role="region"
+    <section
       aria-labelledby={id}
       tabIndex={0}
       className={cn(
@@ -34,7 +33,7 @@ export function DataTable({
         </caption>
         {children}
       </table>
-    </div>
+    </section>
   );
 }
 
@@ -50,8 +49,7 @@ export function ScrollRegion({
   children,
 }: Readonly<{ labelledBy?: string; label?: string; className?: string; children: ReactNode }>) {
   return (
-    <div
-      role="region"
+    <section
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : label}
       tabIndex={0}
@@ -61,7 +59,7 @@ export function ScrollRegion({
       )}
     >
       {children}
-    </div>
+    </section>
   );
 }
 
