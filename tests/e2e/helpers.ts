@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 
 export function uniqueEmail(tag: string) {
-  return `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
+  return `e2e-${tag}-${Date.now()}-${randomUUID().slice(0, 8)}@example.test`;
 }
 
 export const PASSWORD = "Correct-Horse-9-Battery";
