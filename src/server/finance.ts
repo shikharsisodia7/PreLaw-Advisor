@@ -3,14 +3,18 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import {
   admissionsCycles,
   applications,
+  barPassageReports,
   conditionalScholarshipStatistics,
   costOfAttendanceComponents,
+  employmentOutcomes,
+  employmentReports,
   financialScenarios,
   lawSchools,
   savedSchools,
   tuitionCosts,
 } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
+import { share } from "@/components/data/value";
 import { withUserScope } from "@/lib/db/user-scope";
 import { sourcesFor } from "@/server/school";
 import type { SourceRef } from "@/components/data/source";
@@ -392,6 +396,98 @@ export async function latestConditionalStats(schoolId: string): Promise<Conditio
     studentsReceiving: row.studentsReceiving,
     reducedOrEliminated: row.reducedOrEliminated,
     source: row.snapshotId ? (sources.get(row.snapshotId) ?? null) : null,
+  };
+}
+
+export type PublishedOutcomes = {
+  employment: {
+    reportYear: number;
+    graduationYear: number;
+    totalGraduates: number | null;
+    /** Full-time, long-term bar-passage-required jobs. */
+    barRequired: number | null;
+    barRequiredPct: number | null;
+    /** Full-time, long-term J.D.-advantage jobs. */
+    jdAdvantage: number | null;
+    jdAdvantagePct: number | null;
+    source: SourceRef | null;
+  } | null;
+  bar: {
+    reportYear: number;
+    graduationYear: number;
+    passPct: number | null;
+    source: SourceRef | null;
+  } | null;
+};
+
+/**
+ * The school's latest verified employment report (full-time, long-term bar-passage-required and
+ * J.D.-advantage jobs as shares of graduates) and latest verified first-time bar passage rate,
+ * each with its own year and source. Shown beside debt figures; never combined into a score.
+ */
+export async function publishedOutcomes(schoolId: string): Promise<PublishedOutcomes> {
+  const db = getDb();
+  const [emp] = await db
+    .select()
+    .from(employmentReports)
+    .where(
+      and(
+        eq(employmentReports.lawSchoolId, schoolId),
+        eq(employmentReports.verificationStatus, "verified"),
+      ),
+    )
+    .orderBy(desc(employmentReports.reportYear))
+    .limit(1);
+  const [bar] = await db
+    .select()
+    .from(barPassageReports)
+    .where(
+      and(
+        eq(barPassageReports.lawSchoolId, schoolId),
+        eq(barPassageReports.kind, "first_time"),
+        eq(barPassageReports.verificationStatus, "verified"),
+      ),
+    )
+    .orderBy(desc(barPassageReports.reportYear))
+    .limit(1);
+  const status = emp
+    ? await db
+        .select({ category: employmentOutcomes.category, ftLt: employmentOutcomes.ftLt })
+        .from(employmentOutcomes)
+        .where(
+          and(
+            eq(employmentOutcomes.reportId, emp.id),
+            eq(employmentOutcomes.dimension, "status"),
+            inArray(employmentOutcomes.category, ["bar_passage_required", "jd_advantage"]),
+          ),
+        )
+    : [];
+  const ftLt = (c: string) => status.find((o) => o.category === c)?.ftLt ?? null;
+  const sources = await sourcesFor([emp?.snapshotId, bar?.snapshotId]);
+  const src = (id: string | null | undefined) => (id ? (sources.get(id) ?? null) : null);
+  const barRequired = ftLt("bar_passage_required");
+  const jdAdvantage = ftLt("jd_advantage");
+  return {
+    employment: emp
+      ? {
+          reportYear: emp.reportYear,
+          graduationYear: emp.graduationYear,
+          totalGraduates: emp.totalGraduates,
+          barRequired,
+          barRequiredPct: share(barRequired, emp.totalGraduates),
+          jdAdvantage,
+          jdAdvantagePct: share(jdAdvantage, emp.totalGraduates),
+          source: src(emp.snapshotId),
+        }
+      : null,
+    bar: bar
+      ? {
+          reportYear: bar.reportYear,
+          graduationYear: bar.graduationYear,
+          passPct: bar.passPct,
+          source: src(bar.snapshotId),
+        }
+      : null,
   };
 }
 
