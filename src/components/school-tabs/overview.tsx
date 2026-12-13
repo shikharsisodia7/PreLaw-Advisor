@@ -198,7 +198,7 @@ function ContactSection({
             k: "Admissions page",
             v: admissionsPage ? (
               <a className="link" href={admissionsPage} target="_blank" rel="noopener noreferrer">
-                Official admissions page
+                {"Official admissions page"}
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             ) : (
@@ -232,7 +232,7 @@ function ContactSection({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Official financial aid page
+                    {"Official financial aid page"}
                     <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 }

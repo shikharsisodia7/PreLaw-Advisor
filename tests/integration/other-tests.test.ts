@@ -215,7 +215,7 @@ describe("JD-Next scores", () => {
     expect((await getAdvisorStudent(advisor.id, student.id))!.lsat).toBeNull();
 
     await shareLsat(true);
-    expect((await visible()).length).toBe(2);
+    expect(await visible()).toHaveLength(2);
     const rec = await getAdvisorStudent(advisor.id, student.id);
     expect(
       rec!.lsat!.scores.find((s) => s.test === "jd_next" && s.jdNextScore === 790),

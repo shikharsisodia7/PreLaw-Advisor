@@ -72,11 +72,10 @@ export async function excerptCheck(
     minHostIntervalMs: 2_000,
     cache: true,
   });
-  if (!res.ok)
-    return {
-      ok: false,
-      reason: `fetch failed: ${res.code}${res.status ? ` (HTTP ${res.status})` : ""}`,
-    };
+  if (!res.ok) {
+    const http = res.status ? ` (HTTP ${res.status})` : "";
+    return { ok: false, reason: `fetch failed: ${res.code}${http}` };
+  }
   if (!excerptStillPresent(res.body.toString("utf8"), l.evidenceExcerpt))
     return { ok: false, reason: "evidence excerpt not found on the page" };
   return { ok: true, status: res.status, finalUrl: res.finalUrl, retrievedAt: res.retrievedAt };
@@ -119,7 +118,7 @@ async function uniqueSlug(tx: Tx, base: string): Promise<string> {
     .select({ slug: legalOpportunities.slug })
     .from(legalOpportunities)
     .where(
-      or(eq(legalOpportunities.slug, base), sql`${legalOpportunities.slug} like ${`${base}-%`}`),
+      or(eq(legalOpportunities.slug, base), sql`${legalOpportunities.slug} like ${base + "-%"}`),
     );
   const set = new Set(taken.map((t) => t.slug));
   if (!set.has(base)) return base;
@@ -404,6 +403,107 @@ async function createVerifiedListing(
   return { published: publish };
 }
 
+/** What loading one listing reads and updates: the known listings, the queue and the counts. */
+type LoadState = {
+  db: Database;
+  opts: LoadOptions;
+  log: (msg: string) => void;
+  summary: CuratedLoadSummary;
+  /** Dedupe keys of listings already stored. */
+  knownKeys: Set<string | null>;
+  /** Organization, title and cycle of listings already stored. */
+  knownPrograms: Set<string>;
+  /** Dedupe keys already waiting as candidates. */
+  queued: Set<string | null>;
+  areaBySlug: Map<string, string>;
+  /** Programs read earlier in these files. */
+  seen: Set<string>;
+};
+
+type LoadedSource =
+  Awaited<ReturnType<typeof ensureSources>> extends Map<string, infer S> ? S : never;
+
+async function reportInvalidFile(st: LoadState, f: CuratedFileRead): Promise<void> {
+  st.summary.invalidFiles++;
+  for (const p of f.problems) {
+    st.log(`  ! ${path.basename(f.path)}: ${p}`);
+    await st.opts.onProblem?.(`${path.basename(f.path)}: ${p}`);
+  }
+}
+
+/** Whether the program was read earlier in the files, is stored already or is queued. */
+function alreadyHandled(st: LoadState, key: string, pkey: string): boolean {
+  if (st.seen.has(pkey)) {
+    st.summary.duplicatesInFiles++;
+    return true;
+  }
+  st.seen.add(pkey);
+  if (st.knownKeys.has(key) || st.knownPrograms.has(pkey) || st.queued.has(key)) {
+    st.summary.alreadyPresent++;
+    return true;
+  }
+  return false;
+}
+
+/** Why a listing goes to a person instead of being created: a failed check or a passed deadline. */
+function reviewReason(l: CuratedListing, check: ExcerptCheck, today: string): string | null {
+  if (!check.ok) return check.reason;
+  if (deadlinePassed({ deadlineKind: l.deadlineKind, deadline: l.deadline }, today))
+    return `the published deadline (${l.deadline}) passed before loading`;
+  return null;
+}
+
+/** Check one listing again on its page, then create it or send it to review. */
+async function loadListing(
+  st: LoadState,
+  file: CuratedFile,
+  sources: Map<string, LoadedSource>,
+  l: CuratedListing,
+): Promise<void> {
+  const { db, opts, summary } = st;
+  summary.listings++;
+  const source = sources.get(urlKey(l.sourceUrl))!;
+  const key = curatedListingColumns(l, { id: source.id, authority: source.authority }).dedupeKey;
+  const pkey = programKey(l);
+  if (alreadyHandled(st, key, pkey)) return;
+  const check = await excerptCheck(l, opts.fetcher);
+  const reason = reviewReason(l, check, opts.today);
+  if (reason) {
+    summary.sentToReview++;
+    st.log(`    ? ${l.organization} — ${l.title}: ${reason}`);
+    if (!opts.dryRun)
+      await sendToReview(db, l, {
+        batch: file.batch,
+        sourceId: source.id === "dry-run" ? null : source.id,
+        key,
+        reason,
+        actorId: opts.actorId,
+      });
+    st.queued.add(key);
+    return;
+  }
+  summary.created++;
+  if (opts.dryRun) {
+    if (opts.publish) summary.published++;
+    return;
+  }
+  const areaIds = l.practiceAreas
+    .map((s) => st.areaBySlug.get(s))
+    .filter((id): id is string => !!id);
+  const { published } = await createVerifiedListing(db, l, {
+    batch: file.batch,
+    source,
+    check: check as Extract<ExcerptCheck, { ok: true }>,
+    areaIds,
+    publish: opts.publish,
+    actorId: opts.actorId,
+    today: opts.today,
+  });
+  if (published) summary.published++;
+  st.knownKeys.add(key);
+  st.knownPrograms.add(pkey);
+}
+
 /**
  * Load curated files through the review pipeline. Idempotent: an entry whose organization,
  * title and cycle (or dedupe key) already match a listing is skipped, and an entry already
@@ -443,90 +543,27 @@ export async function loadCurated(db: Database, opts: LoadOptions): Promise<Cura
       .from(practiceAreas)
       .where(eq(practiceAreas.status, "active")),
   ]);
-  const knownKeys = new Set(listings.map((l) => l.dedupeKey));
-  const knownPrograms = new Set(listings.map((l) => programKey(l)));
-  const queued = new Set(candidates.map((c) => c.dedupeKey).filter(Boolean));
-  const areaBySlug = new Map(areas.map((a) => [a.slug, a.id]));
-  const seen = new Set<string>();
+  const st: LoadState = {
+    db,
+    opts,
+    log,
+    summary,
+    knownKeys: new Set(listings.map((l) => l.dedupeKey)),
+    knownPrograms: new Set(listings.map((l) => programKey(l))),
+    queued: new Set(candidates.map((c) => c.dedupeKey).filter(Boolean)),
+    areaBySlug: new Map(areas.map((a) => [a.slug, a.id])),
+    seen: new Set<string>(),
+  };
 
   for (const f of files) {
     if (!f.data) {
-      summary.invalidFiles++;
-      for (const p of f.problems) {
-        log(`  ! ${path.basename(f.path)}: ${p}`);
-        await opts.onProblem?.(`${path.basename(f.path)}: ${p}`);
-      }
+      await reportInvalidFile(st, f);
       continue;
     }
     const file = f.data;
     log(`  · ${file.batch}: ${file.listings.length} listing(s)`);
     const sources = await ensureSources(db, file, opts, summary);
-    for (const l of file.listings) {
-      summary.listings++;
-      const source = sources.get(urlKey(l.sourceUrl))!;
-      const key = curatedListingColumns(l, {
-        id: source.id,
-        authority: source.authority,
-      }).dedupeKey;
-      const pkey = programKey(l);
-      if (seen.has(pkey)) {
-        summary.duplicatesInFiles++;
-        continue;
-      }
-      seen.add(pkey);
-      if (knownKeys.has(key) || knownPrograms.has(pkey)) {
-        summary.alreadyPresent++;
-        continue;
-      }
-      if (queued.has(key)) {
-        summary.alreadyPresent++;
-        continue;
-      }
-      const check = await excerptCheck(l, opts.fetcher);
-      const passed = deadlinePassed(
-        { deadlineKind: l.deadlineKind, deadline: l.deadline },
-        opts.today,
-      );
-      const reason = !check.ok
-        ? check.reason
-        : passed
-          ? `the published deadline (${l.deadline}) passed before loading`
-          : null;
-      if (reason) {
-        summary.sentToReview++;
-        log(`    ? ${l.organization} — ${l.title}: ${reason}`);
-        if (!opts.dryRun)
-          await sendToReview(db, l, {
-            batch: file.batch,
-            sourceId: source.id === "dry-run" ? null : source.id,
-            key,
-            reason,
-            actorId: opts.actorId,
-          });
-        queued.add(key);
-        continue;
-      }
-      summary.created++;
-      if (opts.dryRun) {
-        if (opts.publish) summary.published++;
-        continue;
-      }
-      const areaIds = l.practiceAreas
-        .map((s) => areaBySlug.get(s))
-        .filter((id): id is string => !!id);
-      const { published } = await createVerifiedListing(db, l, {
-        batch: file.batch,
-        source,
-        check: check as Extract<ExcerptCheck, { ok: true }>,
-        areaIds,
-        publish: opts.publish,
-        actorId: opts.actorId,
-        today: opts.today,
-      });
-      if (published) summary.published++;
-      knownKeys.add(key);
-      knownPrograms.add(pkey);
-    }
+    for (const l of file.listings) await loadListing(st, file, sources, l);
   }
   return summary;
 }

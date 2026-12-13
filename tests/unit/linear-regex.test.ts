@@ -53,6 +53,18 @@ const EDGE_CASES = [
   "/path///",
   "KEY = value  ",
   "KEY=value\rmore",
+  "2 years / 5 years",
+  "3/5 years, 36 Months",
+  "Email admissions@law.example.edu.; or Jane.Doe@law.x.edu1 or a@b.c.de-f.gh",
+  "x@y@foo.com a@b.cd1x@e.fg a@-.co a@b..cd",
+  "jsmith12",
+  "tuition-aid tuition - and - financial aid Scholarships & Aid cost_and_aid aid and scholarship",
+  "Regular decision — March 1, 2027 — on “Admissions” (https://law.x.edu/apply)",
+  "A — on “x — on “y” (u)  ",
+  "A — on “x” (u) (v)",
+  "A  —  on  “x”  (a)b)",
+  "APRIL 1 — + Financial Aid (FAFSA) priority deadline.",
+  "a — — b",
 ];
 
 describe("linear-time replacements match the old expressions", () => {

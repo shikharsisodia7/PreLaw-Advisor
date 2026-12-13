@@ -50,6 +50,8 @@ const ICONS: Record<NotificationKind, typeof Bell> = {
   school_data_change: Database,
 };
 
+const noticesWord = (n: number) => (n === 1 ? "notice" : "notices");
+
 async function onSavePreferences(fd: FormData) {
   "use server";
   const on = new Set(formList(fd, "on"));
@@ -139,7 +141,7 @@ export default async function NotificationsPage({
         {muted.length ? (
           <p className="t-meta mt-2">
             {muted.length} {muted.length === 1 ? "category is" : "categories are"} turned off
-            {hidden ? ` (${hidden} hidden ${hidden === 1 ? "notice" : "notices"})` : ""}.{" "}
+            {hidden ? ` (${hidden} hidden ${noticesWord(hidden)})` : ""}.{" "}
             <a href="#settings" className="link">
               Change settings
             </a>

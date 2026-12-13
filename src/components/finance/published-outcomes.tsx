@@ -45,16 +45,18 @@ function jobsValue(count: number | null, pct: number | null): ReactNode {
  * scenario's debt figures. Each has its own year and source; they are not combined with the
  * costs or with each other.
  */
+/** "Class of 2024, ABA 2025 employment report, 180 graduates"; the count only when reported. */
+function employmentMeta(e: NonNullable<PublishedOutcomes["employment"]>): string {
+  const graduates = e.totalGraduates === null ? "" : `, ${fmt.int(e.totalGraduates)} graduates`;
+  return `Class of ${e.graduationYear}, ABA ${e.reportYear} employment report${graduates}`;
+}
+
 export function PublishedOutcomesPanel({
   outcomes,
   schoolName,
 }: Readonly<{ outcomes: PublishedOutcomes; schoolName: string }>) {
   const { employment: e, bar: b } = outcomes;
-  const empMeta = e
-    ? `Class of ${e.graduationYear}, ABA ${e.reportYear} employment report${
-        e.totalGraduates !== null ? `, ${fmt.int(e.totalGraduates)} graduates` : ""
-      }`
-    : null;
+  const empMeta = e ? employmentMeta(e) : null;
   return (
     <aside
       aria-labelledby="published-outcomes-h"

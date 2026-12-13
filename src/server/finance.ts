@@ -275,6 +275,40 @@ function missingTuitionText(
   return what;
 }
 
+type TuitionRow = Awaited<ReturnType<typeof tuitionRowsFor>>["ofYear"][number];
+
+/**
+ * The matching row's tuition and fees into `values`. A figure the school did not publish is
+ * named in `missing` instead (`missingTuition` words the tuition line).
+ */
+function applyTuitionAndFees(
+  t: TuitionRow | undefined,
+  track: StudyTrack,
+  out: { values: Prefill["values"]; missing: string[] },
+  missingTuition: () => string,
+): void {
+  if (t?.tuition !== null && t?.tuition !== undefined) out.values.tuitionAnnual = Number(t.tuition);
+  else out.missing.push(missingTuition());
+  if (t?.fees !== null && t?.fees !== undefined) out.values.feesAnnual = Number(t.fees);
+  else out.missing.push(track === "part_time" ? "Fees (part-time)" : "Fees");
+}
+
+/** Verified cost-of-attendance components for the year, or none when there is no year. */
+async function livingComponents(db: Db, schoolId: string, academicYear: string | null) {
+  if (!academicYear) return [];
+  return await db
+    .select()
+    .from(costOfAttendanceComponents)
+    .where(
+      and(
+        eq(costOfAttendanceComponents.lawSchoolId, schoolId),
+        eq(costOfAttendanceComponents.academicYear, academicYear),
+        eq(costOfAttendanceComponents.track, "full_time"),
+        eq(costOfAttendanceComponents.verificationStatus, "verified"),
+      ),
+    );
+}
+
 /**
  * The school's latest VERIFIED published tuition, fees and cost-of-attendance figures, mapped to
  * scenario fields. Standard 509 report year N carries tuition for academic year N–(N+1)
@@ -306,25 +340,12 @@ export async function prefillFromSchool(
     // No tuition row: still look for the latest verified cost-of-attendance year.
     academicYear = await latestCostOfAttendanceYear(db, schoolId);
   }
-  if (t?.tuition !== null && t?.tuition !== undefined) values.tuitionAnnual = Number(t.tuition);
-  else missing.push(missingTuitionText(track, residency, latestYear, perCredit, ofYear.length > 0));
-  if (t?.fees !== null && t?.fees !== undefined) values.feesAnnual = Number(t.fees);
-  else missing.push(track === "part_time" ? "Fees (part-time)" : "Fees");
+  applyTuitionAndFees(t, track, { values, missing }, () =>
+    missingTuitionText(track, residency, latestYear, perCredit, ofYear.length > 0),
+  );
 
   // Living-expense estimates are published once per school (stored under the full-time track).
-  const coa = academicYear
-    ? await db
-        .select()
-        .from(costOfAttendanceComponents)
-        .where(
-          and(
-            eq(costOfAttendanceComponents.lawSchoolId, schoolId),
-            eq(costOfAttendanceComponents.academicYear, academicYear),
-            eq(costOfAttendanceComponents.track, "full_time"),
-            eq(costOfAttendanceComponents.verificationStatus, "verified"),
-          ),
-        )
-    : [];
+  const coa = await livingComponents(db, schoolId, academicYear);
   const { livingRow, housingFood } = applyLivingCosts(coa, residency, living, {
     values,
     notes,

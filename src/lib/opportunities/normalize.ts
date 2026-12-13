@@ -75,7 +75,7 @@ const TRACKING_PARAMS = new RegExp(
       "trk",
       "trackingid",
     ].join("|") +
-    String.raw`)$`,
+    ")$",
   "i",
 );
 

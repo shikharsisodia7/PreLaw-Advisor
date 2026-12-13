@@ -64,7 +64,7 @@ const optText = (max: number) =>
     .max(max)
     .nullable()
     .optional()
-    .transform((s) => (s ? s : null));
+    .transform((s) => s || null);
 const url = z
   .string()
   .trim()
@@ -89,91 +89,109 @@ export const curatedSourceSchema = z.object({
 });
 export type CuratedSource = z.output<typeof curatedSourceSchema>;
 
-export const curatedListingSchema = z
-  .object({
-    organization: text(200),
-    title: text(200),
-    /** In the reviewer's own words, 1–5 sentences. Never copied marketing text. */
-    description: z.string().trim().min(40).max(1500),
-    category: z.enum(OPPORTUNITY_CATEGORIES),
-    employerType: z.enum(EMPLOYER_TYPES),
-    city: optText(100),
-    state: z
-      .string()
-      .regex(/^[A-Z]{2}$/)
-      .nullable()
-      .optional()
-      .transform((s) => s ?? null),
-    country: z
-      .string()
-      .regex(/^[A-Z]{2}$/)
-      .default("US"),
-    workMode: z.enum(WORK_MODES),
-    compensation: z.enum(COMPENSATIONS),
-    compensationText: optText(500),
-    terms: z.array(z.enum(TERMS)).max(4).default([]),
-    commitment: z.enum(COMMITMENTS),
-    eligibilityText: optText(1500),
-    classYears: z.array(z.enum(CLASS_YEARS)).max(6).default([]),
-    undergradEligible: z.enum(UNDERGRAD_ELIGIBLE),
-    majorRequirements: optText(600),
-    experienceRequirements: optText(600),
-    deadlineKind: z.enum(DEADLINE_KINDS),
-    deadline: isoDate
-      .nullable()
-      .optional()
-      .transform((s) => s ?? null),
-    /** The deadline wording exactly as the page gives it. */
-    deadlineText: optText(300),
-    /** The cycle the page names ("Summer 2027"), or null. */
-    cycle: optText(60),
-    recurrence: z.enum(RECURRENCES),
-    availability: z.enum(AVAILABILITIES),
-    applicationUrl: url
-      .nullable()
-      .optional()
-      .transform((s) => s ?? null),
-    /** The official page that was read. Its source must be in the same file (by urlKey). */
-    sourceUrl: url,
-    /** Verbatim text from the page (normalized comparison), 20–300 characters. */
-    evidenceExcerpt: z.string().trim().min(20).max(300),
-    /** The day a person read the page. */
-    readOn: isoDate,
-    fetch: z.object({
-      httpStatus: z.number().int().min(200).max(299),
-      finalUrl: url,
-      retrievedAt: z.string().datetime({ offset: true }),
-    }),
-    /** What the reviewer read, stored with the verification. */
-    reviewNote: text(800),
-    practiceAreas: z.array(practiceAreaSlugSchema).max(5).default([]),
-  })
-  .superRefine((v, ctx) => {
-    const issue = (path: string, message: string) =>
-      ctx.addIssue({ code: "custom", path: [path], message });
-    if (v.deadlineKind === "fixed" && !v.deadline) issue("deadline", "fixed needs a date");
-    if (v.deadlineKind !== "fixed" && v.deadline)
-      issue("deadline", "date needs deadlineKind fixed");
-    if (v.deadlineKind === "fixed" && !v.deadlineText)
-      issue("deadlineText", "a fixed deadline needs the page's wording");
-    if (v.compensation === "not_published" && v.compensationText)
-      issue("compensationText", "compensation text needs a compensation other than not_published");
-    if ((v.compensation === "paid" || v.compensation === "stipend") && !v.compensationText)
-      issue("compensationText", "paid or stipend needs the page's wording");
-    if (v.undergradEligible === "yes" && !v.eligibilityText)
-      issue("eligibilityText", "say what the page says about undergraduates");
-    if (v.country === "US" && !v.state && v.workMode !== "remote")
-      issue("state", "a U.S. listing that is not remote needs a state");
-    if (v.recurrence === "recurring" && v.availability === "accepting" && !v.cycle)
-      issue("cycle", "an accepting recurring program needs the open cycle");
-    if (v.availability === "accepting" && v.deadlineKind === "fixed" && v.deadline! < v.readOn)
-      issue("availability", "a passed deadline cannot be accepting");
-    if (v.deadlineKind === "fixed" && v.deadline! < v.readOn)
-      issue(
-        "deadline",
-        "the deadline had passed when read: record not_published with the wording in deadlineText",
-      );
-  });
+const curatedListingFields = z.object({
+  organization: text(200),
+  title: text(200),
+  /** In the reviewer's own words, 1–5 sentences. Never copied marketing text. */
+  description: z.string().trim().min(40).max(1500),
+  category: z.enum(OPPORTUNITY_CATEGORIES),
+  employerType: z.enum(EMPLOYER_TYPES),
+  city: optText(100),
+  state: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .nullable()
+    .optional()
+    .transform((s) => s ?? null),
+  country: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .default("US"),
+  workMode: z.enum(WORK_MODES),
+  compensation: z.enum(COMPENSATIONS),
+  compensationText: optText(500),
+  terms: z.array(z.enum(TERMS)).max(4).default([]),
+  commitment: z.enum(COMMITMENTS),
+  eligibilityText: optText(1500),
+  classYears: z.array(z.enum(CLASS_YEARS)).max(6).default([]),
+  undergradEligible: z.enum(UNDERGRAD_ELIGIBLE),
+  majorRequirements: optText(600),
+  experienceRequirements: optText(600),
+  deadlineKind: z.enum(DEADLINE_KINDS),
+  deadline: isoDate
+    .nullable()
+    .optional()
+    .transform((s) => s ?? null),
+  /** The deadline wording exactly as the page gives it. */
+  deadlineText: optText(300),
+  /** The cycle the page names ("Summer 2027"), or null. */
+  cycle: optText(60),
+  recurrence: z.enum(RECURRENCES),
+  availability: z.enum(AVAILABILITIES),
+  applicationUrl: url
+    .nullable()
+    .optional()
+    .transform((s) => s ?? null),
+  /** The official page that was read. Its source must be in the same file (by urlKey). */
+  sourceUrl: url,
+  /** Verbatim text from the page (normalized comparison), 20–300 characters. */
+  evidenceExcerpt: z.string().trim().min(20).max(300),
+  /** The day a person read the page. */
+  readOn: isoDate,
+  fetch: z.object({
+    httpStatus: z.number().int().min(200).max(299),
+    finalUrl: url,
+    retrievedAt: z.string().datetime({ offset: true }),
+  }),
+  /** What the reviewer read, stored with the verification. */
+  reviewNote: text(800),
+  practiceAreas: z.array(practiceAreaSlugSchema).max(5).default([]),
+});
+
+type ListingFields = z.output<typeof curatedListingFields>;
+type Issue = [path: string, message: string];
+
+/** The page's own wording each choice needs (deadline, pay, undergraduate eligibility). */
+function wordingIssues(v: ListingFields): Issue[] {
+  const out: Issue[] = [];
+  if (v.deadlineKind === "fixed" && !v.deadline) out.push(["deadline", "fixed needs a date"]);
+  if (v.deadlineKind !== "fixed" && v.deadline)
+    out.push(["deadline", "date needs deadlineKind fixed"]);
+  if (v.deadlineKind === "fixed" && !v.deadlineText)
+    out.push(["deadlineText", "a fixed deadline needs the page's wording"]);
+  if (v.compensation === "not_published" && v.compensationText)
+    out.push([
+      "compensationText",
+      "compensation text needs a compensation other than not_published",
+    ]);
+  if ((v.compensation === "paid" || v.compensation === "stipend") && !v.compensationText)
+    out.push(["compensationText", "paid or stipend needs the page's wording"]);
+  if (v.undergradEligible === "yes" && !v.eligibilityText)
+    out.push(["eligibilityText", "say what the page says about undergraduates"]);
+  return out;
+}
+
+/** Place and timing: a state for U.S. listings, the open cycle, and no passed deadline. */
+function placeAndTimingIssues(v: ListingFields): Issue[] {
+  const out: Issue[] = [];
+  if (v.country === "US" && !v.state && v.workMode !== "remote")
+    out.push(["state", "a U.S. listing that is not remote needs a state"]);
+  if (v.recurrence === "recurring" && v.availability === "accepting" && !v.cycle)
+    out.push(["cycle", "an accepting recurring program needs the open cycle"]);
+  if (v.availability === "accepting" && v.deadlineKind === "fixed" && v.deadline! < v.readOn)
+    out.push(["availability", "a passed deadline cannot be accepting"]);
+  if (v.deadlineKind === "fixed" && v.deadline! < v.readOn)
+    out.push([
+      "deadline",
+      "the deadline had passed when read: record not_published with the wording in deadlineText",
+    ]);
+  return out;
+}
+
+export const curatedListingSchema = curatedListingFields.superRefine((v, ctx) => {
+  for (const [path, message] of [...wordingIssues(v), ...placeAndTimingIssues(v)])
+    ctx.addIssue({ code: "custom", path: [path], message });
+});
 export type CuratedListing = z.output<typeof curatedListingSchema>;
 
 export const curatedFileSchema = z
@@ -216,7 +234,7 @@ export function curatedProblems(raw: unknown): { ok: CuratedFile | null; problem
     ok: null,
     problems: p.error.issues.map((i) => {
       const at = i.path.join(".");
-      const idx = i.path[0] === "listings" ? Number(i.path[1]) : NaN;
+      const idx = i.path[0] === "listings" ? Number(i.path[1]) : Number.NaN;
       const title = Number.isInteger(idx) ? ` (${listings[idx]?.title ?? "?"})` : "";
       return `${at}${title}: ${i.message}`;
     }),

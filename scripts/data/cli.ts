@@ -131,6 +131,11 @@ async function drainQueue(args: Args) {
   if (res.processed.some((p) => p.status === "failed")) process.exitCode = 1;
 }
 
+/** `data:scholarships` runs "reverify" or "expire" when named, and loads the seed otherwise. */
+function scholarshipsMode(sub: string | undefined): "load" | "reverify" | "expire" {
+  return sub === "reverify" || sub === "expire" ? sub : "load";
+}
+
 type ExecHooks = { onRun?: (runId: string) => void; onStatus?: (status: string) => void };
 
 async function exec(cmd: string | undefined, args: Args, hooks: ExecHooks = {}) {
@@ -195,8 +200,7 @@ async function exec(cmd: string | undefined, args: Args, hooks: ExecHooks = {}) 
     case "scholarships": {
       // npm run data:scholarships [-- reverify [--limit N] [--slug s] | expire] [--dry-run]
       const { runScholarshipsJob } = await import("@/ingest/jobs/scholarships");
-      const sub = args._[1];
-      const mode = sub === "reverify" || sub === "expire" ? sub : "load";
+      const mode = scholarshipsMode(args._[1]);
       await run("scholarships", (ctx) =>
         runScholarshipsJob(ctx, {
           mode,

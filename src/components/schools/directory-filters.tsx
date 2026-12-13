@@ -510,6 +510,11 @@ function activeFiltersText(active: number): string {
 
 /** Location, control, ABA status and program-format chips, in display order. */
 function basicChips(f: ExploreFilters): Chip[] {
+  return [...placeChips(f), ...formatChips(f)];
+}
+
+/** Location, control and ABA status chips. */
+function placeChips(f: ExploreFilters): Chip[] {
   const chips: Chip[] = [];
   if (f.states?.length)
     chips.push({
@@ -520,6 +525,12 @@ function basicChips(f: ExploreFilters): Chip[] {
   if (f.type) chips.push({ label: f.type === "public" ? "Public" : "Private", drop: ["type"] });
   if (f.status)
     chips.push({ label: `ABA status: ${accreditationText(f.status)}`, drop: ["status"] });
+  return chips;
+}
+
+/** Program format, admissions and application-fee chips. */
+function formatChips(f: ExploreFilters): Chip[] {
+  const chips: Chip[] = [];
   if (f.partTime) chips.push({ label: "Part-time program", drop: ["partTime"] });
   if (f.fullTime) chips.push({ label: "Full-time program", drop: ["fullTime"] });
   if (f.distance) chips.push({ label: "Distance J.D.", drop: ["distance"] });

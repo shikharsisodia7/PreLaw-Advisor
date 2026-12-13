@@ -205,6 +205,12 @@ function faq(facts: HomeFacts | null) {
   ];
 }
 
+/** "12 verified opportunities are listed now." */
+function opportunitiesListed(count: number): string {
+  const noun = count === 1 ? "opportunity is" : "opportunities are";
+  return `${n(count)} verified ${noun} listed now.`;
+}
+
 export default async function HomePage() {
   const [user, facts, years, areas, lsat, deadlines] = await Promise.all([
     getSessionUser(),
@@ -472,10 +478,7 @@ export default async function HomePage() {
               organization&rsquo;s own page, and each shows when it was last checked.
             </p>
             {facts?.opportunities ? (
-              <p className="font-semibold">
-                {n(facts.opportunities)} verified{" "}
-                {facts.opportunities === 1 ? "opportunity is" : "opportunities are"} listed now.
-              </p>
+              <p className="font-semibold">{opportunitiesListed(facts.opportunities)}</p>
             ) : null}
             <div className="flex flex-wrap gap-3 pt-1">
               <ButtonLink href="/experience">Open the Experience Finder</ButtonLink>

@@ -263,12 +263,10 @@ export default async function ComparePage({
     /** The document behind the figure; cited under every value that is shown. */
     fact?: FactKey | ((c: Col) => SourceRef | undefined);
   };
-  const sourceOf = (line: Line, c: Col): SourceRef | undefined =>
-    typeof line.fact === "function"
-      ? line.fact(c)
-      : line.fact
-        ? factSources.get(String(c.d.id))?.get(line.fact)
-        : undefined;
+  const sourceOf = (line: Line, c: Col): SourceRef | undefined => {
+    if (typeof line.fact === "function") return line.fact(c);
+    return line.fact ? factSources.get(String(c.d.id))?.get(line.fact) : undefined;
+  };
   const sections: Record<(typeof CATEGORIES)[number]["key"], Line[]> = {
     basics: [
       {

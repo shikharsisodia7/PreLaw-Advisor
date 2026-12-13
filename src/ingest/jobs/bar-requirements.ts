@@ -58,7 +58,11 @@ export function factRow(seed: BarRequirementsSeed, f: SeedFact): Row {
   const charts = [f.source, ...f.alsoSources]
     .map((k) => `${seed.sources[k]!.url} (page dated ${seed.sources[k]!.modifiedOn ?? "unknown"})`)
     .join(", ");
-  const reviewNote = `${BAR_REVIEWER_PREFIX} Read ${charts} on ${seed.retrievedOn}. Value taken from the chart's main table (desktop view; the phone-only remarks copy is out of date and was ignored).${noteFor(f.code, f.field) ? " The note summarizes NCBE's supplemental remark in this site's words." : ""}${hold ? ` Held for review: ${hold}` : ""}`;
+  const remark = noteFor(f.code, f.field)
+    ? " The note summarizes NCBE's supplemental remark in this site's words."
+    : "";
+  const held = hold ? ` Held for review: ${hold}` : "";
+  const reviewNote = `${BAR_REVIEWER_PREFIX} Read ${charts} on ${seed.retrievedOn}. Value taken from the chart's main table (desktop view; the phone-only remarks copy is out of date and was ignored).${remark}${held}`;
   return {
     jurisdictionCode: f.code,
     field: f.field,
@@ -182,6 +186,71 @@ export function seedDrift(seed: BarRequirementsSeed, fresh: BarRequirementsSeed)
   return out;
 }
 
+/** Re-parse the live (or saved) charts and report each difference from the seed as an error. */
+async function checkCharts(
+  ctx: RunContext,
+  seed: BarRequirementsSeed,
+  opts: BarRequirementsOptions,
+): Promise<Record<string, unknown>> {
+  const charts = await loadCharts(ctx, opts);
+  const fresh = extractBarRequirements(charts, seed.retrievedOn);
+  for (const p of fresh.problems)
+    await recordError(ctx, {
+      stage: "parse",
+      code: "bar_chart",
+      message: `${p.chart}: ${p.message}`,
+    });
+  const drift = seedDrift(seed, fresh);
+  for (const d of drift)
+    await recordError(ctx, { stage: "validate", code: "bar_requirements_drift", message: d });
+  return { checked: Object.keys(charts).length, drift: drift.length, changes: drift };
+}
+
+/** Jurisdiction codes the seed uses that are not in `bar_jurisdictions` yet. */
+async function missingJurisdictions(ctx: RunContext, seed: BarRequirementsSeed): Promise<string[]> {
+  const known = new Set(
+    (await ctx.db.select({ code: barJurisdictions.code }).from(barJurisdictions)).map(
+      (r) => r.code,
+    ),
+  );
+  return [...new Set(seed.facts.map((f) => f.code))].filter((c) => !known.has(c));
+}
+
+type FactWrite = "inserted" | "updated" | "superseded" | "unchanged";
+
+/**
+ * Store one fact against the active row for its key. Same content and provenance: nothing.
+ * Same content, new provenance: the row is updated. New content: the old row is superseded
+ * (kept) and the new one inserted.
+ */
+async function writeFact(
+  ctx: RunContext,
+  prev: Existing | undefined,
+  row: Row,
+  now: Date,
+): Promise<FactWrite> {
+  if (prev && same(prev, row, CONTENT) && same(prev, row, PROVENANCE)) return "unchanged";
+  if (prev && same(prev, row, CONTENT)) {
+    await ctx.db
+      .update(barJurisdictionFacts)
+      .set({ ...row, updatedAt: now })
+      .where(eq(barJurisdictionFacts.id, prev.id));
+    return "updated";
+  }
+  await ctx.db.transaction(async (tx) => {
+    if (prev) {
+      await tx
+        .update(barJurisdictionFacts)
+        .set({ supersededAt: now, verificationStatus: "superseded", updatedAt: now })
+        .where(
+          and(eq(barJurisdictionFacts.id, prev.id), isNull(barJurisdictionFacts.supersededAt)),
+        );
+    }
+    await tx.insert(barJurisdictionFacts).values(row);
+  });
+  return prev ? "superseded" : "inserted";
+}
+
 /**
  * Publish the reviewed bar requirements seed (`src/lib/bar/requirements-seed.json`) into
  * `bar_jurisdiction_facts`. Re-running changes nothing. A fact whose content changed supersedes
@@ -201,30 +270,12 @@ export async function runBarRequirementsJob(
     return { published: false, problems };
   }
 
-  if (opts.checkLive || opts.checkHtmlDir) {
-    const charts = await loadCharts(ctx, opts);
-    const fresh = extractBarRequirements(charts, seed.retrievedOn);
-    for (const p of fresh.problems)
-      await recordError(ctx, {
-        stage: "parse",
-        code: "bar_chart",
-        message: `${p.chart}: ${p.message}`,
-      });
-    const drift = seedDrift(seed, fresh);
-    for (const d of drift)
-      await recordError(ctx, { stage: "validate", code: "bar_requirements_drift", message: d });
-    return { checked: Object.keys(charts).length, drift: drift.length, changes: drift };
-  }
+  if (opts.checkLive || opts.checkHtmlDir) return checkCharts(ctx, seed, opts);
 
   ctx.counters.seen += seed.facts.length;
   if (ctx.dryRun) return { dryRun: true, facts: seed.facts.length };
 
-  const known = new Set(
-    (await ctx.db.select({ code: barJurisdictions.code }).from(barJurisdictions)).map(
-      (r) => r.code,
-    ),
-  );
-  const missing = [...new Set(seed.facts.map((f) => f.code))].filter((c) => !known.has(c));
+  const missing = await missingJurisdictions(ctx, seed);
   if (missing.length) {
     await recordError(ctx, {
       stage: "validate",
@@ -243,10 +294,12 @@ export async function runBarRequirementsJob(
     ).map((r) => [`${r.jurisdictionCode}:${r.field}`, r]),
   );
   const now = new Date();
-  let inserted = 0;
-  let updated = 0;
-  let superseded = 0;
-  let unchanged = 0;
+  const counts: Record<FactWrite, number> = {
+    inserted: 0,
+    updated: 0,
+    superseded: 0,
+    unchanged: 0,
+  };
   const held = new Map<string, string>();
   const published = new Set<string>();
   for (const f of seed.facts) {
@@ -257,35 +310,11 @@ export async function runBarRequirementsJob(
     else published.add(k);
     const prev = active.get(k);
     active.delete(k);
-    if (prev && same(prev, row, CONTENT) && same(prev, row, PROVENANCE)) {
-      unchanged++;
-      continue;
-    }
-    if (prev && same(prev, row, CONTENT)) {
-      await ctx.db
-        .update(barJurisdictionFacts)
-        .set({ ...row, updatedAt: now })
-        .where(eq(barJurisdictionFacts.id, prev.id));
-      updated++;
-      continue;
-    }
-    await ctx.db.transaction(async (tx) => {
-      if (prev) {
-        await tx
-          .update(barJurisdictionFacts)
-          .set({ supersededAt: now, verificationStatus: "superseded", updatedAt: now })
-          .where(
-            and(eq(barJurisdictionFacts.id, prev.id), isNull(barJurisdictionFacts.supersededAt)),
-          );
-      }
-      await tx.insert(barJurisdictionFacts).values(row);
-    });
-    if (prev) superseded++;
-    else inserted++;
+    counts[await writeFact(ctx, prev, row, now)]++;
   }
-  ctx.counters.inserted += inserted;
-  ctx.counters.updated += updated + superseded;
-  ctx.counters.unchanged += unchanged;
+  ctx.counters.inserted += counts.inserted;
+  ctx.counters.updated += counts.updated + counts.superseded;
+  ctx.counters.unchanged += counts.unchanged;
 
   const coverage = barFactCoverage([...catalog.keys()], published, seed.gaps, held).map((c) => ({
     field: c.field,
@@ -295,10 +324,10 @@ export async function runBarRequirementsJob(
   return {
     published: true,
     facts: seed.facts.length,
-    inserted,
-    updated,
-    superseded,
-    unchanged,
+    inserted: counts.inserted,
+    updated: counts.updated,
+    superseded: counts.superseded,
+    unchanged: counts.unchanged,
     heldForReview: [...held.keys()],
     outsideSeed: [...active.keys()],
     coverage,

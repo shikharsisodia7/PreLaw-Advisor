@@ -80,55 +80,67 @@ function EnrollmentPanel({ apps }: Readonly<{ apps: App[] }>) {
       title="Final enrollment decision"
       description="Choose the school you will attend once you have its offer. This is your own record: tell the school (and withdraw elsewhere) directly; PreLaw Advisor contacts no one."
     >
-      {chosen ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[0.9375rem]">
-            You plan to attend{" "}
-            <Link href={`/applications/${chosen.id}`} className="font-semibold hover:underline">
-              {chosen.schoolName}
-            </Link>{" "}
-            ({chosen.cycleLabel.replace("-", "–")}).
-          </p>
-          <form action={onUndoChoice}>
-            <input type="hidden" name="id" value={chosen.id} />
-            <SubmitButton variant="secondary" size="sm">
-              Undo this choice
-            </SubmitButton>
-          </form>
-        </div>
-      ) : admitted.length ? (
-        <ul className="divide-border border-border divide-y border-y">
-          {admitted.map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-              <span>
-                <Link href={`/applications/${a.id}`} className="font-semibold hover:underline">
-                  {a.schoolName}
-                </Link>{" "}
-                <Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge>
-              </span>
-              <form action={onChoose}>
-                <input type="hidden" name="id" value={a.id} />
-                <ConfirmSubmit
-                  variant="secondary"
-                  message={`Record that you will attend ${a.schoolName}? Your other applications are not changed.`}
-                >
-                  I will attend<span className="sr-only"> {a.schoolName}</span>
-                </ConfirmSubmit>
-              </form>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-fg-muted text-[0.9375rem]">
-          No admitted applications yet. Record each decision on its application record; admitted
-          schools will be listed here. Compare offers on{" "}
-          <Link href="/costs" className="link">
-            Offers &amp; cost calculator
-          </Link>
-          .
-        </p>
-      )}
+      <EnrollmentChoice chosen={chosen} admitted={admitted} />
     </Panel>
+  );
+}
+
+/** The chosen school, the admitted schools to choose from, or a note that there are none yet. */
+function EnrollmentChoice({
+  chosen,
+  admitted,
+}: Readonly<{ chosen: App | undefined; admitted: App[] }>) {
+  if (chosen)
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[0.9375rem]">
+          You plan to attend{" "}
+          <Link href={`/applications/${chosen.id}`} className="font-semibold hover:underline">
+            {chosen.schoolName}
+          </Link>{" "}
+          ({chosen.cycleLabel.replace("-", "–")}).
+        </p>
+        <form action={onUndoChoice}>
+          <input type="hidden" name="id" value={chosen.id} />
+          <SubmitButton variant="secondary" size="sm">
+            Undo this choice
+          </SubmitButton>
+        </form>
+      </div>
+    );
+  if (admitted.length)
+    return (
+      <ul className="divide-border border-border divide-y border-y">
+        {admitted.map((a) => (
+          <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+            <span>
+              <Link href={`/applications/${a.id}`} className="font-semibold hover:underline">
+                {a.schoolName}
+              </Link>{" "}
+              <Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge>
+            </span>
+            <form action={onChoose}>
+              <input type="hidden" name="id" value={a.id} />
+              <ConfirmSubmit
+                variant="secondary"
+                message={`Record that you will attend ${a.schoolName}? Your other applications are not changed.`}
+              >
+                I will attend<span className="sr-only"> {a.schoolName}</span>
+              </ConfirmSubmit>
+            </form>
+          </li>
+        ))}
+      </ul>
+    );
+  return (
+    <p className="text-fg-muted text-[0.9375rem]">
+      No admitted applications yet. Record each decision on its application record; admitted schools
+      will be listed here. Compare offers on{" "}
+      <Link href="/costs" className="link">
+        Offers &amp; cost calculator
+      </Link>
+      .
+    </p>
   );
 }
 

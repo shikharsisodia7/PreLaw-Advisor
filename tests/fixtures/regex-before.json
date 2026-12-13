@@ -1,7 +1,7 @@
 [
   {
     "id": "anchors",
-    "from": "src/ingest/admissions/discover.ts, scripts/admin/*-digest.ts",
+    "from": "src/ingest/admissions/discover.ts, scripts/admin/*-digest.ts, src/ingest/admissions/contacts.ts",
     "source": "<a\\b[^>]*href\\s*=\\s*([\"'])(.*?)\\1[^>]*>([\\s\\S]*?)<\\/a>",
     "flags": "gi"
   },
@@ -13,7 +13,7 @@
   },
   {
     "id": "tags",
-    "from": "councilList, discover, admissions/extract, *-digest",
+    "from": "councilList, discover, admissions/extract, *-digest, admissions/contacts",
     "source": "<[^>]+>",
     "flags": "g"
   },
@@ -177,6 +177,48 @@
     "id": "envLine",
     "from": "scripts/lib/load-env.ts",
     "source": "^\\s*([A-Za-z_]\\w*)\\s*=\\s*(.*)\\s*$",
+    "flags": ""
+  },
+  {
+    "id": "unitDurations",
+    "from": "src/ingest/bar/requirements-extract.ts",
+    "source": "(\\d+)\\s*(months?|years?)",
+    "flags": "gi"
+  },
+  {
+    "id": "emailInText",
+    "from": "src/ingest/admissions/contacts.ts",
+    "source": "[a-z0-9._%+'-]+@[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,}",
+    "flags": "gi"
+  },
+  {
+    "id": "trailingPunctuation",
+    "from": "src/ingest/admissions/contacts.ts",
+    "source": "[.,;:]+$",
+    "flags": ""
+  },
+  {
+    "id": "trailingDigits",
+    "from": "src/ingest/admissions/contacts.ts",
+    "source": "\\d+$",
+    "flags": ""
+  },
+  {
+    "id": "aidPair",
+    "from": "src/ingest/admissions/contacts.ts",
+    "source": "tuition[-\\s_]*(?:&|and|-)?[-\\s_]*(?:financial[-\\s_]*)?aid|aid[-\\s_]*(?:&|and)[-\\s_]*scholarship|scholarships?[-\\s_]*(?:&|and)[-\\s_]*(?:financial[-\\s_]*)?aid|cost[-\\s_]*(?:&|and)[-\\s_]*aid",
+    "flags": "i"
+  },
+  {
+    "id": "pageNote",
+    "from": "src/server/review-replay.ts",
+    "source": "\\s+—\\s+on\\s+“[^”]*”\\s+\\([^)]*\\)\\s*$",
+    "flags": ""
+  },
+  {
+    "id": "spacedDash",
+    "from": "src/server/review-replay.ts",
+    "source": "\\s+—\\s+",
     "flags": ""
   }
 ]

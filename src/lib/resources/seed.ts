@@ -2837,6 +2837,27 @@ export const RESOURCE_SEED: SeedResource[] = [
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+/** Problems with one record's own fields, after the slug and duplicate checks. */
+function recordProblems(r: SeedResource, id: string): string[] {
+  const problems: string[] = [];
+  if (!r.url.startsWith("https://")) problems.push(`${id}: URL must use https`);
+  if (!r.title.trim() || r.title.length > 200) problems.push(`${id}: title missing or too long`);
+  if (!r.organization.trim()) problems.push(`${id}: organization missing`);
+  if (!r.description.trim() || r.description.length > 1000)
+    problems.push(`${id}: description missing or too long`);
+  if (r.categories.length < 1 || r.categories.length > 6)
+    problems.push(`${id}: needs 1 to 6 categories`);
+  if (new Set(r.categories).size !== r.categories.length) problems.push(`${id}: repeated category`);
+  if (
+    /lsac\.org\/.*(login|logon|access\.aspx|dashboard)/i.test(r.url) ||
+    /os\.lsac\.org/i.test(r.url)
+  )
+    problems.push(`${id}: LSAC account pages are never listed`);
+  if (r.evidence.kind === "fetched" && !r.evidence.pageTitle.trim())
+    problems.push(`${id}: fetched evidence needs the page title`);
+  return problems;
+}
+
 /** Problems that stop the loader. An empty list means the seed may be published. */
 export function validateResourceSeed(list: SeedResource[] = RESOURCE_SEED): string[] {
   const problems: string[] = [];
@@ -2849,22 +2870,7 @@ export function validateResourceSeed(list: SeedResource[] = RESOURCE_SEED): stri
     slugs.add(r.slug);
     if (urls.has(r.url)) problems.push(`${id}: duplicate URL ${r.url}`);
     urls.add(r.url);
-    if (!/^https:\/\//.test(r.url)) problems.push(`${id}: URL must use https`);
-    if (!r.title.trim() || r.title.length > 200) problems.push(`${id}: title missing or too long`);
-    if (!r.organization.trim()) problems.push(`${id}: organization missing`);
-    if (!r.description.trim() || r.description.length > 1000)
-      problems.push(`${id}: description missing or too long`);
-    if (r.categories.length < 1 || r.categories.length > 6)
-      problems.push(`${id}: needs 1 to 6 categories`);
-    if (new Set(r.categories).size !== r.categories.length)
-      problems.push(`${id}: repeated category`);
-    if (
-      /lsac\.org\/.*(login|logon|access\.aspx|dashboard)/i.test(r.url) ||
-      /os\.lsac\.org/i.test(r.url)
-    )
-      problems.push(`${id}: LSAC account pages are never listed`);
-    if (r.evidence.kind === "fetched" && !r.evidence.pageTitle.trim())
-      problems.push(`${id}: fetched evidence needs the page title`);
+    problems.push(...recordProblems(r, id));
   }
   return problems;
 }

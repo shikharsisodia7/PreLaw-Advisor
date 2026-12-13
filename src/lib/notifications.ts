@@ -164,6 +164,23 @@ function base(r: NotificationRow) {
   return { key: `${r.kind}-${r.id}`, kind: r.kind, date: r.date };
 }
 
+/**
+ * A saved scholarship's date: the student's own target ("mine") or the provider's published
+ * deadline, coming up or already past.
+ */
+function scholarshipNotice(r: NotificationRow): Notification {
+  const mine = r.detail === "mine";
+  const overdue = r.kind === "scholarship_overdue";
+  let detail = mine
+    ? "Your target date for this saved scholarship"
+    : "Saved scholarship: the provider's published deadline";
+  if (overdue)
+    detail = mine
+      ? "Your target date for this saved scholarship has passed"
+      : "The provider's published deadline has passed; update your tracking";
+  return { ...base(r), title: r.title, detail, href: "/saved-scholarships", urgent: overdue };
+}
+
 /** Word one row as a notice. `today` decides whether a dated reminder is already overdue. */
 export function toNotification(r: NotificationRow, today: string): Notification {
   switch (r.kind) {
@@ -235,18 +252,8 @@ export function toNotification(r: NotificationRow, today: string): Notification 
         urgent: r.date < today,
       };
     case "scholarship_deadline":
-    case "scholarship_overdue": {
-      const mine = r.detail === "mine";
-      const overdue = r.kind === "scholarship_overdue";
-      let detail = mine
-        ? "Your target date for this saved scholarship"
-        : "Saved scholarship: the provider's published deadline";
-      if (overdue)
-        detail = mine
-          ? "Your target date for this saved scholarship has passed"
-          : "The provider's published deadline has passed; update your tracking";
-      return { ...base(r), title: r.title, detail, href: "/saved-scholarships", urgent: overdue };
-    }
+    case "scholarship_overdue":
+      return scholarshipNotice(r);
     case "status_change":
       return {
         ...base(r),

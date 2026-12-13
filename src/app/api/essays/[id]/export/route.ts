@@ -26,7 +26,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   const requested = parseVersion(req.nextUrl.searchParams.get("v"));
   const data = await essayWithVersion(user.id, id, requested);
-  if (!data || !data.version) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  if (!data?.version) return NextResponse.json({ error: "Not found." }, { status: 404 });
   const { essay, version } = data;
   const text = essayPlainText({
     title: essay.title,

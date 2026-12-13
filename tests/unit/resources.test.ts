@@ -82,7 +82,7 @@ describe("resource filters", () => {
 
   it("caps the query length", () => {
     const f = parseResourceFilters({ q: "a".repeat(500) });
-    expect(f.q!.length).toBe(100);
+    expect(f.q).toHaveLength(100);
   });
 
   it("splits search terms, keeping quoted phrases and folding accents", () => {
@@ -101,7 +101,7 @@ describe("resource filters", () => {
   });
 
   it("keeps the SQL fold table in step with fold()", () => {
-    expect(FOLD_FROM.length).toBe(FOLD_TO.length);
+    expect(FOLD_FROM).toHaveLength(FOLD_TO.length);
     for (let i = 0; i < FOLD_FROM.length; i++) expect(fold(FOLD_FROM[i]!)).toBe(FOLD_TO[i]);
   });
 

@@ -62,3 +62,15 @@ export async function signOut(page: Page) {
 /** A school slug known to have complete ABA data. */
 export const SCHOOL = "santa-clara-university-law-school";
 export const SCHOOL_2 = "university-of-california-berkeley-school-of-law";
+
+/**
+ * The report form drops submissions sent sooner than `MIN_FILL_MS` (2.5 s) after the page
+ * rendered. Move its hidden start time back, as if the reader had taken that long, so a test
+ * does not wait in real time.
+ */
+export async function backdateFormStart(page: Page, ms = 5000) {
+  await page.locator('input[name="startedAt"]').evaluate((el, by) => {
+    const input = el as HTMLInputElement;
+    input.value = String(Number(input.value) - by);
+  }, ms);
+}

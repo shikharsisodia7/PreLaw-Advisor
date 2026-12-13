@@ -123,8 +123,7 @@ export function CompareTray() {
   if (items.length === 0) return null;
   const href = `/compare?schools=${items.map((i) => i.slug).join(",")}`;
   return (
-    <div
-      role="region"
+    <section
       aria-label="Schools selected for comparison"
       className="border-primary bg-surface shadow-card fixed inset-x-0 bottom-0 z-30 border-t-2"
     >
@@ -166,6 +165,6 @@ export function CompareTray() {
           {items.length < 2 ? "Add one more" : "Compare now"}
         </Link>
       </div>
-    </div>
+    </section>
   );
 }

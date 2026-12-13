@@ -131,7 +131,7 @@ describe("user administration", () => {
     await revokeUserRole({ userId: student.id, role: "data_reviewer" });
     await grantUserRole({ userId: student.id, role: "data_reviewer" });
     await grantUserRole({ userId: student.id, role: "data_reviewer" });
-    expect((await auditFor(student.id)).length).toBe(before + 1);
+    expect(await auditFor(student.id)).toHaveLength(before + 1);
     await revokeUserRole({ userId: student.id, role: "data_reviewer" });
   });
 

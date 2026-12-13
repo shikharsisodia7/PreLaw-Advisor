@@ -12,6 +12,7 @@
  */
 import { sql } from "drizzle-orm";
 import type { Database } from "@/lib/db/client";
+import { skipSpace, spaceRunStart, splitSpaced } from "@/lib/linear-text";
 
 export const REVIEW_REPLAY_VERSION = 1;
 
@@ -167,14 +168,45 @@ export function citedPassages(evidence: string | null): string[] {
   return evidence
     .split("\n")
     .map((line) =>
-      line
-        .replace(/^\s*•\s*/, "")
-        .replace(/^\[[^\]]*\]\s*/, "")
-        .replace(/\s+—\s+on\s+“[^”]*”\s+\([^)]*\)\s*$/, "")
+      withoutPageNote(line.replace(/^\s*•\s*/, "").replace(/^\[[^\]]*\]\s*/, ""))
         .replace(/…$/, "")
         .trim(),
     )
     .filter((l) => comparable(l).length >= 8);
+}
+
+/**
+ * `line` without a final " — on “page” (url)" note, as
+ * `line.replace(/\s+—\s+on\s+“[^”]*”\s+\([^)]*\)\s*$/, "")` removes it. Each step of that
+ * expression can match one way only, so the note is read forward from each dash, the earliest
+ * dash that leads to the end of the line wins, and each closing quote is checked once.
+ */
+export function withoutPageNote(line: string): string {
+  const close = spaceRunStart(line, line.length) - 1;
+  if (line[close] !== ")") return line;
+  const prevClose = close > 0 ? line.lastIndexOf(")", close - 1) : -1;
+  /** Whether space and the "(" of the final group follow the closing quote at `q`. */
+  const endsNote = (q: number) => {
+    const open = skipSpace(line, q + 1);
+    return open > q + 1 && line[open] === "(" && open > prevClose && open < close;
+  };
+  let quote = -1;
+  let quoteEnds = false;
+  for (let k = line.indexOf("—"); k >= 0; k = line.indexOf("—", k + 1)) {
+    const start = spaceRunStart(line, k);
+    const on = skipSpace(line, k + 1);
+    if (start === k || on === k + 1 || !line.startsWith("on", on)) continue;
+    const open = skipSpace(line, on + 2);
+    if (open === on + 2 || line[open] !== "“") continue;
+    // The title runs to the first closing quote after its opening one.
+    if (quote <= open) {
+      quote = line.indexOf("”", open + 1);
+      if (quote < 0) return line;
+      quoteEnds = endsNote(quote);
+    }
+    if (quoteEnds) return line.slice(0, start);
+  }
+  return line;
 }
 
 /**
@@ -187,8 +219,7 @@ export function evidenceOnPage(evidence: string | null, pageText: string): boole
   return (
     passages.length > 0 &&
     passages.every((p) =>
-      p
-        .split(/\s+—\s+/)
+      splitSpaced(p, "—")
         .map(comparable)
         .filter(Boolean)
         .every((part) => page.includes(part)),

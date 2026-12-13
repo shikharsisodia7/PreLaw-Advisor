@@ -21,6 +21,8 @@ export const ESSAY_KIND_LABELS: Record<string, string> = {
   other: "Other",
 };
 
+const pagesText = (n: number) => (n === 1 ? "1 page" : `${n} pages`);
+
 /** "650 words · 2 pages" from the limits the student recorded, or null when none were. */
 export function essayLimitsText(e: {
   wordLimit: number | null;
@@ -30,7 +32,7 @@ export function essayLimitsText(e: {
   const parts = [
     e.wordLimit ? `${e.wordLimit.toLocaleString("en-US")} words` : null,
     e.characterLimit ? `${e.characterLimit.toLocaleString("en-US")} characters` : null,
-    e.pageLimit ? `${e.pageLimit} ${e.pageLimit === 1 ? "page" : "pages"}` : null,
+    e.pageLimit ? pagesText(e.pageLimit) : null,
   ].filter(Boolean);
   return parts.length ? parts.join(" · ") : null;
 }
@@ -43,7 +45,8 @@ export function essayFileName(title: string, version: number | null): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-");
   const slug = trimChars(dashed, "-").slice(0, 60) || "essay";
-  return `${slug}${version ? `-v${version}` : ""}.txt`;
+  const suffix = version ? `-v${version}` : "";
+  return `${slug}${suffix}.txt`;
 }
 
 /**

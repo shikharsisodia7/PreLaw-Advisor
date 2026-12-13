@@ -499,11 +499,6 @@
   color: #ffffff;
   opacity: 0.9;
 }
-.field-hero .badge-on-field {
-  background: rgb(255 255 255 / 0.14);
-  border-color: rgb(255 255 255 / 0.5);
-  color: #ffffff;
-}
 .field-hero input:not([type="checkbox"]):not([type="radio"]),
 .field-hero select {
   background: var(--surface);

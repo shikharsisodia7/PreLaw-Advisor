@@ -45,6 +45,17 @@ const CHECK_TOPICS = [
   "Any change made after the dates shown on this page",
 ];
 
+/** The first NextGen administration with its timing, or why none is shown. */
+function nextgenSummary(
+  first: string | null,
+  status: string | null,
+  timing: keyof typeof NEXTGEN_TIMING_LABELS | null,
+): string {
+  if (!first) return status === "not_adopted" ? "Not adopted (per NCBE map)" : "Not verified / TBA";
+  if (!timing) return first;
+  return `${first} (${NEXTGEN_TIMING_LABELS[timing].toLowerCase()})`;
+}
+
 export default async function JurisdictionPage({
   params,
 }: Readonly<{ params: Promise<{ code: string }> }>) {
@@ -60,11 +71,7 @@ export default async function JurisdictionPage({
   const mpreMin =
     j.mpreMinimumScore ?? (j.mpreRequired === "no" ? "Not applicable" : "Not verified");
   const timing = nextgenTiming(j.nextgenFirst, today);
-  const nextgen = j.nextgenFirst
-    ? `${j.nextgenFirst}${timing ? ` (${NEXTGEN_TIMING_LABELS[timing].toLowerCase()})` : ""}`
-    : j.nextgenStatus === "not_adopted"
-      ? "Not adopted (per NCBE map)"
-      : "Not verified / TBA";
+  const nextgen = nextgenSummary(j.nextgenFirst, j.nextgenStatus, timing);
 
   return (
     <div className="bg-band pb-20">

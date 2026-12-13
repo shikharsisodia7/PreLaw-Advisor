@@ -417,8 +417,10 @@ export type DirectoryRow = {
  */
 function relevanceOrder(q: string): SQL {
   const escaped = q.replace(/[%_\\]/g, (c) => `\\${c}`);
-  return sql`(lower(d.name) = lower(${q})) DESC, (d.name ILIKE ${`${escaped}%`}) DESC,
-    (d.name ILIKE ${`%${escaped}%`}) DESC,
+  const prefix = escaped + "%";
+  const anywhere = "%" + escaped + "%";
+  return sql`(lower(d.name) = lower(${q})) DESC, (d.name ILIKE ${prefix}) DESC,
+    (d.name ILIKE ${anywhere}) DESC,
     ts_rank(to_tsvector('english', coalesce(d.search_text, '')), plainto_tsquery('english', ${q})) DESC,
     d.name ASC`;
 }

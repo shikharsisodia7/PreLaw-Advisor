@@ -16,7 +16,7 @@ import {
   savedOpportunities,
   type ReviewAction,
 } from "@/db/schema";
-import { getDb } from "@/lib/db/client";
+import { getDb, type Database } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
 import { DEFAULT_TIME_ZONE, daysUntil, todayIn } from "@/lib/deadlines";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -52,7 +52,7 @@ import { type ActionResult, fail, ok } from "./result";
  * changes a published listing's content on a reviewer's word alone.
  */
 
-type Db = ReturnType<typeof getDb>;
+type Db = Database;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 const uuid = z.string().uuid();

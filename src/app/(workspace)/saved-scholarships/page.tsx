@@ -182,7 +182,7 @@ function SavedItem({ r, today }: Readonly<{ r: SavedScholarshipRow; today: strin
             page. You can keep it here or remove it; its tracking can no longer be edited.
           </p>
         )}
-        {s && s.status === "closed" ? (
+        {s?.status === "closed" ? (
           <p className="t-meta mt-2">
             The provider&rsquo;s published deadline has passed or applications are closed. If this
             scholarship recurs, watch the provider&rsquo;s page for the next cycle.

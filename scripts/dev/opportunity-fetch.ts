@@ -42,9 +42,8 @@ const res = await politeFetch(url, {
 });
 
 if (!res.ok) {
-  console.log(
-    `FETCH FAILED: ${res.code}${res.status ? ` (HTTP ${res.status})` : ""}: ${res.message}`,
-  );
+  const http = res.status ? ` (HTTP ${res.status})` : "";
+  console.log(`FETCH FAILED: ${res.code}${http}: ${res.message}`);
   console.log("Do not use this page as evidence. A blocked fetch is not evidence of anything.");
   process.exit(1);
 }

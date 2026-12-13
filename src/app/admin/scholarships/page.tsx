@@ -27,6 +27,12 @@ const VIEWS: { key: AdminScholarshipView; label: string }[] = [
 
 type Row = Awaited<ReturnType<typeof listScholarshipsForAdmin>>[number];
 
+/** " · 2 failures in a row", or nothing when the last check succeeded. */
+function failureRun(n: number): string {
+  if (n <= 0) return "";
+  return n === 1 ? " · 1 failure in a row" : ` · ${n} failures in a row`;
+}
+
 function CheckCell({ r }: Readonly<{ r: Row }>) {
   if (!r.lastAutoCheckAt || !r.lastAutoCheckResult)
     return <span className="text-fg-muted">Never checked</span>;
@@ -36,9 +42,7 @@ function CheckCell({ r }: Readonly<{ r: Row }>) {
       <Badge tone={bad ? "warning" : "success"}>{CHECK_RESULT_LABELS[r.lastAutoCheckResult]}</Badge>
       <span className="text-fg-muted block text-xs">
         {formatDateOnly(dateOfTimestamp(r.lastAutoCheckAt))}
-        {r.consecutiveCheckFailures > 0
-          ? ` · ${r.consecutiveCheckFailures} failure${r.consecutiveCheckFailures === 1 ? "" : "s"} in a row`
-          : ""}
+        {failureRun(r.consecutiveCheckFailures)}
       </span>
     </>
   );

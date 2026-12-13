@@ -9,6 +9,7 @@ import {
   type SeedGap,
   type SeedSource,
 } from "@/lib/bar/requirements";
+import { asciiLower, skipSpace } from "@/lib/linear-text";
 import { remarkFingerprint, tableRecords, type ParsedChart } from "./comp-guide";
 
 /**
@@ -49,11 +50,25 @@ export function yesNoCell(s: string | undefined): boolean | null {
   return null;
 }
 
+/**
+ * Every number followed by a unit, in months: what `/(\d+)\s*(months?|years?)/gi` finds, read
+ * once. A match can only start where a run of digits starts, and only the whole run can be
+ * followed by the unit, so each run is tried once.
+ */
+export function unitDurations(s: string): number[] {
+  const lower = asciiLower(s);
+  const out: number[] = [];
+  for (const m of s.matchAll(/\d+/g)) {
+    const unit = skipSpace(s, m.index + m[0].length);
+    if (lower.startsWith("month", unit)) out.push(Number(m[0]));
+    else if (lower.startsWith("year", unit)) out.push(Number(m[0]) * 12);
+  }
+  return out;
+}
+
 /** "36 months" → [36]; "5 years" → [60]; "3 years / 5 years" → [36, 60]; "—" → []. */
 export function durationMonths(s: string): number[] {
-  const out: number[] = [];
-  for (const m of s.matchAll(/(\d+)\s*(months?|years?)/gi))
-    out.push(Number(m[1]) * (/^y/i.test(m[2]!) ? 12 : 1));
+  const out = unitDurations(s);
   if (!out.length) {
     // "2 years/5 years" written with one unit at the end, e.g. "3/5 years".
     const m = /^(\d+)\s*\/\s*(\d+)\s*(months?|years?)$/i.exec(s.trim());
@@ -122,6 +137,233 @@ function byCode(charts: Charts, key: ChartKey, problems: ExtractProblem[]): Map<
   return out;
 }
 
+/** Records one fact for a jurisdiction (the remark fingerprint comes from the source chart). */
+type AddFact = <F extends BarFactField>(
+  code: string,
+  field: F,
+  source: ChartKey,
+  value: BarFactValue[F],
+  effectiveMonth?: string | null,
+  alsoSources?: ChartKey[],
+) => void;
+
+/** What each requirement reader needs: the chart rows by code, and where facts and gaps go. */
+type Extraction = {
+  rows: Record<ChartKey, Map<string, Rec>>;
+  add: AddFact;
+  gap: (code: string, field: BarFactField, reason: string) => void;
+};
+
+/** Exam format and UBE score transfer (Charts 5 and 9). */
+function readExamFormat({ rows, add, gap }: Extraction, code: string): void {
+  const ube = rows["chart-5"].get(code);
+  const nonUbe = rows["chart-9"].get(code);
+  if (ube) {
+    const first = col(ube, /first ube/i);
+    add(code, "exam_format", "chart-5", {
+      format: "ube",
+      firstUbe: monthKey(first) ? first : null,
+    });
+    const label = col(ube, /minimum passing ube/i)
+      .replace(REMARK, "")
+      .trim();
+    const age = col(ube, /time limit/i);
+    add(code, "ube_transfer", "chart-5", {
+      accepts: true,
+      minimumScore: /^\d+$/.test(label) ? Number(label) : null,
+      minimumScoreLabel: label,
+      maxAge: DASH.test(age) ? null : age.replace(REMARK, "").trim(),
+      maxAgeMonths: durationMonths(age),
+      concurrent: yesNoCell(col(ube, /concurrent/i)),
+    });
+  } else if (nonUbe) {
+    const local = col(nonUbe, /jurisdiction-drafted/i)
+      .replace(REMARK, "")
+      .trim();
+    add(code, "exam_format", "chart-9", {
+      format: "non_ube",
+      mbe: yesNoCell(col(nonUbe, /\(MBE\)/)),
+      mee: yesNoCell(col(nonUbe, /\(MEE\)/)),
+      mpt: yesNoCell(col(nonUbe, /\(MPT\)/)),
+      local: yesNoCell(local),
+    });
+    add(code, "ube_transfer", "chart-9", { accepts: false, reason: "not_ube" }, null, ["chart-5"]);
+  } else {
+    gap(code, "exam_format", "Not listed in NCBE Chart 5 (UBE) or Chart 9 (non-UBE).");
+    gap(code, "ube_transfer", "Not listed in NCBE Chart 5 (UBE) or Chart 9 (non-UBE).");
+  }
+}
+
+/** MPRE time limits, from Chart 6 for UBE jurisdictions and Chart 10 for the others. */
+function readMpre({ rows, add, gap }: Extraction, code: string): void {
+  const mpreKey: ChartKey = rows["chart-5"].get(code) ? "chart-6" : "chart-10";
+  const mpre = rows[mpreKey].get(code);
+  const limit = mpre ? col(mpre, /time parameters/i) : "";
+  if (!mpre) gap(code, "mpre_validity", `Not listed in NCBE ${mpreKey.replace("-", " ")}.`);
+  else if (/not required/i.test(limit))
+    add(code, "mpre_validity", mpreKey, { rule: "not_required" });
+  else if (yesNoCell(limit) !== null)
+    add(code, "mpre_validity", mpreKey, {
+      rule: yesNoCell(limit) ? "time_limit" : "no_time_limit",
+    });
+  else if (REMARK.test(limit)) add(code, "mpre_validity", mpreKey, { rule: "see_remarks" });
+  else gap(code, "mpre_validity", `Unreadable cell "${limit}" in NCBE ${mpreKey}.`);
+}
+
+/** Domestic legal education (Chart 3). */
+function readEducation({ rows, add, gap }: Extraction, code: string): void {
+  const edu = rows["chart-3"].get(code);
+  const abaOnly = edu ? yesNoCell(col(edu, /^is eligibility/i)) : null;
+  if (edu && abaOnly !== null) {
+    const alt = splitCategories(col(edu, /other means/i));
+    const extra = splitCategories(col(edu, /additional requirements/i));
+    add(code, "education", "chart-3", {
+      abaOnly,
+      alternatives: abaOnly ? [] : alt.items,
+      additional: abaOnly ? [] : extra.items,
+      seeRemarks: alt.seeRemarks || extra.seeRemarks,
+    });
+  } else gap(code, "education", "Not listed, or unreadable, in NCBE Chart 3.");
+}
+
+/** Foreign legal education (Chart 4). */
+function readForeignEducation({ rows, add, gap }: Extraction, code: string): void {
+  const foreign = rows["chart-4"].get(code);
+  const eligible = foreign ? yesNoCell(col(foreign, /^are graduates/i)) : null;
+  if (foreign && eligible !== null) {
+    const reqs = splitCategories(col(foreign, /additional requirements/i));
+    add(code, "foreign_education", "chart-4", {
+      eligible,
+      requirements: eligible ? reqs.items : [],
+      llmAlone: yesNoCell(col(foreign, /LLM/)),
+      seeRemarks: reqs.seeRemarks,
+    });
+  } else gap(code, "foreign_education", "Not listed, or unreadable, in NCBE Chart 4.");
+}
+
+/** Chart 14's answer to whether a jurisdiction admits on motion, or null when unreadable. */
+function motionOffered(cell: string): "yes" | "limited" | "no" | null {
+  if (/^yes$/i.test(cell)) return "yes";
+  if (/limited basis/i.test(cell)) return "limited";
+  if (/^no$/i.test(cell)) return "no";
+  return null;
+}
+
+/** Admission on motion (Charts 14 and 15). Nothing else is read where it is not offered. */
+function readMotion({ rows, add, gap }: Extraction, code: string): void {
+  const motion = rows["chart-14"].get(code);
+  const motion2 = rows["chart-15"].get(code);
+  const offered = motion ? motionOffered(col(motion, /provide for admission on motion/i)) : null;
+  if (!motion || !offered) {
+    gap(code, "admission_on_motion", "Not listed, or unreadable, in NCBE Chart 14.");
+    return;
+  }
+  if (offered === "no") {
+    add(
+      code,
+      "admission_on_motion",
+      "chart-14",
+      {
+        offered,
+        years: null,
+        yearsRequired: null,
+        yearsWindow: null,
+        practiceIncludes: [],
+        abaGraduateRequired: null,
+        reciprocity: null,
+      },
+      null,
+      [],
+    );
+    return;
+  }
+  const yearsCell = col(motion, /number of years/i);
+  const years = DASH.test(yearsCell) ? null : yearsCell;
+  const parsed = years ? motionYears(years) : { required: null, window: null };
+  add(
+    code,
+    "admission_on_motion",
+    "chart-14",
+    {
+      offered,
+      years,
+      yearsRequired: parsed.required,
+      yearsWindow: parsed.window,
+      practiceIncludes: splitCategories(col(motion, /definition of practice/i)).items,
+      abaGraduateRequired: motion2 ? yesNoCell(col(motion2, /graduate of an ABA/i)) : null,
+      reciprocity: motion2 ? yesNoCell(col(motion2, /reciprocity/i)) : null,
+    },
+    null,
+    ["chart-15"],
+  );
+}
+
+/** Character and fitness (Chart 2), with law student registration from Chart 1. */
+function readCharacterFitness({ rows, add, gap }: Extraction, code: string): void {
+  const cf = rows["chart-2"].get(code);
+  const reg = rows["chart-1"].get(code);
+  if (!cf) {
+    gap(code, "character_fitness", "Not listed in NCBE Chart 2.");
+    return;
+  }
+  add(
+    code,
+    "character_fitness",
+    "chart-2",
+    {
+      separateEntity: yesNoCell(col(cf, /separate entity/i)),
+      approvedBeforeExam: yesNoCell(col(cf, /approved for character/i)),
+      publishedStandards: yesNoCell(col(cf, /published character/i)),
+      studentRegistration: reg ? yesNoCell(col(reg, /registration of law students/i)) : null,
+    },
+    null,
+    reg ? ["chart-1"] : [],
+  );
+}
+
+/** NextGen bar exam: announced first administration, score and transfers (Chart 17). */
+function readNextGen({ rows, add, gap }: Extraction, code: string): void {
+  const ng = rows["chart-17"].get(code);
+  if (!ng) {
+    const reason = "Not listed in NCBE Chart 17 (NextGen bar exam jurisdictions).";
+    gap(code, "nextgen_exam", reason);
+    gap(code, "nextgen_transfer", reason);
+    return;
+  }
+  const first = col(ng, /first nextgen/i);
+  const scoreCell = col(ng, /minimum passing nextgen/i);
+  const score = /^tba$/i.test(scoreCell) || DASH.test(scoreCell) ? null : scoreCell;
+  if (monthKey(first))
+    add(
+      code,
+      "nextgen_exam",
+      "chart-17",
+      {
+        firstAdministration: first,
+        minimumScore: score && /^\d+$/.test(score) ? Number(score) : null,
+        minimumScoreLabel: score,
+      },
+      monthKey(first),
+    );
+  else gap(code, "nextgen_exam", `NCBE Chart 17 gives the first NextGen date as "${first}".`);
+  const from = col(ng, /accepting transferred/i);
+  if (/^tba$/i.test(from)) add(code, "nextgen_transfer", "chart-17", { acceptsFrom: null });
+  else if (monthKey(from))
+    add(code, "nextgen_transfer", "chart-17", { acceptsFrom: from }, monthKey(from));
+  else gap(code, "nextgen_transfer", "NCBE Chart 17 shows no date (—).");
+}
+
+/** Each requirement, read in this order for every jurisdiction. */
+const READERS = [
+  readExamFormat,
+  readMpre,
+  readEducation,
+  readForeignEducation,
+  readMotion,
+  readCharacterFitness,
+  readNextGen,
+];
+
 /** Extract facts and gaps from whichever charts were parsed. */
 export function extractBarRequirements(
   charts: Charts,
@@ -140,17 +382,8 @@ export function extractBarRequirements(
     (Object.keys(COMP_GUIDE_CHARTS) as ChartKey[]).map((k) => [k, byCode(charts, k, problems)]),
   ) as Record<ChartKey, Map<string, Rec>>;
   const nameOf = new Map(BAR_JURISDICTIONS.map((j) => [j.code, j.name]));
-  const fingerprint = (key: ChartKey, code: string) =>
-    remarkFingerprint(charts[key]?.remarks ?? [], nameOf.get(code) ?? "");
 
-  const add = <F extends BarFactField>(
-    code: string,
-    field: F,
-    source: ChartKey,
-    value: BarFactValue[F],
-    effectiveMonth: string | null = null,
-    alsoSources: ChartKey[] = [],
-  ) =>
+  const add: AddFact = (code, field, source, value, effectiveMonth = null, alsoSources = []) => {
     facts.push({
       code,
       field,
@@ -158,183 +391,21 @@ export function extractBarRequirements(
       source,
       alsoSources: alsoSources.filter((k) => sources[k]),
       effectiveMonth,
-      remarkFingerprint: fingerprint(source, code),
+      remarkFingerprint: remarkFingerprint(charts[source]?.remarks ?? [], nameOf.get(code) ?? ""),
     } as SeedFact);
-  const gap = (code: string, field: BarFactField, reason: string) =>
+  };
+  const gap = (code: string, field: BarFactField, reason: string) => {
     gaps.push({ code, field, reason });
+  };
 
-  for (const { code } of BAR_JURISDICTIONS) {
-    const ube = rows["chart-5"].get(code);
-    const nonUbe = rows["chart-9"].get(code);
-
-    // Exam format and UBE score transfer.
-    if (ube) {
-      const first = col(ube, /first ube/i);
-      add(code, "exam_format", "chart-5", {
-        format: "ube",
-        firstUbe: monthKey(first) ? first : null,
-      });
-      const label = col(ube, /minimum passing ube/i)
-        .replace(REMARK, "")
-        .trim();
-      const age = col(ube, /time limit/i);
-      add(code, "ube_transfer", "chart-5", {
-        accepts: true,
-        minimumScore: /^\d+$/.test(label) ? Number(label) : null,
-        minimumScoreLabel: label,
-        maxAge: DASH.test(age) ? null : age.replace(REMARK, "").trim(),
-        maxAgeMonths: durationMonths(age),
-        concurrent: yesNoCell(col(ube, /concurrent/i)),
-      });
-    } else if (nonUbe) {
-      const local = col(nonUbe, /jurisdiction-drafted/i)
-        .replace(REMARK, "")
-        .trim();
-      add(code, "exam_format", "chart-9", {
-        format: "non_ube",
-        mbe: yesNoCell(col(nonUbe, /\(MBE\)/)),
-        mee: yesNoCell(col(nonUbe, /\(MEE\)/)),
-        mpt: yesNoCell(col(nonUbe, /\(MPT\)/)),
-        local: yesNoCell(local),
-      });
-      add(code, "ube_transfer", "chart-9", { accepts: false, reason: "not_ube" }, null, [
-        "chart-5",
-      ]);
-    } else {
-      gap(code, "exam_format", "Not listed in NCBE Chart 5 (UBE) or Chart 9 (non-UBE).");
-      gap(code, "ube_transfer", "Not listed in NCBE Chart 5 (UBE) or Chart 9 (non-UBE).");
-    }
-
-    // MPRE time limits.
-    const mpreKey: ChartKey = ube ? "chart-6" : "chart-10";
-    const mpre = rows[mpreKey].get(code);
-    const limit = mpre ? col(mpre, /time parameters/i) : "";
-    if (!mpre) gap(code, "mpre_validity", `Not listed in NCBE ${mpreKey.replace("-", " ")}.`);
-    else if (/not required/i.test(limit))
-      add(code, "mpre_validity", mpreKey, { rule: "not_required" });
-    else if (yesNoCell(limit) !== null)
-      add(code, "mpre_validity", mpreKey, {
-        rule: yesNoCell(limit) ? "time_limit" : "no_time_limit",
-      });
-    else if (REMARK.test(limit)) add(code, "mpre_validity", mpreKey, { rule: "see_remarks" });
-    else gap(code, "mpre_validity", `Unreadable cell "${limit}" in NCBE ${mpreKey}.`);
-
-    // Domestic legal education.
-    const edu = rows["chart-3"].get(code);
-    const abaOnly = edu ? yesNoCell(col(edu, /^is eligibility/i)) : null;
-    if (edu && abaOnly !== null) {
-      const alt = splitCategories(col(edu, /other means/i));
-      const extra = splitCategories(col(edu, /additional requirements/i));
-      add(code, "education", "chart-3", {
-        abaOnly,
-        alternatives: abaOnly ? [] : alt.items,
-        additional: abaOnly ? [] : extra.items,
-        seeRemarks: alt.seeRemarks || extra.seeRemarks,
-      });
-    } else gap(code, "education", "Not listed, or unreadable, in NCBE Chart 3.");
-
-    // Foreign legal education.
-    const foreign = rows["chart-4"].get(code);
-    const eligible = foreign ? yesNoCell(col(foreign, /^are graduates/i)) : null;
-    if (foreign && eligible !== null) {
-      const reqs = splitCategories(col(foreign, /additional requirements/i));
-      add(code, "foreign_education", "chart-4", {
-        eligible,
-        requirements: eligible ? reqs.items : [],
-        llmAlone: yesNoCell(col(foreign, /LLM/)),
-        seeRemarks: reqs.seeRemarks,
-      });
-    } else gap(code, "foreign_education", "Not listed, or unreadable, in NCBE Chart 4.");
-
-    // Admission on motion.
-    const motion = rows["chart-14"].get(code);
-    const motion2 = rows["chart-15"].get(code);
-    const offeredCell = motion ? col(motion, /provide for admission on motion/i) : "";
-    const offered = /^yes$/i.test(offeredCell)
-      ? "yes"
-      : /limited basis/i.test(offeredCell)
-        ? "limited"
-        : /^no$/i.test(offeredCell)
-          ? "no"
-          : null;
-    if (motion && offered) {
-      const yearsCell = col(motion, /number of years/i);
-      const years = DASH.test(yearsCell) ? null : yearsCell;
-      const parsed = years ? motionYears(years) : { required: null, window: null };
-      add(
-        code,
-        "admission_on_motion",
-        "chart-14",
-        {
-          offered,
-          years: offered === "no" ? null : years,
-          yearsRequired: offered === "no" ? null : parsed.required,
-          yearsWindow: offered === "no" ? null : parsed.window,
-          practiceIncludes:
-            offered === "no" ? [] : splitCategories(col(motion, /definition of practice/i)).items,
-          abaGraduateRequired:
-            offered === "no" || !motion2 ? null : yesNoCell(col(motion2, /graduate of an ABA/i)),
-          reciprocity:
-            offered === "no" || !motion2 ? null : yesNoCell(col(motion2, /reciprocity/i)),
-        },
-        null,
-        offered === "no" ? [] : ["chart-15"],
-      );
-    } else gap(code, "admission_on_motion", "Not listed, or unreadable, in NCBE Chart 14.");
-
-    // Character and fitness.
-    const cf = rows["chart-2"].get(code);
-    const reg = rows["chart-1"].get(code);
-    if (cf) {
-      add(
-        code,
-        "character_fitness",
-        "chart-2",
-        {
-          separateEntity: yesNoCell(col(cf, /separate entity/i)),
-          approvedBeforeExam: yesNoCell(col(cf, /approved for character/i)),
-          publishedStandards: yesNoCell(col(cf, /published character/i)),
-          studentRegistration: reg ? yesNoCell(col(reg, /registration of law students/i)) : null,
-        },
-        null,
-        reg ? ["chart-1"] : [],
-      );
-    } else gap(code, "character_fitness", "Not listed in NCBE Chart 2.");
-
-    // NextGen bar exam (announced or recent changes).
-    const ng = rows["chart-17"].get(code);
-    if (ng) {
-      const first = col(ng, /first nextgen/i);
-      const scoreCell = col(ng, /minimum passing nextgen/i);
-      const score = /^tba$/i.test(scoreCell) || DASH.test(scoreCell) ? null : scoreCell;
-      if (monthKey(first))
-        add(
-          code,
-          "nextgen_exam",
-          "chart-17",
-          {
-            firstAdministration: first,
-            minimumScore: score && /^\d+$/.test(score) ? Number(score) : null,
-            minimumScoreLabel: score,
-          },
-          monthKey(first),
-        );
-      else gap(code, "nextgen_exam", `NCBE Chart 17 gives the first NextGen date as "${first}".`);
-      const from = col(ng, /accepting transferred/i);
-      if (/^tba$/i.test(from)) add(code, "nextgen_transfer", "chart-17", { acceptsFrom: null });
-      else if (monthKey(from))
-        add(code, "nextgen_transfer", "chart-17", { acceptsFrom: from }, monthKey(from));
-      else gap(code, "nextgen_transfer", "NCBE Chart 17 shows no date (—).");
-    } else {
-      const reason = "Not listed in NCBE Chart 17 (NextGen bar exam jurisdictions).";
-      gap(code, "nextgen_exam", reason);
-      gap(code, "nextgen_transfer", reason);
-    }
-  }
+  const extraction: Extraction = { rows, add, gap };
+  for (const { code } of BAR_JURISDICTIONS) for (const read of READERS) read(extraction, code);
 
   const order = new Map(BAR_FACT_FIELDS.map((f, i) => [f, i]));
   const sort = <T extends { code: string; field: BarFactField }>(xs: T[]) =>
-    xs.sort((a, b) => a.code.localeCompare(b.code) || order.get(a.field)! - order.get(b.field)!);
+    xs.toSorted(
+      (a, b) => a.code.localeCompare(b.code) || order.get(a.field)! - order.get(b.field)!,
+    );
   return {
     version,
     retrievedOn,

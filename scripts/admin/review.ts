@@ -127,9 +127,12 @@ async function replayPortable(db: Db) {
     dryRun: process.argv.includes("--dry-run"),
     refetch: !process.argv.includes("--no-refetch"),
   });
-  for (const l of report.lines)
-    if (!["approved", "rejected", "already_published", "nothing_pending"].includes(l.outcome))
-      console.log(`${l.outcome}\t${l.table}\t${l.label}${l.detail ? `\t${l.detail}` : ""}`);
+  for (const l of report.lines) {
+    if (["approved", "rejected", "already_published", "nothing_pending"].includes(l.outcome))
+      continue;
+    const detail = l.detail ? `\t${l.detail}` : "";
+    console.log(`${l.outcome}\t${l.table}\t${l.label}${detail}`);
+  }
   console.log(JSON.stringify({ decisions: report.tally, states: report.states }));
 }
 

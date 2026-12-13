@@ -40,6 +40,28 @@ async function adminActor(ctx: RunContext, email: string | undefined): Promise<s
   if (!row) throw new Error(`--actor ${email} is not an administrator in this database`);
   return row.id;
 }
+/** Load reviewed curated listing files (`--files`), publishing only with `--publish`. */
+async function runCurated(
+  ctx: RunContext,
+  opts: { files?: string[]; publish?: boolean; actorEmail?: string },
+  today: string,
+): Promise<Record<string, unknown>> {
+  const summary = await loadCurated(ctx.db, {
+    paths: opts.files,
+    publish: !!opts.publish,
+    dryRun: ctx.dryRun,
+    actorId: await adminActor(ctx, opts.actorEmail),
+    today,
+    log: ctx.log,
+    onProblem: (message) => recordError(ctx, { stage: "validate", code: "curated_file", message }),
+  });
+  ctx.counters.seen += summary.listings;
+  ctx.counters.inserted += ctx.dryRun ? 0 : summary.created + summary.sourcesAdded;
+  ctx.counters.unchanged += summary.alreadyPresent;
+  ctx.counters.candidates += summary.sentToReview;
+  return { mode: "curated", publish: !!opts.publish, ...summary };
+}
+
 export async function runOpportunitiesJob(
   ctx: RunContext,
   opts: {
@@ -59,23 +81,7 @@ export async function runOpportunitiesJob(
     ctx.counters.updated += summary.expired;
     return { mode: "expire", today, ...summary };
   }
-  if (opts.mode === "curated") {
-    const summary = await loadCurated(ctx.db, {
-      paths: opts.files,
-      publish: !!opts.publish,
-      dryRun: ctx.dryRun,
-      actorId: await adminActor(ctx, opts.actorEmail),
-      today,
-      log: ctx.log,
-      onProblem: (message) =>
-        recordError(ctx, { stage: "validate", code: "curated_file", message }),
-    });
-    ctx.counters.seen += summary.listings;
-    ctx.counters.inserted += ctx.dryRun ? 0 : summary.created + summary.sourcesAdded;
-    ctx.counters.unchanged += summary.alreadyPresent;
-    ctx.counters.candidates += summary.sentToReview;
-    return { mode: "curated", publish: !!opts.publish, ...summary };
-  }
+  if (opts.mode === "curated") return runCurated(ctx, opts, today);
   if (opts.mode === "reverify") {
     const summary = await reverifyDue(ctx.db, {
       today,

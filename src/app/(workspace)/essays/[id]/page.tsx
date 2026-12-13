@@ -30,7 +30,7 @@ import { FlashMessage } from "@/components/ui/flash";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
 import { EssayEditor } from "@/components/workspace/essay-editor";
-import { EssayCommentList } from "@/components/workspace/essay-comments";
+import { EssayCommentList, type EssayComment } from "@/components/workspace/essay-comments";
 import { WorkspaceHeader } from "@/components/workspace/page-header";
 import { safeExternalUrl } from "@/components/data/source";
 import { ESSAY_KIND_LABELS, ESSAY_KINDS } from "@/lib/essays";
@@ -45,6 +45,20 @@ async function onResolveComment(fd: FormData) {
   const res = await setEssayCommentResolved({ id: str(fd, "id"), resolved });
   const path = z.string().uuid().safeParse(essayId).success ? `/essays/${essayId}` : "/essays";
   backWith(path, res, resolved ? "Comment resolved." : "Comment reopened.");
+}
+
+/** The student's Resolve / Reopen button for one advisor comment. */
+function ResolveCommentForm({ c, essayId }: Readonly<{ c: EssayComment; essayId: string }>) {
+  return (
+    <form action={onResolveComment}>
+      <input type="hidden" name="id" value={c.id} />
+      <input type="hidden" name="essayId" value={essayId} />
+      <input type="hidden" name="resolved" value={c.resolvedAt ? "0" : "1"} />
+      <SubmitButton size="sm" variant="secondary" pendingText="Saving…">
+        {c.resolvedAt ? "Reopen" : "Mark resolved"}
+      </SubmitButton>
+    </form>
+  );
 }
 
 export default async function EssayPage({
@@ -218,16 +232,7 @@ export default async function EssayPage({
             comments={data.comments}
             latestVersion={data.versions[0]?.versionNumber ?? null}
             tz={DEFAULT_TIME_ZONE}
-            actions={(c) => (
-              <form action={onResolveComment}>
-                <input type="hidden" name="id" value={c.id} />
-                <input type="hidden" name="essayId" value={essay.id} />
-                <input type="hidden" name="resolved" value={c.resolvedAt ? "0" : "1"} />
-                <SubmitButton size="sm" variant="secondary" pendingText="Saving…">
-                  {c.resolvedAt ? "Reopen" : "Mark resolved"}
-                </SubmitButton>
-              </form>
-            )}
+            renderActions={(c) => <ResolveCommentForm c={c} essayId={essay.id} />}
           />
         </Panel>
       ) : null}

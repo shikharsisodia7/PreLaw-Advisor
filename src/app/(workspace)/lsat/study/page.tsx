@@ -61,6 +61,12 @@ export const dynamic = "force-dynamic";
 
 type SP = Record<string, string | string[] | undefined>;
 
+/** The later of two YYYY-MM-DD dates (they sort as text). */
+function laterDate(a: string, b: string): string {
+  if (a < b) return b;
+  return a;
+}
+
 function back(fd: FormData) {
   const r = str(fd, "return");
   return r.startsWith("/lsat/study") ? r : "/lsat/study";
@@ -946,7 +952,7 @@ function SessionActions({
               type="date"
               required
               className="h-8 w-40"
-              defaultValue={addDays(s.scheduledOn < today ? today : s.scheduledOn, 1)}
+              defaultValue={addDays(laterDate(s.scheduledOn, today), 1)}
             />
           </div>
           <SubmitButton variant="secondary" size="sm">

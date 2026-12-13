@@ -13,6 +13,7 @@
  * its title or main heading names financial aid.
  */
 import { registrableDomain, sameSite, type LinkCandidate } from "./discover";
+import { findAnchors, replaceTags, trimTrailing } from "@/lib/linear-text";
 import { withinSchoolSite } from "../programs/extract";
 
 export const PARSER_VERSION_CONTACTS = "admissions-contacts-v1";
@@ -33,7 +34,7 @@ const NAMED: Record<string, string> = {
 /** Decode HTML entities once (numeric and the few named ones that matter for addresses). */
 export function decodeEntities(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, body: string) => {
-    if (body[0] === "#") {
+    if (body.startsWith("#")) {
       const code =
         body[1] === "x" || body[1] === "X"
           ? Number.parseInt(body.slice(2), 16)
@@ -46,25 +47,80 @@ export function decodeEntities(s: string): string {
 
 /** Visible text, footer included (an admissions office often prints its address there). */
 export function visibleText(html: string): string {
-  return decodeEntities(
-    html
-      .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1(?:\s[^>]*)?>/gi, " ")
-      .replace(/<!--[\s\S]*?-->/g, " ")
-      .replace(/<[^>]+>/g, " "),
-  )
-    .replace(/\s+/g, " ")
-    .trim();
+  const markup = html
+    .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1(?:\s[^>]*)?>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ");
+  return decodeEntities(replaceTags(markup, " ")).replace(/\s+/g, " ").trim();
 }
 
-const stripTags = (s: string) =>
-  decodeEntities(s.replace(/<[^>]+>/g, " "))
-    .replace(/\s+/g, " ")
-    .trim();
+const stripTags = (s: string) => decodeEntities(replaceTags(s, " ")).replace(/\s+/g, " ").trim();
 
 // ── Email ───────────────────────────────────────────────────────────────────
 
 const EMAIL_STRICT = /^[a-z0-9._%+'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/;
-const EMAIL_IN_TEXT = /[a-z0-9._%+'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi;
+const LOCAL_CHAR = /[a-z0-9._%+'-]/i;
+const LABEL_CHAR = /[a-z0-9-]/i;
+const LETTER = /[a-z]/i;
+const isLocalChar = (ch: string | undefined) => ch !== undefined && LOCAL_CHAR.test(ch);
+const isLabelChar = (ch: string | undefined) => ch !== undefined && LABEL_CHAR.test(ch);
+const isLetter = (ch: string | undefined) => ch !== undefined && LETTER.test(ch);
+
+/** Index just past the run of domain-label characters that starts at `i`. */
+function labelEnd(s: string, i: number): number {
+  while (isLabelChar(s[i])) i++;
+  return i;
+}
+
+/**
+ * End of the domain `[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}` (case-insensitive) that starts at
+ * `p`, or -1. Labels are taken whole (giving one back never puts a dot next), so the expression
+ * tries the dots after the run of non-empty labels from the last back, and ends at the first one
+ * followed by two or more letters, after all of those letters.
+ */
+function domainEnd(s: string, p: number): number {
+  let k = labelEnd(s, p);
+  if (k === p) return -1;
+  const dots: number[] = [];
+  while (s[k] === ".") {
+    dots.push(k);
+    const next = labelEnd(s, k + 1);
+    if (next === k + 1) break;
+    k = next;
+  }
+  for (let j = dots.length - 1; j >= 0; j--) {
+    let e = dots[j]! + 1;
+    while (isLetter(s[e])) e++;
+    if (e - dots[j]! > 2) return e;
+  }
+  return -1;
+}
+
+/**
+ * The addresses in `text`, as the global, case-insensitive expression
+ * `/[a-z0-9._%+'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi` finds them. A match starts where
+ * a run of local-part characters starts (or where the previous match ended) and must take the
+ * whole run up to an "@", so each run is tried once.
+ */
+export function emailsInText(text: string): { index: number; text: string }[] {
+  const out: { index: number; text: string }[] = [];
+  let p = 0;
+  while (p < text.length) {
+    if (!isLocalChar(text[p])) {
+      p++;
+      continue;
+    }
+    let at = p;
+    while (isLocalChar(text[at])) at++;
+    const end = text[at] === "@" ? domainEnd(text, at + 1) : -1;
+    if (end < 0) {
+      p = at;
+      continue;
+    }
+    out.push({ index: p, text: text.slice(p, end) });
+    p = end;
+  }
+  return out;
+}
 /** "logo@2x.png" and the like are file names, not addresses. */
 const FILE_TLD = /\.(png|jpe?g|gif|svg|webp|css|js|pdf)$/;
 const PLACEHOLDER_DOMAIN = /(^|\.)(example\.(com|org|edu)|domain\.com|email\.com|yourschool\.edu)$/;
@@ -82,10 +138,7 @@ export function normalizeEmail(raw: string | null | undefined): string | null {
   } catch {
     return null;
   }
-  s = s
-    .trim()
-    .replace(/[.,;:]+$/, "")
-    .toLowerCase();
+  s = trimTrailing(s.trim(), ".,;:").toLowerCase();
   if (s.length > 254 || !EMAIL_STRICT.test(s)) return null;
   const domain = s.split("@")[1]!;
   if (FILE_TLD.test(domain) || PLACEHOLDER_DOMAIN.test(domain)) return null;
@@ -139,17 +192,18 @@ export function findEmails(html: string): EmailCandidate[] {
     });
   }
   const text = visibleText(body);
-  EMAIL_IN_TEXT.lastIndex = 0;
-  while ((m = EMAIL_IN_TEXT.exec(text))) {
-    const email = normalizeEmail(m[0]);
+  for (const found of emailsInText(text)) {
+    const email = normalizeEmail(found.text);
     if (!email) continue;
-    const context = text.slice(Math.max(0, m.index - 160), m.index + m[0].length + 120).trim();
+    const context = text
+      .slice(Math.max(0, found.index - 160), found.index + found.text.length + 120)
+      .trim();
     add({
       email,
       context,
       linkText: null,
       via: "text",
-      lead: text.slice(Math.max(0, m.index - 100), m.index),
+      lead: text.slice(Math.max(0, found.index - 100), found.index),
     });
   }
   return [...out.values()];
@@ -158,16 +212,89 @@ export function findEmails(html: string): EmailCandidate[] {
 const ADMISSIONS_LOCAL = /admi(?:t|ss)/;
 const ADMISSIONS_WORDS = /\badmissions?\b|\badmit/i;
 /** Words that say the page names the address as the admissions office's contact. */
-const STATED_CONTACT =
-  /(admissions?\s+(office|team|staff|contact|e-?mail|inquir\w*|questions?)|office\s+of\s+(j\.?d\.?\s+)?admissions?|contact\s+(the\s+|our\s+)?(office\s+of\s+)?(j\.?d\.?\s+)?admissions?|e-?mail\s+(the\s+|our\s+)?(j\.?d\.?\s+)?admissions?|admissions?\s*(e-?mail\s*)?:)/i;
-/** Another office or program. */
-const OTHER_OFFICE_LOCAL =
-  /(llm|grad|msl|mjur|jsd|sjd|finaid|financial|registrar|career|alumni|library|records|bursar|housing|marketing|giving|development|webmaster|academic|affairs|transcript|tuition)|(?:^|[._+-])(aid|dean|cso|ocs|it|help|web|news|events?|exams?|support|personnel|budget)(?:$|[._+-])/;
-const OTHER_OFFICE_CONTEXT =
-  /\b(ll\.?\s?m\.?|master'?s|graduate programs?|undergraduate|financial aid|registrar|career|alumni|library|bursar|student accounts|web ?master)\b/i;
+const STATED_CONTACT_PHRASES = [
+  String.raw`admissions?\s+(office|team|staff|contact|e-?mail|inquir\w*|questions?)`,
+  String.raw`office\s+of\s+(j\.?d\.?\s+)?admissions?`,
+  String.raw`contact\s+(the\s+|our\s+)?(office\s+of\s+)?(j\.?d\.?\s+)?admissions?`,
+  String.raw`e-?mail\s+(the\s+|our\s+)?(j\.?d\.?\s+)?admissions?`,
+  String.raw`admissions?\s*(e-?mail\s*)?:`,
+];
+const STATED_CONTACT = new RegExp(`(${STATED_CONTACT_PHRASES.join("|")})`, "i");
+/** Another office or program: words anywhere in the local part, or whole parts of it. */
+const OTHER_OFFICE_WORDS = [
+  "llm",
+  "grad",
+  "msl",
+  "mjur",
+  "jsd",
+  "sjd",
+  "finaid",
+  "financial",
+  "registrar",
+  "career",
+  "alumni",
+  "library",
+  "records",
+  "bursar",
+  "housing",
+  "marketing",
+  "giving",
+  "development",
+  "webmaster",
+  "academic",
+  "affairs",
+  "transcript",
+  "tuition",
+];
+const OTHER_OFFICE_PARTS = [
+  "aid",
+  "dean",
+  "cso",
+  "ocs",
+  "it",
+  "help",
+  "web",
+  "news",
+  "events?",
+  "exams?",
+  "support",
+  "personnel",
+  "budget",
+];
+const OTHER_OFFICE_LOCAL = new RegExp(
+  `(${OTHER_OFFICE_WORDS.join("|")})|(?:^|[._+-])(${OTHER_OFFICE_PARTS.join("|")})(?:$|[._+-])`,
+);
+const OTHER_OFFICES = [
+  String.raw`ll\.?\s?m\.?`,
+  "master'?s",
+  "graduate programs?",
+  "undergraduate",
+  "financial aid",
+  "registrar",
+  "career",
+  "alumni",
+  "library",
+  "bursar",
+  "student accounts",
+  "web ?master",
+];
+const OTHER_OFFICE_CONTEXT = new RegExp(String.raw`\b(${OTHER_OFFICES.join("|")})\b`, "i");
 /** Words that put an address with another program's admissions, whatever its name. */
-const OTHER_PROGRAM_CONTEXT =
-  /\b(ll\.?\s?m\.?|s\.?j\.?d\.?|j\.?s\.?d\.?|mba|non-j\.?d\.?|undergraduate admissions?|graduate (?:&|and) international programs|high school|first-year students?|readmission|juris master|master of)\b/i;
+const OTHER_PROGRAMS = [
+  String.raw`ll\.?\s?m\.?`,
+  String.raw`s\.?j\.?d\.?`,
+  String.raw`j\.?s\.?d\.?`,
+  "mba",
+  String.raw`non-j\.?d\.?`,
+  "undergraduate admissions?",
+  "graduate (?:&|and) international programs",
+  "high school",
+  "first-year students?",
+  "readmission",
+  "juris master",
+  "master of",
+];
+const OTHER_PROGRAM_CONTEXT = new RegExp(String.raw`\b(${OTHER_PROGRAMS.join("|")})\b`, "i");
 /** An address that names law or the J.D. itself. */
 const LAW_ADDRESS = /law|jd|juris/;
 /** Top-level domains an off-domain admissions address may plausibly use. */
@@ -178,7 +305,7 @@ const COMMON_TLD = /\.(edu|com|org|net|gov|us)$/;
  * lpartridge, partridgel, leighp, leigh.partridge).
  */
 function namesPerson(local: string, context: string): boolean {
-  const plain = local.replace(/[._-]/g, "").replace(/\d+$/, "");
+  const plain = trimTrailing(local.replace(/[._-]/g, ""), "0123456789");
   for (const m of context.matchAll(/\b([A-Z][a-z]+)\s+(?:[A-Z]\.\s+)?([A-Z][a-z'-]+)\b/g)) {
     const first = m[1]!.toLowerCase();
     const last = m[2]!.toLowerCase().replace(/['-]/g, "");
@@ -235,6 +362,43 @@ function schoolDomain(schoolSite: string): string | null {
   }
 }
 
+/** What the checks on one address read: the address, its local part and the page's words. */
+type AddressFacts = {
+  c: EmailCandidate;
+  email: string;
+  local: string;
+  /** The local part names admissions. */
+  localAdmissions: boolean;
+  /** The words before the address state it as the admissions contact. */
+  stated: boolean;
+  /** The words before the address and the link's own text. */
+  near: string;
+  schoolSite: string;
+  pageUrl?: string;
+};
+
+/** Why an address is not the J.D. admissions office's, checked in this order, or null. */
+function refusalReason(f: AddressFacts): string | null {
+  const { c, email, local, localAdmissions, near } = f;
+  if (!localAdmissions && OTHER_OFFICE_LOCAL.test(local))
+    return "the address belongs to another office";
+  if (/llm|grad|msl|mls|jsd|sjd|undergrad|ugrd|mba|gip|-ug\b|\bug-|^jm/.test(local))
+    return "the address is for another program's admissions";
+  // The label before an address says whose it is; an address naming law or the J.D. in its own
+  // name is the law school's even beside another program's.
+  if (!LAW_ADDRESS.test(local) && otherProgramLabel(near))
+    return "the page ties the address to another program";
+  // A university-wide address counts only on the law school's own pages.
+  if (!LAW_ADDRESS.test(email) && f.pageUrl && !withinSchoolSite(f.pageUrl, f.schoolSite))
+    return "a university-wide address on a page outside the law school's site";
+  if (!localAdmissions && OTHER_OFFICE_CONTEXT.test(c.context) && !f.stated)
+    return "the page ties the address to another office or program";
+  // A named person's address is not the office's, even when the page gives it for admissions.
+  if (!localAdmissions && (/^[a-z]+[._-][a-z]+\d*$/.test(local) || namesPerson(local, c.context)))
+    return "a person's address, not the office's";
+  return null;
+}
+
 /**
  * Whether an address may be proposed as the J.D. admissions email. It must be on the school's own
  * domain and tied to admissions by its name or the words around it, or else the page must state
@@ -256,34 +420,23 @@ export function assessAdmissionsEmail(
   const near = c.lead ?? c.context;
   const contextAdmissions = ADMISSIONS_WORDS.test(near);
   const stated = STATED_CONTACT.test(near);
-  if (!localAdmissions && OTHER_OFFICE_LOCAL.test(local))
-    return { ok: false, email, reason: "the address belongs to another office" };
-  if (/llm|grad|msl|mls|jsd|sjd|undergrad|ugrd|mba|gip|-ug\b|\bug-|^jm/.test(local))
-    return { ok: false, email, reason: "the address is for another program's admissions" };
-  // The label before an address says whose it is; an address naming law or the J.D. in its own
-  // name is the law school's even beside another program's.
-  if (!LAW_ADDRESS.test(local) && otherProgramLabel(near))
-    return { ok: false, email, reason: "the page ties the address to another program" };
-  // A university-wide address counts only on the law school's own pages.
-  if (!LAW_ADDRESS.test(email) && pageUrl && !withinSchoolSite(pageUrl, schoolSite))
-    return {
-      ok: false,
-      email,
-      reason: "a university-wide address on a page outside the law school's site",
-    };
-  if (!localAdmissions && OTHER_OFFICE_CONTEXT.test(c.context) && !stated)
-    return { ok: false, email, reason: "the page ties the address to another office or program" };
-  // A named person's address is not the office's, even when the page gives it for admissions.
-  const personal =
-    !localAdmissions && (/^[a-z]+[._-][a-z]+\d*$/.test(local) || namesPerson(local, c.context));
-  if (personal) return { ok: false, email, reason: "a person's address, not the office's" };
+  const reason = refusalReason({
+    c,
+    email,
+    local,
+    localAdmissions,
+    stated,
+    near,
+    schoolSite,
+    pageUrl,
+  });
+  if (reason) return { ok: false, email, reason };
   const score =
     (localAdmissions ? 3 : 0) +
     (stated ? 2 : 0) +
     (contextAdmissions ? 1 : 0) +
     (onDomain ? 1 : 0) +
-    (c.via === "mailto" ? 1 : 0) -
-    (personal ? 2 : 0);
+    (c.via === "mailto" ? 1 : 0);
   if (onDomain && (localAdmissions || contextAdmissions))
     return { ok: true, email, basis: "school_domain", score };
   if (!onDomain && stated && COMMON_TLD.test(domain))
@@ -355,22 +508,58 @@ export function scoreContactLinks(html: string, baseUrl: string): LinkCandidate[
 
 // ── Financial aid ───────────────────────────────────────────────────────────
 
-const AID_TITLE =
-  /(financial\s+aid|tuition\s*(?:&|and|,)\s*(?:financial\s+)?aid|scholarships?\s*(?:&|and|,)\s*(?:financial\s+)?aid|aid\s*(?:&|and)\s*scholarships?|cost\s*(?:&|and)\s*(?:financial\s+)?aid|financing\s+(?:your|a)\s+(?:legal\s+|law\s+)?education)/i;
-const AID_NEGATIVE =
-  /(undergrad|ll\.?m|master|graduate[-\s]programs?|\.(?:pdf|docx?)\b|mailto:|news|event|calendar|alumni|giving|donat|loan[-\s]repayment|lrap|veteran|staff|faculty|employment|job)/i;
+const AID_TITLES = [
+  String.raw`financial\s+aid`,
+  String.raw`tuition\s*(?:&|and|,)\s*(?:financial\s+)?aid`,
+  String.raw`scholarships?\s*(?:&|and|,)\s*(?:financial\s+)?aid`,
+  String.raw`aid\s*(?:&|and)\s*scholarships?`,
+  String.raw`cost\s*(?:&|and)\s*(?:financial\s+)?aid`,
+  String.raw`financing\s+(?:your|a)\s+(?:legal\s+|law\s+)?education`,
+];
+const AID_TITLE = new RegExp(`(${AID_TITLES.join("|")})`, "i");
+const NOT_AID = [
+  "undergrad",
+  String.raw`ll\.?m`,
+  "master",
+  String.raw`graduate[-\s]programs?`,
+  String.raw`\.(?:pdf|docx?)\b`,
+  "mailto:",
+  "news",
+  "event",
+  "calendar",
+  "alumni",
+  "giving",
+  "donat",
+  String.raw`loan[-\s]repayment`,
+  "lrap",
+  "veteran",
+  "staff",
+  "faculty",
+  "employment",
+  "job",
+];
+const AID_NEGATIVE = new RegExp(`(${NOT_AID.join("|")})`, "i");
+
+/** Separators between the words of a path or link text. */
+const SEP = String.raw`[-\s_]*`;
+/**
+ * Financial aid named together with tuition, scholarships or cost. In "tuition - aid" the dash
+ * is one of the separators, so the words between may be "&", "and" or nothing.
+ */
+const AID_PAIRS = [
+  `tuition${SEP}(?:(?:&|and)${SEP})?(?:financial${SEP})?aid`,
+  `aid${SEP}(?:&|and)${SEP}scholarship`,
+  `scholarships?${SEP}(?:&|and)${SEP}(?:financial${SEP})?aid`,
+  `cost${SEP}(?:&|and)${SEP}aid`,
+];
+export const AID_PAIR = new RegExp(AID_PAIRS.join("|"), "i");
 
 /** Score of a link's path and text as the school's financial-aid page, or null. */
 function aidScore(hay: string): number | null {
   if (AID_NEGATIVE.test(hay)) return null;
   let score = 0;
   if (/financial[-\s_]*aid|finaid/i.test(hay)) score += 6;
-  if (
-    /tuition[-\s_]*(?:&|and|-)?[-\s_]*(?:financial[-\s_]*)?aid|aid[-\s_]*(?:&|and)[-\s_]*scholarship|scholarships?[-\s_]*(?:&|and)[-\s_]*(?:financial[-\s_]*)?aid|cost[-\s_]*(?:&|and)[-\s_]*aid/i.test(
-      hay,
-    )
-  )
-    score += 4;
+  if (AID_PAIR.test(hay)) score += 4;
   if (/tuition|cost[-\s_]of[-\s_]attendance|scholarship/i.test(hay)) score += 1;
   if (/\blaw\b|\/law|law\./i.test(hay)) score += 1;
   return score >= 6 ? score : null;
@@ -382,10 +571,8 @@ function scoreSameSiteLinks(
   score: (hay: string) => number | null,
 ): LinkCandidate[] {
   const out = new Map<string, LinkCandidate>();
-  const re = /<a\b[^>]*href\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html))) {
-    const href = decodeEntities(m[2]!.trim());
+  for (const a of findAnchors(html)) {
+    const href = decodeEntities(a.href.trim());
     if (!href || href.startsWith("#") || /^(javascript|mailto|tel):/i.test(href)) continue;
     let url: URL;
     try {
@@ -396,7 +583,7 @@ function scoreSameSiteLinks(
     if (url.protocol !== "https:" && url.protocol !== "http:") continue;
     url.hash = "";
     if (!sameSite(url.toString(), baseUrl)) continue;
-    const text = stripTags(m[3]!).slice(0, 120);
+    const text = stripTags(a.inner).slice(0, 120);
     const s = score(`${url.host}${url.pathname} ${text}`);
     if (s === null) continue;
     const key = url.toString();

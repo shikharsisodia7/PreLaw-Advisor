@@ -159,7 +159,7 @@ const GENERIC = new RegExp(
       "programs?",
       "academics?",
     ].join("|") +
-    String.raw`)( programs?| overview| home| directory| list| offerings?)?$`,
+    ")( programs?| overview| home| directory| list| offerings?)?$",
   "i",
 );
 

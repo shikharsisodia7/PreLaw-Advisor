@@ -23,7 +23,11 @@ export type TrackingSummary<T extends TrackedScholarship> = {
   notAwarded: number;
 };
 
-const IN_PROGRESS: readonly SavedScholarshipStatus[] = ["interested", "preparing", "submitted"];
+const IN_PROGRESS: ReadonlySet<SavedScholarshipStatus> = new Set([
+  "interested",
+  "preparing",
+  "submitted",
+]);
 
 export function scholarshipTracking<T extends TrackedScholarship>(
   rows: readonly T[],
@@ -33,7 +37,7 @@ export function scholarshipTracking<T extends TrackedScholarship>(
     awarded,
     awardedTotal: awarded.reduce((s, r) => s + (r.awardAmountUsd ?? 0), 0),
     awardedWithoutAmount: awarded.filter((r) => r.awardAmountUsd === null).length,
-    inProgress: rows.filter((r) => IN_PROGRESS.includes(r.status)),
+    inProgress: rows.filter((r) => IN_PROGRESS.has(r.status)),
     notAwarded: rows.filter((r) => r.status === "not_awarded").length,
   };
 }

@@ -159,7 +159,7 @@ async function alreadyPublished(
   ctx: Ctx,
   d: PortableDecision,
   key: Record<string, unknown>,
-  newValue: Record<string, unknown> | unknown,
+  newValue: unknown,
 ): Promise<boolean> {
   const reg = ENTITY_TABLES[d.table];
   if (!reg) return false;
@@ -241,6 +241,42 @@ async function programSnapshot(ctx: Ctx, programId: string): Promise<string | nu
   return row.snapshot_id;
 }
 
+type Outcome = { outcome: ReplayOutcome; detail?: string };
+
+/** The school a decision belongs to, from its key, its values or (for a school) its own id. */
+function lawSchoolOf(
+  d: PortableDecision,
+  key: Record<string, unknown>,
+  values: Record<string, unknown>,
+): string | null {
+  return (
+    (key.lawSchoolId as string | undefined) ??
+    (values.lawSchoolId as string | undefined) ??
+    (d.table === "law_schools" ? (key.id as string) : null)
+  );
+}
+
+/**
+ * The snapshot a replayed value cites: a program link cites its verified program's snapshot;
+ * anything else re-reads the source on the target. An outcome instead when neither is possible.
+ */
+async function replaySnapshot(
+  ctx: Ctx,
+  d: PortableDecision,
+  key: Record<string, unknown>,
+  lawSchoolId: string | null,
+): Promise<{ snapshotId: string | null } | Outcome> {
+  if (d.table === "program_practice_area_links") {
+    const snap = await programSnapshot(ctx, String(key.programId));
+    if (snap === undefined) return { outcome: "missing_reference", detail: "program not verified" };
+    return { snapshotId: snap };
+  }
+  if (!ctx.refetch) return { outcome: "nothing_pending", detail: "re-reading disabled" };
+  const got = await rereadSource(ctx, d, lawSchoolId);
+  if ("fail" in got) return { outcome: got.fail, detail: got.detail };
+  return { snapshotId: got.snapshotId };
+}
+
 /** Propose the value as a review candidate on the target, then approve it. */
 async function proposeAndApprove(
   ctx: Ctx,
@@ -251,21 +287,10 @@ async function proposeAndApprove(
 ): Promise<{ outcome: ReplayOutcome; detail?: string }> {
   const reg = ENTITY_TABLES[d.table];
   if (!reg) return { outcome: "failed", detail: `unknown table ${d.table}` };
-  const lawSchoolId =
-    (key.lawSchoolId as string | undefined) ??
-    (values.lawSchoolId as string | undefined) ??
-    (d.table === "law_schools" ? (key.id as string) : null);
-  let snapshotId: string | null = null;
-  if (d.table === "program_practice_area_links") {
-    const snap = await programSnapshot(ctx, String(key.programId));
-    if (snap === undefined) return { outcome: "missing_reference", detail: "program not verified" };
-    snapshotId = snap;
-  } else {
-    if (!ctx.refetch) return { outcome: "nothing_pending", detail: "re-reading disabled" };
-    const got = await rereadSource(ctx, d, lawSchoolId);
-    if ("fail" in got) return { outcome: got.fail, detail: got.detail };
-    snapshotId = got.snapshotId;
-  }
+  const lawSchoolId = lawSchoolOf(d, key, values);
+  const snap = await replaySnapshot(ctx, d, key, lawSchoolId);
+  if ("outcome" in snap) return snap;
+  const { snapshotId } = snap;
   if (d.field !== "__record__" && !(await publishedRow(ctx, reg.table, key)))
     return { outcome: "failed", detail: "the record this field belongs to is not on the target" };
   if (ctx.dryRun) return { outcome: "would_apply", detail: "would propose and approve" };
@@ -298,6 +323,24 @@ async function proposeAndApprove(
   return res.ok ? { outcome: "proposed_and_approved" } : { outcome: "failed", detail: res.error };
 }
 
+/** Approve or reject the pending candidate, when it holds the value that was reviewed. */
+async function decidePending(
+  ctx: Ctx,
+  d: PortableDecision,
+  pending: { id: string; new_value: unknown },
+  newValue: unknown,
+): Promise<Outcome> {
+  if (!(await sameJson(ctx, pending.new_value, newValue)))
+    return { outcome: "value_differs", detail: "the pending value is not the one reviewed" };
+  if (ctx.dryRun) return { outcome: "would_apply", detail: `would ${d.decision} ${pending.id}` };
+  const res =
+    d.decision === "approve"
+      ? await approveCandidate(ctx.db, pending.id, d.note, ctx.reviewer)
+      : await rejectCandidate(ctx.db, pending.id, d.note, ctx.reviewer);
+  if (!res.ok) return { outcome: "failed", detail: res.error };
+  return { outcome: d.decision === "approve" ? "approved" : "rejected" };
+}
+
 async function replayOne(
   ctx: Ctx,
   d: PortableDecision,
@@ -312,17 +355,7 @@ async function replayOne(
   const newValue = isObj ? nv.value : d.newValue;
 
   const pending = await pendingFor(ctx, d.table, key.value, d.field);
-  if (pending) {
-    if (!(await sameJson(ctx, pending.new_value, newValue)))
-      return { outcome: "value_differs", detail: "the pending value is not the one reviewed" };
-    if (ctx.dryRun) return { outcome: "would_apply", detail: `would ${d.decision} ${pending.id}` };
-    const res =
-      d.decision === "approve"
-        ? await approveCandidate(ctx.db, pending.id, d.note, ctx.reviewer)
-        : await rejectCandidate(ctx.db, pending.id, d.note, ctx.reviewer);
-    if (!res.ok) return { outcome: "failed", detail: res.error };
-    return { outcome: d.decision === "approve" ? "approved" : "rejected" };
-  }
+  if (pending) return decidePending(ctx, d, pending, newValue);
   if (d.decision === "reject") return { outcome: "nothing_pending" };
   if (await alreadyPublished(ctx, d, key.value, newValue)) return { outcome: "already_published" };
   return proposeAndApprove(ctx, d, key.value, nv.value, newValue);

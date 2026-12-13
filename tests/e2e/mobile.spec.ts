@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SCHOOL } from "./helpers";
+import { SCHOOL, backdateFormStart } from "./helpers";
 
 test("mobile navigation opens, links work and closes on navigation", async ({ page }) => {
   await page.goto("/");
@@ -70,7 +70,7 @@ test("a student can file an issue report on a phone", async ({ page }) => {
   await expect(page).toHaveURL(/\/report\?/);
   await page.locator("#category").selectOption("outdated_deadline");
   await page.locator("#description").fill("Mobile E2E: checking the report form works on a phone.");
-  await page.waitForTimeout(3000);
+  await backdateFormStart(page);
   await page.getByRole("button", { name: "Send report" }).click();
   await expect(page.getByRole("status")).toContainText(/was received/);
 });

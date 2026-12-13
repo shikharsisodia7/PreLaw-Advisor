@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SCHOOL, SCHOOL_2 } from "./helpers";
+import { SCHOOL, SCHOOL_2, backdateFormStart } from "./helpers";
 
 /**
  * Student workflows for the controlled pilot: find a school, filter by area of law and program
@@ -105,7 +105,7 @@ test("submit an issue report without an account", async ({ page }) => {
     .locator("#description")
     .fill("E2E test report: the median LSAT shown does not match the school's 509 PDF.");
   // The form refuses submissions made faster than a person could type.
-  await page.waitForTimeout(3000);
+  await backdateFormStart(page);
   await page.getByRole("button", { name: "Send report" }).click();
   await expect(page.getByRole("status")).toContainText(/Your report \(#\d+\) was received/);
 });
@@ -118,7 +118,7 @@ test("the report form rejects a script link as the source", async ({ page }) => 
   await page.locator("#description").fill("The source link on the bar tab is broken.");
   await page.locator("#sourceUrl").evaluate((el) => el.setAttribute("type", "text"));
   await page.locator("#sourceUrl").fill("javascript:alert(1)");
-  await page.waitForTimeout(3000);
+  await backdateFormStart(page);
   await page.getByRole("button", { name: "Send report" }).click();
   await expect(page.getByRole("alert").filter({ hasText: /http/ })).toBeVisible();
 });
