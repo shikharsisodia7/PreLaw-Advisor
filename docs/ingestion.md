@@ -189,6 +189,29 @@ writes to that database, so add the secret only once you want the schedule live.
 ## Admin-requested jobs (`npm run data:queue`)
 
 Admins queue jobs from **Admin > Data jobs** or a school's data-health page
-(`ingestion_job_requests`). The CLI claims requests one at a time (`FOR UPDATE SKIP LOCKED`), runs
-the same job code with the stored arguments (school, year, re-fetch), and records the run id and
-outcome. Web requests never run ingestion.
+(`ingestion_job_requests`). A queued job is only a request: web requests never run ingestion.
+
+**Who runs it.** `.github/workflows/data-jobs.yml` runs `npm run data:queue` every six hours
+(and on demand) once the repository secret `PRELAW_DATABASE_URL` is set. Without the secret the
+workflow does nothing and requests stay queued until an operator runs
+`PRELAW_ENV_FILE=.env.neon-prod npm run data:queue` on a trusted machine. The Data jobs page shows
+when a runner last picked up a request, so a stalled queue is visible.
+
+**How** (`src/ingest/job-queue.ts`):
+
+- Each request is claimed with `UPDATE … WHERE id = (SELECT … FOR UPDATE SKIP LOCKED)`, moving it
+  `queued → running` in one statement, so concurrent runners never take the same row.
+- Only the school slug (for per-school jobs), a four-digit `year` (ABA jobs) and `force-refresh`
+  (admissions, programs) are passed from the stored arguments; anything else is dropped.
+- The run ids the job started are captured directly (not guessed by time). The request ends
+  `succeeded`, or `failed` with the error text when the job throws or its run failed; the last
+  run id is linked. One failing request does not stop the others, and the CLI exits non-zero so
+  the workflow run shows the failure.
+- Finishing is conditional on the row still being `running`. A request still `running` after
+  12 hours (`STALE_AFTER_HOURS`; CI stops a job after 3) is marked `failed` with the reason
+  "The runner stopped without recording a result" the next time the runner starts.
+- A queued `coverage` job rewrites the coverage files on the machine that runs it; on CI that
+  checkout is discarded, so run it by hand when the committed report should change.
+
+Covered by `tests/integration/job-queue.test.ts` (order, argument filtering, failures recorded,
+three concurrent runners, stale recovery, admin-only queueing) and `tests/unit/role-guards.test.ts`.

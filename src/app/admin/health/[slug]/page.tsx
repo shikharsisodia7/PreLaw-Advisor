@@ -12,7 +12,13 @@ import {
 } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { humanize } from "@/lib/status";
-import { buildCoverageReport, COVERAGE_DIMENSIONS, DIMENSION_LABELS } from "@/ingest/coverage";
+import {
+  buildCoverageReport,
+  COVERAGE_DIMENSIONS,
+  DIMENSION_LABELS,
+  type CoverageEvidence,
+} from "@/ingest/coverage";
+import { safeExternalUrl } from "@/components/data/source";
 import { COVERAGE_STATE_LABELS, isResolved } from "@/ingest/coverage-states";
 import { ISSUE_CATEGORY_LABELS, ISSUE_STATUS_LABELS } from "@/lib/issue-reports";
 import { getSchoolBySlug } from "@/server/school";
@@ -28,6 +34,32 @@ function coverageTone(st: string): "success" | "info" | "danger" {
   if (st === "verified_present") return "success";
   const resolved = isResolved(st === "unresolved" ? null : st);
   return resolved ? "info" : "danger";
+}
+
+function CoverageEvidenceLine({ ev }: Readonly<{ ev: CoverageEvidence | undefined }>) {
+  if (!ev) return null;
+  const href = safeExternalUrl(ev.sourceUrl);
+  return (
+    <span className="text-fg-muted block text-xs">
+      Determined {ev.determinedAt.slice(0, 10)} by {ev.determinedBy}
+      {href ? (
+        <>
+          {" · "}
+          <a className="link break-all" href={href} rel="noopener noreferrer" target="_blank">
+            source
+          </a>
+        </>
+      ) : null}
+      {ev.snapshotId ? (
+        <>
+          {" · "}
+          <Link className="link" href={`/admin/sources/${ev.snapshotId}`}>
+            snapshot
+          </Link>
+        </>
+      ) : null}
+    </span>
+  );
 }
 
 function changeStatusTone(status: string): "warning" | "danger" | "success" {
@@ -120,6 +152,7 @@ export default async function SchoolHealth({
                 {cov?.reasons[d] ? (
                   <span className="text-fg-muted block text-xs">{cov.reasons[d]}</span>
                 ) : null}
+                <CoverageEvidenceLine ev={cov?.evidence[d]} />
               </span>
             </li>
           ))}
@@ -128,7 +161,7 @@ export default async function SchoolHealth({
       <Panel
         id="rerun"
         title="Re-run a data job for this school"
-        description="Queued here, run on a trusted machine with npm run data:queue. Findings from school sites still go to review."
+        description="Queued here as a request; the scheduled Data jobs workflow or an operator runs it with npm run data:queue. Findings from school sites still go to review."
       >
         <JobRequestForm school={slug} returnTo={`/admin/health/${slug}`} />
       </Panel>

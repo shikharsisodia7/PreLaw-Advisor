@@ -189,12 +189,35 @@ generic 404 otherwise), `/advising/sharing` (what each advisor sees, full histor
 Advisor (`src/app/advisor-portal`, own layout; every page calls `requireAdvisorPage`):
 `/advisor-portal` (requests, the most recent connected students with scope chips, upcoming
 appointments, recent sharing changes), `/advisor-portal/students` (every connected student and
-what each shares), `/advisor-portal/students/[id]` (404 without an active relationship; each
-section says "Shared since" or "Not shared"),
+what each shares; `?q=` searches names, emails and shared categories of connected students only),
+`/advisor-portal/students/[id]` (404 without an active relationship; each
+section says "Shared since" or "Not shared"), `/advisor-portal/students/[id]/print` (printable
+advising summary) and `/advisor-portal/students/[id]/readiness` (printable application-readiness
+report: applications by stage with open checklist items, overdue and next-60-day deadlines by
+calendar date, highest completed official LSAT),
 `/advisor-portal/invitations`, `/advisor-portal/appointments`, `/advisor-portal/events`, `/advisor-portal/events/[id]`,
 `/advisor-portal/resources`, `/advisor-portal/profile`, `/advisor-portal/reports`.
 
 Admin: `/admin/advisors`.
+
+## Printable summaries
+
+Both printouts read `getAdvisorStudent` on every request (no cache), so they contain exactly
+what the student shares at that moment: a section whose scope is not granted prints "Not shared
+by the student" and no data. The summary lists shared essays by title, status and word count
+(never their text) and only notes marked shared with the student; advisor-only notes are left
+out. "Print or save as PDF" uses the browser's dialog, and the portal tabs are hidden in print.
+
+## Revocation is immediate
+
+There is no cache between a grant and an advisor's page: every portal page is
+`force-dynamic` and reads under `withUserScope(advisor)`, where `app_has_share` is evaluated by
+the database on each query. `tests/integration/advising-access.test.ts` proves it per scope
+(granted: rows visible to `prelaw_app_user` and in the loader; revoked: zero rows and a null
+section on the very next call), for the single-grant Revoke button, for both printouts, and for
+an ended connection (404). `tests/e2e/advising.spec.ts` does the same through the browser: the
+student revokes, and the advisor's next load shows "Not shared"; the student ends the
+connection, and the advisor's next load is a 404.
 
 ## Tests
 

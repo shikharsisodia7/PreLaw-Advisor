@@ -65,4 +65,4 @@ It refuses to run when production holds a manual override, or a review decision 
 
 ### Scheduled refreshes
 
-`.github/workflows/data-refresh.yml` runs the data jobs weekly once the owner adds the `PRELAW_DATABASE_URL` repository secret (see [ingestion.md](ingestion.md#scheduled-refresh)). They can also be run by hand from a trusted machine. New candidate changes appear in **Admin → Review queue**.
+`.github/workflows/data-refresh.yml` runs the data jobs weekly once the owner adds the `PRELAW_DATABASE_URL` repository secret (see [ingestion.md](ingestion.md#scheduled-refresh)). They can also be run by hand from a trusted machine. New candidate changes appear in **Admin → Review queue**. `.github/workflows/data-jobs.yml` uses the same secret to run the jobs admins queue in **Admin → Data jobs** every six hours; Vercel itself never runs them.
