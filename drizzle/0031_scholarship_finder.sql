@@ -1,7 +1,8 @@
 -- Scholarship Finder (2026-12). Extends the pilot `external_scholarships` table (0012, no rows)
 -- into a reviewed catalog of outside scholarships, adds its evidence history and a private
--- saved-scholarship tracker. Additive except one column rename on an empty table
--- (`url` -> `source_url`, the provider page a reviewer read).
+-- saved-scholarship tracker. Additive only. The provider page a reviewer read stays in the
+-- existing `url` column (the app calls it `sourceUrl`): renaming it would break the release that
+-- is live while migrations are applied, because that release reads `url`.
 --
 -- Visibility: only `verification_status = 'verified'` rows are public (RLS for the app role; the
 -- loaders also filter explicitly because they use the owner connection). Availability is
@@ -9,8 +10,6 @@
 -- only records that a cycle ended and asks a reviewer to read the next one. Nothing is deleted:
 -- a discontinued scholarship is marked, and every change by the loader is kept as a revision.
 ALTER TYPE ingestion_job ADD VALUE IF NOT EXISTS 'scholarships';
---> statement-breakpoint
-ALTER TABLE external_scholarships RENAME COLUMN url TO source_url;
 --> statement-breakpoint
 ALTER TABLE external_scholarships
   ADD COLUMN sponsor_type text NOT NULL DEFAULT 'other',
@@ -46,7 +45,7 @@ ALTER TABLE external_scholarships
     ('national_bar','state_bar','local_bar','bar_foundation','affinity_bar','professional_org',
      'public_interest','government','foundation','other')),
   ADD CONSTRAINT external_scholarships_urls CHECK (
-    source_url ~ '^https?://' and (application_url is null or application_url ~ '^https?://')),
+    url ~ '^https?://' and (application_url is null or application_url ~ '^https?://')),
   ADD CONSTRAINT external_scholarships_amounts CHECK (
     (amount_min_usd is null or amount_min_usd >= 0)
     and (amount_max_usd is null or amount_max_usd >= 0)

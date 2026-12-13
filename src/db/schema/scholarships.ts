@@ -104,8 +104,11 @@ export const externalScholarships = pgTable(
     /** The sponsoring organization. */
     provider: text("provider").notNull(),
     sponsorType: text("sponsor_type").$type<SponsorType>().notNull().default("other"),
-    /** The provider's page a reviewer read (renamed from `url` in drizzle/0031). */
-    sourceUrl: text("source_url").notNull(),
+    /**
+     * The provider's page a reviewer read. Stored in the original `url` column, which the
+     * previous release still reads, so 0031 can be applied before this release is deployed.
+     */
+    sourceUrl: text("url").notNull(),
     /** Where to apply, when the provider names a different page. */
     applicationUrl: text("application_url"),
     amountText: text("amount_text"),
