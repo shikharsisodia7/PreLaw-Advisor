@@ -20,6 +20,8 @@ PreLaw Advisor is an independent educational planning tool and is not affiliated
 |                      | **LSAT Center:** log official, practice and diagnostic tests separately; section results, score trend, a wrong-answer journal (your own notes, never LSAT question text), a study planner, a target score and a comparison against your saved schools' published percentiles. Export your own data as CSV. |
 |                      | **Legal Career Explorer:** 84 roles in and around law, which need a J.D. or a law license, and official BLS pay and outlook figures where an official source publishes them.                                                                                                                               |
 |                      | **Experience Finder:** internships, research and volunteer roles. Only listings a reviewer has verified against the official page are published.                                                                                                                                                           |
+|                      | **Scholarship Finder:** outside scholarships from the provider's own page, with eligibility, amount and deadline as published; save the ones you want and they join your calendar and reminders. Listings are public only after a reviewer has read the provider's page.                                   |
+|                      | **Resource Library:** about 190 official guides (federal student aid, LSAC, ABA, NCBE, bar admission authorities, university pre-law offices), searchable by topic and reader, with a link check on each. Bookmark the ones you need.                                                                      |
 |                      | **Financial planning, bar admission and interviews:** cost scenarios with federal loan rates as labeled, editable defaults; every U.S. bar jurisdiction's admitting authority and MPRE rule (from NCBE); an interview question bank with private practice answers.                                         |
 |                      | **Human advisors:** connect with a prelaw advisor and choose exactly what they can see, item by item. Nothing is shared by default, and you can revoke access at any time.                                                                                                                                 |
 |                      | Click **Report an issue** (bottom of every page, and on every school section) if something looks wrong.                                                                                                                                                                                                    |
@@ -148,6 +150,8 @@ Now `http://localhost:3000/admin` works for you.
 | Find new opportunity leads (review queue only)             | `npm run data:opportunities -- discover` (and `reverify`)                                    |
 | See how complete the data is                               | `npm run data:coverage` (writes `docs/coverage/COVERAGE.md`)                                 |
 | Check that every official link still works                 | `npm run data:links`                                                                         |
+| Load the Scholarship Finder seed (goes to review first)    | `npm run data:scholarships` (`-- reverify`, `-- expire`)                                     |
+| Load the Resource Library and re-check its links           | `npm run data:resources` (`-- check`)                                                        |
 | Run data jobs that an admin queued on the site             | `npm run data:queue`                                                                         |
 | Run the quick checks before committing                     | `npm run lint && npm run typecheck && npm test`                                              |
 | Run the database tests                                     | `npm run test:integration`                                                                   |
@@ -209,8 +213,13 @@ Built with Next.js 16, React 19, TypeScript, Tailwind CSS, PostgreSQL (Drizzle O
 - [LSAT Center](docs/lsat-center.md)
 - [Legal Career Explorer](docs/careers.md)
 - [Experience Finder](docs/experience-finder.md)
+- [Scholarship Finder](docs/scholarship-finder.md)
+- [Resource Library](docs/resource-library.md)
 - [Advisor Center and sharing model](docs/advisor-center.md)
 - [Financial, bar and interview planning](docs/planning.md)
+- [Design system](docs/design-system.md)
+- [Project completion audit](docs/project-completion-audit.md): requirement-by-requirement status
+- [Institutional handoff](docs/institutional-handoff.md): what an institution would need to take it over
 
 ## License
 
