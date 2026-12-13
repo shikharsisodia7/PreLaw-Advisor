@@ -22,10 +22,13 @@ export async function auditDark(page: Page, url: string) {
     await page.evaluate(() => document.fonts.ready);
     // Give React time to hydrate so a client re-render that drops the class is caught. On a
     // deployed site the network may never go idle: a signed-out visitor's prefetch of a workspace
-    // link is redirected to sign-in and the router leaves that stream unread. Cap the wait.
-    await page
+    // link is redirected to sign-in and the router leaves that stream unread. Cap the wait; five
+    // seconds after load is ample for hydration either way.
+    const idle = await page
       .waitForLoadState("networkidle", { timeout: 5000 })
-      .catch(() => page.waitForTimeout(1000));
+      .then(() => true)
+      .catch(() => false);
+    if (!idle) await page.waitForFunction(() => document.readyState === "complete");
     await expect(page.locator("html"), `${url} at ${width}px`).toHaveClass(/\bdark\b/);
     const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     const found = results.violations.map(

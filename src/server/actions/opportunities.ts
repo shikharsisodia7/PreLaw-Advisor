@@ -1,6 +1,9 @@
 "use server";
 
 import { and, eq, inArray, or, sql } from "drizzle-orm";
+import type { NodePgQueryResultHKT } from "drizzle-orm/node-postgres";
+import type { PgDatabase } from "drizzle-orm/pg-core";
+import type * as schema from "@/db/schema";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
@@ -53,7 +56,8 @@ import { type ActionResult, fail, ok } from "./result";
  */
 
 type Db = Database;
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+/** The database or a transaction on it: both share PgDatabase's query API. */
+type Tx = PgDatabase<NodePgQueryResultHKT, typeof schema>;
 
 const uuid = z.string().uuid();
 const today = () => todayIn(DEFAULT_TIME_ZONE);
@@ -92,7 +96,7 @@ function dbFail(err: unknown): ActionResult<never> {
 }
 
 async function writeReview(
-  tx: Tx | Db,
+  tx: Tx,
   row: {
     actorId: string | null;
     action: ReviewAction;
@@ -117,7 +121,7 @@ async function writeReview(
 }
 
 async function audit(
-  tx: Tx | Db,
+  tx: Tx,
   actorId: string,
   action: string,
   entityTable: string,
@@ -143,7 +147,7 @@ function verifiedTimestamp(readOn: string): Date | string {
   return d === 0 ? new Date() : new Date(`${readOn}T12:00:00Z`);
 }
 
-async function windowFor(tx: Tx | Db, sourceId: string | null): Promise<number> {
+async function windowFor(tx: Tx, sourceId: string | null): Promise<number> {
   if (!sourceId) return DEFAULT_VERIFICATION_WINDOW_DAYS;
   const [s] = await tx
     .select({ d: opportunitySources.verificationFrequencyDays })
@@ -153,7 +157,7 @@ async function windowFor(tx: Tx | Db, sourceId: string | null): Promise<number> 
   return s?.d ?? DEFAULT_VERIFICATION_WINDOW_DAYS;
 }
 
-async function uniqueSlug(tx: Tx | Db, base: string): Promise<string> {
+async function uniqueSlug(tx: Tx, base: string): Promise<string> {
   const slugPattern = `${base}-%`;
   const taken = await tx
     .select({ slug: legalOpportunities.slug })
@@ -167,7 +171,7 @@ async function uniqueSlug(tx: Tx | Db, base: string): Promise<string> {
   return `${base}-${crypto.randomUUID().slice(0, 8)}`;
 }
 
-async function validAreaIds(tx: Tx | Db, ids: string[]): Promise<string[]> {
+async function validAreaIds(tx: Tx, ids: string[]): Promise<string[]> {
   if (!ids.length) return [];
   const rows = await tx
     .select({ id: practiceAreas.id })
