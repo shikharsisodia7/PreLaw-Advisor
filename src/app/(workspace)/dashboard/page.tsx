@@ -12,6 +12,7 @@ import { withUserScope } from "@/lib/db/user-scope";
 import { formatDateOnly, relativeLabel, todayIn, urgency } from "@/lib/deadlines";
 import { requireUser } from "@/lib/session";
 import { humanize, PREPARING_STATUSES, toneForStatus } from "@/lib/status";
+import { schoolDataLabel } from "@/lib/notifications";
 import { dashboardData, dashboardExtras, listApplications } from "@/server/workspace-queries";
 import { highestOfficial, nextSteps } from "@/lib/dashboard/next-steps";
 import { listingClosure } from "@/lib/opportunities/availability";
@@ -110,21 +111,6 @@ async function interestEvidence(userId: string) {
 }
 
 /** What a change to each kind of record means to an applicant. */
-const CHANGE_LABELS: Record<string, string> = {
-  programs: "Programs",
-  program_practice_area_links: "Areas of law",
-  admissions_requirements: "Application requirements",
-  application_deadlines: "Deadlines",
-  essay_prompts: "Essays and statements",
-  test_policies: "Admission tests",
-  recommendation_requirements: "Recommendation letters",
-  admissions_statistics: "Admissions statistics",
-  tuition_costs: "Tuition",
-  employment_reports: "Employment outcomes",
-  bar_passage_reports: "Bar passage",
-  law_schools: "School details",
-};
-
 type DashData = Awaited<ReturnType<typeof dashboardData>>;
 type Extras = Awaited<ReturnType<typeof dashboardExtras>>;
 type AppList = Awaited<ReturnType<typeof listApplications>>;
@@ -538,7 +524,7 @@ function ChangesPanel({ changes }: Readonly<{ changes: DashData["changes"] }>) {
                 {c.schoolName}
                 <span className="text-fg-muted">
                   {" · "}
-                  {CHANGE_LABELS[c.entityTable] ?? humanize(c.entityTable)}
+                  {schoolDataLabel(c.entityTable)}
                   {c.count > 1 ? ` (${c.count} updates)` : ""}
                 </span>
               </Link>

@@ -5,17 +5,9 @@ import { useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select } from "@/components/ui/form";
+import { DOCUMENT_KIND_LABELS, DOCUMENT_KINDS } from "@/lib/documents";
 
-const KINDS: [string, string][] = [
-  ["resume", "Résumé"],
-  ["personal_statement", "Personal statement"],
-  ["supplemental_essay", "Supplemental essay"],
-  ["addendum", "Addendum"],
-  ["transcript_unofficial", "Unofficial transcript (planning copy)"],
-  ["scholarship_letter", "Scholarship letter"],
-  ["decision_letter", "Decision letter"],
-  ["other", "Other"],
-];
+const KINDS = DOCUMENT_KINDS.map((k) => [k, DOCUMENT_KIND_LABELS[k]] as const);
 
 export function DocumentUploader({
   applications,

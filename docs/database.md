@@ -34,6 +34,8 @@ PostgreSQL 15+ via Drizzle ORM. Schema lives in `src/db/schema/*`, and SQL migra
 | `0029_applicant_activities.sql` | Activities and experience tracker: `applicant_activities` (category, role, organization, dates, hours, résumé flag), owner-only RLS, app-role grant. Not an advisor sharing category |
 | `0030_goals_follow_up.sql` | `applicant_profiles.goals` (the student's own goals, at most 2,000 characters; private like notes, never shared with an advisor or sent to the AI advisor) and `recommenders.follow_up_on` (a planned check-in date, shown in notifications). Additive, nullable |
 
+| `0035_portal_completion.sql` | Application portal: `notification_preferences` (muted notification categories per student, owner-only RLS, CHECK against the category list), `recommendation_tracking.school_status` (`to_assign`/`assigned_in_lsac`/`received`, as the student records it), and `applicant_institutions` (every college attended, with a student-recorded LSAC transcript status; owner-only RLS, not an advisor sharing category). Additive |
+
 None of 0013–0030 edits an earlier migration or deletes data. All are additive except 0027, which drops the 0024 invitation policies and functions that accepted invitations without a token (they held no data) and revokes the app role's direct access to `advising_invitations`.
 
 The migrator runs all pending migrations in one transaction, and Postgres cannot use a new enum value in the transaction that adds it. `programs.kind` is therefore `text` with a foreign key to `program_types(key)`, not an enum.
@@ -58,7 +60,7 @@ The migrator runs all pending migrations in one transaction, and Postgres cannot
 - **Opportunities:** `legal_opportunities` is public for published rows only; candidates, verifications, review actions, pending listing revisions and the source registry are reviewer-only (no app-role policy). `saved_opportunities` is private.
 - **Advising:** see [advisor-center.md](advisor-center.md). Students write grants; advisors read student rows only through the `*_advisor_share` policies.
 - **Planning:** `financial_scenarios`, `user_interview_answers` (private); `bar_jurisdictions`, `interview_questions` (public).
-- **Workspace (private, RLS):** `applicant_profiles`, `applicant_test_scores`, `saved_schools` + `saved_school_status_history`, `applications` + `application_status_history`, `application_checklist_items`, `user_essays`, `essay_versions`, `essay_school_links`, `recommenders`, `recommendation_tracking`, `user_documents`, `user_document_blobs`, `user_deadlines`, `admissions_decisions`, `user_scholarship_offers`, `user_notes`.
+- **Workspace (private, RLS):** `applicant_profiles`, `applicant_test_scores`, `saved_schools` + `saved_school_status_history`, `applications` + `application_status_history`, `application_checklist_items`, `user_essays`, `essay_versions`, `essay_school_links`, `recommenders`, `recommendation_tracking`, `user_documents`, `user_document_blobs`, `user_deadlines`, `admissions_decisions`, `user_scholarship_offers`, `user_notes`, `applicant_institutions`, `notification_preferences`.
 
 Every fact table carries the provenance columns from `provenanceColumns()` and is unique per (school, report year[, category]), so each year is its own row.
 

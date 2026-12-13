@@ -1,9 +1,11 @@
 /**
- * Minimal RFC 5545 (iCalendar) writer for date-only deadlines.
+ * Minimal RFC 5545 (iCalendar) writer.
  *
- * Deadlines are stored as calendar dates, so every event is an all-day VALUE=DATE event:
- * a UTC timestamp would shift to the previous day for applicants west of UTC. When a school
- * publishes a time, it is shown in the event text with its time zone rather than converted.
+ * Deadlines are stored as calendar dates, so they become all-day VALUE=DATE events: a UTC
+ * timestamp would shift to the previous day for applicants west of UTC. When a school publishes
+ * a time, it is shown in the event text with its time zone rather than converted. The only
+ * timed events are advising appointments, which are stored as instants; they are written in UTC
+ * (`...Z`), which every calendar converts to the viewer's zone.
  */
 
 export type IcsEvent = {
@@ -11,6 +13,10 @@ export type IcsEvent = {
   date: string; // YYYY-MM-DD
   summary: string;
   description?: string | null;
+  /** A stored instant (ISO 8601). When set, the event is timed instead of all-day. */
+  start?: string | null;
+  /** End instant for a timed event; omitted when unknown (never invented). */
+  end?: string | null;
 };
 
 export function escapeIcsText(s: string): string {
@@ -53,11 +59,30 @@ function nextDay(iso: string): string {
   return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
 }
 
-export function buildIcs(events: IcsEvent[], opts: { calendarName: string; now?: Date }): string {
-  const stamp = (opts.now ?? new Date())
+/** "20270115T170000Z" for an instant. */
+export function icsUtc(instant: Date | string): string {
+  const d = typeof instant === "string" ? new Date(instant) : instant;
+  if (Number.isNaN(d.getTime())) throw new Error(`Invalid instant: ${String(instant)}`);
+  return d
     .toISOString()
     .replace(/[-:]/g, "")
     .replace(/\.\d{3}/, "");
+}
+
+function eventTimes(e: IcsEvent): string[] {
+  if (e.start) {
+    const lines = [`DTSTART:${icsUtc(e.start)}`];
+    if (e.end && new Date(e.end) > new Date(e.start)) lines.push(`DTEND:${icsUtc(e.end)}`);
+    return lines;
+  }
+  return [
+    `DTSTART;VALUE=DATE:${compactDate(e.date)}`,
+    `DTEND;VALUE=DATE:${compactDate(nextDay(e.date))}`,
+  ];
+}
+
+export function buildIcs(events: IcsEvent[], opts: { calendarName: string; now?: Date }): string {
+  const stamp = icsUtc(opts.now ?? new Date());
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -71,11 +96,10 @@ export function buildIcs(events: IcsEvent[], opts: { calendarName: string; now?:
       "BEGIN:VEVENT",
       `UID:${e.uid}@prelaw-advisor`,
       `DTSTAMP:${stamp}`,
-      `DTSTART;VALUE=DATE:${compactDate(e.date)}`,
-      `DTEND;VALUE=DATE:${compactDate(nextDay(e.date))}`,
+      ...eventTimes(e),
       `SUMMARY:${escapeIcsText(e.summary)}`,
       ...(e.description ? [`DESCRIPTION:${escapeIcsText(e.description)}`] : []),
-      "TRANSP:TRANSPARENT",
+      e.start ? "TRANSP:OPAQUE" : "TRANSP:TRANSPARENT",
       "END:VEVENT",
     );
   }

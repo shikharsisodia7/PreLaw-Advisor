@@ -25,7 +25,7 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { withUserScope } from "@/lib/db/user-scope";
 import { REGIONS, STATES } from "@/lib/geo";
 import { getSessionUser } from "@/lib/session";
-import { ESSAY_STATUSES, RECOMMENDATION_STATUSES } from "@/lib/status";
+import { ESSAY_STATUSES, LETTER_SCHOOL_STATUSES, RECOMMENDATION_STATUSES } from "@/lib/status";
 import { CAREER_SETTING_KEYS, FORMAT_PREFERENCE_KEYS } from "@/lib/taxonomy/career-settings";
 import { majorLabel } from "@/lib/taxonomy/cip";
 import { buildMajorRows, legacyFormatPreference } from "@/lib/taxonomy/profile";
@@ -566,6 +566,38 @@ export async function assignRecommender(
   } catch {
     return fail("Recommender or application not found.", "not_found");
   }
+  revalidatePath("/recommenders");
+  revalidatePath(`/applications/${p.data.applicationId}`);
+  return ok();
+}
+
+const letterStatusSchema = z.object({
+  recommenderId: uuid,
+  applicationId: uuid,
+  schoolStatus: z.enum(LETTER_SCHOOL_STATUSES),
+});
+
+/** Record where one letter stands for one school (the letter must be assigned to it). */
+export async function setLetterSchoolStatus(
+  input: z.input<typeof letterStatusSchema>,
+): Promise<ActionResult> {
+  const u = await requireSession();
+  if (!u) return signedOut();
+  const p = letterStatusSchema.safeParse(input);
+  if (!p.success) return fail("Invalid request.", "invalid");
+  const updated = await withUserScope(u.id, (tx) =>
+    tx
+      .update(recommendationTracking)
+      .set({ schoolStatus: p.data.schoolStatus })
+      .where(
+        and(
+          eq(recommendationTracking.recommenderId, p.data.recommenderId),
+          eq(recommendationTracking.applicationId, p.data.applicationId),
+        ),
+      )
+      .returning({ id: recommendationTracking.id }),
+  );
+  if (!updated.length) return fail("Assign this recommender to the school first.", "not_found");
   revalidatePath("/recommenders");
   revalidatePath(`/applications/${p.data.applicationId}`);
   return ok();

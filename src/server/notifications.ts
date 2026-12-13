@@ -1,53 +1,104 @@
 import "server-only";
-import { sql } from "drizzle-orm";
-import { addDays } from "@/lib/deadlines";
+import { and, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { candidateChanges, lawSchools, notificationPreferences } from "@/db/schema";
+import { getDb } from "@/lib/db/client";
+import { addDays, DEFAULT_TIME_ZONE } from "@/lib/deadlines";
 import { withUserScope } from "@/lib/db/user-scope";
-import { humanize } from "@/lib/status";
+import {
+  normalizeMuted,
+  RECENT_WINDOW,
+  REMINDER_WINDOW,
+  sortNotifications,
+  toNotification,
+  withoutMuted,
+  type Notification,
+  type NotificationCategory,
+  type NotificationRow,
+} from "@/lib/notifications";
 
-export type NotificationKind =
-  | "overdue_item"
-  | "item_due"
-  | "deadline"
-  | "letter_overdue"
-  | "letter_follow_up"
-  | "opportunity_deadline"
-  | "status_change"
-  | "lsat_test";
+export {
+  REMINDER_WINDOW,
+  RECENT_WINDOW,
+  type Notification,
+  type NotificationKind,
+} from "@/lib/notifications";
 
-export type Notification = {
-  key: string;
-  kind: NotificationKind;
-  /** Date-only string the notice is about (due date, or the day a status changed). */
-  date: string;
-  title: string;
-  detail: string;
-  href: string;
-  /** Needs action now (overdue), rather than a reminder. */
-  urgent: boolean;
-};
-
-/** How far ahead reminders look, in days. */
-export const REMINDER_WINDOW = 14;
+/** The categories this student turned off (none when they never changed a setting). */
+export async function mutedCategoriesFor(userId: string): Promise<NotificationCategory[]> {
+  const [row] = await withUserScope(userId, (tx) =>
+    tx
+      .select({ muted: notificationPreferences.mutedCategories })
+      .from(notificationPreferences)
+      .limit(1),
+  );
+  return normalizeMuted(row?.muted ?? []);
+}
 
 /**
- * The notification center, derived on request from the student's own records (RLS-scoped). No
- * notice is stored, sent or invented: each one points at the record it comes from.
+ * Verified changes to official data for the student's saved schools, made after each school
+ * was saved and within the last `RECENT_WINDOW` days. The saved list is read under RLS; the
+ * changes themselves are public data, read with the owner connection like every school page.
+ * One row per school, kind of data and day.
  */
-export async function notificationsFor(userId: string, today: string): Promise<Notification[]> {
+export async function savedSchoolChanges(
+  userId: string,
+  since: string,
+  limit = 20,
+): Promise<NotificationRow[]> {
+  const saved = await withUserScope(userId, (tx) =>
+    tx
+      .execute<{ law_school_id: string; saved_at: string }>(
+        sql`select law_school_id, created_at::text as saved_at from saved_schools`,
+      )
+      .then((r) => r.rows),
+  );
+  if (!saved.length) return [];
+  const changedAt = sql`coalesce(${candidateChanges.reviewedAt}, ${candidateChanges.createdAt})`;
+  const day = sql<string>`(${changedAt} at time zone 'UTC')::date::text`;
+  const rows = await getDb()
+    .select({
+      entityTable: candidateChanges.entityTable,
+      schoolName: lawSchools.name,
+      slug: lawSchools.slug,
+      day,
+    })
+    .from(candidateChanges)
+    .innerJoin(lawSchools, eq(lawSchools.id, candidateChanges.lawSchoolId))
+    .where(
+      and(
+        inArray(candidateChanges.status, ["auto_approved", "approved"]),
+        gte(changedAt, sql`${since}::date`),
+        or(
+          ...saved.map(
+            (s) =>
+              sql`(${candidateChanges.lawSchoolId} = ${s.law_school_id} and ${changedAt} >= ${s.saved_at}::timestamptz)`,
+          ),
+        ),
+      ),
+    )
+    .groupBy(candidateChanges.entityTable, lawSchools.name, lawSchools.slug, day)
+    .orderBy(sql`4 desc`)
+    .limit(limit);
+  return rows.map((r) => ({
+    kind: "school_data_change",
+    id: `${r.slug}-${r.entityTable}-${r.day}`,
+    date: r.day,
+    title: r.schoolName,
+    detail: r.entityTable,
+    ref: r.slug,
+  }));
+}
+
+/** Every notice derived from the student's own records, before preferences are applied. */
+export async function allNotificationsFor(userId: string, today: string): Promise<Notification[]> {
   const horizon = addDays(today, REMINDER_WINDOW);
-  const since = addDays(today, -30);
+  const since = addDays(today, -RECENT_WINDOW);
+  const zone = DEFAULT_TIME_ZONE;
   const rows = await withUserScope(userId, (tx) =>
     tx
-      .execute<{
-        kind: NotificationKind;
-        id: string;
-        date: string;
-        title: string;
-        detail: string | null;
-        ref: string | null;
-      }>(
+      .execute<NotificationRow>(
         sql`
-        select 'overdue_item' as kind, i.id::text, i.due_date::text as date, i.title,
+        select 'overdue_item' as kind, i.id::text as id, i.due_date::text as date, i.title,
                s.name as detail, i.application_id::text as ref
           from application_checklist_items i
           join applications a on a.id = i.application_id
@@ -67,6 +118,24 @@ export async function notificationsFor(userId: string, today: string): Promise<N
           left join law_schools s on s.id = d.law_school_id
          where d.completed_at is null
            and d.due_date between ${today}::date and ${horizon}::date
+        union all
+        select 'deposit_deadline', dd.id::text || '-1', dd.deposit_deadline::text,
+               'Seat deposit', s.name, a.id::text
+          from admissions_decisions dd
+          join applications a on a.id = dd.application_id
+          join law_schools s on s.id = a.law_school_id
+         where dd.outcome = 'admitted' and not dd.deposit_paid
+           and a.status not in ('withdrawn', 'rejected', 'attending', 'deposited')
+           and dd.deposit_deadline between ${since}::date and ${horizon}::date
+        union all
+        select 'deposit_deadline', dd.id::text || '-2', dd.second_deposit_deadline::text,
+               'Second seat deposit', s.name, a.id::text
+          from admissions_decisions dd
+          join applications a on a.id = dd.application_id
+          join law_schools s on s.id = a.law_school_id
+         where dd.outcome = 'admitted' and dd.deposit_paid
+           and a.status not in ('withdrawn', 'rejected')
+           and dd.second_deposit_deadline between ${today}::date and ${horizon}::date
         union all
         select 'letter_overdue', r.id::text, r.target_date::text, r.name, r.status::text, null
           from recommenders r
@@ -96,94 +165,43 @@ export async function notificationsFor(userId: string, today: string): Promise<N
           from applicant_test_scores t
          where t.test = 'lsat' and t.is_planned
            and t.test_date between ${today}::date and ${addDays(today, 30)}::date
+        union all
+        select 'advisor_feedback', n.id::text,
+               (n.updated_at at time zone ${zone})::date::text,
+               coalesce(p.display_name, 'your advisor'), n.body, null
+          from advising_notes n
+          left join advisor_profiles p on p.user_id = n.advisor_id
+         where n.student_id = app_current_user_id()
+           and n.visibility = 'shared_with_student'
+           and n.updated_at >= ${since}::date
+        union all
+        select 'appointment', ap.id::text,
+               (ap.scheduled_start at time zone coalesce(ap.time_zone, ${zone}))::date::text,
+               ap.topic, p.display_name, null
+          from advising_appointments ap
+          left join advisor_profiles p on p.user_id = ap.advisor_id
+         where ap.student_id = app_current_user_id()
+           and ap.status = 'confirmed'
+           and ap.scheduled_start is not null
+           and (ap.scheduled_start at time zone coalesce(ap.time_zone, ${zone}))::date
+               between ${today}::date and ${horizon}::date
         `,
       )
       .then((r) => r.rows),
   );
-  return rows
-    .map((r): Notification => {
-      switch (r.kind) {
-        case "overdue_item":
-          return {
-            key: `${r.kind}-${r.id}`,
-            kind: r.kind,
-            date: r.date,
-            title: r.title,
-            detail: `${r.detail} · checklist item past its due date`,
-            href: `/applications/${r.ref}#checklist`,
-            urgent: true,
-          };
-        case "item_due":
-          return {
-            key: `${r.kind}-${r.id}`,
-            kind: r.kind,
-            date: r.date,
-            title: r.title,
-            detail: `${r.detail} · checklist item due`,
-            href: `/applications/${r.ref}#checklist`,
-            urgent: false,
-          };
-        case "deadline":
-          return {
-            key: `${r.kind}-${r.id}`,
-            kind: r.kind,
-            date: r.date,
-            title: r.title,
-            detail: r.detail ? `${r.detail} · deadline` : "Deadline",
-            href: r.ref ? `/applications/${r.ref}#status` : "/deadlines",
-            urgent: false,
-          };
-        case "letter_overdue":
-          return {
-            key: `${r.kind}-${r.id}`,
-            kind: r.kind,
-            date: r.date,
-            title: `Letter from ${r.title}`,
-            detail: "Past the target date you set; consider a follow-up",
-            href: "/recommenders",
-            urgent: true,
-          };
-        case "letter_follow_up":
-          return {
-            key: `${r.kind}-${r.id}`,
-            kind: r.kind,
-            date: r.date,
-            title: `Follow up with ${r.title}`,
-            detail: "The check-in date you set for this letter",
-            href: "/recommenders",
-            urgent: r.date < today,
-          };
-        case "opportunity_deadline":
-          return {
-            key: `${r.kind}-${r.id}`,
-            kind: r.kind,
-            date: r.date,
-            title: r.title,
-            detail: `${r.detail} · saved opportunity closes`,
-            href: `/experience/${r.ref}`,
-            urgent: false,
-          };
-        case "status_change":
-          return {
-            key: `${r.kind}-${r.id}`,
-            kind: r.kind,
-            date: r.date,
-            title: r.title,
-            detail: `You changed the status to ${humanize(r.detail ?? "")}`,
-            href: `/applications/${r.ref}#status`,
-            urgent: false,
-          };
-        case "lsat_test":
-          return {
-            key: `${r.kind}-${r.id}`,
-            kind: r.kind,
-            date: r.date,
-            title: r.title,
-            detail: "Check your LSAC account for test-day details",
-            href: "/lsat",
-            urgent: false,
-          };
-      }
-    })
-    .sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.date.localeCompare(b.date));
+  const changes = await savedSchoolChanges(userId, since);
+  return sortNotifications([...rows, ...changes].map((r) => toNotification(r, today)));
+}
+
+/**
+ * The notification center, derived on request from the student's own records (RLS-scoped),
+ * with the categories the student turned off removed. No notice is stored, sent or invented:
+ * each one points at the record it comes from.
+ */
+export async function notificationsFor(userId: string, today: string): Promise<Notification[]> {
+  const [all, muted] = await Promise.all([
+    allNotificationsFor(userId, today),
+    mutedCategoriesFor(userId),
+  ]);
+  return withoutMuted(all, muted);
 }

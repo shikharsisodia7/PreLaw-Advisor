@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { applications, userDocuments } from "@/db/schema";
+import { DOCUMENT_KINDS } from "@/lib/documents";
 import { withUserScope } from "@/lib/db/user-scope";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getSessionUser } from "@/lib/session";
@@ -17,21 +18,11 @@ import {
 
 export const runtime = "nodejs";
 
-const KINDS = [
-  "resume",
-  "personal_statement",
-  "supplemental_essay",
-  "addendum",
-  "transcript_unofficial",
-  "scholarship_letter",
-  "decision_letter",
-  "other",
-] as const;
 const MAX_DOCUMENTS_PER_USER = 100;
 const MAX_TOTAL_BYTES_PER_USER = 100 * 1024 * 1024;
 
 const meta = z.object({
-  kind: z.enum(KINDS),
+  kind: z.enum(DOCUMENT_KINDS),
   title: z.string().trim().min(1).max(200),
   applicationId: z
     .string()
