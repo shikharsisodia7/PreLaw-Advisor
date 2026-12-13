@@ -186,14 +186,12 @@ beforeAll(async () => {
         status: "not_started",
       },
     ]);
-    await tx
-      .insert(userDeadlines)
-      .values({
-        userId: student.id,
-        kind: "final",
-        title: "Unique deadline title XYZ",
-        dueDate: SOON(),
-      });
+    await tx.insert(userDeadlines).values({
+      userId: student.id,
+      kind: "final",
+      title: "Unique deadline title XYZ",
+      dueDate: SOON(),
+    });
     const [e1] = await tx
       .insert(userEssays)
       .values({

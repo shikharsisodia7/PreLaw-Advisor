@@ -50,12 +50,12 @@ export default async function JobsPage({
       queued: number;
       running: number;
     }>(sql`
-      select (select max(started_at) from ingestion_job_requests)::text as last_picked_up,
-             (select min(created_at) from ingestion_job_requests where status = 'queued')::text as oldest_queued,
+      select to_char((select max(started_at) from ingestion_job_requests) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as last_picked_up,
+             to_char((select min(created_at) from ingestion_job_requests where status = 'queued') at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as oldest_queued,
              (select count(*)::int from ingestion_job_requests where status = 'queued') as queued,
              (select count(*)::int from ingestion_job_requests where status = 'running') as running`)
   ).rows;
-  const stamp = (v: string | null | undefined) => (v ? v.slice(0, 16) : null);
+  const stamp = (v: string | null | undefined) => (v ? `${v} UTC` : null);
   return (
     <div className="space-y-10">
       <AdminHeader
