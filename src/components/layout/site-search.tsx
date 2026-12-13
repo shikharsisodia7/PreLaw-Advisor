@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { Search } from "lucide-react";
@@ -50,12 +51,15 @@ export function SiteSearch() {
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open]);
 
-  const go = (item: SearchItem | undefined) => {
-    if (!item) return;
+  const reset = () => {
     setOpen(false);
     setQ("");
     setActive(-1);
     input.current?.blur();
+  };
+  const go = (item: SearchItem | undefined) => {
+    if (!item) return;
+    reset();
     router.push(item.href);
   };
 
@@ -132,13 +136,9 @@ export function SiteSearch() {
         role="listbox"
         aria-label="Suggestions"
         hidden={!showList}
-        // The input keeps focus and handles the keyboard (aria-activedescendant); the listbox
-        // handles pointer selection for its options.
+        // The input keeps focus and handles the keyboard (aria-activedescendant). Each option holds
+        // a link, kept out of the tab order, for pointer selection (cmd/ctrl-click opens a new tab).
         onMouseDown={(e) => e.preventDefault()}
-        onClick={(e) => {
-          const option = (e.target as HTMLElement).closest<HTMLElement>("[data-index]");
-          if (option) go(items[Number(option.dataset.index)]);
-        }}
         className="bg-surface text-fg border-border-strong shadow-card absolute top-[calc(100%+0.375rem)] left-0 z-[60] max-h-[24rem] w-[max(100%,30rem)] overflow-y-auto rounded-lg border p-1.5"
       >
         {items.map((it, i) => (
@@ -147,18 +147,22 @@ export function SiteSearch() {
             id={`${listId}-${i}`}
             role="option"
             aria-selected={i === active}
-            data-index={i}
             onMouseMove={() => setActive(i)}
-            className={`flex cursor-pointer items-baseline justify-between gap-4 rounded-md px-3 py-2.5 ${
-              i === active ? "bg-primary text-on-primary" : ""
-            }`}
+            className={`rounded-md ${i === active ? "bg-primary text-on-primary" : ""}`}
           >
-            <span className="min-w-0 truncate font-semibold">{it.label}</span>
-            <span
-              className={`shrink-0 text-xs ${i === active ? "text-on-primary" : "text-fg-muted"}`}
+            <Link
+              href={it.href}
+              tabIndex={-1}
+              onClick={reset}
+              className="flex items-baseline justify-between gap-4 px-3 py-2.5"
             >
-              {it.group === "Pages" || it.group === "Search" ? it.hint : it.hint || it.group}
-            </span>
+              <span className="min-w-0 truncate font-semibold">{it.label}</span>
+              <span
+                className={`shrink-0 text-xs ${i === active ? "text-on-primary" : "text-fg-muted"}`}
+              >
+                {it.group === "Pages" || it.group === "Search" ? it.hint : it.hint || it.group}
+              </span>
+            </Link>
           </li>
         ))}
       </ul>
