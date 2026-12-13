@@ -8,6 +8,8 @@
  * `year: null`, never with an inferred year.
  */
 
+import { replaceTags } from "@/lib/linear-text";
+
 export const PARSER_VERSION_ADMISSIONS = "admissions-generic-v1";
 
 export type Finding<T> = { value: T; evidence: string; confidence: number };
@@ -113,24 +115,22 @@ function decodeEntity(m: string): string {
 
 /** Visible text from HTML, one block per line, scripts/styles/nav removed. */
 export function htmlToText(html: string): string {
-  return (
-    html
-      .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1(?:\s[^>]*)?>/gi, " ")
-      .replace(/<(nav|header|footer)\b[\s\S]*?<\/\1(?:\s[^>]*)?>/gi, " ")
-      .replace(/<!--[\s\S]*?-->/g, " ")
-      // A line break in the source is only whitespace; the blocks below decide the lines.
-      .replace(/[\r\n]+/g, " ")
-      .replace(
-        /<(br|\/p|\/li|\/div|\/h\d|\/tr|\/td|\/th|\/section|\/article|\/dt|\/dd)\b[^>]*>/gi,
-        "\n",
-      )
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&(?:#\d+|[a-z]+);/g, decodeEntity)
-      .split("\n")
-      .map((l) => l.replace(/\s+/g, " ").trim())
-      .filter((l) => l.length > 0)
-      .join("\n")
-  );
+  const blocks = html
+    .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1(?:\s[^>]*)?>/gi, " ")
+    .replace(/<(nav|header|footer)\b[\s\S]*?<\/\1(?:\s[^>]*)?>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    // A line break in the source is only whitespace; the blocks below decide the lines.
+    .replace(/[\r\n]+/g, " ")
+    .replace(
+      /<(br|\/p|\/li|\/div|\/h\d|\/tr|\/td|\/th|\/section|\/article|\/dt|\/dd)\b[^>]*>/gi,
+      "\n",
+    );
+  return replaceTags(blocks, " ")
+    .replace(/&(?:#\d+|[a-z]+);/g, decodeEntity)
+    .split("\n")
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .filter((l) => l.length > 0)
+    .join("\n");
 }
 
 const MONTH_WORDS =
@@ -260,9 +260,15 @@ function classifyDeadline(
   if (/final (application )?deadline|last day to apply/.test(t))
     return { kind: "final", label: "Final deadline", binding: null };
   if (
-    /(application|regular|filing) deadline|deadline (to|for) (apply|submit|applications?)|applications? (are |is )?due|must be (submitted|received) by|deadline is/.test(
-      t,
-    )
+    new RegExp(
+      [
+        "(application|regular|filing) deadline",
+        "deadline (to|for) (apply|submit|applications?)",
+        "applications? (are |is )?due",
+        "must be (submitted|received) by",
+        "deadline is",
+      ].join("|"),
+    ).test(t)
   )
     return { kind: "regular", label: "Application deadline", binding: null };
   return null;
@@ -292,10 +298,13 @@ function scanFee(f: AdmissionsFindings, s: string, t: string, ev: string) {
     ) {
       f.applicationFee.push({ value: 0, evidence: ev, confidence: 0.85 });
     } else {
-      const m =
-        /application fee[^.$]{0,60}?\$\s?(\d{1,3})(?:\.00)?\b|\$\s?(\d{1,3})(?:\.00)?\s+(?:non-?refundable\s+)?application fee/i.exec(
-          s,
-        );
+      const m = new RegExp(
+        [
+          String.raw`application fee[^.$]{0,60}?\$\s?(\d{1,3})(?:\.00)?\b`,
+          String.raw`\$\s?(\d{1,3})(?:\.00)?\s+(?:non-?refundable\s+)?application fee`,
+        ].join("|"),
+        "i",
+      ).exec(s);
       const amt = m ? Number(m[1] ?? m[2]) : null;
       if (amt !== null && amt >= 0 && amt <= 250)
         f.applicationFee.push({ value: amt, evidence: ev, confidence: 0.8 });
@@ -331,9 +340,15 @@ function scanTests(f: AdmissionsFindings, s: string, t: string, ev: string) {
     ) {
       f.greAccepted.push({ value: false, evidence: ev, confidence: 0.8 });
     } else if (
-      /accept(s|ed)? (either )?(the )?(lsat,? )?(or )?(the )?gre|gre (in lieu of|instead of|as an alternative)|(lsat|gre) or (the )?(gre|lsat)|gre (scores )?(are|is) (also )?accepted|submit (a )?gre/.test(
-        t,
-      )
+      new RegExp(
+        [
+          "accept(s|ed)? (either )?(the )?(lsat,? )?(or )?(the )?gre",
+          "gre (in lieu of|instead of|as an alternative)",
+          "(lsat|gre) or (the )?(gre|lsat)",
+          "gre (scores )?(are|is) (also )?accepted",
+          "submit (a )?gre",
+        ].join("|"),
+      ).test(t)
     ) {
       f.greAccepted.push({ value: true, evidence: ev, confidence: 0.8 });
     }
@@ -372,16 +387,46 @@ function statedLetterCount(s: string): number | null {
   return m ? (NUMBER_WORDS[m[1]!.toLowerCase()] ?? null) : null;
 }
 
+const COUNT = "(one|two|three|four|[1-4])";
+const LETTERS_NOUN = "(?:letters? of recommendation|recommendation letters?|letters? of reference)";
+
+/**
+ * "at least two (2) letters of recommendation": the count, if stated, in group 1. Each optional
+ * part between the verb and the noun carries its own trailing space, so no two runs of spaces
+ * can share the same characters (the earlier `\s*\(?(n)?\)?\s*` backtracked over long gaps).
+ */
+export const REQUIRED_LETTERS = new RegExp(
+  String.raw`(?:at least|minimum of|a minimum of|require[sd]?|submit|two|three|one)\s*` +
+    String.raw`(?:\(?${COUNT}\)?\s*|\(\)?\s*|\)\s*)?(?:\(\d\)\s*)?${LETTERS_NOUN}`,
+  "i",
+);
+
+/**
+ * "no more than two double-spaced pages": the page count in group 1, or a range in groups 1
+ * and 2. Only the groups are read, and an optional lead-in ("no more than") never changes
+ * them, so the pattern starts at the count instead of retrying every space before it.
+ */
+export const STATEMENT_PAGES = new RegExp(
+  String.raw`${COUNT}\s*(?:(?:-|–|to)\s*${COUNT}\s*)?(?:\(\d\)\s*)?(?:double-spaced\s+|typed\s+)?pages?`,
+  "i",
+);
+
 function scanRecommendations(f: AdmissionsFindings, s: string, t: string, ev: string) {
   // Letters of recommendation.
-  const lettersOptional =
-    /(recommend(ed)?|encourage[ds]?|welcome[ds]?)[^.]{0,30}\b(but|though)\b[^.]{0,20}\bnot require|(are|is) (optional|not required)|not required|optional (letters?|recommendations?)/.test(
-      t,
-    );
-  const range =
-    /\b(one|two|three|four|[1-4])\s*(?:to|-|–|or)\s*(two|three|four|five|six|[2-6])\s+(?:\(\d\)\s*)?(?:letters?|recommendations?)/i.exec(
-      s,
-    );
+  const lettersOptional = new RegExp(
+    [
+      String.raw`(recommend(ed)?|encourage[ds]?|welcome[ds]?)[^.]{0,30}\b(but|though)\b[^.]{0,20}\bnot require`,
+      "(are|is) (optional|not required)",
+      "not required",
+      "optional (letters?|recommendations?)",
+    ].join("|"),
+  ).test(t);
+  const range = new RegExp(
+    String.raw`\b(one|two|three|four|[1-4])\s*(?:to|-|–|or)\s*(` +
+      ["two", "three", "four", "five", "six", "[2-6]"].join("|") +
+      String.raw`)\s+(?:\(\d\)\s*)?(?:letters?|recommendations?)`,
+    "i",
+  ).exec(s);
   if (
     /letters? of recommendation|recommendation letters?|letters? of reference/.test(t) &&
     lettersOptional
@@ -405,10 +450,7 @@ function scanRecommendations(f: AdmissionsFindings, s: string, t: string, ev: st
       confidence: 0.75,
     });
   } else if (/letters? of recommendation|recommendation letters?|letters? of reference/.test(t)) {
-    const req =
-      /(?:at least|minimum of|a minimum of|require[sd]?|submit|two|three|one)\s*\(?(one|two|three|four|[1-4])?\)?\s*(?:\(\d\)\s*)?(?:letters? of recommendation|recommendation letters?|letters? of reference)/i.exec(
-        s,
-      );
+    const req = REQUIRED_LETTERS.exec(s);
     const reqN = req?.[1] ? (NUMBER_WORDS[req[1].toLowerCase()] ?? null) : statedLetterCount(s);
     const maxN = maxLetters(s);
     if (reqN !== null || maxN !== null) {
@@ -424,10 +466,7 @@ function scanRecommendations(f: AdmissionsFindings, s: string, t: string, ev: st
 function scanPersonalStatement(f: AdmissionsFindings, s: string, t: string, ev: string) {
   // Personal statement length.
   if (/personal statement/.test(t)) {
-    const m =
-      /(?:no more than|not (?:to )?exceed|maximum of|limit(?:ed)? to|up to)?\s*(one|two|three|four|[1-4])(?:\s*(?:-|–|to)\s*(one|two|three|four|[1-4]))?\s*(?:\(\d\)\s*)?(?:double-spaced\s+|typed\s+)?pages?/i.exec(
-        s,
-      );
+    const m = STATEMENT_PAGES.exec(s);
     if (m) {
       const hi = m[2] ?? m[1]!;
       const n = NUMBER_WORDS[hi.toLowerCase()];

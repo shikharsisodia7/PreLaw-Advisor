@@ -10,8 +10,24 @@ import { normalizeText, parseHttpUrl, urlKey } from "@/lib/opportunities/normali
 export type Lead = { title: string; url: string; context: string };
 
 /** Words that make link text worth a reviewer's look. */
-const LEAD_WORDS =
-  /\b(intern(ship)?s?|extern(ship)?s?|fellow(ship)?s?|volunteer(s|ing)?|students?|undergraduates?|college|summer (programs?|associates?|assistants?)|clerkships?|prelaw|pre-law)\b/i;
+const LEAD_WORDS = new RegExp(
+  String.raw`\b(` +
+    [
+      "intern(ship)?s?",
+      "extern(ship)?s?",
+      "fellow(ship)?s?",
+      "volunteer(s|ing)?",
+      "students?",
+      "undergraduates?",
+      "college",
+      "summer (programs?|associates?|assistants?)",
+      "clerkships?",
+      "prelaw",
+      "pre-law",
+    ].join("|") +
+    String.raw`)\b`,
+  "i",
+);
 /** Stricter words for matching a URL path (paths like /county-clerk/ are too noisy). */
 const PATH_WORDS = /\b(intern(ship)?s?|extern(ship)?s?|fellow(ship)?s?|undergraduate)\b/i;
 const SKIP_WORDS =

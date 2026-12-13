@@ -58,8 +58,26 @@ function stripTrailing(s: string, ch: string): string {
 }
 
 /** Query parameters that only track a visit and never identify a page. */
-const TRACKING_PARAMS =
-  /^(utm(_[a-z_]+)?|gclid|fbclid|msclkid|mc_[a-z]+|_ga|_gl|ref|referrer|source|src|trk|trackingid)$/i;
+const TRACKING_PARAMS = new RegExp(
+  "^(" +
+    [
+      "utm(_[a-z_]+)?",
+      "gclid",
+      "fbclid",
+      "msclkid",
+      "mc_[a-z]+",
+      "_ga",
+      "_gl",
+      "ref",
+      "referrer",
+      "source",
+      "src",
+      "trk",
+      "trackingid",
+    ].join("|") +
+    String.raw`)$`,
+  "i",
+);
 
 /**
  * Canonical comparison key for a URL: host without www. (scheme ignored), path without a

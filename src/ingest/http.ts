@@ -17,6 +17,7 @@
  * error, never as evidence that data does not exist.
  */
 
+import { isLineTerminator } from "@/lib/linear-text";
 import { createHash, randomInt } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -183,13 +184,24 @@ function applyRobotsRule(group: RobotsGroup, field: string, value: string) {
   }
 }
 
+/**
+ * A robots.txt line without its comment: `line.replace(/#.*$/, "")`, which cuts at the first
+ * "#" after the last line terminator (a "." never crosses one).
+ */
+export function withoutComment(line: string): string {
+  let last = -1;
+  for (let i = 0; i < line.length; i++) if (isLineTerminator(line[i])) last = i;
+  const hash = line.indexOf("#", last + 1);
+  return hash < 0 ? line : line.slice(0, hash);
+}
+
 /** Parse robots.txt, returning the rules that apply to our agent (or `*`). */
 export function parseRobots(text: string, agentToken = "prelawadvisorbot"): RobotsRules {
   const groups: RobotsGroup[] = [];
   let current: RobotsGroup | null = null;
   let lastWasAgent = false;
   for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.replace(/#.*$/, "").trim();
+    const line = withoutComment(rawLine).trim();
     if (!line) continue;
     const idx = line.indexOf(":");
     if (idx < 0) continue;

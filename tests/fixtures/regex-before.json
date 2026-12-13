@@ -1,0 +1,182 @@
+[
+  {
+    "id": "anchors",
+    "from": "src/ingest/admissions/discover.ts, scripts/admin/*-digest.ts",
+    "source": "<a\\b[^>]*href\\s*=\\s*([\"'])(.*?)\\1[^>]*>([\\s\\S]*?)<\\/a>",
+    "flags": "gi"
+  },
+  {
+    "id": "anchorsBoundary",
+    "from": "src/ingest/aba/councilList.ts",
+    "source": "<a\\b[^>]*\\bhref\\s*=\\s*([\"'])(.*?)\\1[^>]*>([\\s\\S]*?)<\\/a>",
+    "flags": "gi"
+  },
+  {
+    "id": "tags",
+    "from": "councilList, discover, admissions/extract, *-digest",
+    "source": "<[^>]+>",
+    "flags": "g"
+  },
+  {
+    "id": "tagsOrEmpty",
+    "from": "src/lib/resources/link-status.ts",
+    "source": "<[^>]*>",
+    "flags": "g"
+  },
+  {
+    "id": "councilEntry",
+    "from": "src/ingest/aba/councilList.ts",
+    "source": "^(.*?)\\s*[+*]*\\s*\\((?:[^)]*\\d{4}[^)]*)\\)",
+    "flags": ""
+  },
+  {
+    "id": "yearGroup",
+    "from": "src/ingest/aba/councilList.ts",
+    "source": "\\(([^)]*\\d{4}[^)]*)\\)",
+    "flags": ""
+  },
+  {
+    "id": "parenGroups",
+    "from": "src/ingest/aba/councilList.ts",
+    "source": "\\([^)]*\\)",
+    "flags": "g"
+  },
+  {
+    "id": "parenGroupInsides",
+    "from": "src/ingest/aba/councilList.ts",
+    "source": "\\(([^)]*)\\)",
+    "flags": "g"
+  },
+  {
+    "id": "trailingParenGroup",
+    "from": "src/ingest/aba/councilList.ts",
+    "source": "\\s*\\([^)]*\\)\\s*$",
+    "flags": ""
+  },
+  {
+    "id": "separators",
+    "from": "src/ingest/aba/locate.ts",
+    "source": "\\s*[|•·]\\s*",
+    "flags": "g"
+  },
+  {
+    "id": "pageAddress",
+    "from": "src/ingest/aba/locate.ts",
+    "source": "((?:[A-Z][A-Za-z.'’-]+\\s){0,3}[A-Z][A-Za-z.'’-]+)\\s?,\\s?([A-Z]{2})\\s+(\\d{5})(?:-\\d{4})?\\b",
+    "flags": "g"
+  },
+  {
+    "id": "phoneLine",
+    "from": "src/ingest/aba/parseIdentity.ts",
+    "source": "^(\\(?\\d{3}\\)?[\\s.-]*\\d{3}[\\s.-]\\d{4})\\s*(.*)$",
+    "flags": ""
+  },
+  {
+    "id": "website",
+    "from": "src/ingest/aba/parseIdentity.ts",
+    "source": "((?:https?:\\/\\/)?[a-z0-9][a-z0-9.-]*\\.[a-z]{2,}(?:\\/\\S*)?)",
+    "flags": "i"
+  },
+  {
+    "id": "reportTitle",
+    "from": "src/ingest/aba/parseIdentity.ts",
+    "source": "^\\s*([\\s\\S]*?)\\s+-\\s+(\\d{4})\\s+Standard\\s+509\\s+Information\\s+Report",
+    "flags": "i"
+  },
+  {
+    "id": "requiredLetters",
+    "from": "src/ingest/admissions/extract.ts",
+    "source": "(?:at least|minimum of|a minimum of|require[sd]?|submit|two|three|one)\\s*\\(?(one|two|three|four|[1-4])?\\)?\\s*(?:\\(\\d\\)\\s*)?(?:letters? of recommendation|recommendation letters?|letters? of reference)",
+    "flags": "i"
+  },
+  {
+    "id": "statementPages",
+    "from": "src/ingest/admissions/extract.ts",
+    "source": "(?:no more than|not (?:to )?exceed|maximum of|limit(?:ed)? to|up to)?\\s*(one|two|three|four|[1-4])(?:\\s*(?:-|–|to)\\s*(one|two|three|four|[1-4]))?\\s*(?:\\(\\d\\)\\s*)?(?:double-spaced\\s+|typed\\s+)?pages?",
+    "flags": "i"
+  },
+  {
+    "id": "robotsComment",
+    "from": "src/ingest/http.ts",
+    "source": "#.*$",
+    "flags": ""
+  },
+  {
+    "id": "nameNotes",
+    "from": "src/ingest/jobs/schools.ts",
+    "source": "\\s*\\((provisional|previously[^)]*|formerly[^)]*|name changed[^)]*)\\)\\s*",
+    "flags": "gi"
+  },
+  {
+    "id": "commaSplit",
+    "from": "src/ingest/normalize.ts",
+    "source": "^(.*?),\\s*(.*)$",
+    "flags": ""
+  },
+  {
+    "id": "decoration",
+    "from": "src/ingest/programs/extract.ts",
+    "source": "\\s*(\\(?opens in (a )?new (tab|window)\\)?|open_in_new|expand_more|expand_less|arrow_forward|chevron_right|keyboard_arrow_\\w+|\\badd\\b|\\blink\\b|learn more|read more|»|→)\\s*$",
+    "flags": "i"
+  },
+  {
+    "id": "edgePunctuation",
+    "from": "src/ingest/programs/extract.ts",
+    "source": "^[\\s•·\\-–—:|>»,]+|[\\s•·\\-–—:|>»,]+$",
+    "flags": "g"
+  },
+  {
+    "id": "labelColon",
+    "from": "src/ingest/programs/extract.ts",
+    "source": "^[^:]{3,40}:\\s*(.{6,})$",
+    "flags": ""
+  },
+  {
+    "id": "termNote",
+    "from": "src/ingest/programs/extract.ts",
+    "source": "\\s*\\((fall|spring|summer|winter|year[- ]long|full[- ]year|offered)[^)]*\\)\\s*$",
+    "flags": "i"
+  },
+  {
+    "id": "trailingAcronym",
+    "from": "src/ingest/programs/extract.ts",
+    "source": "\\s*\\(([A-Z][A-Za-z&®.-]{1,9})\\)\\s*$",
+    "flags": ""
+  },
+  {
+    "id": "advancedSuffix",
+    "from": "src/ingest/programs/extract.ts",
+    "source": "\\s*[–-]\\s*advanced$",
+    "flags": "i"
+  },
+  {
+    "id": "onlineSuffix",
+    "from": "src/ingest/programs/extract.ts",
+    "source": "\\s+online$",
+    "flags": "i"
+  },
+  {
+    "id": "lineBreaks",
+    "from": "src/ingest/scholarships/page-text.ts",
+    "source": " *\\n[\\s]*",
+    "flags": "g"
+  },
+  {
+    "id": "edgeDashes",
+    "from": "src/lib/essays.ts",
+    "source": "^-+|-+$",
+    "flags": "g"
+  },
+  {
+    "id": "trailingSlashes",
+    "from": "src/lib/resources/link-status.ts",
+    "source": "\\/+$",
+    "flags": ""
+  },
+  {
+    "id": "envLine",
+    "from": "scripts/lib/load-env.ts",
+    "source": "^\\s*([A-Za-z_]\\w*)\\s*=\\s*(.*)\\s*$",
+    "flags": ""
+  }
+]

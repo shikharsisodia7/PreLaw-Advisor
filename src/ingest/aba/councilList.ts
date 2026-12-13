@@ -1,3 +1,11 @@
+import {
+  delimitedSpans,
+  findAnchors,
+  replaceSpans,
+  replaceTags,
+  stripTrailingParenGroup,
+  yearGroup,
+} from "@/lib/linear-text";
 import { normalizeSchoolName } from "../normalize";
 
 const ENTITY_TEXT: Record<string, string> = {
@@ -39,21 +47,18 @@ export type CouncilEntry = {
  */
 export function parseCouncilLinks(html: string): Map<string, string> {
   const out = new Map<string, string>();
-  const re = /<a\b[^>]*\bhref\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html))) {
-    const text = m[3]!
-      .replace(/<[^>]+>/g, " ")
+  for (const a of findAnchors(html, true)) {
+    const text = replaceTags(a.inner, " ")
       .replace(/&(?:nbsp|amp|#39|rsquo|#8217);/g, decodeEntity)
       .replace(/\s+/g, " ")
       .trim();
     // List entries are printed as "Name (1937)", optionally with status markers.
-    const entry = /^(.*?)\s*[+*]*\s*\((?:[^)]*\d{4}[^)]*)\)/.exec(text);
-    if (!entry) continue;
-    const name = entry[1]!.replace(/[+*]/g, "").trim();
+    const group = yearGroup(text);
+    if (!group) continue;
+    const name = text.slice(0, group[0]).replace(/[+*]/g, "").trim();
     let url: URL;
     try {
-      url = new URL(m[2]!.trim());
+      url = new URL(a.href.trim());
     } catch {
       continue;
     }
@@ -67,11 +72,11 @@ export function parseCouncilLinks(html: string): Map<string, string> {
 
 /** Reduce an HTML page to its visible text lines. */
 export function htmlToLines(html: string): string[] {
-  return html
+  const withoutScripts = html
     .replace(/<script\b[\s\S]*?<\/script(?:\s[^>]*)?>/gi, " ")
     .replace(/<style\b[\s\S]*?<\/style(?:\s[^>]*)?>/gi, " ")
-    .replace(/<(br|\/p|\/li|\/div|\/h\d|\/tr)\b[^>]*>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<(br|\/p|\/li|\/div|\/h\d|\/tr)\b[^>]*>/gi, "\n");
+  return replaceTags(withoutScripts, " ")
     .replace(/&(?:nbsp|amp|#39|rsquo|#8217|quot);/g, decodeEntity)
     .split("\n")
     .map((l) => l.replace(/\s+/g, " ").trim())
@@ -88,19 +93,20 @@ function councilStatus(stars: number, plus: boolean): CouncilStatus {
 function parseAlphabeticalLine(raw: string): CouncilEntry | null {
   const line = raw.trim();
   if (/^[A-Z]$/.test(line)) return null; // letter headings
-  const yearGroup = /\(([^)]*\d{4}[^)]*)\)/.exec(line);
-  if (!yearGroup) return null;
-  const years = [...yearGroup[1]!.matchAll(/\d{4}/g)].map((m) => Number(m[0]));
+  const group = yearGroup(line);
+  if (!group) return null;
+  const years = [...line.slice(group[0] + 1, group[1]).matchAll(/\d{4}/g)].map((m) => Number(m[0]));
   const nameEnd = Math.min(
     ...[line.indexOf("("), line.indexOf("+"), line.indexOf("*")].filter((i) => i >= 0),
   );
   const listName = line.slice(0, nameEnd).trim();
-  const markerText = line.replace(/\([^)]*\)/g, "");
+  const groups = delimitedSpans(line, "(", ")", 0);
+  const markerText = replaceSpans(line, groups, "");
   const stars = (markerText.match(/\*/g) ?? []).length;
   const plus = markerText.includes("+");
   const status = councilStatus(stars, plus);
-  const extra = [...line.matchAll(/\(([^)]*)\)/g)]
-    .map((m) => m[1]!)
+  const extra = groups
+    .map(([open, close]) => line.slice(open + 1, close - 1))
     .filter((g) => !/^\d{4}$/.test(g.trim()));
   return {
     listName,
@@ -176,10 +182,7 @@ export function parseDistanceJdList(
         /(law|school|college|university)/i.test(l) && !/^(The|A law school|Additionally)\b/.test(l),
     )
     .map((l) => ({
-      name: l
-        .replace(/[*+]/g, "")
-        .replace(/\s*\([^)]*\)\s*$/, "")
-        .trim(),
+      name: stripTrailingParenGroup(l.replace(/[*+]/g, "")).trim(),
       fullyOnline: l.includes("+"),
       hasFullAndPartTime: l.includes("*"),
     }));

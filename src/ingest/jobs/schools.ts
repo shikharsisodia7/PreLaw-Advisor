@@ -1,3 +1,4 @@
+import { asciiLower, replaceSpaced } from "@/lib/linear-text";
 import { desc, eq, sql } from "drizzle-orm";
 import { accreditationRecords, lawSchoolAliases, lawSchools } from "@/db/schema";
 import { stateName } from "@/lib/geo";
@@ -78,9 +79,7 @@ function parseYearApproved(lines: string[]): YearApproved[] {
       !/^(Note|Council|Legal Education)/i.test(l)
     ) {
       out.push({
-        fullName: l
-          .replace(/\s*\((provisional|previously[^)]*|formerly[^)]*|name changed[^)]*)\)\s*/gi, " ")
-          .trim(),
+        fullName: withoutNameNotes(l).trim(),
         year,
       });
     }
@@ -1002,3 +1001,25 @@ export async function refreshSearchText(ctx: RunContext) {
 }
 
 export type { DisclosureSchool };
+
+const NOTE_WORDS = ["previously", "formerly", "name changed"];
+
+/**
+ * `s.replace(/\s*\((provisional|previously[^)]*|formerly[^)]*|name changed[^)]*)\)\s*\/gi, " ")`:
+ * a "(provisional)" or "(formerly …)" note and the space around it become one space.
+ */
+export function withoutNameNotes(s: string): string {
+  let close = -1;
+  return replaceSpaced(
+    s,
+    "(",
+    (text, p) => {
+      const after = asciiLower(text.slice(p + 1, p + 13));
+      if (after === "provisional)") return p + 13;
+      if (!NOTE_WORDS.some((w) => after.startsWith(w))) return -1;
+      if (close <= p) close = text.indexOf(")", p + 1);
+      return close < 0 ? -1 : close + 1;
+    },
+    " ",
+  );
+}

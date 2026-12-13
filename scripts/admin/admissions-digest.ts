@@ -22,6 +22,7 @@
  *
  * Writes <out-dir>/digest.N.txt (to read) and <out-dir>/digest.index.json (sentence store).
  */
+import { findAnchors, replaceTags } from "@/lib/linear-text";
 import fs from "node:fs";
 import path from "node:path";
 import { withinSchoolSite as withinSite } from "@/ingest/programs/extract";
@@ -56,8 +57,23 @@ const RENDER = args.includes("--render");
 const FOCUS_ON: Record<string, RegExp> = {
   applicationRequirements:
     /application fee|fee waiver|waive|no (application )?fee|credential assembly|\bCAS\b|r[ée]sum[ée]|\bCV\b|interview|rolling/i,
-  applicationDeadline:
-    /deadline|applications? (open|opens|due|must|will be accepted|are accepted)|apply by|must be (submitted|received|completed)|early decision|early action|priority|rolling|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.? \d{1,2}\b|no later than|fecha l[ií]mite|\d{1,2} de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/i,
+  applicationDeadline: new RegExp(
+    [
+      "deadline",
+      "applications? (open|opens|due|must|will be accepted|are accepted)",
+      "apply by",
+      "must be (submitted|received|completed)",
+      "early decision",
+      "early action",
+      "priority",
+      "rolling",
+      String.raw`\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.? \d{1,2}\b`,
+      "no later than",
+      "fecha l[ií]mite",
+      String.raw`\d{1,2} de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)`,
+    ].join("|"),
+    "i",
+  ),
   testPolicy: /\bLSAT\b|\bGRE\b|JD[-\s]?Next|\bGMAT\b/i,
   essays:
     /personal statement|addend|optional (essay|statement)|diversity statement|supplemental|essay|why [A-Z]|page(s)? (limit|maximum|in length)|double[-\s]spaced|words/i,
@@ -67,8 +83,79 @@ const CHALLENGE =
   /just a moment|access denied|attention required|pardon our interruption|are you a (robot|human)|captcha|request blocked|verify you are human/i;
 
 /** Pages for other applicants or other degrees, and pages that are not about applying. */
-const NOT_JD_FIRST_YEAR =
-  /(ll\.?m|s\.?j\.?d|j\.?s\.?d|\bmls\b|\bmsl\b|\bmjur|\bm\.?j\b|master|graduate-|\/graduate|undergrad|freshman|first-year-students|transfer|visiting|visitor|international-(students|applicants)|military|veteran|audit|non-?jd|certificate|online-(programs|degrees)|readmi|re-admi|admitted|accepted|deposit|scholarship|financial|tuition|cost|housing|tour|visit|event|news|blog|stories|profile|alumni|giving|faculty|staff|library|career|clinic|calendar|login|directory|contact|podcast|video|class-profile|statistics|consumer|aba-required|509|diversity-|pipeline|pre-law|prelaw|summer|3\+3|3-3|bar-)/i;
+const NOT_JD_FIRST_YEAR = new RegExp(
+  "(" +
+    [
+      String.raw`ll\.?m`,
+      String.raw`s\.?j\.?d`,
+      String.raw`j\.?s\.?d`,
+      String.raw`\bmls\b`,
+      String.raw`\bmsl\b`,
+      String.raw`\bmjur`,
+      String.raw`\bm\.?j\b`,
+      "master",
+      "graduate-",
+      String.raw`\/graduate`,
+      "undergrad",
+      "freshman",
+      "first-year-students",
+      "transfer",
+      "visiting",
+      "visitor",
+      "international-(students|applicants)",
+      "military",
+      "veteran",
+      "audit",
+      "non-?jd",
+      "certificate",
+      "online-(programs|degrees)",
+      "readmi",
+      "re-admi",
+      "admitted",
+      "accepted",
+      "deposit",
+      "scholarship",
+      "financial",
+      "tuition",
+      "cost",
+      "housing",
+      "tour",
+      "visit",
+      "event",
+      "news",
+      "blog",
+      "stories",
+      "profile",
+      "alumni",
+      "giving",
+      "faculty",
+      "staff",
+      "library",
+      "career",
+      "clinic",
+      "calendar",
+      "login",
+      "directory",
+      "contact",
+      "podcast",
+      "video",
+      "class-profile",
+      "statistics",
+      "consumer",
+      "aba-required",
+      "509",
+      "diversity-",
+      "pipeline",
+      "pre-law",
+      "prelaw",
+      "summer",
+      String.raw`3\+3`,
+      "3-3",
+      "bar-",
+    ].join("|") +
+    ")",
+  "i",
+);
 
 const WANTED: [RegExp, number][] = [
   [/how[-\s_]*to[-\s_]*apply|apply(ing)?[-\s_]*(now|to)?|application/i, 5],
@@ -81,8 +168,50 @@ const WANTED: [RegExp, number][] = [
   [/prospective|future/i, 1],
 ];
 
-const KEEP =
-  /application fee|fee waiver|waive|no (application )?fee|credential assembly|\bCAS\b|r[ée]sum[ée]|\bCV\b|interview|rolling|recommendation|\bLSAT\b|\bGRE\b|JD[-\s]?Next|\bGMAT\b|deadline|applications? (are )?(open|opens|due|must|will be accepted|are accepted)|final date|accept (an )?applications?|apply by|must be (submitted|received|completed)|personal statement|addend|optional (essay|statement)|diversity statement|supplemental|why [A-Z]|page(s)? (limit|maximum|in length)|double[-\s]spaced|words|early decision|early action|priority|binding|fall 20\d\d|20\d\d[-–]20?\d\d|no later than|fecha l[ií]mite|\d{1,2} de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/i;
+const KEEP = new RegExp(
+  [
+    "application fee",
+    "fee waiver",
+    "waive",
+    "no (application )?fee",
+    "credential assembly",
+    String.raw`\bCAS\b`,
+    "r[ée]sum[ée]",
+    String.raw`\bCV\b`,
+    "interview",
+    "rolling",
+    "recommendation",
+    String.raw`\bLSAT\b`,
+    String.raw`\bGRE\b`,
+    String.raw`JD[-\s]?Next`,
+    String.raw`\bGMAT\b`,
+    "deadline",
+    "applications? (are )?(open|opens|due|must|will be accepted|are accepted)",
+    "final date",
+    "accept (an )?applications?",
+    "apply by",
+    "must be (submitted|received|completed)",
+    "personal statement",
+    "addend",
+    "optional (essay|statement)",
+    "diversity statement",
+    "supplemental",
+    "why [A-Z]",
+    "page(s)? (limit|maximum|in length)",
+    String.raw`double[-\s]spaced`,
+    "words",
+    "early decision",
+    "early action",
+    "priority",
+    "binding",
+    String.raw`fall 20\d\d`,
+    String.raw`20\d\d[-–]20?\d\d`,
+    "no later than",
+    "fecha l[ií]mite",
+    String.raw`\d{1,2} de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)`,
+  ].join("|"),
+  "i",
+);
 
 /**
  * Pages that print a date as a heading and the deadlines under it as a list ("<h3>February
@@ -92,7 +221,25 @@ const KEEP =
  */
 function dateHeadingLists(html: string): string {
   return html.replace(
-    /<(h[2-6]|dt|strong|b)\b[^>]*>\s*((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:,\s*\d{4})?)\s*<\/\1>\s*(?:<\/?(?:dd|div|p)\b[^>]*>\s*)*<ul\b[^>]*>([\s\S]*?)<\/ul>/gi,
+    new RegExp(
+      String.raw`<(h[2-6]|dt|strong|b)\b[^>]*>\s*((?:` +
+        [
+          "January",
+          "February",
+          "March",
+          "April",
+          "May",
+          "June",
+          "July",
+          "August",
+          "September",
+          "October",
+          "November",
+          "December",
+        ].join("|") +
+        String.raw`)\s+\d{1,2}(?:,\s*\d{4})?)\s*<\/\1>\s*(?:<\/?(?:dd|div|p)\b[^>]*>\s*)*<ul\b[^>]*>([\s\S]*?)<\/ul>`,
+      "gi",
+    ),
     (_m, tag: string, date: string, items: string) => {
       const dated = `<li$1>${date} — `;
       return `<${tag}>${date}</${tag}><ul>${items.replace(/<li\b([^>]*)>/gi, dated)}</ul>`;
@@ -241,17 +388,11 @@ function queueLinks(
 /** The links on a page worth following, best first. */
 function pageLinks(html: string, base: string, site: string, sameSite: SameSite): Link[] {
   const out = new Map<string, Link>();
-  const re = /<a\b[^>]*href\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html))) {
-    const u = linkTarget(m[2]!, base, site, sameSite);
+  for (const a of findAnchors(html)) {
+    const u = linkTarget(a.href, base, site, sameSite);
     if (!u) continue;
     const url = u.toString();
-    const text = m[3]!
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 100);
+    const text = replaceTags(a.inner, " ").replace(/\s+/g, " ").trim().slice(0, 100);
     const hay = `${safeDecode(u.pathname)} ${text}`;
     if (NOT_JD_FIRST_YEAR.test(hay)) continue;
     const score = linkScore(hay);
