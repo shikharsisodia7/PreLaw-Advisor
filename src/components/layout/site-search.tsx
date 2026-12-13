@@ -73,8 +73,11 @@ export function SiteSearch() {
       // No suggestion highlighted: search the directory for the phrase (the first option).
       go(items[Math.max(0, active)]);
     } else if (e.key === "Escape") {
-      if (showList) setOpen(false);
-      else setQ("");
+      // A search input clears itself on Escape; keep the text while the list is only closing.
+      if (showList) {
+        e.preventDefault();
+        setOpen(false);
+      } else setQ("");
       setActive(-1);
     }
   };

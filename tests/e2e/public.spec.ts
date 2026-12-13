@@ -4,9 +4,12 @@ import { SCHOOL, SCHOOL_2 } from "./helpers";
 test("home page shows live dataset counts and the independence disclaimer", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Browse all \d+ schools/ })).toBeVisible();
+  await expect(page.getByText("ABA-approved schools")).toBeVisible();
+  await expect(page.getByText(/^\d{3}$/).first()).toBeVisible();
   await expect(
-    page.getByText(/not affiliated with, endorsed by, or sponsored by Santa Clara University/),
+    page
+      .getByRole("contentinfo")
+      .getByText(/not affiliated with, endorsed by, or sponsored by Santa Clara University/),
   ).toBeVisible();
 });
 
