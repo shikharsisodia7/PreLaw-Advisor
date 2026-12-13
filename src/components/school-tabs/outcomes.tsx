@@ -1,4 +1,5 @@
 import { employmentYears, loadEmployment, pickYear, withVerification } from "@/server/school";
+import { ScrollRegion } from "@/components/ui/table";
 import { InfoTip, SourceCitation } from "@/components/data/source";
 import { fmt, share, Val } from "@/components/data/value";
 import { EmptyState } from "@/components/ui/states";
@@ -49,7 +50,10 @@ export async function OutcomesTab({ school, sp }: Readonly<TabProps>) {
     if (!rows.length)
       return <p className="text-fg-muted text-sm italic">Not reported for this class.</p>;
     return (
-      <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
+      <ScrollRegion
+        label={caption}
+        className="border-border bg-surface relative overflow-x-auto rounded-xl border"
+      >
         <table className="w-full min-w-[36rem] text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-surface-muted text-fg-muted text-left text-xs">
@@ -118,7 +122,7 @@ export async function OutcomesTab({ school, sp }: Readonly<TabProps>) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     );
   };
 
@@ -152,7 +156,7 @@ export async function OutcomesTab({ school, sp }: Readonly<TabProps>) {
         <SectionHeading id="firm-h">Law firm size</SectionHeading>
         {table("firm_size", "Law firm employment by firm size", true)}
       </section>
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <section aria-labelledby="funded-h">
           <SectionHeading id="funded-h">School-funded positions</SectionHeading>
           {table("funded", "Positions funded by the law school", false)}

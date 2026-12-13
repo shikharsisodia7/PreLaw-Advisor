@@ -389,7 +389,7 @@ function StatusSummary({
                 {LISTING_STATUS_LABELS[st]}: {counts[st].toLocaleString("en-US")}
               </span>
             ) : (
-              <Link className="link" href={href(st)}>
+              <Link className="link inline-flex min-h-6 items-center" href={href(st)}>
                 {LISTING_STATUS_LABELS[st]}: {counts[st].toLocaleString("en-US")}
               </Link>
             )}

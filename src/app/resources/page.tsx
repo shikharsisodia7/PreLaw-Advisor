@@ -152,7 +152,7 @@ export default async function ResourcesPage({ searchParams }: Readonly<{ searchP
         lead="Official and authoritative pages for the road to law school, from the LSAT and applications to paying for school and bar admission. Every link goes to the organization's own site, and every description is ours."
         actions={
           user ? (
-            <Link href="/saved-resources" className="font-semibold text-white underline">
+            <Link href="/saved-resources" className="text-on-field font-semibold underline">
               Your saved resources
             </Link>
           ) : null

@@ -78,7 +78,10 @@ export default async function AreasPage({ searchParams }: Readonly<{ searchParam
                 <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-lg font-bold">
                   {letters.map((l) => (
                     <li key={l}>
-                      <a href={`#letter-${l}`} className="hover:text-primary">
+                      <a
+                        href={`#letter-${l}`}
+                        className="hover:text-primary inline-flex min-h-6 min-w-6 items-center justify-center"
+                      >
                         {l}
                       </a>
                     </li>

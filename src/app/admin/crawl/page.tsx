@@ -85,7 +85,12 @@ export default async function CrawlHealthPage() {
   const ext = (url: string | null) => {
     const href = safeExternalUrl(url);
     return href ? (
-      <a href={href} target="_blank" rel="noopener noreferrer" className="link break-all">
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="link inline-flex min-h-6 items-center break-all"
+      >
         {href.replace(/^https?:\/\//, "").slice(0, 70)}
       </a>
     ) : (
@@ -165,7 +170,10 @@ export default async function CrawlHealthPage() {
                   <Td>{humanize(r.job)}</Td>
                   <Td>
                     {r.slug ? (
-                      <Link href={`/admin/health/${r.slug}`} className="link">
+                      <Link
+                        href={`/admin/health/${r.slug}`}
+                        className="link inline-flex min-h-6 items-center"
+                      >
                         {r.name}
                       </Link>
                     ) : (
@@ -185,7 +193,7 @@ export default async function CrawlHealthPage() {
         )}
       </WorkspaceSection>
 
-      <div className="grid gap-10 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-10 xl:grid-cols-2">
         <WorkspaceSection
           id="stale"
           title={`Published programs not seen for ${STALE_DAYS} days (${stalePrograms.rows.length})`}
@@ -204,7 +212,10 @@ export default async function CrawlHealthPage() {
                 {stalePrograms.rows.map((r) => (
                   <tr key={`${r.slug}|${r.kind}|${r.program}`}>
                     <Td>
-                      <Link href={`/admin/health/${r.slug}`} className="link">
+                      <Link
+                        href={`/admin/health/${r.slug}`}
+                        className="link inline-flex min-h-6 items-center"
+                      >
                         {r.name}
                       </Link>
                     </Td>
@@ -240,7 +251,10 @@ export default async function CrawlHealthPage() {
                 {staleTargets.rows.map((r) => (
                   <tr key={`${r.slug}|${r.url}`}>
                     <Td className="min-w-0">
-                      <Link href={`/admin/health/${r.slug}`} className="link">
+                      <Link
+                        href={`/admin/health/${r.slug}`}
+                        className="link inline-flex min-h-6 items-center"
+                      >
                         {r.name}
                       </Link>
                       <span className="block text-xs">{ext(r.url)}</span>

@@ -67,14 +67,15 @@ export function PrefillPanel({
         <output className="block space-y-2 text-sm">
           {filled.length ? (
             <>
-              <p className="flex flex-wrap items-center gap-2">
+              {/* A div, not a p: the citation is a <details>, which a paragraph cannot hold. */}
+              <div className="flex flex-wrap items-center gap-2">
                 <span>
                   Filled from <span className="font-semibold">{prefill.schoolName}</span>,{" "}
                   {prefill.academicYear} {prefill.track === "part_time" ? "part-time" : "full-time"}{" "}
                   figures (ABA Standard 509, {prefill.reportYear} report).
                 </span>
                 <SourceCitation source={prefill.source} />
-              </p>
+              </div>
               <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
                 {filled.map(([k, val]) => (
                   <li key={k} className="flex justify-between gap-3">

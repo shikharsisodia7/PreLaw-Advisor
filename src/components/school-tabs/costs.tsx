@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ScrollRegion } from "@/components/ui/table";
 import { estimateCost } from "@/lib/costs";
 import { humanize } from "@/lib/status";
 import { loadCosts, pickYear, stat509Years, withVerification } from "@/server/school";
@@ -121,7 +122,10 @@ export async function CostsTab({ school, sp, signedIn }: Readonly<TabProps>) {
           Tuition &amp; mandatory fees — {d.academicYear}
         </SectionHeading>
         {shown.length ? (
-          <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
+          <ScrollRegion
+            labelledBy="tuition-h"
+            className="border-border bg-surface relative overflow-x-auto rounded-xl border"
+          >
             <table className="w-full min-w-[28rem] text-sm">
               <caption className="sr-only">Tuition and fees by program and residency</caption>
               <thead className="bg-surface-muted text-fg-muted text-left text-xs">
@@ -153,7 +157,7 @@ export async function CostsTab({ school, sp, signedIn }: Readonly<TabProps>) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         ) : (
           <Missing reason="not_published" />
         )}
@@ -236,7 +240,10 @@ export async function CostsTab({ school, sp, signedIn }: Readonly<TabProps>) {
           Grants &amp; scholarships ({year}–{year + 1} students)
         </SectionHeading>
         {grantsAll ? (
-          <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
+          <ScrollRegion
+            labelledBy="grants-h"
+            className="border-border bg-surface relative overflow-x-auto rounded-xl border"
+          >
             <table className="w-full min-w-[36rem] text-sm">
               <caption className="sr-only">Grant recipients and amounts</caption>
               <thead className="bg-surface-muted text-fg-muted text-left text-xs">
@@ -272,7 +279,7 @@ export async function CostsTab({ school, sp, signedIn }: Readonly<TabProps>) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         ) : (
           <Missing reason="not_published" />
         )}

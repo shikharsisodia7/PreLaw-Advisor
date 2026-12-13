@@ -172,7 +172,7 @@ export default async function AdminOverview() {
           sub={
             <Link
               href="/admin/problems?kind=schema_change"
-              className="hover:text-primary underline"
+              className="hover:text-primary inline-flex min-h-6 items-center underline"
             >
               {problems.schema_change} ABA schema changes
             </Link>

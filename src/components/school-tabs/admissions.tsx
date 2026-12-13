@@ -1,4 +1,5 @@
 import { SCALES, greComparisonAvailable } from "@/lib/positioning";
+import { ScrollRegion } from "@/components/ui/table";
 import { DEMOGRAPHICS_MIN_YEAR } from "@/ingest/aba/parse509";
 import { loadAdmissions, pickYear, stat509Years, withVerification } from "@/server/school";
 import { PercentileBar } from "@/components/data/percentile-bar";
@@ -151,7 +152,10 @@ export async function AdmissionsTab({ school, sp, ctx }: Readonly<TabProps>) {
         <SectionHeading id="class-h" source={<SourceCitation source={src} align="right" />}>
           First-year class — fall {year}
         </SectionHeading>
-        <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
+        <ScrollRegion
+          labelledBy="class-h"
+          className="border-border bg-surface relative overflow-x-auto rounded-xl border"
+        >
           <table className="w-full min-w-[34rem] text-sm">
             <caption className="sr-only">First-year class statistics by enrollment status</caption>
             <thead className="bg-surface-muted text-fg-muted text-left text-xs">
@@ -181,7 +185,7 @@ export async function AdmissionsTab({ school, sp, ctx }: Readonly<TabProps>) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
         {!d.pt ? (
           <Note>
             No part-time first-year students were reported for fall {year}, so part-time statistics
@@ -352,7 +356,7 @@ function DemographicsTable({
   const all = rows.find((r) => r.group === "total")?.total ?? null;
   const share = (n: number | null) => (n === null || !all ? <Missing /> : fmt.pct((n / all) * 100));
   return (
-    <div className="border-border overflow-x-auto rounded-lg border">
+    <ScrollRegion labelledBy="demo-h" className="border-border overflow-x-auto rounded-lg border">
       <table className="w-full min-w-[640px] text-sm">
         <caption className="sr-only">J.D. enrollment by race, ethnicity and gender</caption>
         <thead className="bg-surface-muted text-left">
@@ -419,6 +423,6 @@ function DemographicsTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
