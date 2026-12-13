@@ -330,10 +330,12 @@ export const WORKSPACE_GROUPS: WorkspaceGroup[] = [
     key: "finances",
     label: "Finances",
     href: "/finances",
-    description: "Cost scenarios with published figures and your own assumptions.",
+    description: "Cost scenarios, aid offers and outside scholarships you are tracking.",
     links: [
       { href: "/finances", label: "Cost scenarios" },
       { href: "/costs", label: "Offers & cost calculator" },
+      { href: "/saved-scholarships", label: "Saved scholarships" },
+      { href: "/scholarships", label: "Scholarship Finder", explorer: true },
     ],
   },
   {
