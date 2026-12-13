@@ -40,6 +40,8 @@ import { lawSchools } from "./schools";
  * check, independent of application code. See drizzle/0001_rls.sql.
  */
 
+export type LetterSchoolStatus = "to_assign" | "assigned_in_lsac" | "received";
+
 export type AttemptKind = "official" | "practice" | "diagnostic" | "simulated";
 export type TestFormat = "current" | "pre_2024_with_ar" | "unknown";
 export type AttemptStatus = "completed" | "incomplete" | "cancelled" | "absent" | "scheduled";
@@ -355,6 +357,11 @@ export const recommendationTracking = pgTable(
       .notNull()
       .references(() => applications.id, { onDelete: "cascade" }),
     assigned: boolean("assigned").notNull().default(false),
+    /**
+     * Where this letter stands for this school, as the student records it (drizzle/0035):
+     * to_assign | assigned_in_lsac | received. PreLaw Advisor cannot see LSAC.
+     */
+    schoolStatus: text("school_status").$type<LetterSchoolStatus>().notNull().default("to_assign"),
     notes: text("notes"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -493,4 +500,43 @@ export const userNotes = pgTable(
     ...timestamps(),
   },
   (t) => [index("user_notes_user_idx").on(t.userId, t.updatedAt)],
+);
+
+/**
+ * Notification categories the student turned off (drizzle/0035). Owner-only under RLS. No row
+ * means every category is on. Notifications themselves are never stored.
+ */
+export const notificationPreferences = pgTable("notification_preferences", {
+  userId: owner().primaryKey(),
+  mutedCategories: text("muted_categories")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type TranscriptStatus = "not_requested" | "requested" | "received_by_lsac" | "not_needed";
+
+/**
+ * Every college or university the student attended (drizzle/0035). LSAC CAS needs a transcript
+ * from each; `transcriptStatus` is what the student records. Owner-only under RLS.
+ */
+export const applicantInstitutions = pgTable(
+  "applicant_institutions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    name: text("name").notNull(),
+    location: text("location"),
+    degree: text("degree"),
+    startDate: date("start_date"),
+    endDate: date("end_date"),
+    transcriptStatus: text("transcript_status")
+      .$type<TranscriptStatus>()
+      .notNull()
+      .default("not_requested"),
+    notes: text("notes"),
+    ...timestamps(),
+  },
+  (t) => [index("applicant_institutions_user_idx").on(t.userId, t.startDate)],
 );
