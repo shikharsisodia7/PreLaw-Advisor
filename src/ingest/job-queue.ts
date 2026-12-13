@@ -123,6 +123,33 @@ export type DrainResult = {
 };
 
 /**
+ * Run one claimed request and store its outcome, or the error it threw, on the request row.
+ * Run ids the job reported (or attached to its error) are kept either way.
+ */
+async function runClaimed(
+  db: Database,
+  claimed: ClaimedJob,
+  job: JobRequestJob,
+  execute: JobExecutor,
+): Promise<DrainResult["processed"][number]> {
+  const runIds: string[] = [];
+  try {
+    const outcome = await execute(job, safeJobFlags(job, claimed.args ?? {}, claimed.slug));
+    runIds.push(...outcome.runIds);
+    await finishJobRequest(db, claimed.id, { outcome });
+    return { id: claimed.id, job, status: outcome.failed ? "failed" : "succeeded" };
+  } catch (err) {
+    const runs = (err as { runIds?: unknown })?.runIds;
+    if (Array.isArray(runs)) runIds.push(...runs.filter((r): r is string => typeof r === "string"));
+    await finishJobRequest(db, claimed.id, {
+      error: err instanceof Error ? err.message : String(err),
+      runIds,
+    });
+    return { id: claimed.id, job, status: "failed" };
+  }
+}
+
+/**
  * Run up to `max` queued requests, oldest first. One failing job never stops the others; its
  * error is stored on the request row.
  */
@@ -149,29 +176,7 @@ export async function drainJobQueue(
       processed.push({ id: claimed.id, job: claimed.job, status: "failed" });
       continue;
     }
-    const runIds: string[] = [];
-    try {
-      const outcome = await opts.execute(
-        claimed.job,
-        safeJobFlags(claimed.job, claimed.args ?? {}, claimed.slug),
-      );
-      runIds.push(...outcome.runIds);
-      await finishJobRequest(db, claimed.id, { outcome });
-      processed.push({
-        id: claimed.id,
-        job: claimed.job,
-        status: outcome.failed ? "failed" : "succeeded",
-      });
-    } catch (err) {
-      const runs = (err as { runIds?: unknown })?.runIds;
-      if (Array.isArray(runs))
-        runIds.push(...runs.filter((r): r is string => typeof r === "string"));
-      await finishJobRequest(db, claimed.id, {
-        error: err instanceof Error ? err.message : String(err),
-        runIds,
-      });
-      processed.push({ id: claimed.id, job: claimed.job, status: "failed" });
-    }
+    processed.push(await runClaimed(db, claimed, claimed.job, opts.execute));
   }
   log(processed.length ? `Ran ${processed.length} queued job(s).` : "No queued data jobs.");
   return { recovered, processed };
