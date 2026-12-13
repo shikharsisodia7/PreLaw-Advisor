@@ -332,7 +332,7 @@ export async function publishedFacets(today: string) {
 }
 
 export async function listActivePracticeAreas() {
-  return getDb()
+  return await getDb()
     .select({ id: practiceAreas.id, slug: practiceAreas.slug, name: practiceAreas.name })
     .from(practiceAreas)
     .where(eq(practiceAreas.status, "active"))
@@ -622,7 +622,7 @@ export async function getCandidateDetail(id: string) {
 }
 
 export async function reviewHistory(by: { candidateId?: string; opportunityId?: string }) {
-  return getDb()
+  return await getDb()
     .select({
       id: opportunityReviewActions.id,
       action: opportunityReviewActions.action,
@@ -708,7 +708,7 @@ export async function getListingDetail(id: string) {
 }
 
 export async function listSources() {
-  return getDb()
+  return await getDb()
     .select()
     .from(opportunitySources)
     .orderBy(desc(opportunitySources.active), asc(opportunitySources.organization));

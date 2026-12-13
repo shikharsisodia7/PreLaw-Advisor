@@ -123,7 +123,7 @@ function readRelationships(relsXml: string): Map<string, string> {
 }
 
 /** Read every worksheet of an .xlsx buffer into header + row arrays. */
-export async function readWorkbook(buffer: Buffer | Uint8Array): Promise<Sheet[]> {
+export function readWorkbook(buffer: Buffer | Uint8Array): Sheet[] {
   const files = unzipSync(buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer));
   const read = (p: string) => (files[p] ? strFromU8(files[p]!) : null);
 

@@ -169,7 +169,7 @@ function CurriculumSection({ d, year }: Readonly<{ d: Curricular; year: number |
 
 export async function ProgramsTab({ school, sp }: Readonly<TabProps>) {
   const years = await stat509Years(school.id);
-  const year = await pickYear(years, sp.year);
+  const year = pickYear(years, sp.year);
   const [d, state] = await Promise.all([
     loadCurricular(school.id, year ?? 0),
     getDb().execute<{ state: CoverageState; reason: string; determined_at: string }>(

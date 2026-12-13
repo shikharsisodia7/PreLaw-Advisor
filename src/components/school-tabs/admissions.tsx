@@ -109,7 +109,7 @@ function PendingReviewNote({ count }: Readonly<{ count: number }>) {
 
 export async function AdmissionsTab({ school, sp, ctx }: Readonly<TabProps>) {
   const years = await stat509Years(school.id);
-  const year = await pickYear(years, sp.year);
+  const year = pickYear(years, sp.year);
   if (!year) {
     return (
       <EmptyState title="No verified admissions statistics yet">

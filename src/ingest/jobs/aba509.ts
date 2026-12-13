@@ -237,7 +237,7 @@ async function importYearSection(
   });
   let sheets: Sheet[];
   try {
-    sheets = await readWorkbook(res.body);
+    sheets = readWorkbook(res.body);
   } catch (err) {
     await recordError(ctx, {
       stage: "parse",

@@ -291,13 +291,14 @@ function MonthCalendar({
           </tr>
         </thead>
         <tbody>
-          {grid.map((week, wi) => (
-            <tr key={wi}>
+          {grid.map((week) => (
+            // Every week row holds at least one date of the month.
+            <tr key={week.find((d) => d !== null)}>
               {week.map((day, di) => {
                 const list = day ? (byDate.get(day) ?? []) : [];
                 return (
                   <td
-                    key={di}
+                    key={WEEKDAYS[di]![0]}
                     className={cn(
                       "border-border h-28 border-r border-b p-1.5 align-top last:border-r-0",
                       !day && "bg-surface-muted",

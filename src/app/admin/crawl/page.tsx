@@ -37,6 +37,7 @@ export default async function CrawlHealthPage() {
       where cs.state in ('retrieval_blocked','parse_failed','stale') and s.directory_status = 'active'
       order by cs.state, s.name, cs.dimension`),
     db.execute<{
+      id: string;
       slug: string | null;
       name: string | null;
       job: string;
@@ -46,7 +47,7 @@ export default async function CrawlHealthPage() {
       http_status: number | null;
       created_at: string;
     }>(sql`
-      select s.slug, s.name, r.job, e.code, e.message, e.source_url, e.http_status, e.created_at::text
+      select e.id, s.slug, s.name, r.job, e.code, e.message, e.source_url, e.http_status, e.created_at::text
       from ingestion_errors e
       join ingestion_runs r on r.id = e.run_id
       left join law_schools s on s.id = e.law_school_id
@@ -159,8 +160,8 @@ export default async function CrawlHealthPage() {
               </tr>
             </thead>
             <tbody>
-              {failures.rows.map((r, i) => (
-                <tr key={i} className="hover:bg-surface-muted">
+              {failures.rows.map((r) => (
+                <tr key={r.id} className="hover:bg-surface-muted">
                   <Td>{humanize(r.job)}</Td>
                   <Td>
                     {r.slug ? (

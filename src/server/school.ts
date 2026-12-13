@@ -119,10 +119,7 @@ export async function stat509Years(schoolId: string): Promise<number[]> {
   return rows.map((r) => r.y);
 }
 
-export async function pickYear(
-  available: number[],
-  requested: string | undefined,
-): Promise<number | null> {
+export function pickYear(available: number[], requested: string | undefined): number | null {
   const n = Number(requested);
   if (requested && available.includes(n)) return n;
   return available[0] ?? null;

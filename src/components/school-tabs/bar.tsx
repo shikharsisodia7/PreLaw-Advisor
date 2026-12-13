@@ -13,7 +13,7 @@ function signedPoints(diff: number): string {
 
 export async function BarTab({ school, sp }: Readonly<TabProps>) {
   const years = await barYears(school.id);
-  const year = await pickYear(years, sp.barYear);
+  const year = pickYear(years, sp.barYear);
   if (!year)
     return (
       <EmptyState title="No verified bar-passage data yet">

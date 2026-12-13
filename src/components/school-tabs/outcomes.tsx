@@ -31,7 +31,7 @@ const EQ_INSTRUCTIONS =
 
 export async function OutcomesTab({ school, sp }: Readonly<TabProps>) {
   const years = await employmentYears(school.id);
-  const year = await pickYear(years, sp.empYear);
+  const year = pickYear(years, sp.empYear);
   if (!year)
     return (
       <EmptyState title="No verified employment outcomes yet">

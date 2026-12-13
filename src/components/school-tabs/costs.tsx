@@ -65,7 +65,7 @@ const GRANT_MEASURES: [string, (g: GrantRow) => React.ReactNode][] = [
 
 export async function CostsTab({ school, sp, signedIn }: Readonly<TabProps>) {
   const years = await stat509Years(school.id);
-  const year = await pickYear(years, sp.year);
+  const year = pickYear(years, sp.year);
   if (!year)
     return (
       <EmptyState title="No verified cost data yet">
