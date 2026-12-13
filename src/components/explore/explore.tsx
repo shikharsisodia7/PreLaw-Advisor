@@ -299,15 +299,18 @@ export function KeyFacts({
   footer,
 }: Readonly<{
   title?: string;
-  items: { label: ReactNode; value: ReactNode; note?: ReactNode }[];
+  items: { label: string; value: ReactNode; note?: ReactNode }[];
   footer?: ReactNode;
 }>) {
   return (
     <section aria-label={title} className="bg-surface border-border rounded-lg border">
       <h2 className="t-eyebrow text-fg-muted border-border border-b px-5 py-3">{title}</h2>
       <dl className="divide-border divide-y px-5 text-[0.9375rem]">
-        {items.map((it, i) => (
-          <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5">
+        {items.map((it) => (
+          <div
+            key={it.label}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5"
+          >
             <dt className="text-fg-muted">{it.label}</dt>
             <dd className="text-right font-bold">
               {it.value}

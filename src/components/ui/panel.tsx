@@ -126,13 +126,13 @@ export function FactList({
   items,
   className,
 }: Readonly<{
-  items: { label: ReactNode; value: ReactNode; note?: ReactNode }[];
+  items: { label: string; value: ReactNode; note?: ReactNode }[];
   className?: string;
 }>) {
   return (
     <dl className={cn("divide-border divide-y text-[0.9375rem]", className)}>
-      {items.map((it, i) => (
-        <div key={i} className="flex items-baseline justify-between gap-4 py-2.5">
+      {items.map((it) => (
+        <div key={it.label} className="flex items-baseline justify-between gap-4 py-2.5">
           <dt className="text-fg-muted">{it.label}</dt>
           <dd className="text-right font-semibold">
             {it.value}

@@ -9,6 +9,8 @@ import {
   applicationReadiness,
   deadlineAwareness,
   highestOfficialLsat,
+  type AppReadiness,
+  type ReadinessApp,
 } from "@/lib/advising/readiness";
 import type { getAdvisorStudent } from "@/server/advising";
 import { PrintButton } from "@/components/lsat/print-button";
@@ -139,12 +141,15 @@ function Rows({ rows }: Readonly<{ rows: Array<[string, ReactNode]> }>) {
   );
 }
 
+/** One table row: `key` is the record's own id (or a fixed label), never its position. */
+type TableRow = { key: string; cells: ReactNode[] };
+
 function Table({
   caption,
   head,
   rows,
   empty,
-}: Readonly<{ caption: string; head: string[]; rows: ReactNode[][]; empty: string }>) {
+}: Readonly<{ caption: string; head: string[]; rows: TableRow[]; empty: string }>) {
   if (!rows.length) return <p className="text-fg-muted">{empty}</p>;
   return (
     <table className="w-full border-collapse text-left text-sm">
@@ -159,9 +164,9 @@ function Table({
         </tr>
       </thead>
       <tbody>
-        {rows.map((r, i) => (
-          <tr key={i} className="border-border border-b align-top">
-            {r.map((c, j) => (
+        {rows.map((r) => (
+          <tr key={r.key} className="border-border border-b align-top">
+            {r.cells.map((c, j) => (
               <td key={head[j]} className="py-1.5 pr-3">
                 {c}
               </td>
@@ -189,23 +194,49 @@ function SharingTable({ s, tz }: Readonly<{ s: StudentRecord; tz: string }>) {
           else if (scope === "progress" && progressViaApps)
             shared = "Counts included with Applications";
           else shared = "Not shared";
-          return [SCOPE_INFO[scope].label, shared];
+          return { key: scope, cells: [SCOPE_INFO[scope].label, shared] };
         }),
-        ["Essays", s.essays.length ? `${s.essays.length} shared` : "None shared"],
-        ["Documents", s.documents.length ? `${s.documents.length} shared` : "None shared"],
+        {
+          key: "essays",
+          cells: ["Essays", s.essays.length ? `${s.essays.length} shared` : "None shared"],
+        },
+        {
+          key: "documents",
+          cells: ["Documents", s.documents.length ? `${s.documents.length} shared` : "None shared"],
+        },
       ]}
     />
   );
 }
 
-type StudentApp = NonNullable<StudentRecord["apps"]>[number];
-
-function decisionText(d: StudentApp) {
+function decisionText(d: Readonly<{ decision: ReadinessApp["decision"] }>) {
   if (!d.decision) return "—";
   const date = d.decision.decisionDate
     ? ` (${formatDateOnly(d.decision.decisionDate, { short: true })})`
     : "";
   return `${humanize(d.decision.outcome)}${date}`;
+}
+
+type SharedEssay = StudentRecord["essays"][number];
+
+/** "Version 3, 640 words (limit 650)", or that nothing is saved yet. */
+function latestVersionText(e: SharedEssay) {
+  if (!e.latest) return "No saved version";
+  const limit = e.wordLimit ? ` (limit ${e.wordLimit})` : "";
+  return `Version ${e.latest.versionNumber}, ${e.latest.wordCount} words${limit}`;
+}
+
+/** "640 of 650", or the word count alone when the essay has no limit. */
+function wordsText(e: SharedEssay) {
+  if (!e.latest) return "No saved version";
+  return e.wordLimit ? `${e.latest.wordCount} of ${e.wordLimit}` : `${e.latest.wordCount}`;
+}
+
+/** "4 of 6 done · 2 open", or that the application has no checklist. */
+function checklistText(a: AppReadiness) {
+  if (!a.checklistTotal) return "No checklist";
+  const open = a.openItems ? ` · ${a.openItems} open` : "";
+  return `${a.checklistDone} of ${a.checklistTotal} done${open}`;
 }
 
 function ProgressRows({ p }: Readonly<{ p: NonNullable<StudentRecord["progress"]> }>) {
@@ -289,11 +320,14 @@ export function AdvisingSummary({
               caption="Official LSAT attempts"
               head={["Date", "Status", "Score"]}
               empty="No official attempts entered."
-              rows={(official ?? []).map((x) => [
-                x.testDate ? formatDateOnly(x.testDate, { short: true }) : "No date",
-                x.isPlanned ? "Planned" : humanize(x.attemptStatus),
-                x.lsatScore ?? "—",
-              ])}
+              rows={(official ?? []).map((x) => ({
+                key: x.id,
+                cells: [
+                  x.testDate ? formatDateOnly(x.testDate, { short: true }) : "No date",
+                  x.isPlanned ? "Planned" : humanize(x.attemptStatus),
+                  x.lsatScore ?? "—",
+                ],
+              }))}
             />
           </div>
         ) : null}
@@ -304,7 +338,7 @@ export function AdvisingSummary({
           caption="Saved schools"
           head={["School", "Status"]}
           empty="No saved schools yet."
-          rows={(s.saved ?? []).map((x) => [x.school, humanize(x.status)])}
+          rows={(s.saved ?? []).map((x) => ({ key: x.id, cells: [x.school, humanize(x.status)] }))}
         />
       </Section>
 
@@ -313,13 +347,16 @@ export function AdvisingSummary({
           caption="Applications"
           head={["School", "Cycle", "Status", "Checklist", "Decision"]}
           empty="No applications yet."
-          rows={(s.apps ?? []).map((a) => [
-            a.school,
-            a.cycle,
-            humanize(a.status),
-            `${a.checklistDone} of ${a.checklistTotal}`,
-            decisionText(a),
-          ])}
+          rows={(s.apps ?? []).map((a) => ({
+            key: a.id,
+            cells: [
+              a.school,
+              a.cycle,
+              humanize(a.status),
+              `${a.checklistDone} of ${a.checklistTotal}`,
+              decisionText(a),
+            ],
+          }))}
         />
       </Section>
 
@@ -336,13 +373,10 @@ export function AdvisingSummary({
           caption="Shared essays"
           head={["Essay", "Status", "Latest version"]}
           empty=""
-          rows={s.essays.map((e) => [
-            e.title,
-            humanize(e.status),
-            e.latest
-              ? `Version ${e.latest.versionNumber}, ${e.latest.wordCount} words${e.wordLimit ? ` (limit ${e.wordLimit})` : ""}`
-              : "No saved version",
-          ])}
+          rows={s.essays.map((e) => ({
+            key: e.id,
+            cells: [e.title, humanize(e.status), latestVersionText(e)],
+          }))}
         />
       </Section>
 
@@ -383,11 +417,10 @@ function DeadlineLists({
   dl,
   today,
 }: Readonly<{ dl: ReturnType<typeof deadlineAwareness>; today: string }>) {
-  const row = (d: (typeof dl.upcoming)[number]) => [
-    d.title,
-    formatDateOnly(d.dueDate),
-    relativeLabel(d.dueDate, today),
-  ];
+  const row = (d: (typeof dl.upcoming)[number]) => ({
+    key: d.id,
+    cells: [d.title, formatDateOnly(d.dueDate), relativeLabel(d.dueDate, today)],
+  });
   return (
     <div className="space-y-3">
       {dl.overdue.length ? (
@@ -443,19 +476,18 @@ export function ReadinessReport({
               caption="Application readiness"
               head={["School", "Cycle", "Stage", "Status", "Checklist", "Submitted", "Decision"]}
               empty="No applications yet."
-              rows={apps.map((a) => [
-                a.school,
-                a.cycle,
-                stageLabel[a.stage],
-                humanize(a.status),
-                a.checklistTotal
-                  ? `${a.checklistDone} of ${a.checklistTotal} done${a.openItems ? ` · ${a.openItems} open` : ""}`
-                  : "No checklist",
-                a.submittedOn ? formatDateOnly(a.submittedOn, { short: true }) : "—",
-                a.decision
-                  ? `${humanize(a.decision.outcome)}${a.decision.decisionDate ? ` (${formatDateOnly(a.decision.decisionDate, { short: true })})` : ""}`
-                  : "—",
-              ])}
+              rows={apps.map((a) => ({
+                key: a.id,
+                cells: [
+                  a.school,
+                  a.cycle,
+                  stageLabel[a.stage],
+                  humanize(a.status),
+                  checklistText(a),
+                  a.submittedOn ? formatDateOnly(a.submittedOn, { short: true }) : "—",
+                  decisionText(a),
+                ],
+              }))}
             />
           </div>
         ) : null}
@@ -499,13 +531,10 @@ export function ReadinessReport({
               caption="Shared essays"
               head={["Essay", "Status", "Words"]}
               empty=""
-              rows={s.essays.map((e) => [
-                e.title,
-                humanize(e.status),
-                e.latest
-                  ? `${e.latest.wordCount}${e.wordLimit ? ` of ${e.wordLimit}` : ""}`
-                  : "No saved version",
-              ])}
+              rows={s.essays.map((e) => ({
+                key: e.id,
+                cells: [e.title, humanize(e.status), wordsText(e)],
+              }))}
             />
           ) : null}
         </div>

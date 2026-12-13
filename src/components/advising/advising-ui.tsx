@@ -56,11 +56,11 @@ export function NotShared({ what }: Readonly<{ what: string }>) {
   );
 }
 
-export function DefinitionList({ rows }: Readonly<{ rows: Array<[ReactNode, ReactNode]> }>) {
+export function DefinitionList({ rows }: Readonly<{ rows: Array<[string, ReactNode]> }>) {
   return (
     <dl className="divide-border border-border divide-y border-y text-sm">
-      {rows.map(([k, v], i) => (
-        <div key={i} className="grid gap-1 py-2 sm:grid-cols-[14rem_1fr] sm:gap-4">
+      {rows.map(([k, v]) => (
+        <div key={k} className="grid gap-1 py-2 sm:grid-cols-[14rem_1fr] sm:gap-4">
           <dt className="text-fg-muted font-medium">{k}</dt>
           <dd className="min-w-0">{v}</dd>
         </div>

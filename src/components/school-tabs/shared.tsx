@@ -64,12 +64,12 @@ export function SectionHeading({
   );
 }
 
-export function KeyValue({ items }: Readonly<{ items: { k: ReactNode; v: ReactNode }[] }>) {
+export function KeyValue({ items }: Readonly<{ items: { k: string; v: ReactNode }[] }>) {
   return (
     <dl className="divide-border border-border divide-y border-y">
-      {items.map((it, i) => (
+      {items.map((it) => (
         <div
-          key={i}
+          key={it.k}
           className="grid grid-cols-1 gap-1 py-3 text-sm sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4"
         >
           <dt className="text-fg-muted">{it.k}</dt>

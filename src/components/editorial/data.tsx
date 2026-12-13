@@ -9,7 +9,7 @@ import { safeExternalUrl } from "@/components/data/source";
  */
 
 export type Stat = {
-  label: ReactNode;
+  label: string;
   value: ReactNode;
   /** What the figure describes: the class, year or cycle it belongs to. */
   note?: ReactNode;
@@ -40,8 +40,8 @@ export function StatStrip({
         className,
       )}
     >
-      {stats.map((s, i) => (
-        <div key={i} className="bg-surface px-5 py-5">
+      {stats.map((s) => (
+        <div key={s.label} className="bg-surface px-5 py-5">
           <dt className="t-eyebrow text-fg-muted">{s.label}</dt>
           <dd className="t-data mt-1.5">{s.value}</dd>
           {s.note ? <dd className="t-meta mt-1.5">{s.note}</dd> : null}
@@ -56,13 +56,13 @@ export function MetadataRow({
   items,
   className,
 }: Readonly<{
-  items: { label: ReactNode; value: ReactNode }[];
+  items: { label: string; value: ReactNode }[];
   className?: string;
 }>) {
   return (
     <dl className={cn("divide-border border-border divide-y border-y", className)}>
-      {items.map((it, i) => (
-        <div key={i} className="grid gap-1 py-3 sm:grid-cols-[13rem_1fr] sm:gap-6">
+      {items.map((it) => (
+        <div key={it.label} className="grid gap-1 py-3 sm:grid-cols-[13rem_1fr] sm:gap-6">
           <dt className="text-fg-muted text-sm">{it.label}</dt>
           <dd className="text-fg text-[0.9375rem]">{it.value}</dd>
         </div>
