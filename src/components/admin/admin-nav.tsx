@@ -53,6 +53,11 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { href: "/admin/opportunity-sources", label: "Opportunity sources" },
     ],
   },
+  {
+    key: "scholarships",
+    label: "Scholarships",
+    links: [{ href: "/admin/scholarships", label: "Scholarship records" }],
+  },
   { key: "advisors", label: "Advisors", links: [{ href: "/admin/advisors", label: "Advisors" }] },
   { key: "audit", label: "Audit log", links: [{ href: "/admin/audit", label: "Audit log" }] },
 ];
