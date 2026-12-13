@@ -24,6 +24,9 @@
  *                                           (creates review candidates; never publishes)
  *   npm run data:bar-jurisdictions          (publishes verified bar admission authorities)
  *   npm run data:interview-questions        (publishes the interview practice bank)
+ *   npm run data:resources [-- check [--slug <slug> --limit N]]
+ *                                           (loads the Resource Library seed; "check" re-checks
+ *                                            every link and flags moved/broken ones for review)
  *
  * One school failing never aborts a batch: failures are recorded as ingestion errors and
  * summarised at the end.
@@ -210,6 +213,15 @@ async function exec(cmd: string | undefined, args: Args) {
     case "interview-questions": {
       const { runInterviewQuestionsJob } = await import("@/ingest/jobs/interview-questions");
       await run("interview_questions", (ctx) => runInterviewQuestionsJob(ctx));
+      break;
+    }
+    case "resources": {
+      const jobs = await import("@/ingest/jobs/resources");
+      if (args._[1] === "check")
+        await run("resources", (ctx) =>
+          jobs.runResourcesCheckJob(ctx, { limit, slug: flag("slug") }),
+        );
+      else await run("resources", (ctx) => jobs.runResourcesLoadJob(ctx));
       break;
     }
     case "schools": {
