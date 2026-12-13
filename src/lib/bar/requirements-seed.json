@@ -1,0 +1,7245 @@
+{
+  "version": "2026-12-12",
+  "retrievedOn": "2026-12-12",
+  "organization": "National Conference of Bar Examiners (NCBE)",
+  "sources": {
+    "chart-1": {
+      "url": "https://reports.ncbex.org/charts/chart-1/",
+      "title": "Promulgation of Rules, Prelegal Education Requirements, Law Student Registration, and Bar Exam Eligibility Before Graduation",
+      "modifiedOn": "2026-12-08"
+    },
+    "chart-2": {
+      "url": "https://reports.ncbex.org/charts/chart-2/",
+      "title": "Character and Fitness Determinations",
+      "modifiedOn": "2026-11-23"
+    },
+    "chart-3": {
+      "url": "https://reports.ncbex.org/charts/chart-3/",
+      "title": "Domestic Legal Education",
+      "modifiedOn": "2026-12-02"
+    },
+    "chart-4": {
+      "url": "https://reports.ncbex.org/charts/chart-4/",
+      "title": "Foreign Legal Education",
+      "modifiedOn": "2026-12-02"
+    },
+    "chart-5": {
+      "url": "https://reports.ncbex.org/charts/chart-5/",
+      "title": "Uniform Bar Examination Jurisdictions—Admission by Examination or by Transferred UBE Score",
+      "modifiedOn": "2026-11-02"
+    },
+    "chart-6": {
+      "url": "https://reports.ncbex.org/charts/chart-6/",
+      "title": "Uniform Bar Examination Jurisdictions—MPRE Requirements, MBE Score Transfers, Courtesy Seating, and Attorneys’ Exams",
+      "modifiedOn": "2026-10-20"
+    },
+    "chart-9": {
+      "url": "https://reports.ncbex.org/charts/chart-9/",
+      "title": "Non–Uniform Bar Examination Jurisdictions—Admission by Examination",
+      "modifiedOn": "2026-12-02"
+    },
+    "chart-10": {
+      "url": "https://reports.ncbex.org/charts/chart-10/",
+      "title": "Non–Uniform Bar Examination Jurisdictions— MPRE Requirements, MBE Score Transfers, and Attorneys’ Exams",
+      "modifiedOn": "2026-12-02"
+    },
+    "chart-14": {
+      "url": "https://reports.ncbex.org/charts/chart-14/",
+      "title": "Admission on Motion—Years of Practice and Definition of Practice",
+      "modifiedOn": "2026-12-08"
+    },
+    "chart-15": {
+      "url": "https://reports.ncbex.org/charts/chart-15/",
+      "title": "Admission on Motion—Legal Education and Reciprocity Requirements",
+      "modifiedOn": "2026-12-09"
+    },
+    "chart-17": {
+      "url": "https://reports.ncbex.org/charts/chart-17/",
+      "title": "NextGen Bar Exam Jurisdictions—Date of First Administration, Acceptance of Transferred Scores, and Jurisdiction-Specific Components",
+      "modifiedOn": "2026-12-01"
+    }
+  },
+  "facts": [
+    {
+      "code": "AK",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2014"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "34ef03a32036dd65"
+    },
+    {
+      "code": "AK",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d6286e1bc9277b76"
+    },
+    {
+      "code": "AK",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": ["Bar admission in another state", "specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7ed66eed791cb734"
+    },
+    {
+      "code": "AK",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Legal education in English common law",
+          "additional education at an ABA-approved law school",
+          "determination of educational equivalency",
+          "admission in another US jurisdiction"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "3e9c40700aa05e90"
+    },
+    {
+      "code": "AK",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d13b5841d5ae7fee"
+    },
+    {
+      "code": "AK",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "5 years",
+        "maxAgeMonths": [60],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "34ef03a32036dd65"
+    },
+    {
+      "code": "AK",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "AK",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "baee30af322ab722"
+    },
+    {
+      "code": "AK",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "baee30af322ab722"
+    },
+    {
+      "code": "AL",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2011"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "480bb5c0d4d50209"
+    },
+    {
+      "code": "AL",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d0911be14f3c1c0e"
+    },
+    {
+      "code": "AL",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [
+          "Non-ABA-approved in-state law school",
+          "non-ABA-approved out-of-state law school"
+        ],
+        "additional": ["Specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "2c7ffa8504dad8aa"
+    },
+    {
+      "code": "AL",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Legal education in English common law",
+          "additional education at an ABA-approved law school",
+          "practice of law in foreign jurisdiction",
+          "determination of educational equivalency",
+          "admission in another US jurisdiction"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "2717450ebaec0f88"
+    },
+    {
+      "code": "AL",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 6",
+        "yearsRequired": 5,
+        "yearsWindow": 6,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "3ab706c85b12c07d"
+    },
+    {
+      "code": "AL",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 260,
+        "minimumScoreLabel": "260",
+        "maxAge": "36 months",
+        "maxAgeMonths": [36],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "480bb5c0d4d50209"
+    },
+    {
+      "code": "AL",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": false,
+        "studentRegistration": true
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "757660280aa09fc0"
+    },
+    {
+      "code": "AL",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "a98aa5e98082efe8"
+    },
+    {
+      "code": "AL",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "a98aa5e98082efe8"
+    },
+    {
+      "code": "AR",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2020"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "AR",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f7c9091df38eb07b"
+    },
+    {
+      "code": "AR",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "AR",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "AR",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "AR",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "36 months",
+        "maxAgeMonths": [36],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "AR",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "8b6926ab923ec344"
+    },
+    {
+      "code": "AZ",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2012"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9ff1006e9e46846e"
+    },
+    {
+      "code": "AZ",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "fc6e51547741866f"
+    },
+    {
+      "code": "AZ",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved law school"],
+        "additional": ["Bar admission in another state", "specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7083364b1ad4c931"
+    },
+    {
+      "code": "AZ",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "AZ",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9347d582e34f7ace"
+    },
+    {
+      "code": "AZ",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "5 years",
+        "maxAgeMonths": [60],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9ff1006e9e46846e"
+    },
+    {
+      "code": "AZ",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7403befe1f167c5e"
+    },
+    {
+      "code": "AZ",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2027",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2027-07",
+      "remarkFingerprint": "6a417bb5841389dd"
+    },
+    {
+      "code": "AZ",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "6a417bb5841389dd"
+    },
+    {
+      "code": "CA",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": true,
+        "mee": false,
+        "mpt": false,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "87dd9932e59afd27"
+    },
+    {
+      "code": "CA",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "e54c590b66a4dac3"
+    },
+    {
+      "code": "CA",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [
+          "Non-ABA-approved in-state law school",
+          "non-ABA-approved out-of-state law school",
+          "law office study",
+          "correspondence law school",
+          "online law school"
+        ],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "448ec15397522d20"
+    },
+    {
+      "code": "CA",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at an ABA-approved law school",
+          "practice of law in foreign jurisdiction",
+          "determination of educational equivalency",
+          "admission in another US jurisdiction"
+        ],
+        "llmAlone": true,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7b70785aca8d7604"
+    },
+    {
+      "code": "CA",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "no",
+        "years": null,
+        "yearsRequired": null,
+        "yearsWindow": null,
+        "practiceIncludes": [],
+        "abaGraduateRequired": null,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "CA",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "87dd9932e59afd27"
+    },
+    {
+      "code": "CA",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": true
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "01c66356d9d26bf3"
+    },
+    {
+      "code": "CA",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "CA",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "CO",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2012"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ed6be7b0fa4a495b"
+    },
+    {
+      "code": "CO",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "433ea237805e9dd4"
+    },
+    {
+      "code": "CO",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": ["Bar admission in another state", "specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "21df1a20f62d81b1"
+    },
+    {
+      "code": "CO",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Legal education in common law principles with practice time of at least 3 years of preceding 5 years, or legal education in common law principles with LLM from ABA-accredited law school with curricular requirements, or legal education in non-common law principles, admitted to practice law, and has LLM from ABA-accredited law school meeting curricular requirements"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f8d74aa6d7a9ad48"
+    },
+    {
+      "code": "CO",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "106c6b0c944bdc57"
+    },
+    {
+      "code": "CO",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "3 years / 5 years",
+        "maxAgeMonths": [36, 60],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ed6be7b0fa4a495b"
+    },
+    {
+      "code": "CO",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "697828115a4a570f"
+    },
+    {
+      "code": "CO",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "3cf021561e26093b"
+    },
+    {
+      "code": "CO",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "3cf021561e26093b"
+    },
+    {
+      "code": "CT",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2017"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "CT",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7abfde800b0c9f8a"
+    },
+    {
+      "code": "CT",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": [],
+        "seeRemarks": true
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "fe7541e256bc0f23"
+    },
+    {
+      "code": "CT",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at an ABA-approved law school",
+          "determination of educational equivalency"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d3a04cfcd0989657"
+    },
+    {
+      "code": "CT",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 10",
+        "yearsRequired": 5,
+        "yearsWindow": 10,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7e1d99280f40ed56"
+    },
+    {
+      "code": "CT",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 266,
+        "minimumScoreLabel": "266",
+        "maxAge": "5 years",
+        "maxAgeMonths": [60],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "CT",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "a90705ed95094294"
+    },
+    {
+      "code": "CT",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2026",
+        "minimumScore": 616,
+        "minimumScoreLabel": "616"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "CT",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "DC",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2016"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f4a35bc57266b526"
+    },
+    {
+      "code": "DC",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "1d0710c06aa0aef5"
+    },
+    {
+      "code": "DC",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": ["Specified number of hours at ABA-approved law school"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f68eb65b08c10bee"
+    },
+    {
+      "code": "DC",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at an ABA-approved law school",
+          "foreign law degree must meet certain requirements and must be evaluated by the jurisdiction"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "1d598353c40032f2"
+    },
+    {
+      "code": "DC",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3",
+        "yearsRequired": 3,
+        "yearsWindow": null,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record",
+          "private practice"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "bc23fa9c8cfb6706"
+    },
+    {
+      "code": "DC",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 266,
+        "minimumScoreLabel": "266",
+        "maxAge": "5 years",
+        "maxAgeMonths": [60],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f4a35bc57266b526"
+    },
+    {
+      "code": "DC",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": false,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "c5bb1a3946898fd7"
+    },
+    {
+      "code": "DC",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "February 2028",
+        "minimumScore": 616,
+        "minimumScoreLabel": "616"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-02",
+      "remarkFingerprint": "a69c7ddd945d4d99"
+    },
+    {
+      "code": "DC",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "a69c7ddd945d4d99"
+    },
+    {
+      "code": "DE",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": true,
+        "mee": false,
+        "mpt": true,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "bd85ec8583598691"
+    },
+    {
+      "code": "DE",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "1bb26b1ba68d8b6c"
+    },
+    {
+      "code": "DE",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": ["Bar admission in another state"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "DE",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": true
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7431a6fc1536c8c4"
+    },
+    {
+      "code": "DE",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "no",
+        "years": null,
+        "yearsRequired": null,
+        "yearsWindow": null,
+        "practiceIncludes": [],
+        "abaGraduateRequired": null,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "DE",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "bd85ec8583598691"
+    },
+    {
+      "code": "DE",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "DE",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "February 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-02",
+      "remarkFingerprint": "a5a925f8b9fc29c3"
+    },
+    {
+      "code": "DE",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "a5a925f8b9fc29c3"
+    },
+    {
+      "code": "FL",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": true,
+        "mee": false,
+        "mpt": false,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "8584aa7c9e06c612"
+    },
+    {
+      "code": "FL",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "c352c269456e02c1"
+    },
+    {
+      "code": "FL",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": true
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f326d435341f3b5e"
+    },
+    {
+      "code": "FL",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": true
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "2a52b62bce965e50"
+    },
+    {
+      "code": "FL",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "no",
+        "years": null,
+        "yearsRequired": null,
+        "yearsWindow": null,
+        "practiceIncludes": [],
+        "abaGraduateRequired": null,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "FL",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "8584aa7c9e06c612"
+    },
+    {
+      "code": "FL",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "3314900039441a03"
+    },
+    {
+      "code": "FL",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "5be90fac58d22b61"
+    },
+    {
+      "code": "FL",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2028"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "5be90fac58d22b61"
+    },
+    {
+      "code": "GA",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": true,
+        "mee": false,
+        "mpt": true,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d834d76dd84fd05e"
+    },
+    {
+      "code": "GA",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "GA",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "GA",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at an ABA-approved law school",
+          "practice of law in foreign jurisdiction"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7835214eedf5de45"
+    },
+    {
+      "code": "GA",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "GA",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d834d76dd84fd05e"
+    },
+    {
+      "code": "GA",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": true,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "648081d410e6b608"
+    },
+    {
+      "code": "GA",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "530159a789affb55"
+    },
+    {
+      "code": "GA",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "530159a789affb55"
+    },
+    {
+      "code": "GU",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": null,
+        "mee": null,
+        "mpt": null,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7cbe52a3f3fdc800"
+    },
+    {
+      "code": "GU",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ca707856fc819464"
+    },
+    {
+      "code": "GU",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Obtained an LLM from an ABA-approved law school"],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "GU",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": ["Obtained an LLM from an ABA-approved law school"],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "GU",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "limited",
+        "years": null,
+        "yearsRequired": null,
+        "yearsWindow": null,
+        "practiceIncludes": ["Gov't agency"],
+        "abaGraduateRequired": true,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "429136cb627b3485"
+    },
+    {
+      "code": "GU",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7cbe52a3f3fdc800"
+    },
+    {
+      "code": "GU",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "GU",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2026",
+        "minimumScore": 612,
+        "minimumScoreLabel": "612"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "6973f335fa521e31"
+    },
+    {
+      "code": "GU",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "6973f335fa521e31"
+    },
+    {
+      "code": "HI",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": true,
+        "mee": true,
+        "mpt": true,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9511c489b42e3657"
+    },
+    {
+      "code": "HI",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7ebe55e138661522"
+    },
+    {
+      "code": "HI",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": ["Bar admission in another state", "specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "44e9ec21628eb5b7"
+    },
+    {
+      "code": "HI",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Legal education in English common law",
+          "practice of law in foreign jurisdiction"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "878b955233b09e64"
+    },
+    {
+      "code": "HI",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "limited",
+        "years": null,
+        "yearsRequired": null,
+        "yearsWindow": null,
+        "practiceIncludes": ["Law teaching", "military"],
+        "abaGraduateRequired": true,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "01b52259598167f8"
+    },
+    {
+      "code": "HI",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9511c489b42e3657"
+    },
+    {
+      "code": "HI",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": false,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "e14c55c93b265608"
+    },
+    {
+      "code": "HI",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "bb9dbf18490dbc18"
+    },
+    {
+      "code": "IA",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2016"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9b9724a6b70eda38"
+    },
+    {
+      "code": "IA",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "IA",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "IA",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "IA",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "a5f637e5a78b3432"
+    },
+    {
+      "code": "IA",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": null,
+        "minimumScoreLabel": "260/266",
+        "maxAge": "2 years / 5 years",
+        "maxAgeMonths": [24, 60],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9b9724a6b70eda38"
+    },
+    {
+      "code": "IA",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": true,
+        "publishedStandards": false,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "IA",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2027",
+        "minimumScore": 610,
+        "minimumScoreLabel": "610"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2027-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "IA",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "ID",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2012"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7aaa97b951eef772"
+    },
+    {
+      "code": "ID",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "74b4d6965f80748c"
+    },
+    {
+      "code": "ID",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d9c95c4ec1408337"
+    },
+    {
+      "code": "ID",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "ID",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d6f724854fc9543a"
+    },
+    {
+      "code": "ID",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 266,
+        "minimumScoreLabel": "266",
+        "maxAge": "37 months",
+        "maxAgeMonths": [37],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7aaa97b951eef772"
+    },
+    {
+      "code": "ID",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": true,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "ID",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2026",
+        "minimumScore": 616,
+        "minimumScoreLabel": "616"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "ID",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "IL",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2019"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "de48ee71439487df"
+    },
+    {
+      "code": "IL",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "IL",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "IL",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Practice of law in foreign jurisdiction",
+          "determination of educational equivalency"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "c9d8f0b40ee0b9fb"
+    },
+    {
+      "code": "IL",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "cfddc26219e46f3b"
+    },
+    {
+      "code": "IL",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 266,
+        "minimumScoreLabel": "266",
+        "maxAge": "4 years",
+        "maxAgeMonths": [48],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "de48ee71439487df"
+    },
+    {
+      "code": "IL",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "2f633351656157c1"
+    },
+    {
+      "code": "IL",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "February 2028",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-02",
+      "remarkFingerprint": "433fb228eef8f228"
+    },
+    {
+      "code": "IL",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "433fb228eef8f228"
+    },
+    {
+      "code": "IN",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2021"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "IN",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "44106dbc35b73367"
+    },
+    {
+      "code": "IN",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": [],
+        "seeRemarks": true
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "6c1aeb19f4aea8b5"
+    },
+    {
+      "code": "IN",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Graduate degree from an ABA-approved law school in a program based on American law"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "023555eaac5b9d3d"
+    },
+    {
+      "code": "IN",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "IN",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 264,
+        "minimumScoreLabel": "264",
+        "maxAge": "5 years",
+        "maxAgeMonths": [60],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "IN",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "6a4e6e7f16d13b48"
+    },
+    {
+      "code": "IN",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": 614,
+        "minimumScoreLabel": "614"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "IN",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "KS",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2016"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "48d79f414b505646"
+    },
+    {
+      "code": "KS",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "61085225b52fa38d"
+    },
+    {
+      "code": "KS",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "KS",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "KS",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "KS",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 266,
+        "minimumScoreLabel": "266",
+        "maxAge": "60 months",
+        "maxAgeMonths": [60],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "48d79f414b505646"
+    },
+    {
+      "code": "KS",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d032327bf539f58a"
+    },
+    {
+      "code": "KS",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "242d73fa194772e5"
+    },
+    {
+      "code": "KS",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "242d73fa194772e5"
+    },
+    {
+      "code": "KY",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2021"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "823606c50ba0d0d0"
+    },
+    {
+      "code": "KY",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "see_remarks"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "c8f9557b9689fe12"
+    },
+    {
+      "code": "KY",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": [],
+        "seeRemarks": true
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "4a8fd014b30a7e4f"
+    },
+    {
+      "code": "KY",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Practice of law in foreign jurisdiction",
+          "determination of educational equivalency"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d757d9a27700f76f"
+    },
+    {
+      "code": "KY",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "923a778b7500cbb6"
+    },
+    {
+      "code": "KY",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 266,
+        "minimumScoreLabel": "266",
+        "maxAge": "5 years",
+        "maxAgeMonths": [60],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "823606c50ba0d0d0"
+    },
+    {
+      "code": "KY",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": true,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "a82eb51e84f9b127"
+    },
+    {
+      "code": "KY",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2027",
+        "minimumScore": 616,
+        "minimumScoreLabel": "616"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2027-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "KY",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "LA",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": false,
+        "mee": false,
+        "mpt": false,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "60dcd29f9c2b6217"
+    },
+    {
+      "code": "LA",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "70ba317a86f34dd2"
+    },
+    {
+      "code": "LA",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "LA",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at an American ABA-approved law school",
+          "determination of educational equivalency"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "4b45b32aa6ce6272"
+    },
+    {
+      "code": "LA",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "no",
+        "years": null,
+        "yearsRequired": null,
+        "yearsWindow": null,
+        "practiceIncludes": [],
+        "abaGraduateRequired": null,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "LA",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "60dcd29f9c2b6217"
+    },
+    {
+      "code": "LA",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": true
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MA",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2018"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "5ececc0777e65a57"
+    },
+    {
+      "code": "MA",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d93959fad296cda5"
+    },
+    {
+      "code": "MA",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved in-state law school"],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "aca047c594ec37bc"
+    },
+    {
+      "code": "MA",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at an ABA-approved law school",
+          "determination of educational equivalency"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "e88bc423558f6c20"
+    },
+    {
+      "code": "MA",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "c90eb872e4a6ec9a"
+    },
+    {
+      "code": "MA",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "5 years",
+        "maxAgeMonths": [60],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "5ececc0777e65a57"
+    },
+    {
+      "code": "MA",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "30bb2ee981bbdad1"
+    },
+    {
+      "code": "MA",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "6b7da2cfe33f7194"
+    },
+    {
+      "code": "MA",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "6b7da2cfe33f7194"
+    },
+    {
+      "code": "MD",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2019"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "4c19c6eef376cba6"
+    },
+    {
+      "code": "MD",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "dce2b5ef1246f5ae"
+    },
+    {
+      "code": "MD",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [],
+        "additional": ["Bar admission in another state"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "a0d0c106543f478e"
+    },
+    {
+      "code": "MD",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at an ABA-approved law school",
+          "admission in another US jurisdiction"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "444b9e27b2e5fdda"
+    },
+    {
+      "code": "MD",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5 or 10 total",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "930209ece42af9cb"
+    },
+    {
+      "code": "MD",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 266,
+        "minimumScoreLabel": "266",
+        "maxAge": "3 years",
+        "maxAgeMonths": [36],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "4c19c6eef376cba6"
+    },
+    {
+      "code": "MD",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9c7fc9ce427e34b1"
+    },
+    {
+      "code": "MD",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2026",
+        "minimumScore": 616,
+        "minimumScoreLabel": "616"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "02a810ea0dd1ab99"
+    },
+    {
+      "code": "MD",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "02a810ea0dd1ab99"
+    },
+    {
+      "code": "ME",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2017"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "b2788d1827dae875"
+    },
+    {
+      "code": "ME",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ab8a9194090b5fe0"
+    },
+    {
+      "code": "ME",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [
+          "Non-ABA-approved out-of-state law school",
+          "law office study",
+          "correspondence law school",
+          "online law school"
+        ],
+        "additional": ["Bar admission in another state", "specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f9fb9510734cfb16"
+    },
+    {
+      "code": "ME",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Practice of law in foreign jurisdiction",
+          "determination of educational equivalency"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "5ee149f6142ce32e"
+    },
+    {
+      "code": "ME",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "1b6516f4a19f2bb4"
+    },
+    {
+      "code": "ME",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "3 years",
+        "maxAgeMonths": [36],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "b2788d1827dae875"
+    },
+    {
+      "code": "ME",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": false,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "5cede6c1a4ef0b07"
+    },
+    {
+      "code": "ME",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "ME",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MI",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2023"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "1ade23555830f41c"
+    },
+    {
+      "code": "MI",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "0ac2e7b491195d36"
+    },
+    {
+      "code": "MI",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": [],
+        "seeRemarks": true
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "8f11c791063bc1dd"
+    },
+    {
+      "code": "MI",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MI",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MI",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 268,
+        "minimumScoreLabel": "268",
+        "maxAge": "3 years",
+        "maxAgeMonths": [36],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "1ade23555830f41c"
+    },
+    {
+      "code": "MI",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "61cbeb2ef767f713"
+    },
+    {
+      "code": "MI",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MI",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MN",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2014"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MN",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "89a61ca7f49cc14e"
+    },
+    {
+      "code": "MN",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [
+          "Non-ABA-approved out-of-state law school",
+          "correspondence law school",
+          "online law school"
+        ],
+        "additional": ["Bar admission in another state", "specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "5710a8f98c58b1b9"
+    },
+    {
+      "code": "MN",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": ["Admission and years of practice"],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ced4e4f1be2b0003"
+    },
+    {
+      "code": "MN",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f1eebb2461e13bbb"
+    },
+    {
+      "code": "MN",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 260,
+        "minimumScoreLabel": "260",
+        "maxAge": "36 months",
+        "maxAgeMonths": [36],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MN",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "86b9531e9e44c7ff"
+    },
+    {
+      "code": "MN",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2027",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2027-07",
+      "remarkFingerprint": "7fa919d71c7f4127"
+    },
+    {
+      "code": "MN",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "7fa919d71c7f4127"
+    },
+    {
+      "code": "MO",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2011"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ee34294af988d3b1"
+    },
+    {
+      "code": "MO",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "299ca4280f887225"
+    },
+    {
+      "code": "MO",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": [
+          "Specified number of hours at ABA-approved law school",
+          "bar admission in another state",
+          "specified number of years of practice"
+        ],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "840d8497ffbdbba9"
+    },
+    {
+      "code": "MO",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at an ABA-approved law school",
+          "practice of law in foreign jurisdiction",
+          "admission in another US jurisdiction"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "c2da2b008e7392bb"
+    },
+    {
+      "code": "MO",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 10",
+        "yearsRequired": 5,
+        "yearsWindow": 10,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "6792510d3e07fb94"
+    },
+    {
+      "code": "MO",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 260,
+        "minimumScoreLabel": "260",
+        "maxAge": "5 years",
+        "maxAgeMonths": [60],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ee34294af988d3b1"
+    },
+    {
+      "code": "MO",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ec595e6c445b5b2f"
+    },
+    {
+      "code": "MO",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2026",
+        "minimumScore": 610,
+        "minimumScoreLabel": "610"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "e707fdb3a1a6ffe5"
+    },
+    {
+      "code": "MO",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "e707fdb3a1a6ffe5"
+    },
+    {
+      "code": "MP",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": null,
+        "mee": null,
+        "mpt": null,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "1850537cae56b185"
+    },
+    {
+      "code": "MP",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "a68eaad0e28fbc5c"
+    },
+    {
+      "code": "MP",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MP",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MP",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "limited",
+        "years": null,
+        "yearsRequired": null,
+        "yearsWindow": null,
+        "practiceIncludes": ["Gov't agency"],
+        "abaGraduateRequired": true,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "a9b0e62cc2454933"
+    },
+    {
+      "code": "MP",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "1850537cae56b185"
+    },
+    {
+      "code": "MP",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": false,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9405d4eb65c10bcd"
+    },
+    {
+      "code": "MP",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2026",
+        "minimumScore": 615,
+        "minimumScoreLabel": "615"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "b89bbab41cee819b"
+    },
+    {
+      "code": "MP",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "b89bbab41cee819b"
+    },
+    {
+      "code": "MS",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": true,
+        "mee": true,
+        "mpt": true,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f9973f8e32192325"
+    },
+    {
+      "code": "MS",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9504df4f1fc7f8e9"
+    },
+    {
+      "code": "MS",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MS",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MS",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5",
+        "yearsRequired": 5,
+        "yearsWindow": null,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": null,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ffb47f74891566ad"
+    },
+    {
+      "code": "MS",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f9973f8e32192325"
+    },
+    {
+      "code": "MS",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": true,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "13ff01d4ef710c78"
+    },
+    {
+      "code": "MS",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MS",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MT",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2013"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "cbd417d87d8a33bb"
+    },
+    {
+      "code": "MT",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "31e8685c093e04cb"
+    },
+    {
+      "code": "MT",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MT",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MT",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MT",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 266,
+        "minimumScoreLabel": "266",
+        "maxAge": "3 years",
+        "maxAgeMonths": [36],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "cbd417d87d8a33bb"
+    },
+    {
+      "code": "MT",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": true,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "b70e36decf8945e2"
+    },
+    {
+      "code": "MT",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "February 2028",
+        "minimumScore": 616,
+        "minimumScoreLabel": "616"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-02",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "MT",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NC",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2019"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "54b10d6f33c4ea3e"
+    },
+    {
+      "code": "NC",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "76a8d32ac912e739"
+    },
+    {
+      "code": "NC",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": ["Bar admission in another state"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "c72640c1f57f3bae"
+    },
+    {
+      "code": "NC",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": ["Admission in another US jurisdiction"],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "15ec77988e9c1050"
+    },
+    {
+      "code": "NC",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "4 of past 6",
+        "yearsRequired": 4,
+        "yearsWindow": 6,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NC",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "3 years",
+        "maxAgeMonths": [36],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "54b10d6f33c4ea3e"
+    },
+    {
+      "code": "NC",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NC",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "f1f2937e3c0c40e6"
+    },
+    {
+      "code": "NC",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "f1f2937e3c0c40e6"
+    },
+    {
+      "code": "ND",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2011"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "784b1987de3d9409"
+    },
+    {
+      "code": "ND",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "dc81c9b6f1a17ab6"
+    },
+    {
+      "code": "ND",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "49bb3d24ee977f81"
+    },
+    {
+      "code": "ND",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "ND",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "4 of past 5",
+        "yearsRequired": 4,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "55764a54417cad63"
+    },
+    {
+      "code": "ND",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 260,
+        "minimumScoreLabel": "260",
+        "maxAge": "2 years / 5 years",
+        "maxAgeMonths": [24, 60],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "784b1987de3d9409"
+    },
+    {
+      "code": "ND",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": true
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "8825714e872ac9b6"
+    },
+    {
+      "code": "ND",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2027",
+        "minimumScore": 610,
+        "minimumScoreLabel": "610"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2027-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "ND",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NE",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2013"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "b4cbb4a20f0ea74c"
+    },
+    {
+      "code": "NE",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "e1a1e23f8da3b1e7"
+    },
+    {
+      "code": "NE",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "77d1d829dc1c25db"
+    },
+    {
+      "code": "NE",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NE",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "0a850067259a0a7a"
+    },
+    {
+      "code": "NE",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "5 years",
+        "maxAgeMonths": [60],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "b4cbb4a20f0ea74c"
+    },
+    {
+      "code": "NE",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ed9ec2e67e11f18a"
+    },
+    {
+      "code": "NE",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2027",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2027-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NE",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NH",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2014"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7e5b9d4308e0f5d0"
+    },
+    {
+      "code": "NH",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NH",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "649b882b11cac4ca"
+    },
+    {
+      "code": "NH",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Legal education in English common law",
+          "determination of educational equivalency"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "405128bd2915bf4e"
+    },
+    {
+      "code": "NH",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7 / past 3",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "3e2ad7771ba76ea7"
+    },
+    {
+      "code": "NH",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "3 years / 5 years",
+        "maxAgeMonths": [36, 60],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7e5b9d4308e0f5d0"
+    },
+    {
+      "code": "NH",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NH",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NH",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NJ",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2017"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NJ",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9401378f4e2aa962"
+    },
+    {
+      "code": "NJ",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NJ",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NJ",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "97cc940db0a7e392"
+    },
+    {
+      "code": "NJ",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 266,
+        "minimumScoreLabel": "266",
+        "maxAge": "36 months",
+        "maxAgeMonths": [36],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NJ",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NJ",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NJ",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NM",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2016"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "bac7c4eb6c8a28a7"
+    },
+    {
+      "code": "NM",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NM",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [
+          "Non-ABA-approved out-of-state law school",
+          "correspondence law school",
+          "online law school"
+        ],
+        "additional": ["Bar admission in another state", "specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f40aaa3f0ba021a9"
+    },
+    {
+      "code": "NM",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Admission and practice in another US jurisdiction for four of the preceding six years prior to the filing date of the application"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "87275aace286fe01"
+    },
+    {
+      "code": "NM",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NM",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 260,
+        "minimumScoreLabel": "260",
+        "maxAge": "60 months",
+        "maxAgeMonths": [60],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "bac7c4eb6c8a28a7"
+    },
+    {
+      "code": "NM",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NM",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2027",
+        "minimumScore": 610,
+        "minimumScoreLabel": "610"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2027-07",
+      "remarkFingerprint": "ec54e0c611e309d9"
+    },
+    {
+      "code": "NM",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "ec54e0c611e309d9"
+    },
+    {
+      "code": "NV",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": false,
+        "mee": false,
+        "mpt": false,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "aa5a6b1253cd83ca"
+    },
+    {
+      "code": "NV",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7dfb1fd4da7a0779"
+    },
+    {
+      "code": "NV",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [
+          "Non-ABA-approved out-of-state law school",
+          "law school that achieved ABA approval within 3 years after graduation",
+          "LLM from an ABA-approved law school"
+        ],
+        "additional": [
+          "Certification by the Committee on Functional Equivalency",
+          "for non-ABA graduates, bar admission in another state, specified number of years of practice"
+        ],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "461a73704e5021a7"
+    },
+    {
+      "code": "NV",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Legal education in English common law, determination of educational equivalency, practice of law in foreign jurisdiction (one pathway)",
+          "LLM from an ABA-approved law school."
+        ],
+        "llmAlone": null,
+        "seeRemarks": true
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NV",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "no",
+        "years": null,
+        "yearsRequired": null,
+        "yearsWindow": null,
+        "practiceIncludes": [],
+        "abaGraduateRequired": null,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NV",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "aa5a6b1253cd83ca"
+    },
+    {
+      "code": "NV",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "NY",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2016"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "73fc4ee6a05f5e1c"
+    },
+    {
+      "code": "NY",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7a52ac9dd4dd4532"
+    },
+    {
+      "code": "NY",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school", "law office study"],
+        "additional": ["Bar admission in another state", "specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "b1f600da489ec6d2"
+    },
+    {
+      "code": "NY",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at an ABA-approved law school",
+          "determination of educational equivalency"
+        ],
+        "llmAlone": true,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "a08028ee8d0d6116"
+    },
+    {
+      "code": "NY",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "04ce8149ab5424f3"
+    },
+    {
+      "code": "NY",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 266,
+        "minimumScoreLabel": "266",
+        "maxAge": "3 years",
+        "maxAgeMonths": [36],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "73fc4ee6a05f5e1c"
+    },
+    {
+      "code": "NY",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": false,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "89eac91f5c061fc9"
+    },
+    {
+      "code": "NY",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "4092621332670546"
+    },
+    {
+      "code": "NY",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2028"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "4092621332670546"
+    },
+    {
+      "code": "OH",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2021"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d1d5bd7af1d67a3a"
+    },
+    {
+      "code": "OH",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "OH",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": [],
+        "seeRemarks": true
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "2d7f2c22a9f71057"
+    },
+    {
+      "code": "OH",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at an ABA-approved law school",
+          "determination of educational equivalency"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "42e940a5a7695dbe"
+    },
+    {
+      "code": "OH",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record",
+          "private practice"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f3e7844a2503bfe1"
+    },
+    {
+      "code": "OH",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "5 years",
+        "maxAgeMonths": [60],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d1d5bd7af1d67a3a"
+    },
+    {
+      "code": "OH",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": true,
+        "publishedStandards": true,
+        "studentRegistration": true
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "e2c3d5ee6e7474c3"
+    },
+    {
+      "code": "OH",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "OH",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "November 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-11",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "OK",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2021"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "35806c6ee454aa9a"
+    },
+    {
+      "code": "OK",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "2e63ddd18272ede5"
+    },
+    {
+      "code": "OK",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "OK",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "OK",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "88e4445e546445f3"
+    },
+    {
+      "code": "OK",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 260,
+        "minimumScoreLabel": "260",
+        "maxAge": "3 years",
+        "maxAgeMonths": [36],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "35806c6ee454aa9a"
+    },
+    {
+      "code": "OK",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": false,
+        "studentRegistration": true
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "OK",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2027",
+        "minimumScore": 616,
+        "minimumScoreLabel": "616"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2027-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "OK",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "OR",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2017"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ae69b5b44d619559"
+    },
+    {
+      "code": "OR",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "8ab32b1681032d00"
+    },
+    {
+      "code": "OR",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [
+          "Non-ABA-approved out-of-state law school",
+          "correspondence law school",
+          "online law school"
+        ],
+        "additional": ["Bar admission in another state", "specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "43ac2a200a4a33b5"
+    },
+    {
+      "code": "OR",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Legal education in a country with similar admission requirements",
+          "membership in foreign jurisdiction where the Common Law of England exists as a basis of its jurisprudence, or membership in US jurisdiction after having passed bar exam in any US jurisdiction",
+          "determination of education equivalency"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "c13d629179729045"
+    },
+    {
+      "code": "OR",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "2 of past 4",
+        "yearsRequired": 2,
+        "yearsWindow": 4,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "aeca8b2ccd4b9dd6"
+    },
+    {
+      "code": "OR",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "36 months",
+        "maxAgeMonths": [36],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ae69b5b44d619559"
+    },
+    {
+      "code": "OR",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "968bf69e6ca2a22a"
+    },
+    {
+      "code": "OR",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2026",
+        "minimumScore": null,
+        "minimumScoreLabel": "615/620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "e7dd665cd4e42a85"
+    },
+    {
+      "code": "OR",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "e7dd665cd4e42a85"
+    },
+    {
+      "code": "PA",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2022"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "bf58f00bf6218398"
+    },
+    {
+      "code": "PA",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "PA",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": ["Bar admission in another state", "specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "fc5d327972e67ca2"
+    },
+    {
+      "code": "PA",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at an ABA-approved law school",
+          "practice of law in foreign jurisdiction"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "c6ef4a6184920b10"
+    },
+    {
+      "code": "PA",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "c74594524d0e8010"
+    },
+    {
+      "code": "PA",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "30 months",
+        "maxAgeMonths": [30],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "bf58f00bf6218398"
+    },
+    {
+      "code": "PA",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": false,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "5296e46c18c77139"
+    },
+    {
+      "code": "PA",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "82c01a998cc5b5a6"
+    },
+    {
+      "code": "PA",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "82c01a998cc5b5a6"
+    },
+    {
+      "code": "PR",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": false,
+        "mee": false,
+        "mpt": false,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "92e1de4fbc790ca7"
+    },
+    {
+      "code": "PR",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "not_required"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "PR",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved in-state law school"],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "425e2809d0dad8eb"
+    },
+    {
+      "code": "PR",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "c8147049628f8837"
+    },
+    {
+      "code": "PR",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "no",
+        "years": null,
+        "yearsRequired": null,
+        "yearsWindow": null,
+        "practiceIncludes": [],
+        "abaGraduateRequired": null,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "PR",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "92e1de4fbc790ca7"
+    },
+    {
+      "code": "PR",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": false,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "2e95b53c6ee3c7e5"
+    },
+    {
+      "code": "PW",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": null,
+        "mee": null,
+        "mpt": null,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "cf57aa5356d7dfce"
+    },
+    {
+      "code": "PW",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "8148672eb6939fb0"
+    },
+    {
+      "code": "PW",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "PW",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7b15de4b49bec732"
+    },
+    {
+      "code": "PW",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "limited",
+        "years": null,
+        "yearsRequired": null,
+        "yearsWindow": null,
+        "practiceIncludes": ["Gov't agency"],
+        "abaGraduateRequired": false,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "0749ddccf932d312"
+    },
+    {
+      "code": "PW",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "cf57aa5356d7dfce"
+    },
+    {
+      "code": "PW",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": true,
+        "publishedStandards": false,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "21464031fb3589db"
+    },
+    {
+      "code": "PW",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2026",
+        "minimumScore": 612,
+        "minimumScoreLabel": "612"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "6046f2b86ede1b10"
+    },
+    {
+      "code": "PW",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "6046f2b86ede1b10"
+    },
+    {
+      "code": "RI",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2019"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "98c9ca3d1b3bb23a"
+    },
+    {
+      "code": "RI",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "192c23a912615940"
+    },
+    {
+      "code": "RI",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": ["Bar admission in another state", "specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "18168aa82d4dae6f"
+    },
+    {
+      "code": "RI",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": ["Admission in another US jurisdiction"],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "df8be85515ee9cf8"
+    },
+    {
+      "code": "RI",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "no",
+        "years": null,
+        "yearsRequired": null,
+        "yearsWindow": null,
+        "practiceIncludes": [],
+        "abaGraduateRequired": null,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "RI",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "2 years",
+        "maxAgeMonths": [24],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "98c9ca3d1b3bb23a"
+    },
+    {
+      "code": "RI",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": true,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "a2748620f9d32948"
+    },
+    {
+      "code": "RI",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "RI",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "SC",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2017"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "22e1cd13e1714ceb"
+    },
+    {
+      "code": "SC",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f17e97dcce95cc72"
+    },
+    {
+      "code": "SC",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "SC",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": true,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "SC",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "limited",
+        "years": null,
+        "yearsRequired": null,
+        "yearsWindow": null,
+        "practiceIncludes": ["Law teaching"],
+        "abaGraduateRequired": true,
+        "reciprocity": null
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "65f7e5e8db7a3133"
+    },
+    {
+      "code": "SC",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 266,
+        "minimumScoreLabel": "266",
+        "maxAge": "3 years",
+        "maxAgeMonths": [36],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "22e1cd13e1714ceb"
+    },
+    {
+      "code": "SC",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "SC",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "SC",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "SD",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": true,
+        "mee": true,
+        "mpt": true,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7fe4cf502576b724"
+    },
+    {
+      "code": "SD",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "5bc97c7ae9b2a06b"
+    },
+    {
+      "code": "SD",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "SD",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": ["Admission in another US jurisdiction"],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "289f8f5589115ee6"
+    },
+    {
+      "code": "SD",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Gov't agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record",
+          "sole practitioner",
+          "member of law firm"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "SD",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7fe4cf502576b724"
+    },
+    {
+      "code": "SD",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "88bf452f5ce60c16"
+    },
+    {
+      "code": "SD",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2027",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2027-07",
+      "remarkFingerprint": "a3962ede6f9da204"
+    },
+    {
+      "code": "SD",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "a3962ede6f9da204"
+    },
+    {
+      "code": "TN",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2019"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "8f3ca1a6072badeb"
+    },
+    {
+      "code": "TN",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "dc2ee1f6315fe482"
+    },
+    {
+      "code": "TN",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [],
+        "additional": [
+          "For graduates of state-approved law schools, passage of the bar exam in that state is required"
+        ],
+        "seeRemarks": true
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "55040b9fca6f0acb"
+    },
+    {
+      "code": "TN",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional in-person education at a US law school approved by an Approved Accreditor or practice of law in a US or foreign jurisdiction",
+          "all applicants with foreign education require a determination of educational equivalency"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "df78da1c5ad1be6a"
+    },
+    {
+      "code": "TN",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of the 5 years preceding the date of the application",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [],
+        "abaGraduateRequired": false,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "a26c749a1a22c537"
+    },
+    {
+      "code": "TN",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "3 years",
+        "maxAgeMonths": [36],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "8f3ca1a6072badeb"
+    },
+    {
+      "code": "TN",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": false,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d00ba3bda5a9a467"
+    },
+    {
+      "code": "TN",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2027",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2027-07",
+      "remarkFingerprint": "809cef7bdc961c7e"
+    },
+    {
+      "code": "TN",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "809cef7bdc961c7e"
+    },
+    {
+      "code": "TX",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2021"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d196063d9bc68818"
+    },
+    {
+      "code": "TX",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "TX",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Court-approved law school", "certain unapproved law school"],
+        "additional": [
+          "None for Court-approved schools",
+          "for unapproved schools, admission in another state, specified number of years in practice"
+        ],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "651484a6bc2ac784"
+    },
+    {
+      "code": "TX",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at a Court-approved law school, practice of law in foreign jurisdiction or a US jurisdiction"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "81d3499e77a9feec"
+    },
+    {
+      "code": "TX",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "active-duty judge advocate",
+          "law firm",
+          "private practice",
+          "in-house corporate",
+          "judicial court of record",
+          "state or federal law clerk"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "TX",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "5 years",
+        "maxAgeMonths": [60],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d196063d9bc68818"
+    },
+    {
+      "code": "TX",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": true
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7687f8ab80732a2e"
+    },
+    {
+      "code": "TX",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "d5fa273fb1bfa2af"
+    },
+    {
+      "code": "TX",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "d5fa273fb1bfa2af"
+    },
+    {
+      "code": "UT",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "February 2013"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "4b9e95293c3a1c5b"
+    },
+    {
+      "code": "UT",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "UT",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": ["Bar admission in another state", "specified number of years of practice"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "5fea73f1fc21bd45"
+    },
+    {
+      "code": "UT",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Legal education in English common law",
+          "additional education at an ABA-approved law school",
+          "practice of law in common law jurisdiction"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f865c5b274baedde"
+    },
+    {
+      "code": "UT",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "UT",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 260,
+        "minimumScoreLabel": "260",
+        "maxAge": "36 months",
+        "maxAgeMonths": [36],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "4b9e95293c3a1c5b"
+    },
+    {
+      "code": "UT",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": true,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "bf6f5d5d149d001e"
+    },
+    {
+      "code": "UT",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "fefe485b864271d7"
+    },
+    {
+      "code": "UT",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "fefe485b864271d7"
+    },
+    {
+      "code": "VA",
+      "field": "exam_format",
+      "value": {
+        "format": "non_ube",
+        "mbe": true,
+        "mee": false,
+        "mpt": false,
+        "local": true
+      },
+      "source": "chart-9",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9ac5fde310db63b9"
+    },
+    {
+      "code": "VA",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-10",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "bd5076ecc7571f0a"
+    },
+    {
+      "code": "VA",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [
+          "Law office study",
+          "completed all degree requirements from a non-ABA-approved law school and obtained an LLM from an ABA-approved law school"
+        ],
+        "additional": ["Bar admission in another state"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "VA",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Obtained an LLM from an ABA-approved law school and been admitted to the court of last resort in any state or territory of the US or the District of Columbia"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "VA",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Private practice",
+          "corporate counsel",
+          "government practice",
+          "state or federal judge",
+          "state or federal law clerk",
+          "active-duty judge advocate"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7c18f9b22c097d05"
+    },
+    {
+      "code": "VA",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": false,
+        "reason": "not_ube"
+      },
+      "source": "chart-9",
+      "alsoSources": ["chart-5"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9ac5fde310db63b9"
+    },
+    {
+      "code": "VA",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "c7e5596ae55459d0"
+    },
+    {
+      "code": "VA",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "e63f57272c63b0ef"
+    },
+    {
+      "code": "VA",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2028"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "e63f57272c63b0ef"
+    },
+    {
+      "code": "VI",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2017"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d99c94669e6fead5"
+    },
+    {
+      "code": "VI",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "ea474ba46d806abc"
+    },
+    {
+      "code": "VI",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "VI",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "VI",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "0919a2fef0f4db3e"
+    },
+    {
+      "code": "VI",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 266,
+        "minimumScoreLabel": "266",
+        "maxAge": "3 years",
+        "maxAgeMonths": [36],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d99c94669e6fead5"
+    },
+    {
+      "code": "VI",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": false,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "9ece149bda271a6e"
+    },
+    {
+      "code": "VI",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2026",
+        "minimumScore": 616,
+        "minimumScoreLabel": "616"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "4b0667f0593af71a"
+    },
+    {
+      "code": "VI",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "4b0667f0593af71a"
+    },
+    {
+      "code": "VT",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2016"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "4b38a176a7fff293"
+    },
+    {
+      "code": "VT",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "05ee5cdfcc370470"
+    },
+    {
+      "code": "VT",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [
+          "Non-ABA-approved out-of-state law school",
+          "law office study",
+          "correspondence law school",
+          "online law school"
+        ],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "4179c5a916360ae0"
+    },
+    {
+      "code": "VT",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Legal education in English common law, determination of educational equivalency, admission to and good standing in bar of foreign jurisdiction where applicant went to law school"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "6e48889e5cd2e9f9"
+    },
+    {
+      "code": "VT",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 10 / past 3",
+        "yearsRequired": 5,
+        "yearsWindow": 10,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record",
+          "judicial clerkship",
+          "arbitrator/mediator"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "72b3c1593e442254"
+    },
+    {
+      "code": "VT",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "5 years",
+        "maxAgeMonths": [60],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "4b38a176a7fff293"
+    },
+    {
+      "code": "VT",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "37577c33058fd8e5"
+    },
+    {
+      "code": "VT",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2027",
+        "minimumScore": 620,
+        "minimumScoreLabel": "620"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2027-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "VT",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "WA",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2013"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "bc0567b856cca54e"
+    },
+    {
+      "code": "WA",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "108b6be9fdadd5a3"
+    },
+    {
+      "code": "WA",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [
+          "Non-ABA-approved in-state law school",
+          "non-ABA-approved out-of-state law school",
+          "law office study"
+        ],
+        "additional": ["Specified number of hours at ABA-approved law school"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "a0e21479519faf29"
+    },
+    {
+      "code": "WA",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Additional education at an ABA-approved law school",
+          "practice of law in foreign jurisdiction"
+        ],
+        "llmAlone": true,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "95af0529f8bb946a"
+    },
+    {
+      "code": "WA",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "1 of past 3",
+        "yearsRequired": 1,
+        "yearsWindow": 3,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "f40bb656545d85c3"
+    },
+    {
+      "code": "WA",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 260,
+        "minimumScoreLabel": "260",
+        "maxAge": "40 months",
+        "maxAgeMonths": [40],
+        "concurrent": true
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "bc0567b856cca54e"
+    },
+    {
+      "code": "WA",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": true,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "169146fc3911ee34"
+    },
+    {
+      "code": "WA",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2026",
+        "minimumScore": 610,
+        "minimumScoreLabel": "610"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "6a3d132f29699525"
+    },
+    {
+      "code": "WA",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "6a3d132f29699525"
+    },
+    {
+      "code": "WI",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2026"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "52bcaa535622a15d"
+    },
+    {
+      "code": "WI",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "not_required"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d5cc35cc84dc1692"
+    },
+    {
+      "code": "WI",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": ["Non-ABA-approved out-of-state law school"],
+        "additional": ["Bar admission in another state"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "6e373bcf420451b9"
+    },
+    {
+      "code": "WI",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Legal education in English common law",
+          "additional education at an ABA-approved law school",
+          "practice of law in foreign jurisdiction",
+          "determination of educational equivalency"
+        ],
+        "llmAlone": true,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "49fddbacca400100"
+    },
+    {
+      "code": "WI",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "3 of past 5",
+        "yearsRequired": 3,
+        "yearsWindow": 5,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "4c06d1962d57cc5e"
+    },
+    {
+      "code": "WI",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 260,
+        "minimumScoreLabel": "260",
+        "maxAge": "36 months",
+        "maxAgeMonths": [36],
+        "concurrent": null
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "52bcaa535622a15d"
+    },
+    {
+      "code": "WI",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": false,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d78da8c9300bf54a"
+    },
+    {
+      "code": "WI",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "WI",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "WV",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2017"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "b31de7174eca1fad"
+    },
+    {
+      "code": "WV",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "6fc312a70fdeaace"
+    },
+    {
+      "code": "WV",
+      "field": "education",
+      "value": {
+        "abaOnly": false,
+        "alternatives": [
+          "Non-ABA-approved in-state law school",
+          "non-ABA-approved out-of-state law school",
+          "law office study"
+        ],
+        "additional": ["Bar admission in another state"],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "6c8ac2abe4ccf098"
+    },
+    {
+      "code": "WV",
+      "field": "foreign_education",
+      "value": {
+        "eligible": true,
+        "requirements": [
+          "Legal education in English common law",
+          "additional education at an ABA-approved law school",
+          "determination of educational equivalency"
+        ],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "e2bb721494e6e216"
+    },
+    {
+      "code": "WV",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "military",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": false,
+        "reciprocity": true
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "31e14574158a013b"
+    },
+    {
+      "code": "WV",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "3 years",
+        "maxAgeMonths": [36],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "b31de7174eca1fad"
+    },
+    {
+      "code": "WV",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": false,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "d0ca95d3c0993918"
+    },
+    {
+      "code": "WV",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2028",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2028-07",
+      "remarkFingerprint": "e9475f774c270ca5"
+    },
+    {
+      "code": "WV",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": "e9475f774c270ca5"
+    },
+    {
+      "code": "WY",
+      "field": "exam_format",
+      "value": {
+        "format": "ube",
+        "firstUbe": "July 2013"
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7ee4a09bd93a3308"
+    },
+    {
+      "code": "WY",
+      "field": "mpre_validity",
+      "value": {
+        "rule": "no_time_limit"
+      },
+      "source": "chart-6",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "b960b68183fce570"
+    },
+    {
+      "code": "WY",
+      "field": "education",
+      "value": {
+        "abaOnly": true,
+        "alternatives": [],
+        "additional": [],
+        "seeRemarks": false
+      },
+      "source": "chart-3",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "WY",
+      "field": "foreign_education",
+      "value": {
+        "eligible": false,
+        "requirements": [],
+        "llmAlone": false,
+        "seeRemarks": false
+      },
+      "source": "chart-4",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": null
+    },
+    {
+      "code": "WY",
+      "field": "admission_on_motion",
+      "value": {
+        "offered": "yes",
+        "years": "5 of past 7",
+        "yearsRequired": 5,
+        "yearsWindow": 7,
+        "practiceIncludes": [
+          "Law teaching",
+          "government agency",
+          "in-house corporate",
+          "judicial court of record"
+        ],
+        "abaGraduateRequired": true,
+        "reciprocity": false
+      },
+      "source": "chart-14",
+      "alsoSources": ["chart-15"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "2e0d9fbdf9369739"
+    },
+    {
+      "code": "WY",
+      "field": "ube_transfer",
+      "value": {
+        "accepts": true,
+        "minimumScore": 270,
+        "minimumScoreLabel": "270",
+        "maxAge": "3 years / 5 years",
+        "maxAgeMonths": [36, 60],
+        "concurrent": false
+      },
+      "source": "chart-5",
+      "alsoSources": [],
+      "effectiveMonth": null,
+      "remarkFingerprint": "7ee4a09bd93a3308"
+    },
+    {
+      "code": "WY",
+      "field": "character_fitness",
+      "value": {
+        "separateEntity": true,
+        "approvedBeforeExam": false,
+        "publishedStandards": true,
+        "studentRegistration": false
+      },
+      "source": "chart-2",
+      "alsoSources": ["chart-1"],
+      "effectiveMonth": null,
+      "remarkFingerprint": "680570af38d2ccbe"
+    },
+    {
+      "code": "WY",
+      "field": "nextgen_exam",
+      "value": {
+        "firstAdministration": "July 2027",
+        "minimumScore": null,
+        "minimumScoreLabel": null
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2027-07",
+      "remarkFingerprint": null
+    },
+    {
+      "code": "WY",
+      "field": "nextgen_transfer",
+      "value": {
+        "acceptsFrom": "July 2026"
+      },
+      "source": "chart-17",
+      "alsoSources": [],
+      "effectiveMonth": "2026-07",
+      "remarkFingerprint": null
+    }
+  ],
+  "gaps": [
+    {
+      "code": "AR",
+      "field": "nextgen_exam",
+      "reason": "Not listed in NCBE Chart 17 (NextGen bar exam jurisdictions)."
+    },
+    {
+      "code": "AR",
+      "field": "nextgen_transfer",
+      "reason": "Not listed in NCBE Chart 17 (NextGen bar exam jurisdictions)."
+    },
+    {
+      "code": "HI",
+      "field": "nextgen_transfer",
+      "reason": "NCBE Chart 17 shows no date (—)."
+    },
+    {
+      "code": "LA",
+      "field": "nextgen_exam",
+      "reason": "Not listed in NCBE Chart 17 (NextGen bar exam jurisdictions)."
+    },
+    {
+      "code": "LA",
+      "field": "nextgen_transfer",
+      "reason": "Not listed in NCBE Chart 17 (NextGen bar exam jurisdictions)."
+    },
+    {
+      "code": "NV",
+      "field": "nextgen_exam",
+      "reason": "Not listed in NCBE Chart 17 (NextGen bar exam jurisdictions)."
+    },
+    {
+      "code": "NV",
+      "field": "nextgen_transfer",
+      "reason": "Not listed in NCBE Chart 17 (NextGen bar exam jurisdictions)."
+    },
+    {
+      "code": "PR",
+      "field": "nextgen_exam",
+      "reason": "Not listed in NCBE Chart 17 (NextGen bar exam jurisdictions)."
+    },
+    {
+      "code": "PR",
+      "field": "nextgen_transfer",
+      "reason": "Not listed in NCBE Chart 17 (NextGen bar exam jurisdictions)."
+    }
+  ]
+}

@@ -46,6 +46,7 @@
     "data:careers": "tsx scripts/data/cli.ts careers",
     "data:opportunities": "tsx scripts/data/cli.ts opportunities",
     "data:bar-jurisdictions": "tsx scripts/data/cli.ts bar-jurisdictions",
+    "data:bar-requirements": "tsx scripts/data/cli.ts bar-requirements",
     "data:interview-questions": "tsx scripts/data/cli.ts interview-questions",
     "data:scholarships": "tsx scripts/data/cli.ts scholarships",
     "data:resources": "tsx scripts/data/cli.ts resources"
