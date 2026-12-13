@@ -18,7 +18,8 @@ function csvCell(v: string | null | undefined): string {
 
 /**
  * GET /api/admin/coverage?format=csv|json — the live coverage report for administrators.
- * The CSV has one row per school and dimension with the state and its reason, so a
+ * The CSV has one row per school and dimension with the state, its reason and, where the state
+ * is stored, its source URL and when and by whom it was determined, so a
  * spreadsheet shows exactly what is verified, explained or still missing.
  */
 export async function GET(req: NextRequest) {
@@ -36,7 +37,18 @@ export async function GET(req: NextRequest) {
     });
   }
   const lines = [
-    ["school", "slug", "state", "accreditation", "dimension", "coverage_state", "reason"]
+    [
+      "school",
+      "slug",
+      "state",
+      "accreditation",
+      "dimension",
+      "coverage_state",
+      "reason",
+      "source_url",
+      "determined_at",
+      "determined_by",
+    ]
       .map(csvCell)
       .join(","),
   ];
@@ -52,6 +64,9 @@ export async function GET(req: NextRequest) {
           DIMENSION_LABELS[d],
           st === "unresolved" ? "Unresolved" : COVERAGE_STATE_LABELS[st],
           s.reasons[d] ?? "",
+          s.evidence[d]?.sourceUrl ?? "",
+          s.evidence[d]?.determinedAt ?? "",
+          s.evidence[d]?.determinedBy ?? "",
         ]
           .map(csvCell)
           .join(","),

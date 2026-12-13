@@ -109,6 +109,31 @@ const STATE_KEY: Partial<Record<CoverageDimension, string>> = {
 
 export type DimensionState = CoverageState | "unresolved";
 
+/**
+ * Where a school's coverage state came from, when it is stored in school_coverage_states (the
+ * school's own site, crawled or read by a reviewer). Dimensions derived from ABA data have none.
+ */
+export type CoverageEvidence = {
+  storedState: CoverageState;
+  sourceUrl: string | null;
+  snapshotId: string | null;
+  runId: string | null;
+  determinedBy: string;
+  /** ISO timestamp. */
+  determinedAt: string;
+};
+
+/** One school and dimension that is neither present nor explained, and why. */
+export type UnresolvedCoverage = {
+  slug: string;
+  name: string;
+  dimension: CoverageDimension;
+  state: DimensionState;
+  reason: string;
+  /** "stored": a row in school_coverage_states; "derived": computed from the data itself. */
+  basis: "stored" | "derived";
+} & Partial<Omit<CoverageEvidence, "storedState">> & { storedState?: CoverageState };
+
 export type SchoolCoverage = {
   slug: string;
   name: string;
@@ -116,6 +141,7 @@ export type SchoolCoverage = {
   accreditationStatus: string;
   states: Record<CoverageDimension, DimensionState>;
   reasons: Partial<Record<CoverageDimension, string>>;
+  evidence: Partial<Record<CoverageDimension, CoverageEvidence>>;
 } & Record<CoverageDimension, boolean>;
 
 export type ProgramKindCoverage = { kind: string; schools: number; programs: number };
@@ -136,13 +162,7 @@ export type CoverageReport = {
   /** Resolved coverage: verified value or verified explanation. */
   resolved: Record<CoverageDimension, number>;
   stateCounts: Record<CoverageDimension, Record<string, number>>;
-  unresolved: {
-    slug: string;
-    name: string;
-    dimension: CoverageDimension;
-    state: DimensionState;
-    reason: string;
-  }[];
+  unresolved: UnresolvedCoverage[];
   programKinds: ProgramKindCoverage[];
   taxonomy: {
     practiceAreas: number;
@@ -228,7 +248,11 @@ export function resolveAbaState(
 }
 
 type LatestYears = { y509: number | null; yemp: number | null; ybar: number | null };
-type SetState = (d: CoverageDimension, v: { state: DimensionState; reason: string }) => void;
+type SetState = (
+  d: CoverageDimension,
+  v: { state: DimensionState; reason: string },
+  evidence?: CoverageEvidence,
+) => void;
 
 /** States of the dimensions read from ABA data and the Council lists. */
 function setAbaStates(r: Row, latest: LatestYears, set: SetState) {
@@ -285,11 +309,16 @@ function setAbaStates(r: Row, latest: LatestYears, set: SetState) {
   });
 }
 
+type StoredState = { state: CoverageState; reason: string; evidence: CoverageEvidence };
+
+const dayOf = (iso: string) => iso.slice(0, 10);
+
 /** States of the dimensions read from the school's own site (crawled, then reviewed). */
 function setCrawledStates(
   r: Row,
-  storedBy: Map<string, { state: CoverageState; reason: string }>,
+  storedBy: Map<string, StoredState>,
   set: SetState,
+  cycleLabel: string,
 ) {
   const valuePresent: Partial<Record<CoverageDimension, boolean>> = {
     currentAdmissionsRequirements: r.has_requirements,
@@ -302,9 +331,25 @@ function setCrawledStates(
   };
   for (const d of Object.keys(STATE_KEY) as CoverageDimension[]) {
     const s = storedBy.get(`${r.id}|${STATE_KEY[d]}`);
-    if (valuePresent[d]) set(d, { state: "verified_present", reason: s?.reason ?? "" });
-    else if (s && s.state !== "verified_present") set(d, s);
-    else set(d, { state: "unresolved", reason: "Not yet checked." });
+    if (valuePresent[d])
+      set(d, { state: "verified_present", reason: s?.reason ?? "" }, s?.evidence);
+    else if (s && s.state !== "verified_present") set(d, s, s.evidence);
+    else if (s)
+      // The stored state says a value was found, but no verified value is published now (for
+      // example the candidate was rejected, or is still waiting for review).
+      set(
+        d,
+        {
+          state: "unresolved",
+          reason: `Recorded as present by ${s.evidence.determinedBy} on ${dayOf(s.evidence.determinedAt)}, but no verified value is published for the ${cycleLabel} cycle.`,
+        },
+        s.evidence,
+      );
+    else
+      set(d, {
+        state: "unresolved",
+        reason: `No verified value, and no check of the school's own site has recorded a result for the ${cycleLabel} cycle.`,
+      });
   }
 }
 
@@ -360,23 +405,44 @@ export async function buildCoverageReport(db: Database): Promise<CoverageReport>
     dimension: string;
     state: CoverageState;
     reason: string;
+    source_url: string | null;
+    snapshot_id: string | null;
+    run_id: string | null;
+    determined_by: string;
+    determined_at: string;
   }>(sql`
-    select cs.law_school_id, cs.dimension, cs.state, cs.reason
+    select cs.law_school_id, cs.dimension, cs.state, cs.reason, cs.source_url, cs.snapshot_id,
+      cs.run_id, cs.determined_by,
+      to_char(cs.determined_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as determined_at
     from school_coverage_states cs
     left join admissions_cycles c on c.id = cs.cycle_id
     where cs.cycle_id is null or c.label = ${cycle.label}`);
-  const storedBy = new Map<string, { state: CoverageState; reason: string }>();
-  for (const r of stored.rows) storedBy.set(`${r.law_school_id}|${r.dimension}`, r);
+  const storedBy = new Map<string, StoredState>();
+  for (const r of stored.rows)
+    storedBy.set(`${r.law_school_id}|${r.dimension}`, {
+      state: r.state,
+      reason: r.reason,
+      evidence: {
+        storedState: r.state,
+        sourceUrl: r.source_url,
+        snapshotId: r.snapshot_id,
+        runId: r.run_id,
+        determinedBy: r.determined_by,
+        determinedAt: r.determined_at,
+      },
+    });
 
   const schools: SchoolCoverage[] = rows.map((r) => {
     const states = {} as Record<CoverageDimension, DimensionState>;
     const reasons: Partial<Record<CoverageDimension, string>> = {};
-    const set: SetState = (d, v) => {
+    const evidence: Partial<Record<CoverageDimension, CoverageEvidence>> = {};
+    const set: SetState = (d, v, ev) => {
       states[d] = v.state;
       if (v.reason) reasons[d] = v.reason;
+      if (ev) evidence[d] = ev;
     };
     setAbaStates(r, latest, set);
-    setCrawledStates(r, storedBy, set);
+    setCrawledStates(r, storedBy, set, cycle.label);
 
     const flags = Object.fromEntries(
       COVERAGE_DIMENSIONS.map((d) => [d, states[d] === "verified_present"]),
@@ -388,6 +454,7 @@ export async function buildCoverageReport(db: Database): Promise<CoverageReport>
       accreditationStatus: r.accreditation_status,
       states,
       reasons,
+      evidence,
       ...flags,
     };
   });
@@ -403,13 +470,15 @@ export async function buildCoverageReport(db: Database): Promise<CoverageReport>
     stateCounts[d] = {};
     for (const s of schools) stateCounts[d][s.states[d]] = (stateCounts[d][s.states[d]] ?? 0) + 1;
   }
-  const unresolved = schools.flatMap((s) =>
+  const unresolved: UnresolvedCoverage[] = schools.flatMap((s) =>
     COVERAGE_DIMENSIONS.filter((d) => !isResolved(s.states[d])).map((d) => ({
       slug: s.slug,
       name: s.name,
       dimension: d,
       state: s.states[d],
       reason: s.reasons[d] ?? "",
+      basis: s.evidence[d] ? ("stored" as const) : ("derived" as const),
+      ...s.evidence[d],
     })),
   );
 
