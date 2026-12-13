@@ -218,6 +218,13 @@
       "when": 1790620024000,
       "tag": "0030_goals_follow_up",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1790620025000,
+      "tag": "0031_scholarship_finder",
+      "breakpoints": true
     }
   ]
 }
