@@ -55,6 +55,18 @@ npm run admin:review -- apply decisions.json --reviewer "Name (role)"
 
 `review-decide.ts` rejects the listed numbers with the stated reason and approves the rest. Read every line before running it: anything not rejected is published.
 
+### Carrying decisions to another database
+
+Candidate ids differ between databases, so decisions made on a local clone are exported by natural key and replayed:
+
+```bash
+npm run admin:review -- export --reviewer "Name (role)" --since 2026-12-12 --out docs/coverage/decisions/<date>.json
+PRELAW_ENV_FILE=.env.neon-prod npm run admin:review -- replay docs/coverage/decisions/<date>.json --reviewer "Name (role)" --dry-run
+PRELAW_ENV_FILE=.env.neon-prod NODE_EXTRA_CA_CERTS=.data/extra-ca.pem npm run admin:review -- replay docs/coverage/decisions/<date>.json --reviewer "Name (role)"
+```
+
+Schools are named by slug, cycles by label, programs by school, kind and name; nothing private is exported. On the target, a pending candidate with the same table, key and field is approved or rejected as reviewed (`value_differs` when its value is not the one reviewed). A value that is not pending is proposed again only after its source page is re-read with robots.txt respected and every cited passage is found on it (`evidence_not_found`, `source_unreadable` otherwise); it then goes through `applyRecord` and is approved. Area-of-law links are replayed only when their program is verified on the target. Coverage states are applied unless the target already shows the value as present. `--no-refetch` decides only what is pending.
+
 ### Review standard used for the second pass (2026-09-28)
 
 Reviewer: Claude (AI assistant), delegated by the site owner. Every decision carries a note and is in the audit log.
@@ -77,7 +89,7 @@ npx tsx scripts/admin/admissions-digest.ts <dir> [--slugs a,b] [--starts starts.
 npx tsx scripts/admin/admissions-record.ts <dir> <findings.json> --reviewer "Name (role)" [--dry-run]
 ```
 
-`admissions-digest.ts` saves each page as a snapshot and prints numbered sentences (`P2.14`). `admissions-record.ts` records a value by pointing at the sentence that states it, refuses anything the sentence does not print (a fee, the day or year of a date), refuses dates outside the cycle, and refuses an inferred year on a page that names only an earlier cycle. Every record is approved in the reviewer's name with the quoted sentence as evidence. Findings files are described at the top of the script (`req`, `deadlines`, `tests`, `essays`, `recs`, `site`, `notPublished`).
+`admissions-digest.ts` saves each page as a snapshot and prints numbered sentences (`P2.14`). `admissions-record.ts` records a value by pointing at the sentence that states it, refuses anything the sentence does not print (a fee, the day or year of a date), refuses dates outside the cycle (fall deadlines through August 31 of the entry year are allowed), and refuses an inferred year on a page that names only an earlier cycle. Every record is approved in the reviewer's name with the quoted sentence as evidence. Findings files are described at the top of the script (`req`, `deadlines`, `tests`, `essays`, `recs`, `site`, `notPublished`; a `notPublished` entry may carry the reason the pages give instead of the default wording).
 
 Rules used:
 
@@ -86,6 +98,14 @@ Rules used:
 - `--browser` reads a page in installed Chrome only after the plain crawler was refused (HTTP 403, or a certificate chain Node cannot verify). robots.txt is read in the same browser and still decides; a disallowed path, an unreadable robots.txt or a challenge page leaves the school `retrieval_blocked`. Snapshots read this way carry the parser version `reviewer-digest-browser-v1`.
 - `site` corrects a school's web address when the recorded one no longer answers; the change goes through review like any other.
 - Schools with no readable pages stay unresolved. Nothing is filled in.
+
+### Third pass: deadlines, programs and area links (2026-12-12)
+
+Reviewer: Claude (AI assistant) - delegated review for the site owner. Work was done on a clone of production's public data and is in `docs/coverage/decisions/` for replay (see that folder's README).
+
+- Many sites send certificate chains Node's bundled roots cannot verify, and an unreadable robots.txt counts as "disallow all", so schools showed as `robots_disallowed` when they were not. Runs used `NODE_EXTRA_CA_CERTS` with the operating system's root certificates and the missing intermediates (fetched from the certificates' own AIA addresses). This only completes certificate verification. Sites that answered 403, a challenge page or a genuine `Disallow` stayed blocked; no browser was used to get past a refusal. `--render` was used only for script-built pages that the plain request had already fetched.
+- Deadlines: a "recommended" or "suggested" date is recorded as kind `other` with its label and does not count as a deadline. Transfer, international and program-specific dates are `other`. A page that names only an earlier cycle gives no current-cycle date. Conflicting dates for the same kind were skipped.
+- Programs: course numbers ("Externship I/II"), curricular pathways (advisory course lists), outside placements, headlines and mangled names were rejected. Approval notes give the page each name was read on.
 
 ### Reading world schools' admissions pages
 
