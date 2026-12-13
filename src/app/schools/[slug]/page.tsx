@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { RelatedResources } from "@/components/resources/related-resources";
+import type { ResourceCategory } from "@/lib/resources/labels";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
@@ -283,6 +285,15 @@ export default async function SchoolPage({
 }
 
 /** The selected tab's content. */
+/** Resource Library topics shown under a tab (general guidance, not about this school). */
+const TAB_RESOURCES: Partial<Record<SchoolTab, ResourceCategory[]>> = {
+  admissions: ["law_school_admissions", "lsat", "gre"],
+  requirements: ["lsac_cas", "personal_statements", "recommendations", "supplemental_essays"],
+  application: ["lsac_cas", "fee_waivers", "personal_statements"],
+  costs: ["financial_aid", "scholarships"],
+  bar: ["bar_admission", "character_fitness"],
+};
+
 function TabBody({ tab, common }: Readonly<{ tab: SchoolTab; common: TabProps }>) {
   return (
     <>
@@ -296,6 +307,13 @@ function TabBody({ tab, common }: Readonly<{ tab: SchoolTab; common: TabProps }>
       {tab === "areas" && <AreasTab {...common} />}
       {tab === "application" && <ApplicationTab {...common} />}
       {tab === "sources" && <SourcesTab {...common} />}
+      {TAB_RESOURCES[tab] ? (
+        <RelatedResources
+          categories={TAB_RESOURCES[tab]}
+          title="Official resources for this step"
+          className="mt-10"
+        />
+      ) : null}
     </>
   );
 }

@@ -18,6 +18,7 @@ import { Field, Input, Textarea } from "@/components/ui/form";
 import { EmptyState } from "@/components/ui/states";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
 import { WorkspaceHeader, WorkspaceSection } from "@/components/workspace/page-header";
+import { RelatedResources } from "@/components/resources/related-resources";
 
 export const metadata: Metadata = { title: "My advisors" };
 export const dynamic = "force-dynamic";
@@ -295,6 +296,12 @@ export default async function AdvisingPage({
           </p>
         </WorkspaceSection>
       ) : null}
+
+      <RelatedResources
+        categories={["law_school_admissions", "personal_statements", "recommendations"]}
+        title="Official resources to discuss with your advisor"
+        audience="students"
+      />
     </div>
   );
 }
