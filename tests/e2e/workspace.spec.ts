@@ -109,7 +109,10 @@ test("an applicant can run a full application workflow", async ({ page }) => {
 });
 
 test("the profile keeps majors, areas of interest and career settings apart", async ({ page }) => {
-  await signUp(page, "taxonomy");
+  // Uses the shared account (every value below is set, not toggled, so reruns are safe) to keep
+  // a full run under the production sign-up limit of 10 per hour.
+  await signInShared(page, "taxonomy");
+  await page.goto("/profile");
 
   // A listed field is chosen from the suggestions and keeps its code.
   const primary = page.getByRole("combobox", { name: "Primary major" });

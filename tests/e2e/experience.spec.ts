@@ -54,23 +54,30 @@ test("a student saves a listing and tracks it with a status and their own date",
   );
   await signInShared(page, "opp-track");
   await page.goto("/experience");
-  const first = page.locator("ul li h3 a").first();
+  const first = page.locator(`li h3 a[href^="/experience/"]`).first();
   const title = (await first.textContent())?.trim() ?? "";
   await first.click();
+  await expect(page).toHaveURL(/\/experience\/[^/?#]+$/);
+  // The shared account may have saved this listing in an earlier run.
   const save = page.getByRole("button", { name: "Save opportunity" });
+  const alreadySaved = page.getByText(/^Saved ·/);
+  await expect(save.or(alreadySaved)).toBeVisible();
   if (await save.isVisible()) {
     await save.click();
     await expect(page.getByText("Saved to your opportunities.")).toBeVisible();
   }
   await page.goto("/saved-opportunities");
-  const item = page.locator("li", { hasText: title }).first();
+  // Some listings have generic titles (for example "Internships") that also appear in menus, so
+  // match the saved item by its own Status control.
+  const item = page
+    .locator("li", { hasText: title })
+    .filter({ has: page.getByLabel("Status") })
+    .first();
   await expect(item).toBeVisible();
   await item.getByLabel("Status").selectOption("applying");
   await item.getByLabel("Your target date").fill("2027-01-20");
   await item.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Updated.")).toBeVisible();
-  await expect(page.locator("li", { hasText: title }).first()).toContainText(
-    "Your target date: January 20, 2027",
-  );
+  await expect(item).toContainText("Your target date: January 20, 2027");
   await expect(page.getByRole("link", { name: "Export dates (.ics)" })).toBeVisible();
 });
