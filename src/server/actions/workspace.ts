@@ -13,6 +13,7 @@ import {
   applicationDeadlines,
   applications,
   essaySchoolLinks,
+  essayVersionComments,
   essayVersions,
   recommenders,
   recommendationTracking,
@@ -30,6 +31,7 @@ import { CAREER_SETTING_KEYS, FORMAT_PREFERENCE_KEYS } from "@/lib/taxonomy/care
 import { majorLabel } from "@/lib/taxonomy/cip";
 import { buildMajorRows, legacyFormatPreference } from "@/lib/taxonomy/profile";
 import { CURRENT_FORMAT_START } from "@/lib/lsat/validation";
+import { isJdNextScore, JD_NEXT_SCALE, JD_NEXT_SCALE_TEXT } from "@/lib/lsat/jd-next";
 import { ensureCycle } from "@/server/cycles";
 import { type ActionResult, fail, ok } from "./result";
 
@@ -237,24 +239,51 @@ export async function saveProfile(input: ProfileInput): Promise<ActionResult> {
 
 const scoreSchema = z
   .object({
-    test: z.enum(["lsat", "gre"]),
+    test: z.enum(["lsat", "gre", "jd_next"]),
     lsatScore: optNum(120, 180),
     greVerbal: optNum(130, 170),
     greQuant: optNum(130, 170),
     greWriting: optNum(0, 6),
+    jdNextScore: optNum(JD_NEXT_SCALE.min, JD_NEXT_SCALE.max).refine(
+      (v) => v === null || isJdNextScore(v),
+      `A JD-Next score is ${JD_NEXT_SCALE_TEXT}.`,
+    ),
     testDate: optDate,
     isPlanned: z.boolean().default(false),
   })
-  .refine(
-    (s) =>
-      s.isPlanned ||
-      (s.test === "lsat" ? s.lsatScore !== null : s.greVerbal !== null && s.greQuant !== null),
-    {
-      message: "Enter the score (or mark the test as planned).",
-    },
-  );
+  .refine((s) => s.isPlanned || hasScoreFor(s), {
+    message: "Enter the score (or mark the test as planned).",
+  });
 
-function officialTestFormat(test: "lsat" | "gre", testDate: string | null) {
+type ScoreInput = z.output<typeof scoreSchema>;
+
+type ScoreFields = {
+  test: "lsat" | "gre" | "jd_next";
+  lsatScore: number | null;
+  greVerbal: number | null;
+  greQuant: number | null;
+  jdNextScore: number | null;
+};
+
+function hasScoreFor(s: ScoreFields): boolean {
+  if (s.test === "lsat") return s.lsatScore !== null;
+  if (s.test === "jd_next") return s.jdNextScore !== null;
+  return s.greVerbal !== null && s.greQuant !== null;
+}
+
+/** Keep only the score columns that belong to the chosen test, and none for a planned test. */
+function scoreColumns(d: ScoreInput) {
+  const keep = !d.isPlanned;
+  return {
+    lsatScore: keep && d.test === "lsat" ? d.lsatScore : null,
+    greVerbal: keep && d.test === "gre" ? d.greVerbal : null,
+    greQuant: keep && d.test === "gre" ? d.greQuant : null,
+    greWriting: keep && d.test === "gre" ? d.greWriting : null,
+    jdNextScore: keep && d.test === "jd_next" ? d.jdNextScore : null,
+  };
+}
+
+function officialTestFormat(test: ScoreInput["test"], testDate: string | null) {
   if (test !== "lsat" || !testDate) return "unknown" as const;
   return testDate >= CURRENT_FORMAT_START ? ("current" as const) : ("pre_2024_with_ar" as const);
 }
@@ -270,8 +299,10 @@ export async function addTestScore(input: z.input<typeof scoreSchema>): Promise<
   const testFormat = officialTestFormat(d.test, d.testDate);
   await withUserScope(u.id, (tx) =>
     tx.insert(applicantTestScores).values({
-      ...d,
-      lsatScore: d.isPlanned ? null : d.lsatScore,
+      test: d.test,
+      testDate: d.testDate,
+      isPlanned: d.isPlanned,
+      ...scoreColumns(d),
       userId: u.id,
       attemptKind: "official",
       attemptStatus: d.isPlanned ? "scheduled" : "completed",
@@ -292,6 +323,37 @@ export async function deleteTestScore(id: string): Promise<ActionResult> {
   );
   revalidatePath("/profile");
   revalidatePath("/lsat", "layout");
+  return ok();
+}
+
+// ── Advisor comments on essay versions (student) ───────────────────────────
+
+/**
+ * Student: mark an advisor's comment resolved, or reopen it. Comments are never deleted; the
+ * database lets the student change only the resolved fields of their own rows.
+ */
+export async function setEssayCommentResolved(input: {
+  id: string;
+  resolved: boolean;
+}): Promise<ActionResult> {
+  const u = await requireSession();
+  if (!u) return signedOut();
+  const p = z.object({ id: uuid, resolved: z.boolean() }).safeParse(input);
+  if (!p.success) return fail("Invalid request.", "invalid");
+  const rows = await withUserScope(u.id, (tx) =>
+    tx
+      .update(essayVersionComments)
+      .set(
+        p.data.resolved
+          ? { resolvedAt: new Date(), resolvedBy: u.id }
+          : { resolvedAt: null, resolvedBy: null },
+      )
+      .where(and(eq(essayVersionComments.id, p.data.id), eq(essayVersionComments.userId, u.id)))
+      .returning({ essayId: essayVersionComments.essayId }),
+  );
+  if (!rows[0]) return fail("Comment not found.", "not_found");
+  revalidatePath(`/essays/${rows[0].essayId}`);
+  revalidatePath("/advisor-portal", "layout");
   return ok();
 }
 

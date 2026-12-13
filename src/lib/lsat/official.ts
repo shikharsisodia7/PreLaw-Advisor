@@ -78,9 +78,11 @@ export function nextScheduledOfficialLsat(
 /**
  * Tests a law school accepts for admission, as stored in `applicant_test_scores.test`. The MPRE
  * shares that table but is a professional-responsibility exam for bar admission, so it is never
- * listed, counted or labelled as an admissions test (and never as a GRE).
+ * listed, counted or labelled as an admissions test (and never as a GRE). The GRE and JD-Next
+ * are admissions tests with their own scales: each is listed as its own kind and never mixed
+ * into LSAT figures.
  */
-export const ADMISSIONS_TESTS = ["lsat", "gre"] as const;
+export const ADMISSIONS_TESTS = ["lsat", "gre", "jd_next"] as const;
 export type AdmissionsTest = (typeof ADMISSIONS_TESTS)[number];
 
 export function isAdmissionsTest(test: string): test is AdmissionsTest {
