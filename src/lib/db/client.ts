@@ -1,8 +1,11 @@
-import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { drizzle, type NodePgDatabase, type NodePgQueryResultHKT } from "drizzle-orm/node-postgres";
+import type { PgDatabase } from "drizzle-orm/pg-core";
 import pg from "pg";
 import * as schema from "@/db/schema";
 
 export type Database = NodePgDatabase<typeof schema>;
+/** The database or a transaction on it: both share this query API. */
+export type Queryable = PgDatabase<NodePgQueryResultHKT, typeof schema>;
 
 declare global {
   var __prelawPool: pg.Pool | undefined;
