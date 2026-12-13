@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { admissionsDecisions, applications, lawSchools, userScholarshipOffers } from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
 import { estimateCost, tuitionFor, type TuitionRates } from "@/lib/costs";
+import { feeSummary } from "@/lib/fees";
 import { requireUser } from "@/lib/session";
 import { latestCosts } from "@/server/costs";
 import { awardedScholarships } from "@/server/scholarships";
@@ -80,7 +81,13 @@ export default async function CostsPage({
       .innerJoin(lawSchools, eq(lawSchools.id, applications.lawSchoolId))
       .where(and(eq(admissionsDecisions.outcome, "admitted")));
     const allApps = await tx
-      .select({ lawSchoolId: applications.lawSchoolId, name: lawSchools.name })
+      .select({
+        lawSchoolId: applications.lawSchoolId,
+        name: lawSchools.name,
+        applicationFee: applications.applicationFee,
+        feePaid: applications.feePaid,
+        feeWaived: applications.feeWaived,
+      })
       .from(applications)
       .innerJoin(lawSchools, eq(lawSchools.id, applications.lawSchoolId));
     return { admitted, allApps };
@@ -98,6 +105,7 @@ export default async function CostsPage({
           ),
       )
     : [];
+  const fees = feeSummary(allApps);
   const outsideAwards = await awardedScholarships(user.id);
   const outsideTotal = outsideAwards.reduce((sum, a) => sum + (a.amount ?? 0), 0);
   const costs = await latestCosts([
@@ -383,6 +391,47 @@ export default async function CostsPage({
             .
           </p>
         )}
+      </Panel>
+
+      <Panel
+        id="application-costs"
+        title="Application costs"
+        description="Application fees come from the amounts you entered on each application. LSAC sets the LSAT and Credential Assembly Service fees; they are not stored here."
+        action={{ href: "/applications#fees", label: "Application fees by school" }}
+      >
+        {allApps.length ? (
+          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            <div className="flex justify-between gap-3">
+              <dt className="text-fg-muted">Paid (amounts you entered)</dt>
+              <dd className="num">{fmt.usd(fees.paid)}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-fg-muted">Not paid yet (amounts you entered)</dt>
+              <dd className="num">{fmt.usd(fees.outstanding)}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-fg-muted">Fees waived</dt>
+              <dd className="num">{fees.waived}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-fg-muted">Applications with no fee entered</dt>
+              <dd className="num">{fees.notEntered}</dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="text-fg-muted text-sm">
+            No applications yet. Each application record has a fee, paid and waiver field.
+          </p>
+        )}
+        <p className="t-meta mt-3">
+          LSAC sets the LSAT, Credential Assembly Service and law school report fees and runs a fee
+          waiver program. The{" "}
+          <Link href="/lsat-guide#links" className="link">
+            LSAT guide
+          </Link>{" "}
+          lists the CAS and report fees LSAC published, with the date they were read, and links
+          LSAC&rsquo;s pages for the rest. Confirm current amounts on LSAC&rsquo;s site.
+        </p>
       </Panel>
 
       <Panel
