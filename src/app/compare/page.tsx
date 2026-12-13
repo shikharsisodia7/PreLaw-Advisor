@@ -9,7 +9,7 @@ import { deadlineAbsenceLabel } from "@/lib/coverage-text";
 import { countWithShare, testPolicyLine } from "@/lib/school-compare";
 import { BAND_SHORT, positionAgainst } from "@/lib/positioning";
 import { getSessionUser } from "@/lib/session";
-import { userContextForSchool } from "@/server/school";
+import { factSourcesFor, sourcesFor, userContextForSchool, type FactKey } from "@/server/school";
 import { stateName } from "@/lib/geo";
 import { AccreditationBadge } from "@/components/schools/accreditation-badge";
 import { CompareTray } from "@/components/schools/compare-store";
@@ -19,6 +19,7 @@ import {
   type CompareSection,
 } from "@/components/schools/compare-table";
 import { fmt } from "@/components/data/value";
+import { SourceCitation, type SourceRef } from "@/components/data/source";
 import { MiniRange } from "@/components/data/mini-range";
 import { EmptyState } from "@/components/ui/states";
 import { ButtonLink } from "@/components/ui/button";
@@ -105,8 +106,15 @@ export default async function ComparePage({
   const cycle = currentCycle().label;
   const deadlines = ordered.length
     ? (
-        await db.execute<{ law_school_id: string; label: string; deadline_date: string }>(sql`
-          select d.law_school_id, d.label, d.deadline_date::text from application_deadlines d join admissions_cycles c on c.id = d.cycle_id
+        await db.execute<{
+          law_school_id: string;
+          label: string;
+          deadline_date: string;
+          snapshot_id: string | null;
+          verified_at: string | Date | null;
+        }>(sql`
+          select d.law_school_id, d.label, d.deadline_date::text, d.snapshot_id, d.verified_at
+          from application_deadlines d join admissions_cycles c on c.id = d.cycle_id
           where c.label = ${cycle} and d.verification_status = 'verified' and d.law_school_id in (${sql.join(
             ordered.map((o) => sql`${o.id}::uuid`),
             sql`, `,
@@ -211,6 +219,13 @@ export default async function ComparePage({
     (programCounts as { law_school_id: string; kind: string; n: number }[])
       .filter((p) => p.law_school_id === id && kinds.includes(p.kind))
       .reduce((a, b) => a + b.n, 0);
+  const [factSources, deadlineSources] = await Promise.all([
+    factSourcesFor(
+      ordered.map((o) => o.id),
+      cycle,
+    ),
+    sourcesFor(deadlines.map((d) => d.snapshot_id)),
+  ]);
   const user = await getSessionUser();
   const ctxs = user
     ? await Promise.all(ordered.map((o) => userContextForSchool(user.id, o.id)))
@@ -245,15 +260,25 @@ export default async function ComparePage({
     label: string;
     render: (c: Col) => React.ReactNode;
     note?: string;
+    /** The document behind the figure; cited under every value that is shown. */
+    fact?: FactKey | ((c: Col) => SourceRef | undefined);
   };
+  const sourceOf = (line: Line, c: Col): SourceRef | undefined =>
+    typeof line.fact === "function"
+      ? line.fact(c)
+      : line.fact
+        ? factSources.get(String(c.d.id))?.get(line.fact)
+        : undefined;
   const sections: Record<(typeof CATEGORIES)[number]["key"], Line[]> = {
     basics: [
       {
         label: "Location",
+        fact: "identity",
         render: (c) => [c.d.city, c.d.state].filter(Boolean).join(", ") || dash,
       },
       {
         label: "Institution type",
+        fact: "identity",
         render: (c) =>
           c.d.institution_type
             ? String(c.d.institution_type).replace(/^\w/, (m) => m.toUpperCase())
@@ -261,6 +286,7 @@ export default async function ComparePage({
       },
       {
         label: "ABA status",
+        fact: "councilList",
         render: (c) => (
           <span className="inline-flex flex-wrap items-center gap-1.5">
             <AccreditationBadge status={String(c.d.accreditation_status)} />
@@ -270,17 +296,27 @@ export default async function ComparePage({
           </span>
         ),
       },
-      { label: "Full-time J.D.", render: (c) => yesNo(c.d.offers_full_time) },
-      { label: "Part-time J.D.", render: (c) => yesNo(c.d.offers_part_time) },
-      { label: "Distance-education J.D.", render: (c) => yesNo(c.d.offers_distance_jd) },
+      {
+        label: "Full-time J.D.",
+        fact: "fullTimeCohort",
+        render: (c) => yesNo(c.d.offers_full_time),
+      },
+      { label: "Part-time J.D.", fact: "partTimeList", render: (c) => yesNo(c.d.offers_part_time) },
+      {
+        label: "Distance-education J.D.",
+        fact: "distanceList",
+        render: (c) => yesNo(c.d.offers_distance_jd),
+      },
     ],
     admissions: [
       {
         label: "Class described",
+        fact: "admissions",
         render: (c) => (c.d.stats_year ? `Fall ${c.d.stats_year}` : dash),
       },
       {
         label: "LSAT 25 / 50 / 75",
+        fact: "admissions",
         note: "Median in bold; band on a 140–180 scale",
         render: (c) =>
           num(c.d.lsat_50) === null ? (
@@ -297,6 +333,7 @@ export default async function ComparePage({
       },
       {
         label: "GPA 25 / 50 / 75",
+        fact: "admissions",
         note: "Median in bold; band on a 2.80–4.10 scale",
         render: (c) =>
           num(c.d.gpa_50) === null ? (
@@ -311,15 +348,17 @@ export default async function ComparePage({
             />
           ),
       },
-      { label: "Acceptance rate", render: (c) => pct(c.d.acceptance_rate) },
+      { label: "Acceptance rate", fact: "admissions", render: (c) => pct(c.d.acceptance_rate) },
       {
         label: "Applications",
+        fact: "admissions",
         render: (c) => (num(c.d.applications) === null ? dash : fmt.int(num(c.d.applications)!)),
       },
     ],
     enrollment: [
       {
         label: "First-year class",
+        fact: "admissions",
         render: (c) =>
           num(c.d.first_year_enrollment) === null ? (
             dash
@@ -334,6 +373,7 @@ export default async function ComparePage({
       },
       {
         label: "Part-time first-year students",
+        fact: "partTimeAdmissions",
         render: (c) =>
           num(c.d.pt_first_year) === null ? (
             dash
@@ -348,6 +388,7 @@ export default async function ComparePage({
       },
       {
         label: "Total J.D. enrollment",
+        fact: "enrollment",
         render: (c) => {
           const e = (
             enrollRows as { law_school_id: string; total_jd: number | null; report_year: number }[]
@@ -364,11 +405,13 @@ export default async function ComparePage({
       },
       {
         label: "Transfers in",
+        fact: "transfers",
         note: "Students who transferred in, latest ABA 509 report",
         render: (c) => latestCount(transferRows, c.d.id, "transfers_in"),
       },
       {
         label: "Full-time faculty",
+        fact: "faculty",
         render: (c) => latestCount(facultyRows, c.d.id, "full_time_faculty"),
       },
     ],
@@ -378,9 +421,24 @@ export default async function ComparePage({
         render: (c) => {
           const ds = deadlines.filter((d) => d.law_school_id === c.d.id);
           return ds.length ? (
-            ds
-              .map((d) => `${d.label}: ${formatDateOnly(d.deadline_date, { short: true })}`)
-              .join("; ")
+            <ul className="space-y-1.5">
+              {ds.map((d) => (
+                <li key={`${d.label}${d.deadline_date}`}>
+                  {d.label}: {formatDateOnly(d.deadline_date, { short: true })}
+                  <Cite
+                    source={
+                      d.snapshot_id && deadlineSources.get(d.snapshot_id)
+                        ? {
+                            ...deadlineSources.get(d.snapshot_id)!,
+                            verificationStatus: "verified",
+                            verifiedAt: d.verified_at,
+                          }
+                        : undefined
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
           ) : (
             <span className="text-fg-muted italic">
               {deadlineAbsenceLabel(coverageFor(c.d.id, "applicationDeadline"))}
@@ -390,6 +448,7 @@ export default async function ComparePage({
       },
       {
         label: `${cycle} test policy (verified)`,
+        fact: "testPolicy",
         note: "From each school's own admissions pages. A test with no verified policy is left out.",
         render: (c) => {
           const line = testPolicyLine(
@@ -412,6 +471,7 @@ export default async function ComparePage({
       },
       {
         label: "Application fee (ABA-reported)",
+        fact: "aba509Basics",
         render: (c) => {
           if (num(c.d.aba_reported_fee) === null) return dash;
           if (num(c.d.aba_reported_fee) === 0) return "None";
@@ -423,12 +483,24 @@ export default async function ComparePage({
     costs: [
       {
         label: "Tuition year",
+        fact: (c) =>
+          factSources.get(String(c.d.id))?.get("tuition") ??
+          factSources.get(String(c.d.id))?.get("tuitionPerCredit"),
         render: (c) => (c.d.tuition_year ? String(c.d.tuition_year) : dash),
       },
-      { label: "Resident tuition (FT)", render: (c) => usd(c.d.ft_resident_tuition) },
-      { label: "Nonresident tuition (FT)", render: (c) => usd(c.d.ft_nonresident_tuition) },
+      {
+        label: "Resident tuition (FT)",
+        fact: "tuition",
+        render: (c) => usd(c.d.ft_resident_tuition),
+      },
+      {
+        label: "Nonresident tuition (FT)",
+        fact: "tuitionNonresident",
+        render: (c) => usd(c.d.ft_nonresident_tuition),
+      },
       {
         label: "Per-credit tuition (FT, resident / nonresident)",
+        fact: "tuitionPerCredit",
         render: (c) =>
           c.d.ft_resident_per_credit || c.d.ft_nonresident_per_credit ? (
             <>
@@ -439,13 +511,15 @@ export default async function ComparePage({
           ),
         note: "Shown when the school reports full-time tuition per credit rather than per year.",
       },
-      { label: "Fees (FT resident)", render: (c) => usd(c.d.ft_resident_fees) },
+      { label: "Fees (FT resident)", fact: "tuition", render: (c) => usd(c.d.ft_resident_fees) },
       {
         label: "Living off campus (estimate)",
+        fact: "livingCost",
         render: (c) => usd(living.find((l) => l.law_school_id === c.d.id)?.amount),
       },
       {
         label: "Students receiving grants",
+        fact: "grants",
         render: (c) =>
           num(c.d.receiving_grants_pct) === null ? (
             dash
@@ -458,9 +532,14 @@ export default async function ComparePage({
             </>
           ),
       },
-      { label: "Median grant (FT)", render: (c) => usd(c.d.ft_grant_median) },
+      {
+        label: "Median grant (FT)",
+        fact: "grantsFullTime",
+        render: (c) => usd(c.d.ft_grant_median),
+      },
       {
         label: "Conditional scholarships kept in full",
+        fact: "conditionalScholarships",
         note: "Latest ABA-reported entering class; PreLaw Advisor's arithmetic",
         render: (c) => {
           const r = (
@@ -476,30 +555,36 @@ export default async function ComparePage({
     outcomes: [
       {
         label: "Graduating class",
+        fact: "employment",
         render: (c) => (c.d.employment_class ? String(c.d.employment_class) : dash),
       },
       {
         label: "Graduates",
+        fact: "employment",
         render: (c) =>
           num(c.d.total_graduates) === null ? dash : fmt.int(num(c.d.total_graduates)!),
       },
       {
         label: "FT/LT bar-passage-required jobs",
+        fact: "employment",
         // The share needs a graduate total; when the report gives only the count, show the count.
         render: (c) => countWithShare(c.d.bar_req_ft_lt, c.d.bar_req_ft_lt_pct) ?? dash,
         note: "Percent is PreLaw Advisor's arithmetic.",
       },
       {
         label: "FT/LT J.D.-advantage jobs",
+        fact: "employment",
         render: (c) => (num(c.d.jd_adv_ft_lt) === null ? dash : String(c.d.jd_adv_ft_lt)),
       },
       {
         label: "Public interest (all terms)",
+        fact: "employment",
         render: (c) =>
           num(c.d.public_interest_total) === null ? dash : String(c.d.public_interest_total),
       },
       {
         label: "Federal clerkships",
+        fact: "employment",
         render: (c) =>
           num(c.d.federal_clerkships) === null ? dash : String(c.d.federal_clerkships),
       },
@@ -507,14 +592,20 @@ export default async function ComparePage({
     bar: [
       {
         label: "First-time pass rate",
+        fact: "bar",
         render: (c) =>
           num(c.d.first_time_pass_pct) === null
             ? dash
             : `${fmt.pct(num(c.d.first_time_pass_pct)!)} (class of ${c.d.bar_class})`,
       },
-      { label: "Weighted jurisdiction rate", render: (c) => pct(c.d.weighted_jurisdiction_pct) },
+      {
+        label: "Weighted jurisdiction rate",
+        fact: "bar",
+        render: (c) => pct(c.d.weighted_jurisdiction_pct),
+      },
       {
         label: "Ultimate pass rate (2 yrs)",
+        fact: "barUltimate",
         render: (c) =>
           num(c.d.ultimate_pass_pct) === null
             ? dash
@@ -524,6 +615,7 @@ export default async function ComparePage({
     programs: [
       {
         label: "Clinics (verified)",
+        note: "Counts of programs each verified on the school's own pages; every program's page is cited on the profile's Programs tab",
         render: (c) => kindCount(c.d.id, ["clinic"]) || noneVerified(c.d.id),
       },
       {
@@ -540,7 +632,7 @@ export default async function ComparePage({
       },
       {
         label: "Areas of law with a verified program",
-        note: "From each school's own site; counts are not a measure of quality",
+        note: "From each school's own site; each area links to its evidence on the profile. Counts are not a measure of quality",
         render: (c) => {
           const areas = (
             areaRows as { law_school_id: string; name: string; slug: string }[]
@@ -565,6 +657,7 @@ export default async function ComparePage({
     you: [
       {
         label: "Your LSAT vs published",
+        fact: (c) => (c.ctx?.lsat ? factSources.get(String(c.d.id))?.get("admissions") : undefined),
         render: (c) =>
           c.ctx?.lsat ? (
             `${c.ctx.lsat}: ${BAND_SHORT[positionAgainst(c.ctx.lsat, { p25: num(c.d.lsat_25), p50: num(c.d.lsat_50), p75: num(c.d.lsat_75) })]}`
@@ -576,6 +669,7 @@ export default async function ComparePage({
       },
       {
         label: "Your GPA vs published",
+        fact: (c) => (c.ctx?.gpa ? factSources.get(String(c.d.id))?.get("admissions") : undefined),
         render: (c) =>
           c.ctx?.gpa ? (
             `${c.ctx.gpa.toFixed(2)}: ${BAND_SHORT[positionAgainst(c.ctx.gpa, { p25: num(c.d.gpa_25), p50: num(c.d.gpa_50), p75: num(c.d.gpa_75) })]}`
@@ -614,7 +708,34 @@ export default async function ComparePage({
       lines: sections[cat.key].map((line) => ({
         label: line.label,
         note: line.note,
-        cells: cols.map((c) => line.render(c)),
+        cells: cols.map((c, i) => {
+          const cell = line.render(c);
+          if (cell === dash || cell === undetermined) return cell;
+          // Program counts gather many pages; each program cites its own page on the profile.
+          if (cat.key === "programs")
+            return typeof cell === "number" ? (
+              <>
+                {cell}
+                <Link
+                  className="t-meta mt-1 block underline decoration-dotted underline-offset-4"
+                  href={`/schools/${c.d.slug}?tab=programs`}
+                >
+                  Sources on profile
+                </Link>
+              </>
+            ) : (
+              cell
+            );
+          const source = sourceOf(line, c);
+          return source ? (
+            <>
+              {cell}
+              <Cite source={source} align={i > 0 && i === cols.length - 1 ? "right" : "left"} />
+            </>
+          ) : (
+            cell
+          );
+        }),
       })),
     }),
   );
@@ -676,14 +797,41 @@ export default async function ComparePage({
           ) : null}
           <p className="t-meta mt-4 max-w-3xl">
             Each figure is the latest verified value from the school&rsquo;s ABA required
-            disclosures or its own site, labelled with the year or class it describes; open a
-            school&rsquo;s profile for the source of every figure. Columns follow the order you
-            chose and are not a ranking.
+            disclosures or its own site, labelled with the year or class it describes. The source
+            under each figure opens the document it was read from and the date it was retrieved.
+            Columns follow the order you chose and are not a ranking.
           </p>
         </div>
         <CompareTray />
       </div>
     </>
+  );
+}
+
+/** The year a citation covers: the admissions cycle or report year, else when it was read. */
+function citeYear(s: SourceRef): string | null {
+  if (s.effectiveCycle) return s.effectiveCycle;
+  if (s.effectiveYear) return String(s.effectiveYear);
+  const d = new Date(s.retrievedAt);
+  return Number.isNaN(d.getTime()) ? null : `read ${d.getFullYear()}`;
+}
+
+/** One figure's own citation, kept to a single short line under the value. */
+function Cite({
+  source,
+  align = "left",
+}: Readonly<{ source: SourceRef | undefined; align?: "left" | "right" }>) {
+  if (!source) return null;
+  const year = citeYear(source);
+  return (
+    <span className="mt-1 block" data-testid="compare-cite">
+      <SourceCitation
+        source={source}
+        label={year ? `Source · ${year}` : "Source"}
+        align={align}
+        className="-ml-1"
+      />
+    </span>
   );
 }
 
