@@ -411,6 +411,7 @@ export async function askAdvisor(
   }
   // Default is a model available on the AI Gateway free tier (no paid credits required).
   const model = process.env.AI_MODEL || "google/gemini-2.5-flash";
+  let recorded = false;
   try {
     const { generateText } = await import("ai");
     const { text, usage, providerMetadata } = await generateText({
@@ -438,6 +439,7 @@ export async function askAdvisor(
           records.map((r) => r.id),
         )
       : null;
+    recorded = true;
     await recordAdvisorUsage({
       model,
       outcome: usageOutcome(review),
@@ -453,6 +455,16 @@ export async function askAdvisor(
     return ok({ answer: text.trim(), generated: true, model, records });
   } catch (err) {
     console.error("Advisor generation failed", err instanceof Error ? err.message : "unknown");
+    // A call the gateway refused or that timed out is still a use worth counting.
+    if (!recorded)
+      await recordAdvisorUsage({
+        model,
+        outcome: "failed",
+        inputTokens: null,
+        outputTokens: null,
+        costUsd: null,
+        generationId: null,
+      });
     return ok({
       answer:
         "The AI explanation is temporarily unavailable. The verified records below still answer most factual questions.",
