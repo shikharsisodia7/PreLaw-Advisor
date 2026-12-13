@@ -62,3 +62,23 @@ jobs:
         env:
           MAX_JOBS: ${{ inputs.max || 10 }}
         run: npm run data:queue -- --max "$MAX_JOBS"
+      # A queued `coverage` job rewrites docs/coverage/coverage.json and COVERAGE.md in this
+      # checkout, which is discarded when the job ends. Keep them as an artifact so the report can
+      # be downloaded (and committed by an operator). Nothing is uploaded when no coverage job ran.
+      - name: Check for regenerated coverage files
+        id: coverage
+        if: steps.cfg.outputs.enabled == 'true' && always()
+        run: |
+          if [ -n "$(git status --porcelain -- docs/coverage/coverage.json docs/coverage/COVERAGE.md)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::A queued coverage job regenerated the coverage report; it is uploaded as an artifact."
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.cfg.outputs.enabled == 'true' && always() && steps.coverage.outputs.changed == 'true'
+        with:
+          name: coverage-${{ github.run_id }}
+          path: |
+            docs/coverage/coverage.json
+            docs/coverage/COVERAGE.md
+          if-no-files-found: error
+          retention-days: 90
