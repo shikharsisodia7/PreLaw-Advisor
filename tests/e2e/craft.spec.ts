@@ -24,9 +24,11 @@ test("the header search combobox suggests a school from part of its name", async
   await box.fill("santa cl");
   await expect(box).toHaveAttribute("aria-expanded", "true");
   const listbox = page.getByRole("listbox");
-  await expect(
-    listbox.getByRole("option", { name: /Santa Clara University Law School/ }),
-  ).toBeVisible();
+  const option = listbox.getByRole("option", { name: /Santa Clara University Law School/ });
+  await expect(option).toBeVisible();
+  // Clicking an option opens it (pointer selection is handled by the listbox).
+  await option.click();
+  await expect(page).toHaveURL(/\/schools\/santa-clara-university-law-school/);
 });
 
 test("site search suggests pages and Escape closes then clears", async ({ page }) => {

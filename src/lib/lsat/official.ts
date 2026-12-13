@@ -71,7 +71,7 @@ export function nextScheduledOfficialLsat(
         r.testDate >= today,
     )
     .map((r) => r.testDate!)
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
   return dates[0] ?? null;
 }
 

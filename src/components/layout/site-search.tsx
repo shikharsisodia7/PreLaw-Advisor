@@ -132,19 +132,23 @@ export function SiteSearch() {
         role="listbox"
         aria-label="Suggestions"
         hidden={!showList}
+        // The input keeps focus and handles the keyboard (aria-activedescendant); the listbox
+        // handles pointer selection for its options.
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => {
+          const option = (e.target as HTMLElement).closest<HTMLElement>("[data-index]");
+          if (option) go(items[Number(option.dataset.index)]);
+        }}
         className="bg-surface text-fg border-border-strong shadow-card absolute top-[calc(100%+0.375rem)] left-0 z-[60] max-h-[24rem] w-[max(100%,30rem)] overflow-y-auto rounded-lg border p-1.5"
       >
         {items.map((it, i) => (
-          // The input owns focus and keyboard handling (aria-activedescendant), so options are
-          // pointer targets only.
           <li
             key={`${it.group}-${it.href}`}
             id={`${listId}-${i}`}
             role="option"
             aria-selected={i === active}
+            data-index={i}
             onMouseMove={() => setActive(i)}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => go(it)}
             className={`flex cursor-pointer items-baseline justify-between gap-4 rounded-md px-3 py-2.5 ${
               i === active ? "bg-primary text-on-primary" : ""
             }`}

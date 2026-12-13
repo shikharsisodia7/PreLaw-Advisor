@@ -60,7 +60,7 @@ export function seedValues(x: ScholarshipSeed) {
     eligibility: x.eligibility,
     academicRequirements: x.academicRequirements,
     geographyScope: x.geographyScope,
-    geographyStates: [...x.geographyStates].sort(),
+    geographyStates: [...x.geographyStates].sort((a, b) => a.localeCompare(b)),
     geographyNote: x.geographyNote,
     audienceStages: x.audienceStages,
     renewable: x.renewable,
@@ -130,7 +130,7 @@ function sortedKeys(v: unknown): unknown {
   if (v && typeof v === "object" && !(v instanceof Date))
     return Object.fromEntries(
       Object.keys(v)
-        .sort()
+        .sort((a, b) => a.localeCompare(b))
         .map((k) => [k, sortedKeys((v as Record<string, unknown>)[k])]),
     );
   return v;
@@ -195,7 +195,7 @@ async function loadOne(
   publish: boolean,
 ): Promise<"inserted" | "updated" | "unchanged"> {
   const content = seedValues(x);
-  const wantAreas = [...x.practiceAreas].sort();
+  const wantAreas = [...x.practiceAreas].sort((a, b) => a.localeCompare(b));
   if (!prev) {
     if (ctx.dryRun) return "inserted";
     await ctx.db.transaction(async (tx) => {

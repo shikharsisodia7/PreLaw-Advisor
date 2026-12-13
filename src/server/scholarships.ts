@@ -229,7 +229,7 @@ export async function scholarshipStates(): Promise<string[]> {
     .select({ st: sql<string>`unnest(${s.geographyStates})` })
     .from(s)
     .where(VERIFIED);
-  return [...new Set(rows.map((r) => r.st))].sort();
+  return [...new Set(rows.map((r) => r.st))].sort((a, b) => a.localeCompare(b));
 }
 
 /** One verified scholarship by slug (null when unknown or not verified). */

@@ -83,7 +83,9 @@ export default async function UnresolvedPage({
   const dimension = (COVERAGE_DIMENSIONS as readonly string[]).includes(sp.dimension ?? "")
     ? (sp.dimension as CoverageDimension)
     : null;
-  const statesPresent = [...new Set(report.unresolved.map((u) => u.state))].sort();
+  const statesPresent = [...new Set(report.unresolved.map((u) => u.state))].sort((a, b) =>
+    a.localeCompare(b),
+  );
   const state = statesPresent.includes(sp.state as DimensionState)
     ? (sp.state as DimensionState)
     : null;
