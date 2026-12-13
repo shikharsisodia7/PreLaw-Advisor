@@ -343,3 +343,18 @@ describe("the label before an address decides whose it is", () => {
     expect(pick?.email).toBe("admissions@law.state-u.edu");
   });
 });
+
+describe("directory pages", () => {
+  it("ties an address to the label before it, not to the next entry's label", () => {
+    const html = `<p>Academic Services <a href="mailto:exams@law.state-u.edu">exams@law.state-u.edu</a>
+      Admissions: Graduate &amp; International Programs <a href="mailto:gipadmissions@law.state-u.edu">gipadmissions@law.state-u.edu</a>
+      Assistant Dean of Graduate and International Programs
+      Admissions and Financial Aid: JD Program <a href="mailto:admissions@law.state-u.edu">admissions@law.state-u.edu</a>
+      Career Services <a href="mailto:careers@law.state-u.edu">careers@law.state-u.edu</a></p>`;
+    const pick = pickAdmissionsEmail(
+      [{ url: "https://law.state-u.edu/about/contact", html, snapshotId: null }],
+      "https://law.state-u.edu/",
+    );
+    expect(pick?.email).toBe("admissions@law.state-u.edu");
+  });
+});

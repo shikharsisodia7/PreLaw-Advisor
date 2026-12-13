@@ -158,7 +158,7 @@ const STATED_CONTACT =
   /(admissions?\s+(office|team|staff|contact|e-?mail|inquir\w*|questions?)|office\s+of\s+(j\.?d\.?\s+)?admissions?|contact\s+(the\s+|our\s+)?(office\s+of\s+)?(j\.?d\.?\s+)?admissions?|e-?mail\s+(the\s+|our\s+)?(j\.?d\.?\s+)?admissions?|admissions?\s*(e-?mail\s*)?:)/i;
 /** Another office or program. */
 const OTHER_OFFICE_LOCAL =
-  /(llm|grad|msl|mjur|jsd|sjd|finaid|financial|registrar|career|alumni|library|records|bursar|housing|marketing|giving|development|webmaster)|(?:^|[._+-])(aid|dean|cso|ocs|it|help|web|news|events?)(?:$|[._+-])/;
+  /(llm|grad|msl|mjur|jsd|sjd|finaid|financial|registrar|career|alumni|library|records|bursar|housing|marketing|giving|development|webmaster)|(?:^|[._+-])(aid|dean|cso|ocs|it|help|web|news|events?|exams?|support|personnel|budget)(?:$|[._+-])/;
 const OTHER_OFFICE_CONTEXT =
   /\b(ll\.?\s?m\.?|master'?s|graduate programs?|undergraduate|financial aid|registrar|career|alumni|library|bursar|student accounts|web ?master)\b/i;
 /** Words that put an address with another program's admissions, whatever its name. */
@@ -169,11 +169,22 @@ const LAW_ADDRESS = /law|jd|juris/;
 /** Top-level domains an off-domain admissions address may plausibly use. */
 const COMMON_TLD = /\.(edu|com|org|net|gov|us)$/;
 
+/** Whether the nearest program named before an address is another program, not the J.D. */
+function otherProgramLabel(lead: string): boolean {
+  const last = (re: RegExp) => {
+    let at = -1;
+    for (const m of lead.matchAll(new RegExp(re.source, "gi"))) at = m.index;
+    return at;
+  };
+  const other = last(OTHER_PROGRAM_CONTEXT);
+  return other >= 0 && other > last(/\bj\.?\s?d\.?(?=\W|$)|juris doctor/);
+}
+
 function admissionsWords(c: EmailCandidate): number {
   return (
     (ADMISSIONS_LOCAL.test(c.email.split("@")[0]!) ? 2 : 0) +
-    (ADMISSIONS_WORDS.test(c.context) ? 1 : 0) +
-    (STATED_CONTACT.test(c.context) ? 1 : 0)
+    (ADMISSIONS_WORDS.test(c.lead ?? c.context) ? 1 : 0) +
+    (STATED_CONTACT.test(c.lead ?? c.context) ? 1 : 0)
   );
 }
 
@@ -211,15 +222,18 @@ export function assessAdmissionsEmail(
   const own = schoolDomain(schoolSite);
   const onDomain = own !== null && registrableDomain(domain) === own;
   const localAdmissions = ADMISSIONS_LOCAL.test(local);
-  const contextAdmissions = ADMISSIONS_WORDS.test(c.context);
-  const stated = STATED_CONTACT.test(c.context);
+  // Words after an address often label the next entry in a directory, so only the words before
+  // it (and the link's own text) tie it to admissions.
+  const near = c.lead ?? c.context;
+  const contextAdmissions = ADMISSIONS_WORDS.test(near);
+  const stated = STATED_CONTACT.test(near);
   if (!localAdmissions && OTHER_OFFICE_LOCAL.test(local))
     return { ok: false, email, reason: "the address belongs to another office" };
   if (/llm|grad|msl|mls|jsd|sjd|undergrad|ugrd|mba|gip|-ug\b|\bug-|^jm/.test(local))
     return { ok: false, email, reason: "the address is for another program's admissions" };
   // The label before an address says whose it is; an address naming law or the J.D. in its own
   // name is the law school's even beside another program's.
-  if (!LAW_ADDRESS.test(local) && OTHER_PROGRAM_CONTEXT.test(c.lead ?? c.context))
+  if (!LAW_ADDRESS.test(local) && otherProgramLabel(near))
     return { ok: false, email, reason: "the page ties the address to another program" };
   // A university-wide address counts only on the law school's own pages.
   if (!LAW_ADDRESS.test(email) && pageUrl && !withinSchoolSite(pageUrl, schoolSite))
