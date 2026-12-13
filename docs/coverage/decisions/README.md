@@ -195,3 +195,14 @@ Run every command from the repository root. Do a dry run first, read the tally, 
    `data:area-links` proposes links for any program that replay published. Links that this file already decided are matched and approved by the replay when they are pending.
 
 To check the file against the clone it came from, run `--dry-run --no-refetch`. It reports `already_published` 470 and `nothing_pending` 108.
+
+## Replayed on production (2026-12-13)
+
+Both files were replayed against production after migrations 0031–0039 and the deploy.
+
+| File                              | Applied                                       | Not applied                                                                               |
+| --------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `2026-12-12-delegated-review.json` | 408 (404 on the first pass, 4 website URLs after the fix below) | 49 `evidence_not_found` (the page changed; most are Kansas), 13 `missing_reference` (links to programs that were not applied) |
+| `2026-12-13-contacts-review.json`  | 250 (133 admissions emails, 117 aid pages)    | 38 rejections with nothing pending                                                        |
+
+The first contacts run proposed every value but approved none, and wrote nothing public. `pendingFor` dropped `id` from the stored key, so it never matched a field keyed by the school's own id. That is fixed and covered by `tests/integration/review-replay.test.ts`. The 49 changed pages need a fresh read, not another replay.
