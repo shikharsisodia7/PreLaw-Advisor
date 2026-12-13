@@ -3,9 +3,9 @@ import { gatewayUsageFacts, tokenCount } from "@/lib/advisor/usage";
 
 describe("gatewayUsageFacts", () => {
   it("reads the gateway cost and generation id", () => {
-    expect(
-      gatewayUsageFacts({ gateway: { cost: "0.00012345", generationId: "gen_abc" } }),
-    ).toEqual({ costUsd: "0.00012345", generationId: "gen_abc" });
+    expect(gatewayUsageFacts({ gateway: { cost: "0.00012345", generationId: "gen_abc" } })).toEqual(
+      { costUsd: "0.00012345", generationId: "gen_abc" },
+    );
     expect(gatewayUsageFacts({ gateway: { cost: 0.0002 } })).toEqual({
       costUsd: "0.0002",
       generationId: null,
