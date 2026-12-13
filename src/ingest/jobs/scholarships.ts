@@ -244,17 +244,23 @@ async function loadOne(
   return "updated";
 }
 
+/** The seed's own problems, then each practice area the database does not have. */
+function seedProblems(seed: readonly ScholarshipSeed[], ids: Map<string, string>): string[] {
+  const problems = validateScholarshipSeed(seed);
+  for (const x of seed)
+    for (const a of x.practiceAreas)
+      if (!ids.has(a)) problems.push(`${x.slug}: unknown practice area ${a}`);
+  return problems;
+}
+
 export async function loadScholarshipSeed(
   ctx: RunContext,
   seed: readonly ScholarshipSeed[] = SCHOLARSHIP_SEED,
   opts: { publish?: boolean } = {},
 ): Promise<Record<string, unknown>> {
   const publish = opts.publish === true;
-  const problems = validateScholarshipSeed(seed);
   const ids = await areaIds(ctx.db);
-  for (const x of seed)
-    for (const a of x.practiceAreas)
-      if (!ids.has(a)) problems.push(`${x.slug}: unknown practice area ${a}`);
+  const problems = seedProblems(seed, ids);
   if (problems.length) {
     for (const p of problems)
       await recordError(ctx, { stage: "validate", code: "scholarship_seed", message: p });
