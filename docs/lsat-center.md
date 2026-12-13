@@ -86,4 +86,6 @@ ignore practice, cancelled and scheduled attempts.
 ## Updating the public guide
 
 `src/app/lsat-guide/page.tsx` states only what LSAC's linked pages say. When LSAC changes a policy, fee
-or date, update the text, the `DATES` table and `RETRIEVED` together.
+or date, update the text, the `DATES` table and `RETRIEVED` together. LSAC fees (LSAT registration,
+CAS, Law School Report) live in `src/lib/lsac-fees.ts`, each with its source URL and the date it was
+read; the guide and the `/costs` "Application costs" panel read them from there.

@@ -3,14 +3,18 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import {
   admissionsCycles,
   applications,
+  barPassageReports,
   conditionalScholarshipStatistics,
   costOfAttendanceComponents,
+  employmentOutcomes,
+  employmentReports,
   financialScenarios,
   lawSchools,
   savedSchools,
   tuitionCosts,
 } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
+import { share } from "@/components/data/value";
 import { withUserScope } from "@/lib/db/user-scope";
 import { sourcesFor } from "@/server/school";
 import type { SourceRef } from "@/components/data/source";
@@ -115,6 +119,9 @@ export async function applicationOptions(userId: string): Promise<ApplicationOpt
 }
 
 export type Residency = "resident" | "nonresident";
+/** Which published tuition to prefill: full-time or part-time. Never one in place of the other. */
+export type StudyTrack = "full_time" | "part_time";
+const TRACK_LABEL = { full_time: "full-time", part_time: "part-time" } as const;
 export type LivingBasis = "off" | "on" | "home";
 const LIVING_COMPONENT = {
   off: "living_off_campus",
@@ -126,6 +133,7 @@ const LIVING_LABEL = { off: "off campus", on: "on campus", home: "at home" } as 
 export type Prefill = {
   schoolId: string;
   schoolName: string;
+  track: StudyTrack;
   academicYear: string | null;
   reportYear: number | null;
   /** Only fields with a verified published figure are present. */
@@ -224,14 +232,60 @@ function reportYearFromAcademicYear(academicYear: string | null): number | null 
 }
 
 /**
+ * The academic year to read tuition from, and that year's verified rows for the track. Full-time
+ * uses the latest year with ANY verified full-time row, so a school that now bills by the credit
+ * is not prefilled with an annual figure from an older report. Part-time uses the latest year with
+ * any verified full- or part-time row, so a part-time figure from a year the school has since
+ * stopped reporting is never used; if that year has no part-time row, nothing is filled.
+ */
+async function tuitionRowsFor(db: Db, schoolId: string, track: StudyTrack) {
+  const tracks: StudyTrack[] = track === "full_time" ? ["full_time"] : ["full_time", "part_time"];
+  const rows = await db
+    .select()
+    .from(tuitionCosts)
+    .where(
+      and(
+        eq(tuitionCosts.lawSchoolId, schoolId),
+        inArray(tuitionCosts.track, tracks),
+        eq(tuitionCosts.verificationStatus, "verified"),
+      ),
+    )
+    .orderBy(desc(tuitionCosts.academicYear));
+  const latestYear = rows[0]?.academicYear ?? null;
+  return {
+    latestYear,
+    ofYear: rows.filter((r) => r.academicYear === latestYear && r.track === track),
+  };
+}
+
+/** The "left blank" line for tuition when no annual figure was published for the track. */
+function missingTuitionText(
+  track: StudyTrack,
+  residency: Residency,
+  latestYear: string | null,
+  perCredit: boolean,
+  anyRowForTrack: boolean,
+): string {
+  const what = `Tuition (${TRACK_LABEL[track]}, ${residency})`;
+  if (perCredit) return `${what}: billed per credit in ${latestYear}, so no annual figure`;
+  if (track === "part_time" && latestYear && !anyRowForTrack)
+    return `${what}: the school published no part-time tuition for ${latestYear}, and the full-time figure is not used in its place`;
+  if (track === "part_time")
+    return `${what}: not published, and the full-time figure is not used in its place`;
+  return what;
+}
+
+/**
  * The school's latest VERIFIED published tuition, fees and cost-of-attendance figures, mapped to
  * scenario fields. Standard 509 report year N carries tuition for academic year N–(N+1)
- * (docs/data-sources.md). Anything not published stays out of `values`.
+ * (docs/data-sources.md). Anything not published stays out of `values`. Part-time tuition comes
+ * only from the school's published part-time row; the full-time figure is never copied into it.
  */
 export async function prefillFromSchool(
   schoolId: string,
   residency: Residency,
   living: LivingBasis,
+  track: StudyTrack = "full_time",
 ): Promise<Prefill | null> {
   if (!/^[0-9a-f-]{36}$/i.test(schoolId)) return null;
   const db = getDb();
@@ -241,21 +295,7 @@ export async function prefillFromSchool(
     .where(eq(lawSchools.id, schoolId))
     .limit(1);
   if (!school) return null;
-  // The latest year with ANY verified full-time tuition row. A school that now bills by the
-  // credit must not be prefilled with an annual figure from an older report.
-  const ftRows = await db
-    .select()
-    .from(tuitionCosts)
-    .where(
-      and(
-        eq(tuitionCosts.lawSchoolId, schoolId),
-        eq(tuitionCosts.track, "full_time"),
-        eq(tuitionCosts.verificationStatus, "verified"),
-      ),
-    )
-    .orderBy(desc(tuitionCosts.academicYear));
-  const latestYear = ftRows[0]?.academicYear ?? null;
-  const ofYear = ftRows.filter((r) => r.academicYear === latestYear);
+  const { latestYear, ofYear } = await tuitionRowsFor(db, schoolId, track);
   const t = ofYear.find((r) => r.residency === residency && r.basis === "annual");
   const perCredit = !t && ofYear.some((r) => r.basis === "per_credit");
   const values: Prefill["values"] = {};
@@ -267,15 +307,11 @@ export async function prefillFromSchool(
     academicYear = await latestCostOfAttendanceYear(db, schoolId);
   }
   if (t?.tuition !== null && t?.tuition !== undefined) values.tuitionAnnual = Number(t.tuition);
-  else
-    missing.push(
-      perCredit
-        ? `Tuition (full-time, ${residency}): billed per credit in ${latestYear}, so no annual figure`
-        : `Tuition (full-time, ${residency})`,
-    );
+  else missing.push(missingTuitionText(track, residency, latestYear, perCredit, ofYear.length > 0));
   if (t?.fees !== null && t?.fees !== undefined) values.feesAnnual = Number(t.fees);
-  else missing.push("Fees");
+  else missing.push(track === "part_time" ? "Fees (part-time)" : "Fees");
 
+  // Living-expense estimates are published once per school (stored under the full-time track).
   const coa = academicYear
     ? await db
         .select()
@@ -294,6 +330,10 @@ export async function prefillFromSchool(
     notes,
     missing,
   });
+  if (track === "part_time" && (livingRow || housingFood))
+    notes.push(
+      "The school publishes one living-expense estimate, not a separate part-time figure. Change the living lines if your costs differ.",
+    );
 
   const snapshotIds = [t?.snapshotId, livingRow?.snapshotId, housingFood?.snapshotId];
   const sources = await sourcesFor(snapshotIds);
@@ -306,13 +346,14 @@ export async function prefillFromSchool(
   return {
     schoolId: school.id,
     schoolName: school.name,
+    track,
     academicYear,
     reportYear,
     values,
     notes,
     missing,
     prefillSource: any
-      ? `ABA Standard 509, ${reportYear} report (${academicYear}, full-time ${residency}${livingNote}) for ${school.name}`.slice(
+      ? `ABA Standard 509, ${reportYear} report (${academicYear}, ${TRACK_LABEL[track]} ${residency}${livingNote}) for ${school.name}`.slice(
           0,
           300,
         )
@@ -355,6 +396,98 @@ export async function latestConditionalStats(schoolId: string): Promise<Conditio
     studentsReceiving: row.studentsReceiving,
     reducedOrEliminated: row.reducedOrEliminated,
     source: row.snapshotId ? (sources.get(row.snapshotId) ?? null) : null,
+  };
+}
+
+export type PublishedOutcomes = {
+  employment: {
+    reportYear: number;
+    graduationYear: number;
+    totalGraduates: number | null;
+    /** Full-time, long-term bar-passage-required jobs. */
+    barRequired: number | null;
+    barRequiredPct: number | null;
+    /** Full-time, long-term J.D.-advantage jobs. */
+    jdAdvantage: number | null;
+    jdAdvantagePct: number | null;
+    source: SourceRef | null;
+  } | null;
+  bar: {
+    reportYear: number;
+    graduationYear: number;
+    passPct: number | null;
+    source: SourceRef | null;
+  } | null;
+};
+
+/**
+ * The school's latest verified employment report (full-time, long-term bar-passage-required and
+ * J.D.-advantage jobs as shares of graduates) and latest verified first-time bar passage rate,
+ * each with its own year and source. Shown beside debt figures; never combined into a score.
+ */
+export async function publishedOutcomes(schoolId: string): Promise<PublishedOutcomes> {
+  const db = getDb();
+  const [emp] = await db
+    .select()
+    .from(employmentReports)
+    .where(
+      and(
+        eq(employmentReports.lawSchoolId, schoolId),
+        eq(employmentReports.verificationStatus, "verified"),
+      ),
+    )
+    .orderBy(desc(employmentReports.reportYear))
+    .limit(1);
+  const [bar] = await db
+    .select()
+    .from(barPassageReports)
+    .where(
+      and(
+        eq(barPassageReports.lawSchoolId, schoolId),
+        eq(barPassageReports.kind, "first_time"),
+        eq(barPassageReports.verificationStatus, "verified"),
+      ),
+    )
+    .orderBy(desc(barPassageReports.reportYear))
+    .limit(1);
+  const status = emp
+    ? await db
+        .select({ category: employmentOutcomes.category, ftLt: employmentOutcomes.ftLt })
+        .from(employmentOutcomes)
+        .where(
+          and(
+            eq(employmentOutcomes.reportId, emp.id),
+            eq(employmentOutcomes.dimension, "status"),
+            inArray(employmentOutcomes.category, ["bar_passage_required", "jd_advantage"]),
+          ),
+        )
+    : [];
+  const ftLt = (c: string) => status.find((o) => o.category === c)?.ftLt ?? null;
+  const sources = await sourcesFor([emp?.snapshotId, bar?.snapshotId]);
+  const src = (id: string | null | undefined) => (id ? (sources.get(id) ?? null) : null);
+  const barRequired = ftLt("bar_passage_required");
+  const jdAdvantage = ftLt("jd_advantage");
+  return {
+    employment: emp
+      ? {
+          reportYear: emp.reportYear,
+          graduationYear: emp.graduationYear,
+          totalGraduates: emp.totalGraduates,
+          barRequired,
+          barRequiredPct: share(barRequired, emp.totalGraduates),
+          jdAdvantage,
+          jdAdvantagePct: share(jdAdvantage, emp.totalGraduates),
+          source: src(emp.snapshotId),
+        }
+      : null,
+    bar: bar
+      ? {
+          reportYear: bar.reportYear,
+          graduationYear: bar.graduationYear,
+          passPct: bar.passPct,
+          source: src(bar.snapshotId),
+        }
+      : null,
   };
 }
 

@@ -56,6 +56,18 @@ export type ExploreFilters = DirectoryFilters & {
   /** Total J.D. enrollment, latest verified ABA 509 report. */
   jdMin?: number;
   jdMax?: number;
+  /** Full-time faculty count, latest verified ABA 509 report. */
+  facultyMin?: number;
+  facultyMax?: number;
+  /** Students who transferred in, latest verified ABA 509 report. */
+  transfersInMin?: number;
+  transfersInMax?: number;
+  /**
+   * J.D. students counted as people of color (the ABA's printed subtotal) as a percent of all
+   * J.D. students, latest verified 509 report. PreLaw Advisor's arithmetic, as on the school page.
+   */
+  pocPctMin?: number;
+  pocPctMax?: number;
   /** A verified regular or final deadline for the current cycle on or after this date (YYYY-MM-DD). */
   deadlineFrom?: string;
   /** Treat `q` as words to match, not as a sentence to read into filters (`nl=0`). */
@@ -99,6 +111,12 @@ const RANGES: [keyof ExploreFilters, number, number][] = [
   ["employmentPctMin", 0, 100],
   ["jdMin", 0, 5000],
   ["jdMax", 0, 5000],
+  ["facultyMin", 0, 1000],
+  ["facultyMax", 0, 1000],
+  ["transfersInMin", 0, 1000],
+  ["transfersInMax", 0, 1000],
+  ["pocPctMin", 0, 100],
+  ["pocPctMax", 0, 100],
   ["feeMax", 0, 1000],
 ];
 
@@ -205,11 +223,30 @@ export function filtersToParams(
   return p.toString();
 }
 
-/** The latest verified total J.D. enrollment, joined beside each directory row as `en`. */
+/**
+ * Beside each directory row: the latest verified total J.D. enrollment (`en`), full-time faculty
+ * (`fac`), transfers in (`tr`) and the people-of-color share of J.D. students (`poc`), each from
+ * its own latest verified ABA 509 report. A report with no value leaves the column null.
+ */
 const FROM = sql`school_directory d LEFT JOIN LATERAL (
   SELECT e.total_jd, e.report_year AS enrollment_year FROM enrollment_statistics e
   WHERE e.law_school_id = d.id AND e.verification_status = 'verified'
-  ORDER BY e.report_year DESC LIMIT 1) en ON true`;
+  ORDER BY e.report_year DESC LIMIT 1) en ON true
+  LEFT JOIN LATERAL (
+  SELECT f.full_time_faculty FROM faculty_statistics f
+  WHERE f.law_school_id = d.id AND f.verification_status = 'verified'
+  ORDER BY f.report_year DESC LIMIT 1) fac ON true
+  LEFT JOIN LATERAL (
+  SELECT t.transfers_in FROM transfer_statistics t
+  WHERE t.law_school_id = d.id AND t.verification_status = 'verified'
+  ORDER BY t.report_year DESC LIMIT 1) tr ON true
+  LEFT JOIN LATERAL (
+  SELECT round(100.0 * pc.total / nullif(al.total, 0), 1) AS poc_pct
+  FROM enrollment_demographics pc JOIN enrollment_demographics al
+    ON al.law_school_id = pc.law_school_id AND al.report_year = pc.report_year AND al."group" = 'total'
+    AND al.verification_status = 'verified'
+  WHERE pc.law_school_id = d.id AND pc."group" = 'people_of_color' AND pc.verification_status = 'verified'
+  ORDER BY pc.report_year DESC LIMIT 1) poc ON true`;
 
 function textClauses(f: ExploreFilters, w: SQL[]): void {
   if (f.q) {
@@ -289,6 +326,15 @@ function outcomeRangeClauses(f: ExploreFilters, w: SQL[]): void {
   if (f.jdMax !== undefined) w.push(sql`en.total_jd <= ${f.jdMax}`);
 }
 
+function studentBodyClauses(f: ExploreFilters, w: SQL[]): void {
+  if (f.facultyMin !== undefined) w.push(sql`fac.full_time_faculty >= ${f.facultyMin}`);
+  if (f.facultyMax !== undefined) w.push(sql`fac.full_time_faculty <= ${f.facultyMax}`);
+  if (f.transfersInMin !== undefined) w.push(sql`tr.transfers_in >= ${f.transfersInMin}`);
+  if (f.transfersInMax !== undefined) w.push(sql`tr.transfers_in <= ${f.transfersInMax}`);
+  if (f.pocPctMin !== undefined) w.push(sql`poc.poc_pct >= ${f.pocPctMin}`);
+  if (f.pocPctMax !== undefined) w.push(sql`poc.poc_pct <= ${f.pocPctMax}`);
+}
+
 function programClauses(f: ExploreFilters, w: SQL[]): void {
   if (f.program) {
     w.push(sql`EXISTS (SELECT 1 FROM programs p WHERE p.law_school_id = d.id AND p.verification_status = 'verified' AND p.status = 'active'
@@ -323,6 +369,7 @@ function whereClauses(f: ExploreFilters): SQL[] {
   flagClauses(f, w, cycle);
   admissionsRangeClauses(f, w);
   outcomeRangeClauses(f, w);
+  studentBodyClauses(f, w);
   programClauses(f, w);
   return w;
 }
@@ -537,6 +584,21 @@ const UNKNOWN_SPECS: UnknownSpec[] = [
     keys: ["jdMin", "jdMax"],
     label: "no reported total J.D. enrollment",
     missing: () => sql`en.total_jd IS NULL`,
+  },
+  {
+    keys: ["facultyMin", "facultyMax"],
+    label: "no reported full-time faculty count",
+    missing: () => sql`fac.full_time_faculty IS NULL`,
+  },
+  {
+    keys: ["transfersInMin", "transfersInMax"],
+    label: "no reported transfers in",
+    missing: () => sql`tr.transfers_in IS NULL`,
+  },
+  {
+    keys: ["pocPctMin", "pocPctMax"],
+    label: "no reported J.D. enrollment by race and ethnicity",
+    missing: () => sql`poc.poc_pct IS NULL`,
   },
   {
     keys: ["barPassMin"],

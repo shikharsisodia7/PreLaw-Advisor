@@ -72,18 +72,20 @@ export function PrefillForm({
   selected,
   residency,
   living,
+  track,
 }: Readonly<{
   path: string;
   schools: SchoolOption[];
   selected?: string | null;
   residency: string;
   living: string;
+  track: string;
 }>) {
   return (
     <form
       method="get"
       action={path}
-      className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end"
+      className="grid gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-[2fr_1fr_1fr_1fr_auto]"
     >
       <Field label="School" htmlFor="prefill">
         <SchoolSelect
@@ -93,6 +95,12 @@ export function PrefillForm({
           defaultValue={selected}
           emptyLabel="Choose a school"
         />
+      </Field>
+      <Field label="Track" htmlFor="track">
+        <Select id="track" name="track" defaultValue={track}>
+          <option value="full_time">Full-time</option>
+          <option value="part_time">Part-time</option>
+        </Select>
       </Field>
       <Field label="Tuition rate" htmlFor="res">
         <Select id="res" name="res" defaultValue={residency}>

@@ -34,6 +34,9 @@ export const FILTER_GROUPS = {
   enrollment: [
     ["classMin", "classMax"],
     ["jdMin", "jdMax"],
+    ["transfersInMin", "transfersInMax"],
+    ["pocPctMin", "pocPctMax"],
+    ["facultyMin", "facultyMax"],
   ],
   cost: [["tuitionMin", "tuitionMax"], ["grantsPctMin"]],
   outcomes: [["employmentPctMin"], ["barPassMin"]],
@@ -269,7 +272,7 @@ export function FilterPanel({
           <p className="t-meta">Published medians of the latest entering class.</p>
         </FilterSection>
 
-        <FilterSection title="Class size and enrollment" applied={appliedIn(filters, "enrollment")}>
+        <FilterSection title="Students and faculty" applied={appliedIn(filters, "enrollment")}>
           <Range
             legend="First-year class"
             minName="classMin"
@@ -288,7 +291,37 @@ export function FilterPanel({
             step="1"
             placeholder={["150", "1800"]}
           />
-          <p className="t-meta">From each school&rsquo;s latest ABA 509 disclosure.</p>
+          <Range
+            legend="Transfers in"
+            minName="transfersInMin"
+            maxName="transfersInMax"
+            min={filters.transfersInMin}
+            max={filters.transfersInMax}
+            step="1"
+            placeholder={["0", "100"]}
+          />
+          <Range
+            legend="J.D. students who are people of color (%)"
+            minName="pocPctMin"
+            maxName="pocPctMax"
+            min={filters.pocPctMin}
+            max={filters.pocPctMax}
+            step="1"
+            placeholder={["0", "100"]}
+          />
+          <Range
+            legend="Full-time faculty"
+            minName="facultyMin"
+            maxName="facultyMax"
+            min={filters.facultyMin}
+            max={filters.facultyMax}
+            step="1"
+            placeholder={["20", "150"]}
+          />
+          <p className="t-meta">
+            From each school&rsquo;s latest ABA 509 disclosure. People of color is the ABA&rsquo;s
+            own subtotal; the share of all J.D. students is PreLaw Advisor&rsquo;s arithmetic.
+          </p>
         </FilterSection>
 
         <FilterSection title="Cost and aid" applied={appliedIn(filters, "cost")}>
@@ -532,6 +565,9 @@ function rangeChips(f: ExploreFilters): Chip[] {
   range("Acceptance %", ["acceptanceMin", "acceptanceMax"]);
   range("Class size", ["classMin", "classMax"]);
   range("J.D. enrollment", ["jdMin", "jdMax"]);
+  range("Transfers in", ["transfersInMin", "transfersInMax"]);
+  range("People of color %", ["pocPctMin", "pocPctMax"]);
+  range("Full-time faculty", ["facultyMin", "facultyMax"]);
   if (f.barPassMin !== undefined)
     chips.push({ label: `Bar pass ≥ ${f.barPassMin}%`, drop: ["barPassMin"] });
   if (f.employmentPctMin !== undefined)

@@ -49,10 +49,11 @@ export default async function EditScenarioPage({
   if (!s) notFound();
   const residency = sp.res === "resident" ? "resident" : "nonresident";
   const living = parseLiving(sp.living);
+  const track = sp.track === "part_time" ? "part_time" : "full_time";
   const [schools, apps, prefill] = await Promise.all([
     schoolOptions(user.id),
     applicationOptions(user.id),
-    sp.prefill ? prefillFromSchool(sp.prefill, residency, living) : Promise.resolve(null),
+    sp.prefill ? prefillFromSchool(sp.prefill, residency, living, track) : Promise.resolve(null),
   ]);
   return (
     <div className="space-y-8">
@@ -74,6 +75,7 @@ export default async function EditScenarioPage({
         requested={!!sp.prefill}
         residency={residency}
         living={living}
+        track={track}
       />
       {prefill ? (
         <p className="t-meta">
