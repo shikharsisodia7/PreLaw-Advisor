@@ -26,6 +26,9 @@
  *   npm run data:opportunities -- curated [--file <path>] [--publish] [--actor <email>]
  *                                           (loads human-read curated files through review)
  *   npm run data:bar-jurisdictions          (publishes verified bar admission authorities)
+ *   npm run data:bar-requirements [-- --check | --check-html-dir <dir>]
+ *                                           (publishes the reviewed NCBE requirement facts;
+ *                                            --check re-reads NCBE's charts and reports drift)
  *   npm run data:interview-questions        (publishes the interview practice bank)
  *   npm run data:scholarships [-- reverify [--limit N --slug s] | expire] [--dry-run]
  *                                           (loads the scholarship seed as pending review;
@@ -206,6 +209,17 @@ async function exec(cmd: string | undefined, args: Args, hooks: ExecHooks = {}) 
     case "bar-jurisdictions": {
       const { runBarJurisdictionsJob } = await import("@/ingest/jobs/bar-jurisdictions");
       await run("bar_jurisdictions", (ctx) => runBarJurisdictionsJob(ctx));
+      break;
+    }
+    case "bar-requirements": {
+      // npm run data:bar-requirements [-- --check | --check-html-dir <dir>]
+      const { runBarRequirementsJob } = await import("@/ingest/jobs/bar-requirements");
+      await run("bar_requirements", (ctx) =>
+        runBarRequirementsJob(ctx, {
+          checkLive: args.flags.check === true,
+          checkHtmlDir: flag("check-html-dir"),
+        }),
+      );
       break;
     }
     case "interview-questions": {
