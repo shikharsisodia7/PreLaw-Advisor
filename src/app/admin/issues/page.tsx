@@ -15,6 +15,7 @@ import { SubmitButton } from "@/components/ui/submit";
 import {
   AdminHeader,
   FilterBar,
+  ExportLinks,
   FilterField,
   ISSUE_STATUS_TONE as STATUS_TONE,
 } from "@/components/admin/admin-ui";
@@ -92,6 +93,13 @@ export default async function IssuesPage({
             </Link>
             , and close the report with a note.
           </>
+        }
+        actions={
+          <ExportLinks
+            dataset="issues"
+            status={status === "all" ? undefined : status}
+            label="Export these reports"
+          />
         }
       />
       <FlashMessage sp={sp} />

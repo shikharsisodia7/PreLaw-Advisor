@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { adminAuditLog, authUser } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { humanize } from "@/lib/status";
-import { AdminHeader } from "@/components/admin/admin-ui";
+import { AdminHeader, ExportLinks } from "@/components/admin/admin-ui";
 import { EmptyState } from "@/components/ui/states";
 import { DataTable, Td, Th } from "@/components/ui/table";
 
@@ -23,6 +23,7 @@ export default async function AuditPage() {
         section="Audit"
         title="Audit log"
         description="Every administrator action with who, when and what, newest first (latest 300). The log is append-only: entries cannot be edited or removed from here."
+        actions={<ExportLinks dataset="audit" label="Export the full log" />}
       />
       {rows.length ? (
         <DataTable caption="Administrator audit log" captionHidden>

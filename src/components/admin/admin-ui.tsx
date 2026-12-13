@@ -141,3 +141,25 @@ export function Pager({
     </nav>
   );
 }
+
+/** CSV and JSON download links for an admin export (`/api/admin/export/{dataset}`). */
+export function ExportLinks({
+  dataset,
+  status,
+  label = "Export",
+}: Readonly<{ dataset: "issues" | "audit" | "changes"; status?: string; label?: string }>) {
+  const qs = status ? `&status=${encodeURIComponent(status)}` : "";
+  const base = `/api/admin/export/${dataset}?format=`;
+  return (
+    <span className="text-sm">
+      {label}:{" "}
+      <a className="link" href={`${base}csv${qs}`}>
+        CSV
+      </a>{" "}
+      ·{" "}
+      <a className="link" href={`${base}json${qs}`}>
+        JSON
+      </a>
+    </span>
+  );
+}

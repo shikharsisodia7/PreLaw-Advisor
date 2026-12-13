@@ -22,7 +22,7 @@ import { WorkspaceSection } from "@/components/workspace/page-header";
 export const metadata: Metadata = { title: "Unresolved data" };
 export const dynamic = "force-dynamic";
 
-const PATH = "/admin/health/unresolved";
+const PATH = "/admin/unresolved";
 
 const stateLabel = (s: DimensionState) =>
   s === "unresolved" ? "Nothing recorded" : COVERAGE_STATE_LABELS[s];
