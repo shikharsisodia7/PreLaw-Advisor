@@ -5,11 +5,17 @@ import { applicationChecklistItems, userDeadlines } from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
 import { formatDateOnly, relativeLabel, todayIn, urgency } from "@/lib/deadlines";
 import { requireUser } from "@/lib/session";
+import { FEE_STATE_LABELS, feeState, feeSummary } from "@/lib/fees";
 import { humanize, PREPARING_STATUSES, toneForStatus } from "@/lib/status";
+import { chooseEnrollment, clearEnrollment } from "@/server/actions/applications";
+import { backWith, str } from "@/server/forms";
 import { listApplications } from "@/server/workspace-queries";
+import { fmt } from "@/components/data/value";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
-import { ProgressBar } from "@/components/ui/panel";
+import { FlashMessage } from "@/components/ui/flash";
+import { Panel, ProgressBar } from "@/components/ui/panel";
+import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
 import { EmptyState } from "@/components/ui/states";
 import { DataTable, Td, Th } from "@/components/ui/table";
 import { FilterTabs, StatGrid } from "@/components/workspace/filter-tabs";
@@ -39,6 +45,147 @@ const groupOf = (status: string): GroupKey =>
   ) ?? "preparing";
 
 type Next = { date: string; title: string };
+type App = Awaited<ReturnType<typeof listApplications>>[number];
+
+async function onChoose(fd: FormData) {
+  "use server";
+  backWith(
+    "/applications#enrollment",
+    await chooseEnrollment(str(fd, "id")),
+    "Enrollment decision saved.",
+  );
+}
+
+async function onUndoChoice(fd: FormData) {
+  "use server";
+  backWith(
+    "/applications#enrollment",
+    await clearEnrollment(str(fd, "id")),
+    "Enrollment decision cleared.",
+  );
+}
+
+const ADMITTED = new Set(["admitted", "deposited"]);
+
+/** The one school the student will attend, chosen from their admitted applications. */
+function EnrollmentPanel({ apps }: Readonly<{ apps: App[] }>) {
+  const chosen = apps.find((a) => a.status === "attending");
+  const admitted = apps.filter(
+    (a) =>
+      ADMITTED.has(a.status) || (a.decision?.outcome === "admitted" && a.status !== "withdrawn"),
+  );
+  return (
+    <Panel
+      id="enrollment"
+      title="Final enrollment decision"
+      description="Choose the school you will attend once you have its offer. This is your own record: tell the school (and withdraw elsewhere) directly; PreLaw Advisor contacts no one."
+    >
+      {chosen ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[0.9375rem]">
+            You plan to attend{" "}
+            <Link href={`/applications/${chosen.id}`} className="font-semibold hover:underline">
+              {chosen.schoolName}
+            </Link>{" "}
+            ({chosen.cycleLabel.replace("-", "–")}).
+          </p>
+          <form action={onUndoChoice}>
+            <input type="hidden" name="id" value={chosen.id} />
+            <SubmitButton variant="secondary" size="sm">
+              Undo this choice
+            </SubmitButton>
+          </form>
+        </div>
+      ) : admitted.length ? (
+        <ul className="divide-border border-border divide-y border-y">
+          {admitted.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+              <span>
+                <Link href={`/applications/${a.id}`} className="font-semibold hover:underline">
+                  {a.schoolName}
+                </Link>{" "}
+                <Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge>
+              </span>
+              <form action={onChoose}>
+                <input type="hidden" name="id" value={a.id} />
+                <ConfirmSubmit
+                  variant="secondary"
+                  message={`Record that you will attend ${a.schoolName}? Your other applications are not changed.`}
+                >
+                  I will attend<span className="sr-only"> {a.schoolName}</span>
+                </ConfirmSubmit>
+              </form>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-fg-muted text-[0.9375rem]">
+          No admitted applications yet. Record each decision on its application record; admitted
+          schools will be listed here. Compare offers on{" "}
+          <Link href="/costs" className="link">
+            Offers &amp; cost calculator
+          </Link>
+          .
+        </p>
+      )}
+    </Panel>
+  );
+}
+
+/** Application fees: what was entered, paid or waived. Missing amounts are never shown as $0. */
+function FeesPanel({ apps }: Readonly<{ apps: App[] }>) {
+  const sum = feeSummary(apps);
+  return (
+    <Panel
+      id="fees"
+      title="Application fees"
+      description="From the fee, paid and waiver fields on each application record. Pay fees and request waivers through LSAC or the school."
+      flush
+    >
+      <dl className="border-border grid grid-cols-2 border-b sm:grid-cols-4">
+        {[
+          ["Paid", fmt.usd(sum.paid)],
+          ["Still to pay", fmt.usd(sum.outstanding)],
+          ["Waived", String(sum.waived)],
+          ["No amount entered", String(sum.notEntered)],
+        ].map(([k, v]) => (
+          <div key={k} className="border-border border-r px-5 py-3 last:border-r-0 sm:px-6">
+            <dt className="t-meta">{k}</dt>
+            <dd className="num text-lg font-bold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <DataTable caption="Application fees by school" captionHidden>
+        <thead>
+          <tr>
+            <Th>School</Th>
+            <Th className="text-right">Fee</Th>
+            <Th>Status</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {apps.map((a) => (
+            <tr key={a.id}>
+              <Td>
+                <Link href={`/applications/${a.id}#status`} className="hover:underline">
+                  {a.schoolName}
+                </Link>
+              </Td>
+              <Td className="num text-right">
+                {a.applicationFee === null ? (
+                  <span className="text-fg-muted">Not entered</span>
+                ) : (
+                  fmt.usd(a.applicationFee)
+                )}
+              </Td>
+              <Td>{FEE_STATE_LABELS[feeState(a)]}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
+    </Panel>
+  );
+}
 
 /**
  * The next open date for each application: the earliest of its own deadlines that are not done
@@ -128,6 +275,7 @@ export default async function ApplicationsPage({
         description="One record per school and cycle, each with a checklist built from that school's verified requirements, plus essays, recommendations, documents, decision and offers."
         actions={<ButtonLink href="/schools">Add a school</ButtonLink>}
       />
+      <FlashMessage sp={sp} />
 
       {apps.length === 0 ? (
         <EmptyState
@@ -280,6 +428,10 @@ export default async function ApplicationsPage({
               .
             </p>
           </section>
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+            <EnrollmentPanel apps={apps} />
+            <FeesPanel apps={apps} />
+          </div>
         </>
       )}
     </div>

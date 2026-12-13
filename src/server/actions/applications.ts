@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
@@ -451,5 +451,123 @@ export async function deleteScholarshipOffer(id: string): Promise<ActionResult> 
   );
   touch();
   revalidatePath("/costs");
+  return ok();
+}
+
+type AppTx = Parameters<Parameters<typeof withUserScope>[1]>[0];
+
+/** Change an application's status, log it, and keep the saved-school status in step. */
+async function moveStatus(
+  tx: AppTx,
+  userId: string,
+  app: { id: string; status: (typeof APPLICATION_STATUSES)[number]; lawSchoolId: string },
+  next: (typeof APPLICATION_STATUSES)[number],
+) {
+  if (app.status === next) return;
+  await tx
+    .update(applications)
+    .set({ status: next, updatedAt: new Date() })
+    .where(eq(applications.id, app.id));
+  await tx.insert(applicationStatusHistory).values({
+    userId,
+    applicationId: app.id,
+    fromStatus: app.status,
+    toStatus: next,
+  });
+  const saved = (
+    await tx
+      .select()
+      .from(savedSchools)
+      .where(eq(savedSchools.lawSchoolId, app.lawSchoolId))
+      .limit(1)
+  )[0];
+  const sNext = savedStatusForApplication(next);
+  if (saved && saved.status !== sNext) {
+    await tx
+      .update(savedSchools)
+      .set({ status: sNext, updatedAt: new Date() })
+      .where(eq(savedSchools.id, saved.id));
+    await tx.insert(savedSchoolStatusHistory).values({
+      userId,
+      savedSchoolId: saved.id,
+      fromStatus: saved.status,
+      toStatus: sNext,
+    });
+  }
+}
+
+/**
+ * Record the final enrollment decision: the student will attend this school. Only an admitted
+ * application (admitted or deposited, or with an "admitted" decision on record) can be chosen,
+ * and only one at a time. Other applications are left exactly as they are; withdrawing from
+ * them is the student's own step with each school.
+ */
+export async function chooseEnrollment(applicationId: string): Promise<ActionResult> {
+  const u = await user();
+  if (!u) return fail("Your session has ended. Sign in again.", "unauthenticated");
+  if (!uuid.safeParse(applicationId).success) return fail("Invalid request.", "invalid");
+  const res = await withUserScope(u.id, async (tx) => {
+    const app = (
+      await tx.select().from(applications).where(eq(applications.id, applicationId)).limit(1)
+    )[0];
+    if (!app) return "missing" as const;
+    const decision = (
+      await tx
+        .select({ outcome: admissionsDecisions.outcome })
+        .from(admissionsDecisions)
+        .where(eq(admissionsDecisions.applicationId, app.id))
+        .limit(1)
+    )[0];
+    const admitted =
+      ["admitted", "deposited", "attending"].includes(app.status) ||
+      decision?.outcome === "admitted";
+    if (!admitted) return "not_admitted" as const;
+    const other = (
+      await tx
+        .select({ id: applications.id, school: lawSchools.name })
+        .from(applications)
+        .innerJoin(lawSchools, eq(lawSchools.id, applications.lawSchoolId))
+        .where(and(eq(applications.status, "attending"), ne(applications.id, app.id)))
+        .limit(1)
+    )[0];
+    if (other) return { other: other.school };
+    await moveStatus(tx, u.id, app, "attending");
+    return "ok" as const;
+  });
+  if (res === "missing") return fail("Application not found.", "not_found");
+  if (res === "not_admitted")
+    return fail("Record an admitted decision for this school before choosing it.", "invalid");
+  if (typeof res === "object")
+    return fail(`You already chose ${res.other}. Undo that choice first.`, "invalid");
+  touch(applicationId);
+  revalidatePath("/saved");
+  revalidatePath("/costs");
+  return ok();
+}
+
+/** Undo the enrollment choice: back to "deposited" when a deposit is recorded, else "admitted". */
+export async function clearEnrollment(applicationId: string): Promise<ActionResult> {
+  const u = await user();
+  if (!u) return fail("Your session has ended. Sign in again.", "unauthenticated");
+  if (!uuid.safeParse(applicationId).success) return fail("Invalid request.", "invalid");
+  const found = await withUserScope(u.id, async (tx) => {
+    const app = (
+      await tx.select().from(applications).where(eq(applications.id, applicationId)).limit(1)
+    )[0];
+    if (!app) return false;
+    if (app.status !== "attending") return true;
+    const decision = (
+      await tx
+        .select({ depositPaid: admissionsDecisions.depositPaid })
+        .from(admissionsDecisions)
+        .where(eq(admissionsDecisions.applicationId, app.id))
+        .limit(1)
+    )[0];
+    await moveStatus(tx, u.id, app, decision?.depositPaid ? "deposited" : "admitted");
+    return true;
+  });
+  if (!found) return fail("Application not found.", "not_found");
+  touch(applicationId);
+  revalidatePath("/saved");
   return ok();
 }
