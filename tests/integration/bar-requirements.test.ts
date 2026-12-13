@@ -39,8 +39,8 @@ describe("bar requirements loader", () => {
     if (jurisdictionsWereEmpty) await getDb().delete(barJurisdictions);
   });
 
-  it("refuses to publish before the jurisdictions exist", async () => {
-    if (!jurisdictionsWereEmpty) return;
+  it("refuses to publish before the jurisdictions exist", async ({ skip }) => {
+    skip(!jurisdictionsWereEmpty, "another test file already loaded the jurisdictions");
     const { summary } = await run();
     expect(summary).toMatchObject({ published: false });
     expect(summary).toHaveProperty("missingJurisdictions");
@@ -147,6 +147,6 @@ describe("bar requirements loader", () => {
     const { summary, counters } = await run({ seed: broken });
     expect(summary).toMatchObject({ published: false });
     expect(counters.errors).toBeGreaterThan(0);
-    expect((await getDb().select().from(barJurisdictionFacts)).length).toBe(before);
+    expect(await getDb().select().from(barJurisdictionFacts)).toHaveLength(before);
   });
 });

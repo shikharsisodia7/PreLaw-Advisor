@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { auditDark, useDark } from "./dark";
-import { SCHOOL, signIn, signUp } from "./helpers";
+import { SCHOOL, backdateFormStart, signIn, signUp } from "./helpers";
 
 /**
  * Administrator workflow for pilot feedback: a student files a report, an admin reviews and
@@ -24,7 +24,7 @@ test("admin reviews a student report, queues a data job and exports coverage", a
   await student.locator("#category").selectOption("incorrect_statistic");
   const marker = `Admin E2E ${Date.now()}: resident tuition looks like last year's figure.`;
   await student.locator("#description").fill(marker);
-  await student.waitForTimeout(3000);
+  await backdateFormStart(student);
   await student.getByRole("button", { name: "Send report" }).click();
   const status = await student.getByRole("status").textContent();
   const number = status!.match(/#(\d+)/)![1]!;

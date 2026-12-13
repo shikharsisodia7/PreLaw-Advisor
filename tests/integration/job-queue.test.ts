@@ -268,7 +268,7 @@ describe("queueing is for administrators only, re-checked on every call", () => 
         await redirectOf(requestDataJob(form({ job: "verify", returnTo: "/admin/jobs" }))),
       ).toMatch(/^\/sign-in/);
     }
-    expect((await db().select().from(ingestionJobRequests)).length).toBe(before);
+    expect(await db().select().from(ingestionJobRequests)).toHaveLength(before);
 
     const r = await queue();
     session.current = user;
