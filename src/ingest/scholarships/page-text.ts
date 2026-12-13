@@ -1,3 +1,4 @@
+import { skipSpace } from "@/lib/linear-text";
 import * as cheerio from "cheerio";
 import { normalizeText } from "@/lib/opportunities/normalize";
 
@@ -7,8 +8,43 @@ import { normalizeText } from "@/lib/opportunities/normalize";
  * never rendered.
  */
 
-const BLOCK =
-  /^(address|article|aside|blockquote|br|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)$/i;
+const BLOCK = new RegExp(
+  "^(" +
+    [
+      "address",
+      "article",
+      "aside",
+      "blockquote",
+      "br",
+      "dd",
+      "div",
+      "dl",
+      "dt",
+      "figcaption",
+      "figure",
+      "footer",
+      "h[1-6]",
+      "header",
+      "hr",
+      "li",
+      "main",
+      "nav",
+      "ol",
+      "p",
+      "pre",
+      "section",
+      "table",
+      "tbody",
+      "td",
+      "tfoot",
+      "th",
+      "thead",
+      "tr",
+      "ul",
+    ].join("|") +
+    String.raw`)$`,
+  "i",
+);
 
 type Node = { type: string; name?: string; data?: string; children?: Node[] };
 
@@ -29,11 +65,23 @@ export function visibleText(html: string): string {
   };
   const body = $("body").get(0) as unknown as Node | undefined;
   if (body) walk(body);
-  return out
-    .join("")
-    .replace(/[ \t ]+/g, " ")
-    .replace(/ *\n[\s]*/g, "\n")
-    .trim();
+  return collapseLineBreaks(out.join("").replace(/[ \t ]+/g, " ")).trim();
+}
+
+/**
+ * `s.replace(/ *\n[\s]*\/g, "\n")`: each line break with the spaces before it and all the
+ * space after it (more line breaks included) becomes one line break.
+ */
+export function collapseLineBreaks(s: string): string {
+  let out = "";
+  let from = 0;
+  for (let p = s.indexOf("\n"); p >= 0; p = s.indexOf("\n", from)) {
+    let start = p;
+    while (start > from && s[start - 1] === " ") start--;
+    out += s.slice(from, start) + "\n";
+    from = skipSpace(s, p + 1);
+  }
+  return out + s.slice(from);
 }
 
 /** Plain text of a PDF. */

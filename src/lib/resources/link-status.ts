@@ -8,6 +8,8 @@
  * the stored link is never rewritten or removed automatically.
  */
 
+import { replaceTags, trimTrailing } from "@/lib/linear-text";
+
 export const LINK_STATUSES = [
   "not_checked",
   "ok",
@@ -52,7 +54,7 @@ export function samePage(a: string, b: string): boolean {
     try {
       const u = new URL(s);
       const host = u.hostname.toLowerCase().replace(/^www\./, "");
-      const path = u.pathname.replace(/\/+$/, "").toLowerCase() || "/";
+      const path = trimTrailing(u.pathname, "/").toLowerCase() || "/";
       return `${host}${path}${u.search}`;
     } catch {
       return s;
@@ -118,8 +120,7 @@ const ENTITIES: Record<string, string> = {
 };
 
 function decodeText(s: string): string {
-  return s
-    .replaceAll(/<[^>]*>/g, " ")
+  return replaceTags(s, " ", true)
     .replaceAll(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
     .replaceAll(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(Number.parseInt(n, 16)))
     .replaceAll(/&([a-z]+);/gi, (m, n: string) => ENTITIES[n.toLowerCase()] ?? m)

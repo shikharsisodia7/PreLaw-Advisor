@@ -1,3 +1,4 @@
+import { trimChars } from "@/lib/linear-text";
 export const ESSAY_KINDS = [
   "personal_statement",
   "diversity",
@@ -36,14 +37,12 @@ export function essayLimitsText(e: {
 
 /** A safe download name: "personal-statement-v3.txt". */
 export function essayFileName(title: string, version: number | null): string {
-  const slug =
-    title
-      .normalize("NFKD")
-      .replace(/[̀-ͯ]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "essay";
+  const dashed = title
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+  const slug = trimChars(dashed, "-").slice(0, 60) || "essay";
   return `${slug}${version ? `-v${version}` : ""}.txt`;
 }
 

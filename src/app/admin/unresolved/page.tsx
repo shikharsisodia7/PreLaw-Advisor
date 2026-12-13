@@ -40,12 +40,20 @@ function Source({ u }: Readonly<{ u: UnresolvedCoverage }>) {
   return (
     <span className="flex flex-col gap-0.5">
       {href ? (
-        <a className="link break-all" href={href} rel="noopener noreferrer" target="_blank">
+        <a
+          className="link inline-flex min-h-6 items-center break-all"
+          href={href}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
           {href}
         </a>
       ) : null}
       {u.snapshotId ? (
-        <Link className="link text-xs" href={`/admin/sources/${u.snapshotId}`}>
+        <Link
+          className="link inline-flex min-h-6 items-center text-xs"
+          href={`/admin/sources/${u.snapshotId}`}
+        >
           Stored snapshot
         </Link>
       ) : null}
@@ -61,7 +69,10 @@ function Determined({ u }: Readonly<{ u: UnresolvedCoverage }>) {
       <span className="num whitespace-nowrap">{u.determinedAt?.slice(0, 10)}</span>
       <span className="text-fg-muted text-xs break-words">{u.determinedBy}</span>
       {u.runId ? (
-        <Link className="link text-xs" href={`/admin/runs?run=${u.runId}`}>
+        <Link
+          className="link inline-flex min-h-6 items-center text-xs"
+          href={`/admin/runs?run=${u.runId}`}
+        >
           run {u.runId.slice(0, 8)}
         </Link>
       ) : null}

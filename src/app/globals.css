@@ -62,6 +62,7 @@
   --warning-soft: #fbf1d9;
   --danger: #a5211a;
   --danger-soft: #fbe9e7;
+  --on-danger: #ffffff;
   --info: #35505f;
   --info-soft: #e6ebef;
   --focus: #862633;
@@ -93,6 +94,10 @@
   --tile-4-fg: #ffffff;
   --tile-5: #56101b;
   --tile-5-fg: #ffffff;
+  /* A printed page shown on screen (the résumé preview): white paper in both themes. */
+  --paper: #ffffff;
+  --on-paper: #1f1f1f;
+  --paper-rule: #9a9a9a;
   color-scheme: light;
 }
 
@@ -126,7 +131,8 @@
   --fg: #f3efea;
   --fg-muted: #b8b0aa;
   --border: #36302e;
-  --border-strong: #6b625d;
+  /* Control borders need 3:1 against every surface (WCAG 1.4.11): 3.6:1 on surface-muted. */
+  --border-strong: #7d746e;
   --rule: #f3efea;
   --success: #74d19b;
   --success-soft: #12291d;
@@ -134,6 +140,8 @@
   --warning-soft: #2e2410;
   --danger: #ff9385;
   --danger-soft: #331613;
+  /* Dark ink on the light danger fill (white on it is 2.2:1). */
+  --on-danger: #1b0a0d;
   --info: #a9bccb;
   --info-soft: #1c252c;
   --focus: #a9bccb;
@@ -207,6 +215,10 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-on-danger: var(--on-danger);
+  --color-paper: var(--paper);
+  --color-on-paper: var(--on-paper);
+  --color-paper-rule: var(--paper-rule);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

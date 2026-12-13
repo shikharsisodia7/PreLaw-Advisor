@@ -38,6 +38,33 @@ export function DataTable({
   );
 }
 
+/**
+ * A horizontally scrolling wrapper for a wide table or block. It takes keyboard focus so the
+ * content can be scrolled without a mouse (WCAG 2.1.1), and it is a named region so the focus
+ * stop is announced. Name it with the id of the heading it sits under, or with a label.
+ */
+export function ScrollRegion({
+  labelledBy,
+  label,
+  className,
+  children,
+}: Readonly<{ labelledBy?: string; label?: string; className?: string; children: ReactNode }>) {
+  return (
+    <div
+      role="region"
+      aria-labelledby={labelledBy}
+      aria-label={labelledBy ? undefined : label}
+      tabIndex={0}
+      className={cn(
+        "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function Th({ className, ...props }: ComponentProps<"th">) {
   return (
     <th

@@ -62,8 +62,8 @@ export default async function ResumePage() {
       </p>
 
       {rows.length ? (
-        <article className="border-border print-plain mx-auto max-w-[50rem] rounded-lg border bg-white px-8 py-10 text-[#1f1f1f] sm:px-12">
-          <header className="border-b border-[#1f1f1f] pb-3 text-center">
+        <article className="border-border print-plain bg-paper text-on-paper mx-auto max-w-[50rem] rounded-lg border px-8 py-10 sm:px-12">
+          <header className="border-on-paper border-b pb-3 text-center">
             <h1 className="text-[1.75rem] font-bold tracking-tight">{name || "Your name"}</h1>
             <p className="mt-1 text-sm">{user.email}</p>
           </header>
@@ -71,7 +71,7 @@ export default async function ResumePage() {
             <section aria-labelledby="r-edu" className="mt-5">
               <h2
                 id="r-edu"
-                className="border-b border-[#9a9a9a] pb-1 text-sm font-bold tracking-[0.12em] uppercase"
+                className="border-paper-rule border-b pb-1 text-sm font-bold tracking-[0.12em] uppercase"
               >
                 Education
               </h2>
@@ -92,7 +92,7 @@ export default async function ResumePage() {
               <section key={sec.heading} aria-labelledby={id} className="mt-5">
                 <h2
                   id={id}
-                  className="border-b border-[#9a9a9a] pb-1 text-sm font-bold tracking-[0.12em] uppercase"
+                  className="border-paper-rule border-b pb-1 text-sm font-bold tracking-[0.12em] uppercase"
                 >
                   {sec.heading}
                 </h2>

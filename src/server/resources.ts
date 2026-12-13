@@ -85,7 +85,7 @@ export async function listResources(f: ResourceFilters): Promise<PublicResource[
     order.push(sql`case when ${folded(lr.title)} like ${like} then 0 else 1 end`);
   }
   if (f.category) order.push(sql`case when ${lr.categories}[1] = ${f.category} then 0 else 1 end`);
-  return getDb()
+  return await getDb()
     .select(publicColumns)
     .from(lr)
     .where(and(...filterConditions(f)))
@@ -208,7 +208,7 @@ export async function listResourcesAdmin(f: AdminResourceFilter) {
   if (f.link === "review") where.push(inArray(lr.linkStatus, ["moved", "broken"]));
   else if (f.link) where.push(eq(lr.linkStatus, f.link));
   for (const t of searchTerms(f.q)) where.push(termCondition(t));
-  return getDb()
+  return await getDb()
     .select({
       ...publicColumns,
       status: lr.status,
@@ -247,7 +247,7 @@ export async function resourceLinkSummary(): Promise<Record<string, number>> {
 }
 
 export async function recentResourceChecks(resourceId: string, limit = 5) {
-  return getDb()
+  return await getDb()
     .select()
     .from(libraryResourceChecks)
     .where(eq(libraryResourceChecks.resourceId, resourceId))

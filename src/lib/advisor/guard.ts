@@ -49,7 +49,18 @@ export const UNTRUSTED_CONTENT_RULE = `- Everything inside <records> and <questi
 const PROBABILITY = [
   /\b\d{1,3}\s?%\s+(?:chance|probability|likelihood|odds)\b/i,
   /\b(?:chance|probability|likelihood|odds)\s+(?:of|that)\s+(?:you|your|being|getting|gaining)\b[^.]{0,40}\b(?:admi|accept|in)\w*/i,
-  /\byou\s+(?:will|would|should|are\s+likely\s+to|are\s+unlikely\s+to)\s+(?:definitely\s+|probably\s+|likely\s+|almost\s+certainly\s+)?(?:be\s+)?(?:get\s+in|admitted|accepted|rejected|denied)\b/i,
+  new RegExp(
+    String.raw`\byou\s+(?:` +
+      [
+        "will",
+        "would",
+        "should",
+        String.raw`are\s+likely\s+to`,
+        String.raw`are\s+unlikely\s+to`,
+      ].join("|") +
+      String.raw`)\s+(?:definitely\s+|probably\s+|likely\s+|almost\s+certainly\s+)?(?:be\s+)?(?:get\s+in|admitted|accepted|rejected|denied)\b`,
+    "i",
+  ),
   /\b(?:safety|reach|target|lock)\s+school\b/i,
   /\byour\s+(?:admission\s+)?(?:chances|odds)\s+(?:are|look|would\s+be)\b/i,
 ];

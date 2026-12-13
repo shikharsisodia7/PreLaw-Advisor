@@ -176,10 +176,21 @@ function takeFlagFilters(st: ParseState): void {
   const { filters, chips } = st;
   // "Accepts the GRE" is a question about the school's admission policy, which only its own
   // verified test policy answers; enrolled GRE admits (509) is a different filter.
-  take(st, /\b(?:accept(?:s|ing)?\s+(?:the\s+)?jd[- ]?next|jd[- ]?next(?:\s+accepted)?)\b/, () => {
-    filters.acceptsTest = "jd_next";
-    chips.push({ key: "acceptsTest", label: "Accepts JD-Next (verified, current cycle)" });
-  });
+  take(
+    st,
+    new RegExp(
+      String.raw`\b(?:` +
+        [
+          String.raw`accept(?:s|ing)?\s+(?:the\s+)?jd[- ]?next`,
+          String.raw`jd[- ]?next(?:\s+accepted)?`,
+        ].join("|") +
+        String.raw`)\b`,
+    ),
+    () => {
+      filters.acceptsTest = "jd_next";
+      chips.push({ key: "acceptsTest", label: "Accepts JD-Next (verified, current cycle)" });
+    },
+  );
   take(st, /\b(?:accept(?:s|ing)?\s+(?:the\s+)?gre|gre\s+accepted|gre)\b/, () => {
     filters.acceptsTest = "gre";
     chips.push({ key: "acceptsTest", label: "Accepts the GRE (verified, current cycle)" });

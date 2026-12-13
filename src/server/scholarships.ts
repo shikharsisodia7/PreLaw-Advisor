@@ -214,7 +214,7 @@ export async function scholarshipFacets(today: string) {
 
 /** Areas of law that at least one verified scholarship is linked to. */
 export async function scholarshipAreas() {
-  return getDb()
+  return await getDb()
     .selectDistinct({ id: practiceAreas.id, slug: practiceAreas.slug, name: practiceAreas.name })
     .from(externalScholarshipPracticeAreas)
     .innerJoin(practiceAreas, eq(practiceAreas.id, externalScholarshipPracticeAreas.practiceAreaId))
@@ -429,7 +429,7 @@ export async function listScholarshipsForAdmin(view: AdminScholarshipView, today
       : view === "unverified"
         ? sql`${s.verificationStatus} <> 'verified'`
         : undefined;
-  return getDb()
+  return await getDb()
     .select({
       id: s.id,
       slug: s.slug,

@@ -10,6 +10,7 @@
  * page's own words. Only English wording is matched; pages in other languages yield nothing and
  * the school stays "Not recorded".
  */
+import { findAnchors, replaceTags } from "@/lib/linear-text";
 import fs from "node:fs";
 import path from "node:path";
 import { loadEnv } from "../lib/load-env";
@@ -40,10 +41,84 @@ const WANTED: [RegExp, number][] = [
   [/llb|ll\.b|law[-\s_]*degree|undergraduate|bachelor|jd|j\.d|juris|programme|program|course/i, 3],
   [/fee|deadline|dates|intake/i, 2],
 ];
-const UNWANTED =
-  /news|event|blog|alumni|giving|library|career|calendar|login|contact|research|staff|faculty-members|people|donat|press|media|video|podcast|gallery|jobs|vacanc|tender|covid|accommodation|housing|sport|\.pdf|\.docx?/i;
-const KEEP =
-  /admission|entry requirement|entry qualification|require|eligib|apply|application|deadline|closing date|fee|IELTS|TOEFL|LNAT|LSAT|GRE\b|A[-\s]?level|baccalaur|matric|secondary school|high school|diploma|degree|LL\.?B|LL\.?M|J\.?D\b|bachelor|grade|GPA|percent|points|interview|personal statement|reference|recommendation|English|language|years?\b|semester|intake/i;
+const UNWANTED = new RegExp(
+  [
+    "news",
+    "event",
+    "blog",
+    "alumni",
+    "giving",
+    "library",
+    "career",
+    "calendar",
+    "login",
+    "contact",
+    "research",
+    "staff",
+    "faculty-members",
+    "people",
+    "donat",
+    "press",
+    "media",
+    "video",
+    "podcast",
+    "gallery",
+    "jobs",
+    "vacanc",
+    "tender",
+    "covid",
+    "accommodation",
+    "housing",
+    "sport",
+    String.raw`\.pdf`,
+    String.raw`\.docx?`,
+  ].join("|"),
+  "i",
+);
+const KEEP = new RegExp(
+  [
+    "admission",
+    "entry requirement",
+    "entry qualification",
+    "require",
+    "eligib",
+    "apply",
+    "application",
+    "deadline",
+    "closing date",
+    "fee",
+    "IELTS",
+    "TOEFL",
+    "LNAT",
+    "LSAT",
+    String.raw`GRE\b`,
+    String.raw`A[-\s]?level`,
+    "baccalaur",
+    "matric",
+    "secondary school",
+    "high school",
+    "diploma",
+    "degree",
+    String.raw`LL\.?B`,
+    String.raw`LL\.?M`,
+    String.raw`J\.?D\b`,
+    "bachelor",
+    "grade",
+    "GPA",
+    "percent",
+    "points",
+    "interview",
+    "personal statement",
+    "reference",
+    "recommendation",
+    "English",
+    "language",
+    String.raw`years?\b`,
+    "semester",
+    "intake",
+  ].join("|"),
+  "i",
+);
 const CORE = /admission|entry|require|eligib|apply|application/i;
 
 type Page = { n: number; url: string; retrievedAt: string; title: string; sentences: string[] };
@@ -86,16 +161,10 @@ function linkScore(hay: string): number {
 /** The links on a page that look like admissions pages, best first. */
 function pageLinks(html: string, base: string, sameSite: SameSite): string[] {
   const out = new Map<string, number>();
-  const re = /<a\b[^>]*href\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html))) {
-    const u = linkTarget(m[2]!, base, sameSite);
+  for (const a of findAnchors(html)) {
+    const u = linkTarget(a.href, base, sameSite);
     if (!u) continue;
-    const text = m[3]!
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 100);
+    const text = replaceTags(a.inner, " ").replace(/\s+/g, " ").trim().slice(0, 100);
     const hay = linkHay(u, text);
     if (UNWANTED.test(hay)) continue;
     const score = linkScore(hay);

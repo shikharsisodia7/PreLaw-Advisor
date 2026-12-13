@@ -76,7 +76,7 @@ for (const url of PUBLIC) {
 }
 
 test("accessible in dark mode", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await page.addInitScript(() => localStorage.setItem("pla-theme", "dark"));
   await page.emulateMedia({ colorScheme: "dark" });
   for (const url of ["/", "/schools", `/schools/${SCHOOL}`, "/areas-of-law/immigration-law"])
     await audit(page, url);

@@ -226,7 +226,7 @@ describe("employment and bar parsers", () => {
     const buf = fs.readFileSync(
       path.join(import.meta.dirname, "../fixtures/aba-bar-ultimate-2026.xlsx"),
     );
-    const sheets = await readWorkbook(buf);
+    const sheets = readWorkbook(buf);
     const { ultimate } = classifyBarSheets(sheets);
     expect(ultimate).toHaveLength(1);
     const rows = parseUltimateBarSheet(ultimate[0]!);

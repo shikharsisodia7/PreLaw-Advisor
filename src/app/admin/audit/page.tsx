@@ -59,7 +59,11 @@ export default async function AuditPage() {
                   )}
                 </Td>
                 <Td>
-                  <pre className="bg-surface-muted relative max-w-md overflow-auto rounded-md px-2 py-1 text-xs whitespace-pre-wrap">
+                  <pre
+                    tabIndex={0}
+                    aria-label="Details"
+                    className="bg-surface-muted focus-visible:ring-primary relative max-w-md overflow-auto rounded-md px-2 py-1 text-xs whitespace-pre-wrap focus-visible:ring-2 focus-visible:outline-none"
+                  >
                     {JSON.stringify(a.details)}
                   </pre>
                 </Td>

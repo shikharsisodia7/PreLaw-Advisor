@@ -12,7 +12,7 @@ export type UserTx = Parameters<Parameters<Database["transaction"]>[0]>[0];
  */
 export async function withUserScope<T>(userId: string, fn: (tx: UserTx) => Promise<T>): Promise<T> {
   if (!userId) throw new Error("withUserScope requires a user id");
-  return getDb().transaction(async (tx) => {
+  return await getDb().transaction(async (tx) => {
     await tx.execute(sql`select set_config('app.user_id', ${userId}, true)`);
     await tx.execute(sql`set local role prelaw_app_user`);
     return fn(tx);

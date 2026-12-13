@@ -16,16 +16,16 @@ function Row({
   source: SourceRef | null;
 }>) {
   return (
-    <div className="border-border border-b py-2 last:border-b-0">
-      <div className="flex justify-between gap-3">
-        <dt className="text-fg-muted">{label}</dt>
-        <dd className="num font-semibold">{value}</dd>
-      </div>
+    // A <dl> may hold only dt/dd groups wrapped in a div, and the citation is a <details>, which
+    // a paragraph cannot hold (the browser would move it, and the page would not hydrate).
+    <div className="border-border grid grid-cols-[1fr_auto] gap-x-3 border-b py-2 last:border-b-0">
+      <dt className="text-fg-muted">{label}</dt>
+      <dd className="num font-semibold">{value}</dd>
       {meta ? (
-        <p className="t-meta mt-0.5 flex flex-wrap items-center gap-x-2">
+        <dd className="t-meta col-span-2 mt-0.5 flex flex-wrap items-center gap-x-2">
           <span>{meta}</span>
           <SourceCitation source={source} />
-        </p>
+        </dd>
       ) : null}
     </div>
   );

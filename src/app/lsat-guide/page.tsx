@@ -81,6 +81,15 @@ const SECTIONS = [
   { id: "links", title: "Official LSAC pages" },
 ];
 
+const DATE_COLUMNS = [
+  "Administration",
+  "Test dates",
+  "Writing opens",
+  "Registration deadline",
+  "Scheduling opens",
+  "Score release",
+] as const;
+
 const DATES: [string, string, string, string, string, string][] = [
   [
     "October 2026",
@@ -389,19 +398,19 @@ export default function LsatGuidePage() {
           <DataTable caption="LSAT administrations for the 2026–2027 testing year (LSAC)">
             <thead>
               <tr>
-                <Th>Administration</Th>
-                <Th>Test dates</Th>
-                <Th>Writing opens</Th>
-                <Th>Registration deadline</Th>
-                <Th>Scheduling opens</Th>
-                <Th>Score release</Th>
+                {DATE_COLUMNS.map((h) => (
+                  <Th key={h}>{h}</Th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {DATES.map((r) => (
                 <tr key={r[0]}>
                   {r.map((c, i) => (
-                    <Td key={i} className={i === 0 ? "font-medium" : "whitespace-nowrap"}>
+                    <Td
+                      key={DATE_COLUMNS[i]}
+                      className={i === 0 ? "font-medium" : "whitespace-nowrap"}
+                    >
                       {c}
                     </Td>
                   ))}

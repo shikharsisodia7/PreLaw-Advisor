@@ -211,7 +211,7 @@ function TargetDetails({
                   <Td className="text-sm">
                     <span className="flex flex-col gap-0.5 whitespace-nowrap">
                       {href ? (
-                        <a href={href} className="link" {...ext}>
+                        <a href={href} className="link inline-flex min-h-6 items-center" {...ext}>
                           {"Authority site"}
                           <span className="sr-only">
                             {" "}
@@ -219,7 +219,11 @@ function TargetDetails({
                           </span>
                         </a>
                       ) : null}
-                      <a href={ncbeJurisdictionUrl(j.code)} className="link" {...ext}>
+                      <a
+                        href={ncbeJurisdictionUrl(j.code)}
+                        className="link inline-flex min-h-6 items-center"
+                        {...ext}
+                      >
                         {"NCBE page"}
                         <span className="sr-only"> for {j.name} (opens in a new tab)</span>
                       </a>

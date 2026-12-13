@@ -140,7 +140,7 @@ async function readEmploymentRows(
   year: number,
 ): Promise<ReturnType<typeof parseEmploymentSheet> | null> {
   try {
-    const sheets = await readWorkbook(body);
+    const sheets = readWorkbook(body);
     return parseEmploymentSheet(sheets[0]!);
   } catch (err) {
     await recordError(ctx, {
@@ -367,7 +367,7 @@ async function importFirstTimeBar(
       parserVersion: PARSER_VERSION_BAR,
     });
     try {
-      const { main, juris } = firstTimeSheets(await readWorkbook(ft.body), year);
+      const { main, juris } = firstTimeSheets(readWorkbook(ft.body), year);
       const jurRows = juris ? parseJurisdictionSheet(juris) : [];
       const firstTimeRows = parseFirstTimeBarSheet(main);
       await assertFirstTimeSchema(ctx, firstTimeRows, year);
@@ -412,7 +412,7 @@ async function importUltimateBar(
       parserVersion: PARSER_VERSION_BAR,
     });
     try {
-      const { ultimate } = classifyBarSheets(await readWorkbook(ul.body));
+      const { ultimate } = classifyBarSheets(readWorkbook(ul.body));
       let n = 0;
       for (const sheet of ultimate.slice(0, 1)) {
         for (const { schoolName, record } of parseUltimateBarSheet(sheet)) {

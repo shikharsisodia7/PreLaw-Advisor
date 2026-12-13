@@ -4,6 +4,8 @@
  * as zero. Callers that need to know *why* a value is null use the `raw` value alongside.
  */
 
+import { isLineTerminator, skipSpace } from "@/lib/linear-text";
+
 export type Cell = string | number | boolean | Date | null | undefined;
 
 const BLANK = new Set(["", "-", "--", "n/a", "na", "null", "none", "not applicable", "*"]);
@@ -113,9 +115,9 @@ export function slugify(input: string): string {
  * official name comes from the school's 509 report.
  */
 export function naturalOrderName(name: string): string {
-  const m = /^(.*?),\s*(.*)$/.exec(name.trim());
+  const m = splitAtComma(name.trim());
   if (!m) return name.trim();
-  const [, head, tail] = m;
+  const [head, tail] = m;
   if (/^(the )?(university|college|school)( of)?$/i.test(tail!.trim())) {
     return `${tail!.trim()} ${head!.trim()}`.replace(/\s+/g, " ");
   }
@@ -129,4 +131,24 @@ export function sha256Hex(data: Uint8Array | string): Promise<string> {
       .map((b) => b.toString(16).padStart(2, "0"))
       .join(""),
   );
+}
+
+/**
+ * `/^(.*?),\s*(.*)$/.exec(s)` groups 1 and 2: the text before the first comma that works and
+ * the text after it and its space. A "." never crosses a line terminator.
+ */
+export function splitAtComma(s: string): [string, string] | null {
+  let first = -1;
+  let last = -1;
+  for (let i = 0; i < s.length; i++) {
+    if (!isLineTerminator(s[i])) continue;
+    if (first < 0) first = i;
+    last = i;
+  }
+  for (let c = s.indexOf(","); c >= 0; c = s.indexOf(",", c + 1)) {
+    if (first >= 0 && first < c) return null;
+    const rest = skipSpace(s, c + 1);
+    if (last < rest) return [s.slice(0, c), s.slice(rest)];
+  }
+  return null;
 }

@@ -1,4 +1,5 @@
 import { allSourcesForSchool } from "@/server/school";
+import { ScrollRegion } from "@/components/ui/table";
 import { safeExternalUrl } from "@/components/data/source";
 import { EmptyState } from "@/components/ui/states";
 import { Note, SectionHeading, type TabProps } from "./shared";
@@ -13,7 +14,10 @@ export async function SourcesTab({ school }: Readonly<TabProps>) {
       {rows.length === 0 ? (
         <EmptyState title="No sources recorded" />
       ) : (
-        <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
+        <ScrollRegion
+          labelledBy="src-h"
+          className="border-border bg-surface relative overflow-x-auto rounded-xl border"
+        >
           <table className="w-full min-w-[40rem] text-sm">
             <caption className="sr-only">Source documents used for {school.name}</caption>
             <thead className="bg-surface-muted text-fg-muted text-left text-xs">
@@ -67,7 +71,7 @@ export async function SourcesTab({ school }: Readonly<TabProps>) {
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
       <Note>
         PreLaw Advisor stores each retrieved document with its retrieval time and a content hash.

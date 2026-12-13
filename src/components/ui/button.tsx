@@ -13,7 +13,8 @@ const variants: Record<Variant, string> = {
   /** A quieter action: an outlined pill. */
   secondary: "pill-outline hover:bg-fg hover:text-bg",
   ghost: "text-fg hover:bg-band",
-  danger: "border-2 border-danger/50 bg-danger-soft text-danger hover:bg-danger hover:text-white",
+  danger:
+    "border-2 border-danger/50 bg-danger-soft text-danger hover:bg-danger hover:text-on-danger",
   link: "text-primary underline-offset-4 hover:underline px-0",
   /** For use on the gradient, blue and dark fields. */
   inverse: "pill-light hover:opacity-90",

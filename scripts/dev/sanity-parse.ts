@@ -135,7 +135,7 @@ async function main() {
     .sort();
   for (const f of files) {
     const buf = fs.readFileSync(path.join(dir, f));
-    const sheets = await readWorkbook(buf);
+    const sheets = readWorkbook(buf);
     const year = Number(/_(\d{4})/.exec(f)?.[1]);
     try {
       if (f.startsWith("eq_")) checkEmployment(f, sheets);

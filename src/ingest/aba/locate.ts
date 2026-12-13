@@ -14,6 +14,7 @@
  *
  * Several different cities on one page are reported as ambiguous rather than guessed at.
  */
+import { replaceSpaced } from "@/lib/linear-text";
 import { htmlToText } from "../admissions/extract";
 import { parseCityLine } from "./parseIdentity";
 
@@ -33,8 +34,57 @@ function streetKey(street: string): { number: string; word: string } | null {
   return m ? { number: m[1]!, word: m[2]!.replace(/\.$/, "").toLowerCase() } : null;
 }
 
-const CITY_STATE_ZIP =
-  /([A-Z][A-Za-z.'’ -]{1,40}?),?\s+(?:([A-Z]{2})|([A-Z][a-z]+(?:\s[A-Z][a-z]+)?))\.?,?\s+(\d{5})(?:-\d{4})?\b/;
+const CITY_STATE_ZIP = new RegExp(
+  String.raw`([A-Z][A-Za-z.'’ -]{1,40}?),?\s+(?:` +
+    ["([A-Z]{2})", String.raw`([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)`].join("|") +
+    String.raw`)\.?,?\s+(\d{5})(?:-\d{4})?\b`,
+);
+
+/** `s.replace(/\s*[|•·]\s*\/g, ", ")`: separators between address parts become commas. */
+export function replaceSeparators(s: string): string {
+  return replaceSpaced(s, "|•·", (_s, p) => p + 1, ", ");
+}
+
+/**
+ * One to four capitalized words, a comma, a state code and a ZIP code, read where it starts:
+ * `((?:[A-Z][A-Za-z.'’-]+\s){0,3}[A-Z][A-Za-z.'’-]+)\s?,\s?([A-Z]{2})\s+(\d{5})(?:-\d{4})?\b`.
+ */
+const PAGE_ADDRESS_AT =
+  /((?:[A-Z][A-Za-z.'’-]+\s){0,3}[A-Z][A-Za-z.'’-]+)\s?,\s?([A-Z]{2})\s+(\d{5})(?:-\d{4})?\b/y;
+const WORD_CHAR = /[A-Za-z.'’-]/;
+
+/**
+ * Every match of `PAGE_ADDRESS_AT` as a global search would find it, in linear time. A global
+ * search restarts at each capital letter inside a word; every capital in one run of word
+ * characters reads the same words after it, so only the first capital of each run is tried.
+ */
+export function pageAddresses(flat: string): RegExpExecArray[] {
+  const out: RegExpExecArray[] = [];
+  let i = 0;
+  while (i < flat.length) {
+    if (!WORD_CHAR.test(flat[i]!)) {
+      i++;
+      continue;
+    }
+    let end = i;
+    let capital = -1;
+    while (end < flat.length && WORD_CHAR.test(flat[end]!)) {
+      if (capital < 0 && flat[end]! >= "A" && flat[end]! <= "Z") capital = end;
+      end++;
+    }
+    if (capital >= 0) {
+      PAGE_ADDRESS_AT.lastIndex = capital;
+      const m = PAGE_ADDRESS_AT.exec(flat);
+      if (m) {
+        out.push(m);
+        i = PAGE_ADDRESS_AT.lastIndex;
+        continue;
+      }
+    }
+    i = end;
+  }
+  return out;
+}
 
 /** Read "City, ST 12345" from the text that follows the ABA-reported street address. */
 export function locateByStreet(text: string, abaStreet: string): SiteLocation | null {
@@ -49,7 +99,7 @@ export function locateByStreet(text: string, abaStreet: string): SiteLocation | 
     if (!csz) continue;
     // The city is the last comma- or street-separated part before the state.
     const before = tail.slice(0, (csz.index ?? 0) + csz[0].length);
-    const line = before.replace(/\s*[|•·]\s*/g, ", ");
+    const line = replaceSeparators(before);
     const parsed = parseCityLine(line) ?? parseCityLine(csz[0]);
     if (!parsed) continue;
     const city = parsed.city.replace(/^.*,\s*/, "").trim();
@@ -142,9 +192,7 @@ export function locateByMarkup(html: string): SiteLocation | null {
 export function locateByPageAddress(text: string): SiteLocation | null {
   const flat = text.replace(/\s+/g, " ");
   const found = new Map<string, SiteLocation>();
-  const re =
-    /((?:[A-Z][A-Za-z.'’-]+\s){0,3}[A-Z][A-Za-z.'’-]+)\s?,\s?([A-Z]{2})\s+(\d{5})(?:-\d{4})?\b/g;
-  for (const m of flat.matchAll(re)) {
+  for (const m of pageAddresses(flat)) {
     const state = m[2]!;
     if (!STATE_CODES.has(state)) continue;
     // Accreditation notices print the accreditor's address, not the school's.
@@ -155,8 +203,41 @@ export function locateByPageAddress(text: string): SiteLocation | null {
       continue;
     const words = m[1]!.trim().split(/\s+/);
     // Keep the trailing words that are not part of a street ("Parkway High Point" → "High Point").
-    const streetWord =
-      /^(St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Way|Pkwy|Parkway|Ln|Lane|Pl|Place|Ct|Court|Sq|Square|Hwy|Highway|Suite|Ste|Floor|Hall|Building)\.?$/i;
+    const streetWord = new RegExp(
+      "^(" +
+        [
+          "St",
+          "Street",
+          "Ave",
+          "Avenue",
+          "Blvd",
+          "Boulevard",
+          "Rd",
+          "Road",
+          "Dr",
+          "Drive",
+          "Way",
+          "Pkwy",
+          "Parkway",
+          "Ln",
+          "Lane",
+          "Pl",
+          "Place",
+          "Ct",
+          "Court",
+          "Sq",
+          "Square",
+          "Hwy",
+          "Highway",
+          "Suite",
+          "Ste",
+          "Floor",
+          "Hall",
+          "Building",
+        ].join("|") +
+        String.raw`)\.?$`,
+      "i",
+    );
     let start = 0;
     words.forEach((w, i) => {
       if (streetWord.test(w)) start = i + 1;

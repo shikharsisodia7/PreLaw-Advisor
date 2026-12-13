@@ -162,7 +162,7 @@ function Table({
         {rows.map((r, i) => (
           <tr key={i} className="border-border border-b align-top">
             {r.map((c, j) => (
-              <td key={j} className="py-1.5 pr-3">
+              <td key={head[j]} className="py-1.5 pr-3">
                 {c}
               </td>
             ))}
