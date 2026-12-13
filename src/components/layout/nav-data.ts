@@ -350,6 +350,8 @@ export const WORKSPACE_GROUPS: WorkspaceGroup[] = [
       { href: "/advising/appointments", label: "Appointments" },
       { href: "/advising/events", label: "Events" },
       { href: "/advising/resources", label: "Advising resources" },
+      { href: "/saved-resources", label: "Saved resources" },
+      { href: "/resources", label: "Resource Library", explorer: true },
     ],
   },
   {
