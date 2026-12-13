@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { formatDateOnly } from "@/lib/deadlines";
+import { DEFAULT_TIME_ZONE, formatDateOnly, todayIn } from "@/lib/deadlines";
 import {
   BAR_RETRIEVED_ON,
   KIND_LABELS,
   MPRE_LABELS,
   NCBE_URLS,
+  NEXTGEN_TIMING_LABELS,
   NEXTGEN_WAVES,
   ncbeJurisdictionUrl,
+  nextgenTiming,
   type JurisdictionKind,
 } from "@/lib/bar/catalog";
 import { listJurisdictions, type JurisdictionRow } from "@/server/bar";
@@ -82,6 +84,7 @@ const waveRank = (r: JurisdictionRow) => {
 };
 
 function NextgenCell({ r }: Readonly<{ r: JurisdictionRow }>) {
+  const timing = nextgenTiming(r.nextgenFirst, todayIn(DEFAULT_TIME_ZONE));
   return (
     <>
       {r.nextgenFirst ??
@@ -90,6 +93,7 @@ function NextgenCell({ r }: Readonly<{ r: JurisdictionRow }>) {
         ) : (
           <span className="text-fg-muted italic">Not verified / TBA</span>
         ))}
+      {timing ? <span className="t-meta block">{NEXTGEN_TIMING_LABELS[timing]}</span> : null}
     </>
   );
 }
