@@ -22,6 +22,7 @@ import {
   applications,
   authUser,
   cipFields,
+  essayVersionComments,
   essayVersions,
   lawSchools,
   lsatTargets,
@@ -590,6 +591,7 @@ export async function getAdvisorStudent(advisorId: string, studentId: string) {
               greQuant: applicantTestScores.greQuant,
               greWriting: applicantTestScores.greWriting,
               mpreScore: applicantTestScores.mpreScore,
+              jdNextScore: applicantTestScores.jdNextScore,
               testDate: applicantTestScores.testDate,
               isPlanned: applicantTestScores.isPlanned,
               attemptKind: applicantTestScores.attemptKind,
@@ -658,6 +660,7 @@ export async function getAdvisorStudent(advisorId: string, studentId: string) {
     const versions = essays.length
       ? await tx
           .select({
+            id: essayVersions.id,
             essayId: essayVersions.essayId,
             versionNumber: essayVersions.versionNumber,
             content: essayVersions.content,
@@ -678,6 +681,33 @@ export async function getAdvisorStudent(advisorId: string, studentId: string) {
       : [];
     const latest = new Map<string, (typeof versions)[number]>();
     for (const v of versions) if (!latest.has(v.essayId)) latest.set(v.essayId, v);
+    // This advisor's own comments on the shared essays. RLS returns them only while the essay
+    // is shared, and never another advisor's comments.
+    const comments = essays.length
+      ? await tx
+          .select({
+            id: essayVersionComments.id,
+            essayId: essayVersionComments.essayId,
+            body: essayVersionComments.body,
+            authorName: essayVersionComments.authorName,
+            createdAt: essayVersionComments.createdAt,
+            resolvedAt: essayVersionComments.resolvedAt,
+            versionNumber: essayVersions.versionNumber,
+          })
+          .from(essayVersionComments)
+          .innerJoin(essayVersions, eq(essayVersions.id, essayVersionComments.essayVersionId))
+          .where(
+            and(
+              eq(essayVersionComments.userId, studentId),
+              eq(essayVersionComments.authorId, advisorId),
+              inArray(
+                essayVersionComments.essayId,
+                essays.map((e) => e.id),
+              ),
+            ),
+          )
+          .orderBy(desc(essayVersionComments.createdAt))
+      : [];
 
     const docIds = items("document");
     const documents = docIds.length
@@ -706,7 +736,11 @@ export async function getAdvisorStudent(advisorId: string, studentId: string) {
       apps,
       deadlines,
       progress,
-      essays: essays.map((e) => ({ ...e, latest: latest.get(e.id) ?? null })),
+      essays: essays.map((e) => ({
+        ...e,
+        latest: latest.get(e.id) ?? null,
+        comments: comments.filter((c) => c.essayId === e.id),
+      })),
       documents,
       notes,
     };

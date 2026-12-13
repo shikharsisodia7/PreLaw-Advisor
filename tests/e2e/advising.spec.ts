@@ -92,3 +92,88 @@ test("a student revokes, and the advisor's next page load no longer shows it", a
   }
   await ctx.close();
 });
+
+test("an advisor comments on a shared essay version, and the student sees and resolves it", async ({
+  page: advisor,
+  browser,
+}) => {
+  const advisorEmail = await signUp(advisor, "essay-advisor");
+  grantAdmin(advisorEmail);
+  await advisor.goto("/admin/advisors");
+  await advisor.locator("#g-email").fill(advisorEmail);
+  await advisor.locator("#g-role").selectOption("peer_advisor");
+  await advisor.locator("#g-name").fill("E2E Essay Advisor");
+  await advisor.getByRole("button", { name: "Grant role" }).click();
+  await expect(advisor.getByRole("status")).toBeVisible();
+  await advisor.goto("/advisor-portal/profile");
+  const code = (await advisor.locator('[aria-label^="Invite code"]').textContent())!.trim();
+
+  // The student writes an essay with one saved version, connects and shares that essay.
+  const ctx = await browser.newContext();
+  const student = await ctx.newPage();
+  await signUp(student, "essay-advisee");
+  await student.goto("/essays");
+  await student.getByLabel("Title").fill("Comment round trip statement");
+  await student.getByRole("button", { name: "Create essay" }).click();
+  await expect(student).toHaveURL(/\/essays\/[0-9a-f-]{36}/);
+  const essayUrl = student.url();
+  await student.getByLabel("Essay text").fill("Law first mattered to me at a tenants' meeting.");
+  await student.getByRole("button", { name: "Save version" }).click();
+  await expect(student.getByText("Saved as version 1.")).toBeVisible();
+
+  await student.goto("/advising");
+  await student.locator("#code").fill(code);
+  await student.getByRole("button", { name: "Send request" }).click();
+  await expect(student.getByRole("status")).toBeVisible();
+  await advisor.goto("/advisor-portal");
+  await advisor.getByRole("button", { name: "Accept" }).first().click();
+  await expect(advisor.getByRole("status")).toBeVisible();
+
+  await student.goto("/advising");
+  await student.getByRole("link", { name: "Choose what to share" }).click();
+  await student.getByRole("checkbox", { name: /Comment round trip statement/ }).check();
+  await student.getByRole("button", { name: "Save sharing choices" }).click();
+  await expect(student.getByRole("status")).toBeVisible();
+
+  // The advisor comments on version 1 from the student's record.
+  await advisor.goto("/advisor-portal/students");
+  await advisor.getByRole("link", { name: "E2E essay-advisee" }).click();
+  await expect(advisor).toHaveURL(/\/advisor-portal\/students\/[^/]+$/);
+  const recordUrl = advisor.url();
+  const essays = advisor.locator("#essays");
+  await essays
+    .getByLabel("Comment on version 1")
+    .fill("Open with the tenants' meeting itself, then explain why it mattered.");
+  await essays.getByRole("button", { name: "Add comment" }).click();
+  await expect(advisor.getByText("Comment saved.")).toBeVisible();
+  const advisorList = advisor.getByRole("list", { name: "Advisor comments" });
+  await expect(advisorList).toContainText("Open with the tenants' meeting itself");
+  await expect(advisorList).toContainText("On version 1");
+
+  // The student sees it in the essay editor, marked with its version, and resolves it.
+  await student.goto(essayUrl);
+  const comments = student.locator("#comments");
+  await expect(comments).toContainText("Open with the tenants' meeting itself");
+  await expect(comments).toContainText("On version 1");
+  await expect(comments).toContainText("E2E Essay Advisor");
+  await expect(comments.getByText("Open", { exact: true })).toBeVisible();
+  await comments.getByRole("button", { name: "Mark resolved" }).click();
+  await expect(student.getByText("Comment resolved.")).toBeVisible();
+  await expect(student.locator("#comments")).toContainText(/Resolved /);
+  await expect(student.locator("#comments").getByRole("button", { name: "Reopen" })).toBeVisible();
+
+  // The advisor sees the resolution; after the student stops sharing, the comment is hidden from
+  // the advisor but stays with the student.
+  await advisor.goto(recordUrl);
+  await expect(advisor.getByRole("list", { name: "Advisor comments" })).toContainText(/Resolved /);
+  await student.goto("/advising");
+  await student.getByRole("link", { name: "Choose what to share" }).click();
+  await student.getByRole("checkbox", { name: /Comment round trip statement/ }).uncheck();
+  await student.getByRole("button", { name: "Save sharing choices" }).click();
+  await expect(student.getByRole("status")).toBeVisible();
+  await advisor.goto(recordUrl);
+  await expect(advisor.locator("#essays")).not.toContainText("Open with the tenants' meeting");
+  await student.goto(essayUrl);
+  await expect(student.locator("#comments")).toContainText("Open with the tenants' meeting itself");
+  await ctx.close();
+});
