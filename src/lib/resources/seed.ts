@@ -2849,7 +2849,7 @@ export function validateResourceSeed(list: SeedResource[] = RESOURCE_SEED): stri
     slugs.add(r.slug);
     if (urls.has(r.url)) problems.push(`${id}: duplicate URL ${r.url}`);
     urls.add(r.url);
-    if (!/^https:\/\//.test(r.url)) problems.push(`${id}: URL must use https`);
+    if (!r.url.startsWith("https://")) problems.push(`${id}: URL must use https`);
     if (!r.title.trim() || r.title.length > 200) problems.push(`${id}: title missing or too long`);
     if (!r.organization.trim()) problems.push(`${id}: organization missing`);
     if (!r.description.trim() || r.description.length > 1000)

@@ -64,7 +64,7 @@ const optText = (max: number) =>
     .max(max)
     .nullable()
     .optional()
-    .transform((s) => (s ? s : null));
+    .transform((s) => s || null);
 const url = z
   .string()
   .trim()
@@ -216,7 +216,7 @@ export function curatedProblems(raw: unknown): { ok: CuratedFile | null; problem
     ok: null,
     problems: p.error.issues.map((i) => {
       const at = i.path.join(".");
-      const idx = i.path[0] === "listings" ? Number(i.path[1]) : NaN;
+      const idx = i.path[0] === "listings" ? Number(i.path[1]) : Number.NaN;
       const title = Number.isInteger(idx) ? ` (${listings[idx]?.title ?? "?"})` : "";
       return `${at}${title}: ${i.message}`;
     }),

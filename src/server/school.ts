@@ -789,7 +789,10 @@ export async function factSourcesFor(
     const s = row.snapshot_id ? sources.get(row.snapshot_id) : undefined;
     if (!s) continue;
     let m = out.get(row.law_school_id);
-    if (!m) out.set(row.law_school_id, (m = new Map()));
+    if (!m) {
+      m = new Map();
+      out.set(row.law_school_id, m);
+    }
     m.set(row.fact, {
       ...s,
       ...(row.verification_status

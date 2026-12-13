@@ -18,7 +18,8 @@ const TAGS = ["records", "question"] as const;
  */
 export function neutralize(text: string): string {
   let out = text;
-  for (const tag of TAGS) out = out.replace(new RegExp(`<\\s*/?\\s*${tag}\\b[^>]*>`, "gi"), " ");
+  for (const tag of TAGS)
+    out = out.replace(new RegExp(String.raw`<\s*/?\s*${tag}\b[^>]*>`, "gi"), " ");
   // C0 controls except tab and newline, plus DEL.
   return out.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ");
 }

@@ -128,7 +128,7 @@ function check509(f: string, sheets: Sheets, year: number) {
   }
 }
 
-async function main() {
+function main() {
   const files = fs
     .readdirSync(dir) // NOSONAR: local CLI; the path is the operator's own argument
     .filter((f) => f.endsWith(".xlsx"))
@@ -148,7 +148,7 @@ async function main() {
 }
 
 try {
-  await main();
+  main();
 } catch (err) {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);

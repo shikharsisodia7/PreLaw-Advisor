@@ -42,7 +42,7 @@ const BLOCK = new RegExp(
       "tr",
       "ul",
     ].join("|") +
-    String.raw`)$`,
+    ")$",
   "i",
 );
 

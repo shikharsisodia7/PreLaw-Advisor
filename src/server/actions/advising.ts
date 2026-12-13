@@ -675,7 +675,7 @@ export async function confirmAppointment(
   const d = p.data;
   const res = await withUserScope(u.id, async (tx) => {
     const a = await loadAppointment(tx, d.appointmentId);
-    if (!a || a.advisorId !== u.id) return fail("Appointment not found.", "not_found");
+    if (a?.advisorId !== u.id) return fail("Appointment not found.", "not_found");
     const v = appointmentTransition(a, "advisor", "confirm");
     if (!v.ok) return fail(v.reason, "invalid");
     if (!(await isActiveWith(tx, a.studentId, u.id)))
@@ -711,7 +711,7 @@ export async function declineAppointment(input: {
   if (!p.success) return invalid(p.error);
   const res = await withUserScope(u.id, async (tx) => {
     const a = await loadAppointment(tx, p.data.appointmentId);
-    if (!a || a.advisorId !== u.id) return fail("Appointment not found.", "not_found");
+    if (a?.advisorId !== u.id) return fail("Appointment not found.", "not_found");
     const v = appointmentTransition(a, "advisor", "decline");
     if (!v.ok) return fail(v.reason, "invalid");
     await tx
@@ -732,7 +732,7 @@ export async function completeAppointment(input: { appointmentId: string }): Pro
   if (!p.success) return invalid(p.error);
   const res = await withUserScope(u.id, async (tx) => {
     const a = await loadAppointment(tx, p.data.appointmentId);
-    if (!a || a.advisorId !== u.id) return fail("Appointment not found.", "not_found");
+    if (a?.advisorId !== u.id) return fail("Appointment not found.", "not_found");
     const v = appointmentTransition(a, "advisor", "complete");
     if (!v.ok) return fail(v.reason, "invalid");
     await tx

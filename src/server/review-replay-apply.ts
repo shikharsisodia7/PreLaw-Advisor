@@ -159,7 +159,7 @@ async function alreadyPublished(
   ctx: Ctx,
   d: PortableDecision,
   key: Record<string, unknown>,
-  newValue: Record<string, unknown> | unknown,
+  newValue: unknown,
 ): Promise<boolean> {
   const reg = ENTITY_TABLES[d.table];
   if (!reg) return false;
