@@ -24,6 +24,11 @@
  *                                           (creates review candidates; never publishes)
  *   npm run data:bar-jurisdictions          (publishes verified bar admission authorities)
  *   npm run data:interview-questions        (publishes the interview practice bank)
+ *   npm run data:scholarships [-- reverify [--limit N --slug s] | expire] [--dry-run]
+ *                                           (loads the scholarship seed as pending review;
+ *                                            reverify re-reads provider pages; expire flags
+ *                                            past deadlines. --publish-reviewed is the site
+ *                                            owner's explicit opt-in to list seed records)
  *
  * One school failing never aborts a batch: failures are recorded as ingestion errors and
  * summarised at the end.
@@ -198,6 +203,21 @@ async function exec(cmd: string | undefined, args: Args) {
           source: flag("source"),
           limit,
           seedRegistry: mode === "discover" && args.flags["seed-registry"] === true,
+        }),
+      );
+      break;
+    }
+    case "scholarships": {
+      // npm run data:scholarships [-- reverify [--limit N] [--slug s] | expire] [--dry-run]
+      const { runScholarshipsJob } = await import("@/ingest/jobs/scholarships");
+      const sub = args._[1];
+      const mode = sub === "reverify" || sub === "expire" ? sub : "load";
+      await run("scholarships", (ctx) =>
+        runScholarshipsJob(ctx, {
+          mode,
+          limit,
+          slug: flag("slug"),
+          publish: args.flags["publish-reviewed"] === true,
         }),
       );
       break;
