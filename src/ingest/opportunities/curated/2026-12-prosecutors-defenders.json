@@ -396,6 +396,39 @@
       "termsNote": null,
       "verificationFrequencyDays": 30,
       "checked": "2026-12-12: HTTP 200, title \"Careers - Defender Association of Philadelphia\"; page invites students not in law school who want an undergraduate or graduate internship to submit an inquiry form. robots.txt allowed the path."
+    },
+    {
+      "organization": "Frederick County State's Attorney's Office (Maryland)",
+      "name": "Internships/Jobs",
+      "url": "https://statesattorney.us/about/internships-jobs/",
+      "sourceType": "government",
+      "authorityLevel": 1,
+      "automatedAccess": "allowed",
+      "termsNote": null,
+      "verificationFrequencyDays": 30,
+      "checked": "2026-12-12: HTTP 200, title \"Internships/Jobs - Frederick County States Attorneys Office\"; page describes unpaid undergraduate internships in spring, summer and fall with recurring resume deadlines and year-round rolling applications. robots.txt allowed the path."
+    },
+    {
+      "organization": "Fresno County Public Defender (California)",
+      "name": "Employment Opportunities",
+      "url": "https://www.fresnocountyca.gov/Departments/Public-Defender/Employment-Opportunities",
+      "sourceType": "government",
+      "authorityLevel": 1,
+      "automatedAccess": "allowed",
+      "termsNote": null,
+      "verificationFrequencyDays": 30,
+      "checked": "2026-12-12: HTTP 200, title \"Employment Opportunities - County of Fresno\"; page says undergraduate volunteer internship applications are being accepted for Spring and Summer 2027 until positions are filled. robots.txt allowed the path."
+    },
+    {
+      "organization": "Federal Public Defender for the Western District of Washington",
+      "name": "Undergrad Internship Opportunity",
+      "url": "https://waw.fd.org/node/2845",
+      "sourceType": "government",
+      "authorityLevel": 1,
+      "automatedAccess": "allowed",
+      "termsNote": null,
+      "verificationFrequencyDays": 30,
+      "checked": "2026-12-12: HTTP 200, title \"Undergrad Internship Opportunity | waw.fd.org\"; page lists unpaid Seattle undergraduate internship windows, with the Summer 2027 application period March 8 to March 22, 2027. robots.txt allowed the path."
     }
   ],
   "listings": [
@@ -1804,6 +1837,117 @@
       },
       "reviewNote": "The page offers an inquiry form, explicitly not an application for an open position, so availability is unknown.",
       "practiceAreas": ["criminal-law"]
+    },
+    {
+      "organization": "Frederick County State's Attorney's Office (Maryland)",
+      "title": "Undergraduate Internship Program",
+      "description": "Undergraduate interns at the Frederick County prosecutor's office are usually assigned to one unit, working with assistant state's attorneys. Work can include screening misdemeanor cases, acting as a victim and witness liaison for a court day, interviewing witnesses and police officers, reviewing evidence, preparing subpoenas and redacting documents. Spring and fall interns give at least 15 hours a week.",
+      "category": "prosecutor_internship",
+      "employerType": "prosecutor",
+      "city": "Frederick",
+      "state": "MD",
+      "country": "US",
+      "workMode": "in_person",
+      "compensation": "unpaid",
+      "compensationText": "All undergraduate internship positions are unpaid.",
+      "terms": ["spring", "summer", "fall"],
+      "commitment": "varies",
+      "eligibilityText": "Undergraduate students with relevant experience or education are welcome to apply. Students are required to give the office a minimum of 15 hours per week during the spring and fall semesters.",
+      "classYears": [],
+      "undergradEligible": "yes",
+      "majorRequirements": null,
+      "experienceRequirements": null,
+      "deadlineKind": "rolling",
+      "deadline": null,
+      "deadlineText": "Summer Intern Program (June – August): Resume deadline is March 1st and the internship begins in June. Applications are accepted year-round on a rolling basis.",
+      "cycle": "Rolling (year-round)",
+      "recurrence": "recurring",
+      "availability": "accepting",
+      "applicationUrl": null,
+      "sourceUrl": "https://statesattorney.us/about/internships-jobs/",
+      "evidenceExcerpt": "Applications are accepted year-round on a rolling basis.",
+      "readOn": "2026-12-12",
+      "fetch": {
+        "httpStatus": 200,
+        "finalUrl": "https://statesattorney.us/about/internships-jobs/",
+        "retrievedAt": "2026-12-13T05:19:36.417Z"
+      },
+      "reviewNote": "Page says applications are accepted year-round on a rolling basis, with recurring resume deadlines per semester (no year given), so the program is recorded as accepting on a rolling cycle. All undergraduate internships are unpaid.",
+      "practiceAreas": ["criminal-law", "criminal-prosecution"]
+    },
+    {
+      "organization": "Fresno County Public Defender (California)",
+      "title": "Undergraduate Volunteer Internship (Spring and Summer 2027)",
+      "description": "Undergraduate volunteer interns at the Fresno County Public Defender usually support the misdemeanor unit, getting courtroom experience under the direction of misdemeanor attorneys and an overview of criminal defense work. Internships start at the beginning of the spring, summer and fall semesters; applicants email a cover letter and resume.",
+      "category": "public_defender_internship",
+      "employerType": "public_defender",
+      "city": "Fresno",
+      "state": "CA",
+      "country": "US",
+      "workMode": "in_person",
+      "compensation": "unpaid",
+      "compensationText": "Volunteer undergraduate internships are offered throughout the year at the beginning of the Summer, Fall and Spring semesters.",
+      "terms": ["spring", "summer", "fall"],
+      "commitment": "unknown",
+      "eligibilityText": "The undergraduate internship program is designed to provide college students with an overview of our criminal justice system while gaining real-world experience in criminal defense work.",
+      "classYears": [],
+      "undergradEligible": "yes",
+      "majorRequirements": null,
+      "experienceRequirements": null,
+      "deadlineKind": "rolling",
+      "deadline": null,
+      "deadlineText": "We are accepting applicants for Spring 2027 and Summer 2027 until positions are filled.",
+      "cycle": "Spring and Summer 2027",
+      "recurrence": "recurring",
+      "availability": "accepting",
+      "applicationUrl": null,
+      "sourceUrl": "https://www.fresnocountyca.gov/Departments/Public-Defender/Employment-Opportunities",
+      "evidenceExcerpt": "We are accepting applicants for Spring 2027 and Summer 2027 until positions are filled.",
+      "readOn": "2026-12-12",
+      "fetch": {
+        "httpStatus": 200,
+        "finalUrl": "https://www.fresnocountyca.gov/Departments/Public-Defender/Employment-Opportunities",
+        "retrievedAt": "2026-12-13T05:19:34.468Z"
+      },
+      "reviewNote": "Page says Spring and Summer 2027 undergraduate applications are being accepted until positions are filled (Fall 2026 closed), so availability is accepting on a rolling basis. Internships are volunteer positions.",
+      "practiceAreas": ["criminal-law", "criminal-defense"]
+    },
+    {
+      "organization": "Federal Public Defender for the Western District of Washington",
+      "title": "Undergraduate Internship (Summer 2027)",
+      "description": "Undergraduate interns in the federal defender's Seattle office support attorneys, investigators, paralegals and mitigation specialists representing people charged in federal court. Duties include organizing and summarizing records and working on case-specific projects. Interns commit 10 to 12 hours a week over two quarters during the school year, or 12 to 15 hours a week in summer.",
+      "category": "public_defender_internship",
+      "employerType": "public_defender",
+      "city": "Seattle",
+      "state": "WA",
+      "country": "US",
+      "workMode": "in_person",
+      "compensation": "unpaid",
+      "compensationText": "The position is in our Seattle office, is unpaid, and will not lead to an offer of employment.",
+      "terms": ["summer", "fall", "winter", "spring"],
+      "commitment": "part_time",
+      "eligibilityText": "Applicants must be currently enrolled students who can offer a commitment of 10-12 hours per week over two quarters during the school year (12-15 hours during the summer). Applicants must be 18 years of age.",
+      "classYears": [],
+      "undergradEligible": "yes",
+      "majorRequirements": null,
+      "experienceRequirements": null,
+      "deadlineKind": "fixed",
+      "deadline": "2027-03-22",
+      "deadlineText": "Summer (June – August): Application period March 8, 2027 – March 22, 2027",
+      "cycle": "Summer 2027",
+      "recurrence": "recurring",
+      "availability": "upcoming",
+      "applicationUrl": null,
+      "sourceUrl": "https://waw.fd.org/node/2845",
+      "evidenceExcerpt": "The Federal Public Defender for the Western District of Washington is seeking applicants for our undergraduate internship program.",
+      "readOn": "2026-12-12",
+      "fetch": {
+        "httpStatus": 200,
+        "finalUrl": "https://waw.fd.org/node/2845",
+        "retrievedAt": "2026-12-13T05:19:38.729Z"
+      },
+      "reviewNote": "Page gives a Summer 2027 application window of March 8 to March 22, 2027 (not yet open on the read date), so availability is upcoming with a fixed deadline. The winter/spring window (October 2026) has passed.",
+      "practiceAreas": ["criminal-law", "criminal-defense"]
     }
   ],
   "skipped": [
@@ -2151,6 +2295,36 @@
       "organization": "San Francisco Public Defender (investigation interns) and San Luis Obispo DA (non-law-student track)",
       "url": "https://sfpublicdefender.org/careers/internship/",
       "reason": "Undergraduate eligibility not stated for these tracks; not listed separately."
+    },
+    {
+      "organization": "Marin County Public Defender",
+      "url": "https://www.marincounty.gov/departments/public-defender/internship-program",
+      "reason": "HTTP 403 to the project crawler."
+    },
+    {
+      "organization": "Federal Public Defender for the District of Colorado",
+      "url": "https://co.fd.org/general-internship",
+      "reason": "General internship requires two years of law school; no undergraduate track."
+    },
+    {
+      "organization": "National District Attorneys Association",
+      "url": "https://ndaa.org/about/internships",
+      "reason": "HTTP 404."
+    },
+    {
+      "organization": "Alameda County District Attorney's Office",
+      "url": "https://da.alamedacountyca.gov/?p=2924",
+      "reason": "HTTP 404 on the college programs page."
+    },
+    {
+      "organization": "Boulder County District Attorney's Office",
+      "url": "https://bouldercounty.gov/district-attorney/",
+      "reason": "Office home page has no internship details."
+    },
+    {
+      "organization": "Office of the Attorney General for the District of Columbia",
+      "url": "https://oag.dc.gov/jobs-partner-opportunities/internship-and-summer-associate-program",
+      "reason": "Already listed in 2026-12-state-government.json."
     }
   ]
 }

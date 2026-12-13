@@ -363,6 +363,50 @@
       "termsNote": null,
       "verificationFrequencyDays": 30,
       "checked": "2026-12-12: HTTP 200, title \"Diversity, Equity & Inclusion | Davis Wright Tremaine\"; page says applications open in March and close in April. robots.txt allowed the path."
+    },
+    {
+      "organization": "Duke University School of Law",
+      "name": "Duke PreLaw Fellowship Program",
+      "url": "https://law.duke.edu/prelawfellowship",
+      "sourceType": "university",
+      "authorityLevel": 1,
+      "automatedAccess": "allowed",
+      "termsNote": null,
+      "verificationFrequencyDays": 30,
+      "checked": "2026-12-12: HTTP 200, title \"Duke PreLaw Fellowship Program | Duke University School of Law\"; page says 2026 applications are closed and Summer 2027 applications open in January 2027; $1,000 stipend. robots.txt allowed the path."
+    },
+    {
+      "organization": "Suffolk University Law School",
+      "name": "Summer Pre-Law Achievers Network",
+      "url": "https://www.suffolk.edu/law/about/diversity-inclusion/summer-pre-law-pipeline-program",
+      "sourceType": "university",
+      "authorityLevel": 1,
+      "automatedAccess": "allowed",
+      "termsNote": null,
+      "verificationFrequencyDays": 30,
+      "checked": "2026-12-12: HTTP 200, title \"Summer Pre-Law Achievers Network - Suffolk University\"; page gives June 9 to June 23, 2027 dates and an application link; no deadline stated. robots.txt allowed the path."
+    },
+    {
+      "organization": "USC Gould School of Law",
+      "name": "ASCEND Pre-Law Summer Institute",
+      "url": "https://gould.usc.edu/academics/degrees/jd/ascend-pre-law-summer-institute/",
+      "sourceType": "university",
+      "authorityLevel": 1,
+      "automatedAccess": "allowed",
+      "termsNote": null,
+      "verificationFrequencyDays": 30,
+      "checked": "2026-12-12: HTTP 200, title \"ASCEND Pre-Law Summer Institute | USC Gould School of Law\"; page says the 2027 application opens February 1, 2027 and is due March 31, 2027. robots.txt allowed the path."
+    },
+    {
+      "organization": "Washington and Lee University School of Law",
+      "name": "APEX Summer Legal Program",
+      "url": "https://law.wlu.edu/admissions/program-information/apex",
+      "sourceType": "university",
+      "authorityLevel": 1,
+      "automatedAccess": "allowed",
+      "termsNote": null,
+      "verificationFrequencyDays": 30,
+      "checked": "2026-12-12: HTTP 200, title \"APEX Summer Legal Program : Washington and Lee University\"; page describes the program and says to check back for the next date and application. robots.txt allowed the path."
     }
   ],
   "listings": [
@@ -1697,6 +1741,154 @@
       },
       "reviewNote": "Page says applications open in March and close in April (no year), so availability is upcoming and the deadline is not published. Programming is virtual.",
       "practiceAreas": []
+    },
+    {
+      "organization": "Duke University School of Law",
+      "title": "Duke PreLaw Fellowship Program (Summer 2027)",
+      "description": "A free four-week residential program at Duke Law in Durham for college students who have finished their first or second year. Fellows take law school-style coursework and get an introduction to the legal profession; housing, meals, books and course packets are provided, plus a stipend. The program welcomes first-generation and community college students and students from the Southeast.",
+      "category": "law_school_summer_program",
+      "employerType": "law_school",
+      "city": "Durham",
+      "state": "NC",
+      "country": "US",
+      "workMode": "in_person",
+      "compensation": "stipend",
+      "compensationText": "Attendees will receive a stipend of $1,000 for participating in the program.",
+      "terms": ["summer"],
+      "commitment": "full_time",
+      "eligibilityText": "The Duke PreLaw Fellowship Program is open to students who have completed their freshman or sophomore years at four-year colleges and universities, technical colleges and community colleges (Class of 2028 or 2029).",
+      "classYears": [],
+      "undergradEligible": "yes",
+      "majorRequirements": null,
+      "experienceRequirements": null,
+      "deadlineKind": "not_published",
+      "deadline": null,
+      "deadlineText": null,
+      "cycle": "Summer 2027",
+      "recurrence": "recurring",
+      "availability": "upcoming",
+      "applicationUrl": null,
+      "sourceUrl": "https://law.duke.edu/prelawfellowship",
+      "evidenceExcerpt": "We look forward to accepting applications for Summer 2027 in January 2027.",
+      "readOn": "2026-12-12",
+      "fetch": {
+        "httpStatus": 200,
+        "finalUrl": "https://law.duke.edu/prelawfellowship",
+        "retrievedAt": "2026-12-13T05:17:57.256Z"
+      },
+      "reviewNote": "Page says applications are closed now and Summer 2027 applications open in January 2027, so availability is upcoming. No 2027 deadline is published; the dates shown are for the 2026 session.",
+      "practiceAreas": []
+    },
+    {
+      "organization": "Suffolk University Law School",
+      "title": "Summer Pre-Law Achievers Network (Summer 2027)",
+      "description": "A free two-week program at Suffolk Law in Boston for college students and recent graduates planning to start law school in 2028 or 2029. Participants take short mini-courses taught by law faculty, get one-on-one help with their applications from admission officers, visit Massachusetts courts and meet Boston lawyers. Housing in a residence hall and weekday breakfast and lunch are provided.",
+      "category": "law_school_summer_program",
+      "employerType": "law_school",
+      "city": "Boston",
+      "state": "MA",
+      "country": "US",
+      "workMode": "in_person",
+      "compensation": "not_published",
+      "compensationText": null,
+      "terms": ["summer"],
+      "commitment": "full_time",
+      "eligibilityText": "Students must either be enrolled in a four-year college or university program that leads to a bachelor’s degree, or have completed their bachelors degree within the past 1-2 years, and plan to enroll in law school in 2028 or 2029. Students must also hold a cumulative grade point average of 3.0 or better.",
+      "classYears": ["junior", "senior", "recent_graduate"],
+      "undergradEligible": "yes",
+      "majorRequirements": null,
+      "experienceRequirements": null,
+      "deadlineKind": "not_published",
+      "deadline": null,
+      "deadlineText": null,
+      "cycle": "Summer 2027",
+      "recurrence": "recurring",
+      "availability": "accepting",
+      "applicationUrl": null,
+      "sourceUrl": "https://www.suffolk.edu/law/about/diversity-inclusion/summer-pre-law-pipeline-program",
+      "evidenceExcerpt": "The 2027 Achievers program will run Wednesday, June 9- Wednesday, June 23.",
+      "readOn": "2026-12-12",
+      "fetch": {
+        "httpStatus": 200,
+        "finalUrl": "https://www.suffolk.edu/law/about/diversity-inclusion/summer-pre-law-pipeline-program",
+        "retrievedAt": "2026-12-13T05:17:40.184Z"
+      },
+      "reviewNote": "Page gives the 2027 dates (June 9–23) and an 'Apply Today' application link, so the 2027 cycle is treated as accepting. No application deadline is stated. The program is free; no pay is described.",
+      "practiceAreas": []
+    },
+    {
+      "organization": "USC Gould School of Law",
+      "title": "ASCEND Pre-Law Summer Institute (Summer 2027)",
+      "description": "A fully funded three-week residential institute at USC in Los Angeles, July 11 to July 31, 2027, run with USC TRiO and the Neighborhood Academic Initiative. Participants meet attorneys and judges, hear from law students and alumni, learn about admissions and receive an LSAT preparation course. Lodging and meals are covered, with airfare help for out-of-state students.",
+      "category": "law_school_summer_program",
+      "employerType": "law_school",
+      "city": "Los Angeles",
+      "state": "CA",
+      "country": "US",
+      "workMode": "in_person",
+      "compensation": "stipend",
+      "compensationText": "$500 stipend awarded upon successful completion of the program toward LSAT registration expenses",
+      "terms": ["summer"],
+      "commitment": "full_time",
+      "eligibilityText": "Eligible applicants must be: 18 years and older; a rising sophomore, junior, or senior in college for the 2027-2028 academic year; and hold a minimum collegiate GPA of 3.3. Applicants must be enrolled in a U.S. undergraduate institution.",
+      "classYears": ["first_year", "sophomore", "junior"],
+      "undergradEligible": "yes",
+      "majorRequirements": null,
+      "experienceRequirements": null,
+      "deadlineKind": "fixed",
+      "deadline": "2027-03-31",
+      "deadlineText": "The deadline to apply is March 31, 2027.",
+      "cycle": "Summer 2027",
+      "recurrence": "recurring",
+      "availability": "upcoming",
+      "applicationUrl": null,
+      "sourceUrl": "https://gould.usc.edu/academics/degrees/jd/ascend-pre-law-summer-institute/",
+      "evidenceExcerpt": "The ASCEND application will open on February 1, 2027. The deadline to apply is March 31, 2027.",
+      "readOn": "2026-12-12",
+      "fetch": {
+        "httpStatus": 200,
+        "finalUrl": "https://gould.usc.edu/academics/degrees/jd/ascend-pre-law-summer-institute/",
+        "retrievedAt": "2026-12-13T05:17:58.676Z"
+      },
+      "reviewNote": "Page says the 2027 application opens February 1, 2027 (after today) and closes March 31, 2027, so availability is upcoming with a fixed deadline. Class years reflect students who will be rising sophomores, juniors or seniors in 2027-28.",
+      "practiceAreas": []
+    },
+    {
+      "organization": "Washington and Lee University School of Law",
+      "title": "APEX Summer Legal Program",
+      "description": "A summer program at W&L Law in Lexington, Virginia, for college students considering law school. It covers the admissions process and personal statements, LSAT preparation, financing law school, mock law classes and panels with current students and professionals.",
+      "category": "law_school_summer_program",
+      "employerType": "law_school",
+      "city": "Lexington",
+      "state": "VA",
+      "country": "US",
+      "workMode": "in_person",
+      "compensation": "not_published",
+      "compensationText": null,
+      "terms": ["summer"],
+      "commitment": "unknown",
+      "eligibilityText": "The APEX Program aims to expand access to legal education for college students by offering comprehensive insights into the law school admissions process, LSAT preparation, law school curriculum, and career opportunities requiring a JD.",
+      "classYears": [],
+      "undergradEligible": "yes",
+      "majorRequirements": null,
+      "experienceRequirements": null,
+      "deadlineKind": "not_published",
+      "deadline": null,
+      "deadlineText": null,
+      "cycle": null,
+      "recurrence": "unknown",
+      "availability": "unknown",
+      "applicationUrl": null,
+      "sourceUrl": "https://law.wlu.edu/admissions/program-information/apex",
+      "evidenceExcerpt": "Check back soon for more information about the next program date and application.",
+      "readOn": "2026-12-12",
+      "fetch": {
+        "httpStatus": 200,
+        "finalUrl": "https://law.wlu.edu/admissions/program-information/apex",
+        "retrievedAt": "2026-12-13T05:17:42.395Z"
+      },
+      "reviewNote": "Page describes the program but gives no next date, cycle or application, so availability and recurrence are unknown. No cost or pay is described.",
+      "practiceAreas": []
     }
   ],
   "skipped": [
@@ -1909,6 +2101,41 @@
       "organization": "American Indian Law Center, Inc.",
       "url": "https://www.ailc-inc.org/plsi/",
       "reason": "robots.txt disallowed the crawler when the excerpt was re-checked on 2026-12-12; not published until a person can read the page."
+    },
+    {
+      "organization": "Hispanic National Bar Foundation",
+      "url": "https://hnbf.org/law-camp/",
+      "reason": "HTTP 404 on the law camp page."
+    },
+    {
+      "organization": "Just the Beginning Foundation",
+      "url": "https://www.jtbf.org/",
+      "reason": "robots.txt disallows the project crawler."
+    },
+    {
+      "organization": "University of Pennsylvania Carey Law School",
+      "url": "https://www.law.upenn.edu/admissions/jd/plus/",
+      "reason": "HTTP 404 on the pre-law program page."
+    },
+    {
+      "organization": "Columbia Law School",
+      "url": "https://www.law.columbia.edu/admissions/jd/pre-law-programs",
+      "reason": "HTTP 404 on the pre-law programs page."
+    },
+    {
+      "organization": "Georgetown University Law Center",
+      "url": "https://www.law.georgetown.edu/admissions-aid/jd-admissions/",
+      "reason": "J.D. admissions page; no undergraduate summer or pipeline program described."
+    },
+    {
+      "organization": "Paul, Weiss, Rifkind, Wharton & Garrison LLP",
+      "url": "https://paulweiss.com/careers/paralegals",
+      "reason": "HTTP 404 on the paralegal careers page."
+    },
+    {
+      "organization": "Herbert Smith Freehills Kramer US LLP",
+      "url": "https://www.hsfkramer.com/careers",
+      "reason": "HTTP 403 to the project crawler."
     }
   ]
 }

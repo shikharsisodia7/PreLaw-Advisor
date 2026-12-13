@@ -242,6 +242,40 @@ an entry whose page is blocked, gone or changed, or whose deadline passed before
 becomes a `needs_info` candidate for a person instead. Entries already present (same dedupe key
 or organization + title + cycle) are skipped.
 
+### Curated files (2026-12-13)
+
+| File                                 | Listings | Sources | Skipped (with reason) |
+| ------------------------------------ | -------- | ------- | --------------------- |
+| `2026-12-civil-rights.json` (new)    | 14       | 14      | 40                    |
+| `2026-12-federal.json`               | 40 (+3)  | 39      | 49                    |
+| `2026-12-legal-aid.json`             | 31       | 29      | 59                    |
+| `2026-12-pipeline.json`              | 40 (+4)  | 37      | 49                    |
+| `2026-12-policy-research.json`       | 33       | 32      | 35                    |
+| `2026-12-prosecutors-defenders.json` | 41 (+3)  | 39      | 75                    |
+| `2026-12-state-government.json`      | 46       | 31      | 28                    |
+
+The civil-rights file covers the ACLU national office (a Summer 2027 undergraduate internship on
+its own Greenhouse board), Asian Americans Advancing Justice (AAJC and Southern California),
+Becket, the Human Rights Campaign, the Leadership Conference on Civil and Human Rights, the
+Lawyers' Committee for Civil Rights Under Law, the National Women's Law Center, OCA (two
+programs), SALDEF, Robert F. Kennedy Human Rights, The Advocates for Human Rights and the ACLU of
+Minnesota. Status is recorded as each page states it (for example HRC "not currently accepting",
+OCA open with a January 3, 2027 deadline, RFK's fellowship opening in February 2027). Of the
+leads from the earlier search, SPLC answered 403; NAACP LDF's only internship is for law
+students; Lambda Legal and MALDEF listed no undergraduate internship; Earthjustice posts its
+undergraduate roles in February and gives no location; the Brennan Center was already in the
+policy-research file. Each is in the file's `skipped` list.
+
+The legal-aid and policy-research files were not topped up in this pass (the review session
+ran out of time), and the civil-rights file stops at 14 of a possible 40; about a dozen
+organizations whose careers pages named no undergraduate internship are recorded as leads in
+its `skipped` list.
+
+The files were loaded into the working database with `npm run data:opportunities -- curated`
+(no `--publish`) on 2026-12-13: 245 listings created as verified and in review, 220 sources
+added, none sent to review, none published. A second run created nothing. Publishing is the
+owner's decision.
+
 ## Policy decisions (2026-12)
 
 The site owner left these questions open. Each was resolved with the safest default: a
