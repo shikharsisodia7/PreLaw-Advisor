@@ -5,7 +5,7 @@ import {
   FSA_URLS,
   PROFESSIONAL_LIMITS,
 } from "@/lib/finance/federal";
-import { ASSUMPTIONS, type CapFlags } from "@/lib/finance/math";
+import { ASSUMPTIONS, COST_LABELS, type CapFlags, type CostKey } from "@/lib/finance/math";
 import { fmt } from "@/components/data/value";
 import { SourceCitation } from "@/components/data/source";
 import type { ConditionalStats } from "@/server/finance";
@@ -199,5 +199,22 @@ export function ConditionalScholarshipPanel({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Says which cost lines were left blank, and that totals leave them out. */
+export function MissingCostLines({ missing }: Readonly<{ missing: readonly CostKey[] }>) {
+  if (!missing.length) return null;
+  const labels = missing.map((k) => COST_LABELS[k]);
+  return (
+    <p role="note" className="border-warning bg-warning-soft border-l-4 px-4 py-3 text-sm">
+      {missing.includes("tuition") ? (
+        <>
+          <strong className="font-semibold">Tuition is not entered.</strong> Every total below
+          leaves it out, so this is not a full cost of attendance.{" "}
+        </>
+      ) : null}
+      Not entered (counted as $0): {labels.join(", ")}.
+    </p>
   );
 }

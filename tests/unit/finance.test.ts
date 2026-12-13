@@ -11,6 +11,7 @@ import {
   costInYear,
   evaluateScenario,
   grossUpForFee,
+  missingCostLines,
   monthlyPayment,
   parseCompareIds,
   roundCents,
@@ -18,6 +19,8 @@ import {
   type ScenarioInput,
 } from "@/lib/finance/math";
 import { toScenarioInput } from "@/lib/finance/scenario";
+import { scholarshipTracking } from "@/lib/scholarships/tracking";
+import type { SavedScholarshipStatus } from "@/db/schema/scholarships";
 
 const zeroCosts = {
   tuition: 0,
@@ -230,5 +233,160 @@ describe("comparison helpers", () => {
     expect(parseCompareIds([id(1), `${id(1)},${id(3)}`, "junk"])).toEqual([id(1), id(3)]);
     expect(parseCompareIds([1, 2, 3, 4, 5].map(id).join(","))).toHaveLength(4);
     expect(parseCompareIds(undefined)).toEqual([]);
+  });
+});
+
+describe("calculator edge cases", () => {
+  it("returns all zeros for an empty scenario and never divides by zero", () => {
+    const r = evaluateScenario(base({ loanInterestRatePct: 0, loanOriginationFeePct: 0 }));
+    expect(r.totalGross).toBe(0);
+    expect(r.totalPrincipal).toBe(0);
+    expect(r.interestDuringSchool).toBe(0);
+    expect(r.monthlyPayment).toBe(0);
+    expect(r.totalRepaid).toBe(0);
+    expect(r.totalInterest).toBe(0);
+    expect(r.tieredStandardMaxYears).toBeNull();
+    expect(r.flags.annualOverLimit).toBe(false);
+  });
+
+  it("rejects negative or non-finite inputs instead of producing negative totals", () => {
+    const tuitionNeg = base({ costs: { ...zeroCosts, tuition: -1 } });
+    expect(() => evaluateScenario(tuitionNeg)).toThrow(RangeError);
+    expect(() => evaluateScenario(base({ scholarshipAnnual: -500 }))).toThrow(RangeError);
+    expect(() => evaluateScenario(base({ savingsTotal: -1 }))).toThrow(RangeError);
+    expect(() => evaluateScenario(base({ annualIncreasePct: -3 }))).toThrow(RangeError);
+    expect(() => evaluateScenario(base({ loanInterestRatePct: -1 }))).toThrow(RangeError);
+    expect(() => evaluateScenario(base({ costs: { ...zeroCosts, fees: Number.NaN } }))).toThrow(
+      RangeError,
+    );
+    expect(() => grossUpForFee(1000, 100)).toThrow(RangeError);
+    expect(() => grossUpForFee(1000, -1)).toThrow(RangeError);
+  });
+
+  it("at 0% interest accrues nothing in school and repays principal in equal payments", () => {
+    const r = evaluateScenario(
+      base({
+        costs: { ...zeroCosts, tuition: 40_000 },
+        loanInterestRatePct: 0,
+        loanOriginationFeePct: 0,
+      }),
+    );
+    expect(r.rateEntered).toBe(true);
+    expect(r.interestDuringSchool).toBe(0);
+    expect(r.balanceAtRepayment).toBe(120_000);
+    expect(r.monthlyPayment).toBe(1000); // 120,000 / 120 months
+    expect(r.totalInterest).toBe(0);
+  });
+
+  it("names missing cost lines, tuition first, and leaves them out of totals", () => {
+    const costs = { ...zeroCosts, housing: 20_000 };
+    expect(missingCostLines(costs)).toEqual([
+      "tuition",
+      "fees",
+      "foodPersonal",
+      "transportation",
+      "books",
+      "healthInsurance",
+      "other",
+    ]);
+    const r = evaluateScenario(base({ costs }));
+    expect(r.totalGross).toBe(60_000);
+    expect(
+      missingCostLines({
+        ...zeroCosts,
+        tuition: 1,
+        fees: 1,
+        housing: 1,
+        foodPersonal: 1,
+        transportation: 1,
+        books: 1,
+        healthInsurance: 1,
+        other: 1,
+      }),
+    ).toEqual([]);
+  });
+
+  it("models multi-year and part-time programs (4 to 6 years) and refuses others", () => {
+    const four = evaluateScenario(
+      base({ years: 4, costs: { ...zeroCosts, tuition: 30_000 }, annualIncreasePct: 3 }),
+    );
+    expect(four.years).toHaveLength(4);
+    // 30000 * (1 + 1.03 + 1.03^2 + 1.03^3) = 125,508.81
+    expect(roundCents(four.totalGross)).toBe(125_508.81);
+    const six = evaluateScenario(
+      base({
+        years: 6,
+        costs: { ...zeroCosts, tuition: 10_000 },
+        loanInterestRatePct: 5,
+        loanOriginationFeePct: 0,
+      }),
+    );
+    // Year 1 accrues 6 years ... year 6 one year: 10000 * 0.05 * (6+5+4+3+2+1) = 10,500.
+    expect(roundCents(six.interestDuringSchool)).toBe(10_500);
+    expect(() => evaluateScenario(base({ years: 7 }))).toThrow(RangeError);
+    expect(() => evaluateScenario(base({ years: 0 }))).toThrow(RangeError);
+    expect(() => evaluateScenario(base({ years: 2.5 }))).toThrow(RangeError);
+  });
+
+  it("matches a hand-computed 10-year standard plan including in-school interest and fee", () => {
+    // One year of $20,000 need, 1.057% fee: principal = 20000 / 0.98943 = 20,213.66.
+    // Interest for one year at 8.07%: 1,631.24. Balance 21,844.90.
+    // r = 0.08070/12, n = 120: payment = 21844.90 * r / (1 - (1 + r)^-120) = 265.85.
+    const r = evaluateScenario(
+      base({
+        years: 1,
+        costs: { ...zeroCosts, tuition: 20_000 },
+        loanInterestRatePct: 8.07,
+        loanOriginationFeePct: 1.057,
+      }),
+    );
+    expect(roundCents(r.totalPrincipal)).toBe(20_213.66);
+    expect(roundCents(r.interestDuringSchool)).toBe(1631.24);
+    expect(roundCents(r.balanceAtRepayment)).toBe(21_844.9);
+    expect(roundCents(r.monthlyPayment!)).toBe(265.85);
+  });
+
+  it("rounds to cents for display and keeps full precision inside", () => {
+    expect(roundCents(111.0205)).toBe(111.02);
+    expect(roundCents(0.125)).toBe(0.13);
+    // Year rows are not rounded before summing, so totals do not drift.
+    const r = evaluateScenario(
+      base({ costs: { ...zeroCosts, tuition: 333.33 }, annualIncreasePct: 1.5 }),
+    );
+    const sum = r.years.reduce((t, y) => t + y.gross, 0);
+    expect(r.totalGross).toBe(sum);
+  });
+});
+
+describe("saved scholarships in financial planning", () => {
+  const row = (
+    id: string,
+    status: SavedScholarshipStatus,
+    awardAmountUsd: number | null = null,
+  ) => ({
+    id,
+    status,
+    awardAmountUsd,
+    name: `Scholarship ${id}`,
+  });
+  it("sums only amounts the student entered on awarded rows", () => {
+    const t = scholarshipTracking([
+      row("a", "awarded", 5000),
+      row("b", "awarded", null),
+      row("c", "submitted", null),
+      row("d", "interested"),
+      row("e", "preparing"),
+      row("f", "not_awarded"),
+    ]);
+    expect(t.awarded.map((r) => r.id)).toEqual(["a", "b"]);
+    expect(t.awardedTotal).toBe(5000);
+    expect(t.awardedWithoutAmount).toBe(1);
+    expect(t.inProgress.map((r) => r.id)).toEqual(["c", "d", "e"]);
+    expect(t.notAwarded).toBe(1);
+  });
+  it("treats an applied-for scholarship as an application, never as aid", () => {
+    const t = scholarshipTracking([row("x", "submitted", 10_000)]);
+    expect(t.awardedTotal).toBe(0);
+    expect(t.inProgress).toHaveLength(1);
   });
 });
