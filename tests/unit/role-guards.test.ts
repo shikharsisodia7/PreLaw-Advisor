@@ -50,6 +50,16 @@ describe("admin console role checks", () => {
     expect(pages.length).toBeGreaterThan(15);
   });
 
+  it("keeps no static page beside the school-slug segment, so no slug can be shadowed", () => {
+    // /admin/health/[slug] takes any school slug; a static sibling such as "unresolved" would
+    // win over a school with that slug and hide its page.
+    const entries = fs.readdirSync(path.join(ROOT, "src/app/admin/health"), {
+      withFileTypes: true,
+    });
+    const dirs = entries.filter((e) => e.isDirectory()).map((e) => e.name);
+    expect(dirs).toEqual(["[slug]"]);
+  });
+
   it.each(pages)("%s checks the role in the page itself", (file) => {
     const fn = exportedFunctions(read(file));
     const page = [...fn.values()].find((body) => body.startsWith("export default"));

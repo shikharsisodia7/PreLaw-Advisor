@@ -72,7 +72,7 @@ export default async function HealthPage({
         title="Coverage by dimension"
         description="The target is no unresolved schools, not a value in every field. Choose a dimension to list the schools that still need it."
         action={
-          <Link href="/admin/health/unresolved" className="link text-sm">
+          <Link href="/admin/unresolved" className="link text-sm">
             Why each unresolved record is missing
           </Link>
         }

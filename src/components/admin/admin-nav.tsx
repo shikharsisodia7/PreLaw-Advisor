@@ -33,6 +33,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     label: "Data health",
     links: [
       { href: "/admin/health", label: "Coverage" },
+      { href: "/admin/unresolved", label: "Unresolved" },
       { href: "/admin/crawl", label: "Crawl health" },
     ],
   },

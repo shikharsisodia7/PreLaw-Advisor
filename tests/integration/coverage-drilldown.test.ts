@@ -81,7 +81,7 @@ describe("unresolved data drill-down", () => {
   });
 
   it("the admin page lists each record with why, the source and the date", async () => {
-    const { default: Page } = await import("@/app/admin/health/unresolved/page");
+    const { default: Page } = await import("@/app/admin/unresolved/page");
     const html = renderToStaticMarkup(
       await Page({ searchParams: Promise.resolve({ dimension: "currentApplicationDeadline" }) }),
     );

@@ -236,7 +236,7 @@ export default async function AdminOverview() {
                   <TdNum>{coverage.resolved[d].toFixed(1)}%</TdNum>
                   <TdNum>
                     {unresolved ? (
-                      <Link className="link" href={`/admin/health/unresolved?dimension=${d}`}>
+                      <Link className="link" href={`/admin/unresolved?dimension=${d}`}>
                         {unresolved}
                       </Link>
                     ) : (
@@ -253,7 +253,7 @@ export default async function AdminOverview() {
           {coverage.latestYears.employment ?? "—"}, bar {coverage.latestYears.bar ?? "—"}, tuition{" "}
           {coverage.latestYears.tuitionAcademicYear ?? "—"}. Unresolved school/dimension pairs:{" "}
           {coverage.unresolved.length} (
-          <Link href="/admin/health/unresolved" className="link">
+          <Link href="/admin/unresolved" className="link">
             why each is missing
           </Link>
           ). Per-school drill-down:{" "}
