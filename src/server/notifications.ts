@@ -150,8 +150,16 @@ export async function allNotificationsFor(userId: string, today: string): Promis
         select 'opportunity_deadline', o.id::text, o.deadline::text, o.title, o.organization, o.slug
           from saved_opportunities so
           join legal_opportunities o on o.id = so.opportunity_id
-         where so.status <> 'not_pursuing'
+         where so.status in ('interested', 'applying')
+           and o.deadline_kind = 'fixed'
+           and o.availability <> 'closed'
            and o.deadline between ${today}::date and ${horizon}::date
+        union all
+        select 'opportunity_target', so.id::text, so.own_deadline::text, o.title, o.organization, o.slug
+          from saved_opportunities so
+          join legal_opportunities o on o.id = so.opportunity_id
+         where so.status in ('interested', 'applying')
+           and so.own_deadline between ${since}::date and ${horizon}::date
         union all
         select case when sd.date < ${today}::date then 'scholarship_overdue'
                     else 'scholarship_deadline' end,

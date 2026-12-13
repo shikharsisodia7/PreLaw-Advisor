@@ -61,10 +61,17 @@ export async function calendarEntriesFor(userId: string): Promise<CalendarEntry[
          where r.follow_up_on is not null
         union all
         select 'opportunity', o.id::text, o.deadline::text, o.title, o.organization, o.slug,
-               false, null, null, null, null, null, null, false
+               false, null, null, null, null, 'Published deadline', null, false
           from saved_opportunities so
           join legal_opportunities o on o.id = so.opportunity_id
-         where so.status <> 'not_pursuing' and o.deadline is not null
+         where so.status in ('interested', 'applying')
+           and o.deadline_kind = 'fixed' and o.deadline is not null
+        union all
+        select 'opportunity', so.id::text || '-own', so.own_deadline::text, o.title, o.organization,
+               o.slug, false, null, null, null, null, 'Your target date', null, false
+          from saved_opportunities so
+          join legal_opportunities o on o.id = so.opportunity_id
+         where so.status in ('interested', 'applying') and so.own_deadline is not null
         union all
         select 'scholarship', ss.id::text,
                coalesce(ss.my_deadline, case when x.deadline_kind = 'fixed' then x.deadline end)::text,

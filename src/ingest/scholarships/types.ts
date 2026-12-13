@@ -8,7 +8,7 @@ import {
   type AudienceStage,
   type GeographyScope,
   type RecordedAvailability,
-  type Recurrence,
+  type ScholarshipRecurrence as Recurrence,
   type ScholarshipDeadlineKind,
   type ScholarshipEvidence,
   type SponsorType,

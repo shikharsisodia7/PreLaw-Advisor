@@ -267,7 +267,7 @@ describe("notifications", () => {
   it("every kind belongs to exactly one category", () => {
     const kinds = NOTIFICATION_CATEGORIES.flatMap((c) => c.kinds);
     expect(new Set(kinds).size).toBe(kinds.length);
-    expect(kinds).toHaveLength(14);
+    expect(kinds).toHaveLength(15);
   });
 
   it("words saved-scholarship dates by whose date it is", () => {

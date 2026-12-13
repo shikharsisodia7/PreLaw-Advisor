@@ -6,7 +6,7 @@ data. **Nothing is shown publicly until a person has read the organization's own
 page, and an administrator has published the listing.**
 
 Schema: `drizzle/0015_opportunities.sql`, `drizzle/0026_opportunity_policies.sql`,
-`src/db/schema/opportunities.ts`.
+`drizzle/0033_opportunity_cycles.sql`, `src/db/schema/opportunities.ts`.
 
 ## Pipeline
 
@@ -64,6 +64,37 @@ or becomes a proposal (`editDecision`). Every page and action calls them itself,
 is not a security boundary. A visitor without the role gets a 404, and a signed-out visitor is
 sent to sign-in. Grant a role with `npm run admin:grant -- someone@example.com --role=data_reviewer`.
 
+## Listing status: accepting vs recurring (2026-12, migration 0033)
+
+Each listing carries `cycle` (the cycle the page names, e.g. "Summer 2027") and `recurrence`
+(`recurring`, `one_time`, `unknown`). `listingStatus` (TypeScript) and `listingStatusSql` (SQL,
+`src/server/opportunities.ts`) derive one status with the same rule; an integration test checks
+that they agree on every combination.
+
+| Status        | Rule                                                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `accepting`   | availability `accepting`, verified by a person within the source's window, fixed deadline (if any) not passed           |
+| `upcoming`    | verified "not yet open" within the window, **or** any recurring program that is not confirmed open now (between cycles) |
+| `unconfirmed` | a one-time or unknown-recurrence listing whose open status is not confirmed recently                                    |
+| `closed`      | a one-time or unknown-recurrence listing recorded closed or past its fixed deadline                                     |
+
+A recurring program is never shown as accepting unless its current cycle was verified open. When
+its deadline passes or it is recorded closed it shows "Recurring program — current cycle closed"
+and stays in the default directory under "Upcoming or recurring". One-time listings that close
+are hidden by default, as before.
+
+**Automated expiration.** `npm run data:opportunities -- expire` (run it daily from any
+scheduler; it is idempotent) sets `availability = 'closed'` and `expired_at` on listings whose
+fixed deadline is before today (date-only; the deadline day itself is still open) and writes an
+append-only `expired` review action naming the deadline and cycle. It never unpublishes.
+
+**Duplicates.** The dedupe key is organization | title | URL key, plus | cycle when a cycle is
+named, so the same program in two cycles is two listings and the same organization, title and
+cycle is one. `programKey` (organization, title, cycle without the URL) catches the same program
+under two URLs. `urlKey` ignores scheme, `www.`, trailing slashes, index pages and fragments,
+drops tracking parameters (`utm_*`, `gclid`, `fbclid`, …) and keeps identifying query parameters
+in a stable order.
+
 ## Display honesty rules (`src/lib/opportunities/availability.ts`)
 
 - A fixed deadline in the past shows **"Deadline passed"** and is never "accepting".
@@ -88,8 +119,14 @@ sent to sign-in. Grant a role with `npm run admin:grant -- someone@example.com -
 ## Public pages
 
 - `/experience`: the directory of published listings, with filters passed as GET params (`q`,
-  `state`, `city`, `mode`, `pay`, `category`, `area`, `employer`, `undergrad=1`, `year`,
-  `majorReq`, `expReq`, `before`, `accepting=1`, `closed=1`, `term`, `commitment`, `page`).
+  `status` = accepting|upcoming|unconfirmed|closed, `type` (experience type: internship,
+  volunteer, fellowship, pipeline, research, job), `category`, `area`, `employer`, `state`,
+  `remote=1` (with a state: also remote listings), `city`, `mode`, `pay` (repeatable: paid,
+  stipend, unpaid, credit, varies, not_stated — "not stated" is never folded into unpaid),
+  `undergrad=1`, `year`, `majorReq`, `expReq`, `due` (30|60|90|rolling), `before`, `closed=1`,
+  `term`, `commitment`, `sort`, `page`). Every view is a shareable URL; `accepting=1` still works
+  as the older spelling of `status=accepting`. A status line shows how many published listings
+  have each status.
   Closed and expired listings are left out unless `closed=1` ("Include closed listings"); the
   page says how many matching listings that hides and links to include them. Category counts
   are open listings. It has an honest empty state and a category explainer. Every public query filters
@@ -106,8 +143,12 @@ sent to sign-in. Grant a role with `npm run admin:grant -- someone@example.com -
   links back to the listing.
 - `/experience/suggest`: signed in and rate limited. It creates a `student_suggestion`
   candidate.
-- `/saved-opportunities` (workspace): saved listings with a status (interested, applying,
-  applied, not pursuing) and private notes. If a listing is unpublished, the item says so and
+- `/saved-opportunities` (workspace): saved listings with a status (interested, preparing,
+  applied, interviewing, offer received, accepted, not selected, not pursuing), the student's
+  own target date, the date they applied, and private notes. Upcoming published deadlines and
+  target dates for items not yet applied to appear on this page, on `/deadlines`, in the `.ics`
+  export (`/api/deadlines/calendar`, stable UIDs) and in the notification center
+  (`opportunity_deadline`, `opportunity_target`). Owner-only RLS covers the new columns. If a listing is unpublished, the item says so and
   can only be removed: the RLS `WITH CHECK` refuses edits that point at a listing the student
   can no longer see. A closed or expired listing stays editable and is labelled with the date;
   the dashboard's saved-opportunities panel labels it "Closed" or "Deadline passed" and lists
@@ -173,6 +214,33 @@ The seed does not insert opportunities, and nothing in it is verified. On the fi
 discovery run, justice.gov (both U.S. Attorney pages) and civilrights.org answered the job's
 requests with HTTP 403. A direct check with the same User-Agent returned 200. The failures are
 recorded on those sources, so treat them as manual-review sources unless that changes.
+
+## Curated listings (versioned files)
+
+`src/ingest/opportunities/curated/*.json` holds listings a person (here: Claude, as a delegated
+reviewer for the site owner) read on the organization's own page. Each entry records the page
+(`sourceUrl`, HTTP status, final URL, retrieval time), a verbatim `evidenceExcerpt`, the read
+date, and every listing field. The schema (`src/lib/opportunities/curated.ts`) refuses job boards
+and aggregators (Indeed, LinkedIn, Handshake, Idealist, PSJD, …) and LSAC, pay without the page's
+wording, fixed deadlines that had passed when read, and accepting recurring programs without a
+cycle.
+
+```bash
+npx tsx scripts/dev/opportunity-fetch.ts <url> [--grep a,b] [--links]   # read a page politely (robots.txt)
+npx tsx scripts/dev/opportunity-curated-check.ts [file ...]             # schema + excerpt + duplicate check
+npm run data:opportunities -- curated [--file F] [--dry-run]            # load as verified, unpublished
+npm run data:opportunities -- curated --publish [--actor admin@x]       # an administrator's decision to publish
+```
+
+The loader is idempotent and goes through the same tables as the review UI: sources are
+insert-only (by `urlKey`); each entry becomes an approved `admin_entry` candidate, a verified
+listing, a manual `opportunity_verifications` row and `candidate_created` / `approved` /
+`verified` (/ `published`) review actions plus audit rows, all noted
+`[Claude (AI assistant) - delegated review for the site owner]`. Before creating a listing it
+looks for the evidence excerpt on the official page again (cached copy, else a polite fetch);
+an entry whose page is blocked, gone or changed, or whose deadline passed before loading,
+becomes a `needs_info` candidate for a person instead. Entries already present (same dedupe key
+or organization + title + cycle) are skipped.
 
 ## Policy decisions (2026-12)
 

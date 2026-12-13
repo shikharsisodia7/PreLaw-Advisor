@@ -59,7 +59,7 @@ export const SCHOLARSHIP_DEADLINE_KINDS = [
 export type ScholarshipDeadlineKind = (typeof SCHOLARSHIP_DEADLINE_KINDS)[number];
 
 export const RECURRENCES = ["annual", "one_time", "irregular"] as const;
-export type Recurrence = (typeof RECURRENCES)[number];
+export type ScholarshipRecurrence = (typeof RECURRENCES)[number];
 
 /** What a reviewer read on the provider's page. The public status is derived from dates too. */
 export const RECORDED_AVAILABILITY = [
@@ -136,7 +136,7 @@ export const externalScholarships = pgTable(
     deadlineText: text("deadline_text"),
     /** The cycle or award year the deadline belongs to, as printed (e.g. "2027", "2026-2027"). */
     deadlineCycle: text("deadline_cycle"),
-    recurrence: text("recurrence").$type<Recurrence>(),
+    recurrence: text("recurrence").$type<ScholarshipRecurrence>(),
     availability: text("availability").$type<RecordedAvailability>().notNull().default("unknown"),
     /** Joined evidence (kept from 0012) and the excerpts by field. */
     evidenceExcerpt: text("evidence_excerpt"),

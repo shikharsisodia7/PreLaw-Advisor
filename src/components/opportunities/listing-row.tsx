@@ -10,7 +10,7 @@ import {
   WORK_MODE_LABELS,
   labelOf,
 } from "@/lib/opportunities/labels";
-import type { Availability, DeadlineKind } from "@/db/schema/opportunities";
+import type { Availability, DeadlineKind, Recurrence } from "@/db/schema/opportunities";
 import { safeExternalUrl } from "@/components/data/source";
 import { DataTable, Td, Th } from "@/components/ui/table";
 import { AvailabilityBadge, DeadlineText } from "./availability";
@@ -31,6 +31,8 @@ export type ListingSummary = {
   deadline: string | null;
   deadlineKind: DeadlineKind;
   deadlineText: string | null;
+  cycle?: string | null;
+  recurrence?: Recurrence | null;
   availability: Availability;
   lastVerifiedAt: Date | null;
   verificationStatus: string;
@@ -167,6 +169,7 @@ export function ListingRow({
           <dt className="t-eyebrow text-fg-muted">Deadline</dt>
           <dd>
             <DeadlineText listing={{ ...l, deadlineText: null }} />
+            {l.cycle ? <span className="t-meta block">{l.cycle}</span> : null}
           </dd>
         </div>
         <div>
@@ -226,6 +229,7 @@ export function ListingTable({
             <Td>{compensationOf(l)}</Td>
             <Td className="min-w-[8rem]">
               <DeadlineText listing={{ ...l, deadlineText: null }} />
+              {l.cycle ? <span className="t-meta block">{l.cycle}</span> : null}
             </Td>
             <Td className="min-w-[9rem]">
               <AvailabilityBadge listing={l} today={today} windowDays={l.windowDays} />

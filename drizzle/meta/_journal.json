@@ -234,6 +234,13 @@
       "breakpoints": true
     },
     {
+      "idx": 33,
+      "version": "7",
+      "when": 1790620033000,
+      "tag": "0033_opportunity_cycles",
+      "breakpoints": true
+    },
+    {
       "idx": 35,
       "version": "7",
       "when": 1790620035000,

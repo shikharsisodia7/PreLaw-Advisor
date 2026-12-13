@@ -14,6 +14,7 @@ export type NotificationKind =
   | "letter_overdue"
   | "letter_follow_up"
   | "opportunity_deadline"
+  | "opportunity_target"
   | "scholarship_deadline"
   | "scholarship_overdue"
   | "status_change"
@@ -89,7 +90,12 @@ export const NOTIFICATION_CATEGORIES: {
     label: "Saved opportunities and scholarships",
     description:
       "Published closing dates of experience listings you saved, and the dates of scholarships you saved.",
-    kinds: ["opportunity_deadline", "scholarship_deadline", "scholarship_overdue"],
+    kinds: [
+      "opportunity_deadline",
+      "opportunity_target",
+      "scholarship_deadline",
+      "scholarship_overdue",
+    ],
   },
   {
     key: "status",
@@ -216,6 +222,17 @@ export function toNotification(r: NotificationRow, today: string): Notification 
         detail: `${r.detail} · saved opportunity closes`,
         href: `/experience/${r.ref}`,
         urgent: false,
+      };
+    case "opportunity_target":
+      return {
+        ...base(r),
+        title: r.title,
+        detail:
+          r.date < today
+            ? `${r.detail} · your target date has passed`
+            : `${r.detail} · your target date`,
+        href: "/saved-opportunities",
+        urgent: r.date < today,
       };
     case "scholarship_deadline":
     case "scholarship_overdue": {

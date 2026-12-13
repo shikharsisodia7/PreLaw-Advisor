@@ -1,7 +1,7 @@
 import type {
   AudienceStage,
   GeographyScope,
-  Recurrence,
+  ScholarshipRecurrence as Recurrence,
   SavedScholarshipStatus,
   ScholarshipCheckResult,
   SponsorType,
