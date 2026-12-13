@@ -6,6 +6,7 @@
  *   npm run data:employment [-- --year 2025 | --years 2011-2025]
  *   npm run data:bar       [-- --year 2026 | --years 2018-2026]
  *   npm run data:admissions [-- --school <slug> --limit 20 --dry-run]
+ *                           [--contacts-only]   admissions email + financial-aid page only
  *   npm run data:world-schools [-- --dry-run]
  *   npm run data:state-bar-schools [-- --dry-run]
  *   npm run data:majors    [-- --file <CIPCode2020.csv> --dry-run]
@@ -262,6 +263,7 @@ async function exec(cmd: string | undefined, args: Args, hooks: ExecHooks = {}) 
           limit,
           skipCrawl: !!args.flags["skip-crawl"],
           forceRefresh: !!args.flags["force-refresh"],
+          contactsOnly: !!args.flags["contacts-only"],
         }),
       );
       break;

@@ -15,6 +15,15 @@ import { politeFetch, type FetchFailure, type FetchSuccess } from "../http";
 import { refreshAdmissionsStates, type CrawlOutcome } from "../admissions/states";
 import { scoreLinks, type LinkCandidate } from "../admissions/discover";
 import {
+  aidEvidence,
+  assessFinancialAidPage,
+  emailEvidence,
+  pickAdmissionsEmail,
+  PARSER_VERSION_CONTACTS,
+  scoreContactLinks,
+  scoreFinancialAidLinks,
+} from "../admissions/contacts";
+import {
   extractAdmissions,
   htmlToText,
   isoDate,
@@ -41,6 +50,11 @@ export type AdmissionsOptions = {
   skipCrawl?: boolean;
   /** Re-request pages even when a fresh cached copy exists. */
   forceRefresh?: boolean;
+  /**
+   * Read only the admissions email and financial-aid page: no ABA stage, no requirement or
+   * deadline proposals, no coverage-state refresh and no change to the recorded admissions page.
+   */
+  contactsOnly?: boolean;
 };
 
 /** Crawled values always require human review before publication. */
@@ -52,8 +66,12 @@ const REVIEW: CheckResult = {
 
 export async function runAdmissionsJob(ctx: RunContext, opts: AdmissionsOptions = {}) {
   const summary: Record<string, unknown> = {};
-  summary.aba509 = await importAbaReportedRequirements(ctx, opts);
   const outcomes = new Map<string, CrawlOutcome>();
+  if (opts.contactsOnly) {
+    summary.crawl = await crawlCurrentCycle(ctx, opts, outcomes);
+    return summary;
+  }
+  summary.aba509 = await importAbaReportedRequirements(ctx, opts);
   if (!opts.skipCrawl) summary.crawl = await crawlCurrentCycle(ctx, opts, outcomes);
   const cycle = await ensureCycle(currentCycle().label);
   if (cycle && !ctx.dryRun) summary.states = await refreshAdmissionsStates(ctx, cycle, outcomes);
@@ -207,15 +225,22 @@ async function crawlCurrentCycle(
     candidates: 0,
     blockedByRobots: 0,
     failures: 0,
+    emailsProposed: 0,
+    financialAidProposed: 0,
   };
 
   await Promise.all(
     chunk(targets, Math.ceil(targets.length / 4) || 1).map(async (batch) => {
       for (const s of batch) {
         try {
-          const pages = await crawlSchool(ctx, s, src, cycleRe, stats, opts, outcomes);
+          const { pages, home } = await crawlSchool(ctx, s, src, cycleRe, stats, opts, outcomes);
+          if (!home) continue;
+          const contacts = await readContacts(ctx, s, { src, pages, home, stats, opts });
+          stats.emailsProposed += contacts.email;
+          stats.financialAidProposed += contacts.financialAid;
           if (!pages.length) continue;
           stats.reachable++;
+          if (opts.contactsOnly) continue;
           const n = await proposeFromPages(ctx, s.id, cycle.id, pages, info);
           stats.candidates += n;
           outcomes.set(s.id, n > 0 ? "findings" : "no_findings");
@@ -362,21 +387,13 @@ async function crawlSchool(
   stats: { pagesFetched: number; blockedByRobots: number },
   opts: AdmissionsOptions,
   outcomes: Map<string, CrawlOutcome>,
-): Promise<Page[]> {
-  const fetchOpts = {
-    accept: /html/i,
-    respectRobots: true,
-    minHostIntervalMs: 1500,
-    retries: 1,
-    timeoutMs: 30_000,
-    maxBytes: 4_000_000,
-    cache: opts.forceRefresh ? ("refresh" as const) : true,
-  };
+): Promise<{ pages: Page[]; home: FetchSuccess | null }> {
+  const fetchOpts = pageFetchOptions(opts);
   const home = await politeFetch(s.website!, fetchOpts);
   const now = new Date();
   if (!home.ok) {
     await recordHomepageFailure(ctx, s, home, { stats, outcomes, now });
-    return [];
+    return { pages: [], home: null };
   }
   stats.pagesFetched++;
   const homeHtml = home.body.toString("utf8");
@@ -400,13 +417,209 @@ async function crawlSchool(
     if (i < 5) enqueueStrongLinks(queue, seen, scoreLinks(page.html, res.finalUrl));
   }
   if (!pages.length) outcomes.set(s.id, "no_findings");
-  if (pages[0] && !ctx.dryRun) {
+  if (pages[0] && !ctx.dryRun && !opts.contactsOnly) {
     await ctx.db
       .update(lawSchools)
       .set({ admissionsUrl: pages[0].url })
       .where(eq(lawSchools.id, s.id));
   }
-  return pages;
+  return { pages, home };
+}
+
+/** Polite fetch settings shared by every page the admissions crawl reads. */
+function pageFetchOptions(opts: AdmissionsOptions) {
+  return {
+    accept: /html/i,
+    respectRobots: true,
+    minHostIntervalMs: 1500,
+    retries: 1,
+    timeoutMs: 30_000,
+    maxBytes: 4_000_000,
+    cache: opts.forceRefresh ? ("refresh" as const) : true,
+  };
+}
+
+// ── Admissions email and financial-aid page ────────────────────────────────
+
+type ContactSchool = { id: string; name: string; website: string | null };
+
+/**
+ * Propose the school's admissions email for review. Never publishes: the review check always
+ * fails, so `applyRecord` writes a pending candidate change (or nothing, when the value is the
+ * one already published).
+ */
+export async function proposeAdmissionsEmail(
+  ctx: RunContext,
+  s: ContactSchool,
+  pages: { url: string; html: string; snapshotId: string | null }[],
+): Promise<number> {
+  if (!s.website) return 0;
+  const pick = pickAdmissionsEmail(pages, s.website);
+  if (!pick) return 0;
+  const res = await applyRecord(ctx, {
+    table: lawSchools,
+    tableName: "law_schools",
+    key: { id: s.id },
+    values: { admissionsEmail: pick.email },
+    lawSchoolId: s.id,
+    snapshotId: pick.snapshotId,
+    provenance: false,
+    parserVersion: PARSER_VERSION_CONTACTS,
+    checks: [REVIEW],
+    confidence: Math.min(0.9, 0.5 + pick.score * 0.05),
+    evidence: emailEvidence(pick),
+  });
+  return res.action === "unchanged" ? 0 : 1;
+}
+
+/** Propose a fetched page as the school's financial-aid page, when it is one. */
+export async function proposeFinancialAidPage(
+  ctx: RunContext,
+  s: ContactSchool,
+  page: { url: string; html: string; snapshotId: string | null },
+): Promise<number> {
+  if (!s.website) return 0;
+  const v = assessFinancialAidPage(page.html, page.url, s.website);
+  if (!v.ok) return 0;
+  const res = await applyRecord(ctx, {
+    table: lawSchools,
+    tableName: "law_schools",
+    key: { id: s.id },
+    values: { financialAidUrl: v.url },
+    lawSchoolId: s.id,
+    snapshotId: page.snapshotId,
+    provenance: false,
+    parserVersion: PARSER_VERSION_CONTACTS,
+    checks: [REVIEW],
+    confidence: 0.8,
+    evidence: aidEvidence(v),
+  });
+  return res.action === "unchanged" ? 0 : 1;
+}
+
+/** Fetch and snapshot one extra page (a contact or financial-aid page) on the school's site. */
+async function readExtraPage(
+  ctx: RunContext,
+  s: ContactSchool,
+  link: LinkCandidate,
+  read: { src: string; kind: string; title: string; opts: AdmissionsOptions },
+  stats: { pagesFetched: number; blockedByRobots: number },
+): Promise<{ url: string; html: string; snapshotId: string | null } | null> {
+  const res = await politeFetch(link.url, pageFetchOptions(read.opts));
+  const t = new Date();
+  if (!res.ok) {
+    if (res.code === "robots_disallowed") stats.blockedByRobots++;
+    await recordTarget(ctx, s.id, link.url, read.kind, {
+      lastFetchedAt: t,
+      lastHttpStatus: res.status,
+      lastError: `${res.code}: ${res.message}`.slice(0, 500),
+      consecutiveFailures: 1,
+    });
+    return null;
+  }
+  stats.pagesFetched++;
+  const snapshotId = await saveSnapshot(ctx, {
+    dataSourceId: read.src,
+    fetched: res,
+    title: `${s.name} — ${read.title}`,
+    lawSchoolId: s.id,
+    parserVersion: PARSER_VERSION_CONTACTS,
+  });
+  await recordTarget(ctx, s.id, res.finalUrl, read.kind, {
+    lastFetchedAt: t,
+    lastHttpStatus: res.status,
+    lastSuccessAt: t,
+    lastParseAt: t,
+    lastError: null,
+    consecutiveFailures: 0,
+    robotsAllowed: true,
+  });
+  return { url: res.finalUrl, html: res.body.toString("utf8"), snapshotId };
+}
+
+/** Best distinct links across several pages, highest score first. */
+function mergeLinks(lists: LinkCandidate[][], seen: Set<string>, max: number): LinkCandidate[] {
+  const out = new Map<string, LinkCandidate>();
+  for (const l of lists.flat()) {
+    if (seen.has(l.url)) continue;
+    const prev = out.get(l.url);
+    if (!prev || prev.score < l.score) out.set(l.url, l);
+  }
+  // On a tie the shorter address wins: the section's landing page, not one of its sub-pages.
+  return [...out.values()]
+    .sort((a, b) => b.score - a.score || a.url.length - b.url.length)
+    .slice(0, max);
+}
+
+/**
+ * Read the admissions email from the admissions pages (and, when they print none, from one
+ * admissions contact page), and the financial-aid page linked from the homepage or the
+ * admissions pages. Each value found becomes a candidate change for review.
+ */
+async function readContacts(
+  ctx: RunContext,
+  s: ContactSchool,
+  c: {
+    src: string;
+    pages: Page[];
+    home: FetchSuccess;
+    stats: { pagesFetched: number; blockedByRobots: number };
+    opts: AdmissionsOptions;
+  },
+): Promise<{ email: number; financialAid: number }> {
+  if (!s.website) return { email: 0, financialAid: 0 };
+  const homeHtml = c.home.body.toString("utf8");
+  const read: { url: string; html: string; snapshotId: string | null }[] = c.pages.map((p) => ({
+    url: p.url,
+    html: p.html,
+    snapshotId: p.snapshotId,
+  }));
+  const seen = new Set<string>([c.home.finalUrl, ...read.map((p) => p.url)]);
+  if (!pickAdmissionsEmail(read, s.website)) {
+    const [contact] = mergeLinks(
+      read.map((p) => scoreContactLinks(p.html, p.url)),
+      seen,
+      1,
+    );
+    if (contact) {
+      seen.add(contact.url);
+      const page = await readExtraPage(
+        ctx,
+        s,
+        contact,
+        { src: c.src, kind: "admissions_contact", title: "admissions contact page", opts: c.opts },
+        c.stats,
+      );
+      if (page) read.push(page);
+    }
+  }
+  const email = await proposeAdmissionsEmail(ctx, s, read);
+  let financialAid = 0;
+  // A financial-aid page may already have been read as an admissions page; it is not re-fetched.
+  const aidLinks = mergeLinks(
+    [
+      scoreFinancialAidLinks(homeHtml, c.home.finalUrl),
+      ...read.map((p) => scoreFinancialAidLinks(p.html, p.url)),
+    ],
+    new Set([c.home.finalUrl]),
+    3,
+  );
+  for (const link of aidLinks) {
+    const page =
+      read.find((p) => p.url === link.url) ??
+      (await readExtraPage(
+        ctx,
+        s,
+        link,
+        { src: c.src, kind: "financial_aid", title: "financial aid page", opts: c.opts },
+        c.stats,
+      ));
+    if (!page) continue;
+    if (!assessFinancialAidPage(page.html, page.url, s.website).ok) continue;
+    financialAid = await proposeFinancialAidPage(ctx, s, page);
+    break;
+  }
+  return { email, financialAid };
 }
 
 /** The kind of an optional essay, from its wording (lower-cased). */
