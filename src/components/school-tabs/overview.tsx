@@ -197,7 +197,12 @@ function ContactSection({
           {
             k: "Admissions page",
             v: admissionsPage ? (
-              <a className="link" href={admissionsPage} target="_blank" rel="noopener noreferrer">
+              <a
+                className="link inline-flex min-h-6 items-center"
+                href={admissionsPage}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {"Official admissions page"}
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
@@ -212,7 +217,10 @@ function ContactSection({
                 testId="contact-admissions-email"
                 source={school.admissionsEmail ? sources.get("admissionsEmail") : undefined}
                 value={
-                  <a className="link" href={`mailto:${school.admissionsEmail}`}>
+                  <a
+                    className="link inline-flex min-h-6 items-center"
+                    href={`mailto:${school.admissionsEmail}`}
+                  >
                     {school.admissionsEmail}
                   </a>
                 }
@@ -227,7 +235,7 @@ function ContactSection({
                 source={aidPage ? sources.get("financialAidUrl") : undefined}
                 value={
                   <a
-                    className="link"
+                    className="link inline-flex min-h-6 items-center"
                     href={aidPage ?? "#"}
                     target="_blank"
                     rel="noopener noreferrer"
