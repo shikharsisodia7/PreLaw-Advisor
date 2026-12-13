@@ -13,7 +13,7 @@
 - `proxy.ts` only redirects visitors who have no session cookie. **It is not the security boundary.**
 - Every protected page calls `requireUser()`. Every Server Action and route handler resolves the session itself. Admin pages and actions call `checkAdmin()` / `assertAdmin()` against `user_roles`.
 - **Row-level security** (see [database.md](database.md)): all private reads and writes run through `withUserScope(userId)`, which sets `app.user_id` and switches to the `prelaw_app_user` role for the transaction. Postgres policies restrict every private table to the owner's rows. Child rows must reference a parent owned by the same user.
-- **IDOR:** ids in URLs are validated as UUIDs, and lookups run under RLS. Another user's application or essay renders the 404 page, and another user's document download returns 403/404. Covered by `tests/integration/rls.test.ts`, `tests/integration/actions.test.ts` and `tests/e2e/security.spec.ts`.
+- **IDOR:** ids in URLs are validated as UUIDs, and lookups run under RLS. Another user's application, essay or essay print view renders the 404 page, another user's essay export (`/api/essays/[id]/export`) returns 404, and another user's document download returns 403/404. Covered by `tests/integration/rls.test.ts`, `tests/integration/actions.test.ts`, `tests/integration/portal.test.ts`, `tests/e2e/security.spec.ts` and `tests/e2e/portal.spec.ts`.
 
 ## Private documents (`src/lib/storage.ts`)
 

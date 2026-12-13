@@ -17,6 +17,7 @@ import { ESSAY_STATUSES, humanize, toneForStatus } from "@/lib/status";
 import { deleteEssay, saveEssay, setEssayApplicationLink } from "@/server/actions/workspace";
 import { backWith, bool, str } from "@/server/forms";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { CompletionMark, Panel } from "@/components/ui/panel";
 import { FlashMessage } from "@/components/ui/flash";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -119,6 +120,13 @@ export default async function EssayPage({
         <WorkspaceHeader
           section={essay.isMaster ? `Master · ${kindLabel}` : kindLabel}
           title={essay.title}
+          actions={
+            data.versions.length ? (
+              <ButtonLink href={`/essays/${essay.id}/print`} variant="secondary">
+                Print or export
+              </ButtonLink>
+            ) : null
+          }
           description={
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Badge tone={toneForStatus(essay.status)}>{humanize(essay.status)}</Badge>
