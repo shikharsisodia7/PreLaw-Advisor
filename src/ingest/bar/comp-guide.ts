@@ -22,10 +22,12 @@ export type ParsedChart = {
   remarks: ChartRemark[];
 };
 
+/** Soft hyphen, zero-width space, non-joiner, joiner and byte-order mark. */
+const INVISIBLE = ["\u00AD", "\u200B", "\u200C", "\u200D", "\uFEFF"];
+
 /** Collapse whitespace, drop soft hyphens and zero-width characters. */
 export function cleanCell(s: string): string {
-  return s
-    .replaceAll(/[\u00AD\u200B\u200C\u200D\uFEFF]/g, "")
+  return INVISIBLE.reduce((t, ch) => t.replaceAll(ch, ""), s)
     .replaceAll("\u00A0", " ")
     .replaceAll(/\s+/g, " ")
     .trim();

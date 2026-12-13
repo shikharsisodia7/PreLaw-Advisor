@@ -296,7 +296,7 @@ function applyTuitionAndFees(
 /** Verified cost-of-attendance components for the year, or none when there is no year. */
 async function livingComponents(db: Db, schoolId: string, academicYear: string | null) {
   if (!academicYear) return [];
-  return db
+  return await db
     .select()
     .from(costOfAttendanceComponents)
     .where(
