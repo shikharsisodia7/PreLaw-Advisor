@@ -6,6 +6,8 @@ import { DocLayout, DocNote, DocSection } from "@/components/editorial/doc";
 import { ButtonLink } from "@/components/ui/button";
 import { DataTable, Td, Th } from "@/components/ui/table";
 import { RelatedResources } from "@/components/resources/related-resources";
+import { formatDateOnly } from "@/lib/deadlines";
+import { LSAC_FEES } from "@/lib/lsac-fees";
 
 export const metadata: Metadata = {
   title: "LSAT guide",
@@ -14,8 +16,10 @@ export const metadata: Metadata = {
 };
 
 /*
- * Every statement on this page comes from an LSAC page read on 2026-12-05 and is linked to it.
- * Nothing is filled in from memory. When LSAC changes a policy, update the text and RETRIEVED.
+ * Every statement on this page comes from an LSAC page read on 2026-12-05 and is linked to it
+ * (the LSAT registration fee was read on 2026-12-12; fee figures and their dates live in
+ * `src/lib/lsac-fees.ts`). Nothing is filled in from memory. When LSAC changes a policy, update
+ * the text and RETRIEVED.
  */
 const RETRIEVED = "December 5, 2026";
 
@@ -36,8 +40,11 @@ const SRC = {
   dates: "https://www.lsac.org/LSATdates",
   hub: "https://www.lsac.org/lsat",
   lawhub: "https://www.lsac.org/lawhub",
-  cas: "https://www.lsac.org/applying-law-school/jd-application-process/credential-assembly-service-cas",
+  cas: LSAC_FEES.cas.sourceUrl,
+  fees: LSAC_FEES.lsat.sourceUrl,
 };
+
+const { lsat: LSAT_FEE, cas: CAS_FEE, report: REPORT_FEE } = LSAC_FEES;
 
 function Ext({ href, children }: Readonly<{ href: string; children: ReactNode }>) {
   return (
@@ -422,9 +429,14 @@ export default function LsatGuidePage() {
                   "LSAC lists a LawHub account as free, with LawHub Advantage at $124 a year.",
                 ],
                 [
+                  "LSAT & CAS fees",
+                  SRC.fees,
+                  `LSAC lists LSAT registration at $${LSAT_FEE.amount}, including LSAT Argumentative Writing, for the August 2026–June 2027 testing year (read ${formatDateOnly(LSAT_FEE.readOn)}).`,
+                ],
+                [
                   "Credential Assembly Service (CAS)",
                   SRC.cas,
-                  "LSAC lists the CAS subscription at $219 and Law School Reports at $45 each; a subscription stays active for five years. LSAC suggests signing up at least four to six weeks before your first application deadline.",
+                  `LSAC lists the CAS subscription at $${CAS_FEE.amount} and Law School Reports at $${REPORT_FEE.amount} each; a subscription stays active for five years (read ${formatDateOnly(CAS_FEE.readOn)}). LSAC suggests signing up at least four to six weeks before your first application deadline.`,
                 ],
               ] as const
             ).map(([label, href, note]) => (
