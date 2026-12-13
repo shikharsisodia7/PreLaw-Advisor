@@ -34,7 +34,9 @@ Defined in `drizzle/0016_advising.sql` and extended in `drizzle/0018_advising_re
    `applications`, `deadlines`, `progress`, or one `essay` / one `document`. The sharing page
    lists, in plain language, exactly what the advisor will see for each scope
    (`SCOPE_INFO` in `src/lib/advising/scopes.ts`; the advisor's student page renders only those
-   fields).
+   fields). The `lsat` scope covers every test score the student entered: LSAT attempts, and
+   official GRE, JD-Next and MPRE rows, each in its own table (JD-Next on its own 400–1,000
+   scale, never with the LSAT).
 3. **The database decides visibility.** Student tables have SELECT-only `*_advisor_share`
    policies that call `app_has_share(owner, scope, item)`: true only for an active advisor with
    an active relationship and an unrevoked grant. Advisors have no INSERT, UPDATE or DELETE on
@@ -77,6 +79,30 @@ Pure functions in `src/lib/advising/rules.ts`, applied by every action:
   cannot change a recorded attendance. Both rules are enforced by the guard trigger and host
   policy in `0023_event_attendance.sql`. Unconnected registrants stay anonymous, so their
   attendance is not recorded.
+
+### Essay comments
+
+Defined in `drizzle/0037_jd_next_essay_comments.sql`. An advisor can comment on a saved version
+of an essay the student shares with them (`/advisor-portal/students/[id]`, under each shared
+essay; the form targets the latest version). The student sees every comment in the essay editor
+(`/essays/[id]`, "Advisor comments"), each marked with the version it was made on and whether that
+is an earlier version, and marks it resolved or reopens it.
+
+- `essay_version_comments` rows belong to the student (`user_id`) and record the advisor
+  (`author_id`) and their display name at the time (`author_name`, set by a trigger). A composite
+  foreign key to `essay_versions (id, essay_id, user_id)` stops a comment pointing at another
+  student's essay or at a version of a different essay.
+- The advisor reads and inserts only their own comments, and only while
+  `app_has_share(student, 'essay', essay_id)` is true. A second advisor connected to the same
+  student never sees them. Revoking the essay or ending the connection hides them from the
+  advisor on the next request; `addEssayComment` reads the version under the advisor's scope
+  first and answers "This essay is not shared with you."
+- The student may update only `resolved_at` and `resolved_by` (column grant). Nobody under the
+  app role can edit a comment's text or delete a comment, so the comments stay with the student
+  after sharing ends. Deleting the essay itself (the student's own action) removes its versions
+  and their comments.
+- Tests: `tests/integration/essay-comments.test.ts` (all checks as `prelaw_app_user` through
+  `withUserScope`) and the round trip in `tests/e2e/advising.spec.ts`.
 
 ### Documents
 
