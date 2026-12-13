@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { withUserScope } from "@/lib/db/user-scope";
 import { todayIn } from "@/lib/deadlines";
+import { alertCount } from "@/lib/notifications";
 import { notificationsFor } from "@/server/notifications";
 import { listApplications } from "@/server/workspace-queries";
 import type { SidebarState } from "@/components/layout/nav-data";
@@ -64,7 +65,7 @@ export async function workspaceProgress(userId: string): Promise<SidebarState> {
   ]);
   const c = counts!;
   return {
-    alerts: notices.filter((n) => n.kind !== "status_change").length,
+    alerts: alertCount(notices),
     marks: {
       "/profile": profileMark(c),
       "/lsat/target": c.lsat_target ? "complete" : "empty",

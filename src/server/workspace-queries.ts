@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import {
   admissionsCycles,
   admissionsDecisions,
@@ -31,6 +31,9 @@ export async function listApplications(userId: string) {
         track: applications.track,
         earlyDecision: applications.earlyDecision,
         submittedOn: applications.submittedOn,
+        applicationFee: applications.applicationFee,
+        feePaid: applications.feePaid,
+        feeWaived: applications.feeWaived,
         lawSchoolId: applications.lawSchoolId,
         cycleLabel: admissionsCycles.label,
         schoolName: lawSchools.name,
@@ -127,6 +130,7 @@ export async function dashboardData(userId: string, today: string) {
           id: savedSchools.id,
           status: savedSchools.status,
           lawSchoolId: savedSchools.lawSchoolId,
+          savedAt: savedSchools.createdAt,
           name: lawSchools.name,
           slug: lawSchools.slug,
         })
@@ -155,8 +159,10 @@ export async function dashboardData(userId: string, today: string) {
       offerCount: offers[0]?.n ?? 0,
     };
   });
-  // Recent verified data changes for schools on the user's list (public data, owner connection).
+  // Verified data changes for schools on the user's list, made after each school was saved
+  // (public data, owner connection).
   const schoolIds = [...new Set(data.saved.map((s) => s.lawSchoolId))];
+  const changedAt = sql`coalesce(${candidateChanges.reviewedAt}, ${candidateChanges.createdAt})`;
   const changes = schoolIds.length
     ? await getDb()
         // One line per school, kind of data and day, so a batch of reviewed records reads as
@@ -174,6 +180,12 @@ export async function dashboardData(userId: string, today: string) {
           and(
             inArray(candidateChanges.lawSchoolId, schoolIds),
             inArray(candidateChanges.status, ["auto_approved", "approved"]),
+            or(
+              ...data.saved.map(
+                (s) =>
+                  sql`(${candidateChanges.lawSchoolId} = ${s.lawSchoolId} and ${changedAt} >= ${s.savedAt.toISOString()}::timestamptz)`,
+              ),
+            ),
           ),
         )
         .groupBy(
