@@ -178,3 +178,16 @@ export const TRANSCRIPT_LABELS: Record<(typeof TRANSCRIPT_STATUSES)[number], str
   received_by_lsac: "LSAC shows it received",
   not_needed: "Not needed (per LSAC instructions)",
 };
+
+/**
+ * A warning for the "Start an application" form when a school's recorded status means it is not
+ * admitting a new class (an ABA-approved teach-out plan, or closed). Null when nothing is known
+ * against admitting. The student can still create a record; the note says why to check first.
+ */
+export function admissionStatusNotice(status: string | null | undefined): string | null {
+  if (status === "aba_teach_out")
+    return "This school is under an ABA-approved teach-out plan, which usually means it is not admitting new students. Check the school's own site before you plan an application.";
+  if (status === "closed")
+    return "This school is recorded as closed. Check the school's own site before you plan an application.";
+  return null;
+}

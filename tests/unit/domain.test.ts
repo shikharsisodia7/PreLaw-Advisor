@@ -15,7 +15,12 @@ import {
   todayIn,
   urgency,
 } from "@/lib/deadlines";
-import { checklistProgress, humanize, savedStatusForApplication } from "@/lib/status";
+import {
+  admissionStatusNotice,
+  checklistProgress,
+  humanize,
+  savedStatusForApplication,
+} from "@/lib/status";
 import { currentCycle, cycleForAba509Report, parseCycleLabel } from "@/lib/cycles";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { regionForState, resolveState, statesInRegion } from "@/lib/geo";
@@ -239,5 +244,14 @@ describe("iCalendar export (date-only deadlines)", () => {
     expect(() =>
       buildIcs([{ uid: "x", date: "12/31/2026", summary: "x" }], { calendarName: "T", now }),
     ).toThrow();
+  });
+});
+
+describe("admission status notice", () => {
+  it("warns only for teach-out and closed schools", () => {
+    expect(admissionStatusNotice("aba_teach_out")).toMatch(/teach-out plan/);
+    expect(admissionStatusNotice("closed")).toMatch(/closed/);
+    for (const s of ["aba_approved", "aba_provisional", "aba_probation", null, undefined])
+      expect(admissionStatusNotice(s)).toBeNull();
   });
 });

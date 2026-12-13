@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { currentCycle } from "@/lib/cycles";
-import { humanize } from "@/lib/status";
+import { admissionStatusNotice, humanize } from "@/lib/status";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { CreateApplicationForm } from "@/components/workspace/create-application-form";
@@ -9,6 +9,7 @@ import { SectionHeading, type TabProps } from "./shared";
 export function ApplicationTab({ school, ctx, signedIn }: Readonly<TabProps>) {
   const cycle = currentCycle();
   const cycles = [cycle.label, `${cycle.entryYear}-${cycle.entryYear + 1}`];
+  const notice = admissionStatusNotice(school.accreditationStatus);
   if (!signedIn) {
     return (
       <div className="border-border bg-surface max-w-xl rounded-xl border p-6">
@@ -61,6 +62,14 @@ export function ApplicationTab({ school, ctx, signedIn }: Readonly<TabProps>) {
       </section>
       <section aria-labelledby="new-h">
         <SectionHeading id="new-h">Start an application</SectionHeading>
+        {notice ? (
+          <p
+            role="note"
+            className="border-warning bg-warning-soft text-fg mb-4 rounded-md border px-4 py-3 text-sm"
+          >
+            {notice}
+          </p>
+        ) : null}
         <CreateApplicationForm
           slug={school.slug}
           cycles={cycles}
