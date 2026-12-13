@@ -25,8 +25,8 @@ export type ParsedChart = {
 /** Collapse whitespace, drop soft hyphens and zero-width characters. */
 export function cleanCell(s: string): string {
   return s
-    .replaceAll(/[­​‌‍﻿]/g, "")
-    .replaceAll(" ", " ")
+    .replaceAll(/\u00AD|\u200B|\u200C|\u200D|\uFEFF/g, "")
+    .replaceAll("\u00A0", " ")
     .replaceAll(/\s+/g, " ")
     .trim();
 }
@@ -102,6 +102,12 @@ export function tableRecords(table: ChartTable): Record<string, string>[] {
   return table.rows.map((r) => Object.fromEntries(table.headers.map((h, i) => [h, r[i] ?? ""])));
 }
 
+/** Plain code-unit order, the order the stored fingerprints were made with. */
+function byCodeUnit(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
 /**
  * A fingerprint of the remarks a chart gives one jurisdiction, so a later check can tell that a
  * remark changed without the site storing NCBE's text. Null when there are none.
@@ -110,7 +116,7 @@ export function remarkFingerprint(remarks: ChartRemark[], jurisdiction: string):
   const mine = remarks
     .filter((r) => r.jurisdiction === jurisdiction)
     .map((r) => `${r.question}\n${r.text}`)
-    .sort();
+    .sort(byCodeUnit);
   return mine.length
     ? createHash("sha256").update(mine.join("\n\n")).digest("hex").slice(0, 16)
     : null;
