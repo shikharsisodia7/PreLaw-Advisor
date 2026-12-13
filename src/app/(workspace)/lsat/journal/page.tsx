@@ -339,7 +339,7 @@ function JournalFilters({ f, filtering }: Readonly<{ f: Filters; filtering: bool
               defaultChecked={f.due}
               className="h-4 w-4 accent-[var(--primary)]"
             />
-            Only entries due for review
+            {"Only entries due for review"}
           </label>
           <button type="submit" className={buttonClass("secondary", "sm")}>
             Apply filters

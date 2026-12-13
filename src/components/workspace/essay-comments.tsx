@@ -20,14 +20,14 @@ export function EssayCommentList({
   latestVersion,
   tz,
   showAuthor = true,
-  actions,
+  renderActions,
 }: Readonly<{
   comments: readonly EssayComment[];
   latestVersion: number | null;
   tz: string;
   showAuthor?: boolean;
   /** Controls for one comment (the student's Resolve / Reopen button). */
-  actions?: (c: EssayComment) => ReactNode;
+  renderActions?: (c: EssayComment) => ReactNode;
 }>) {
   return (
     <ul className="divide-border border-border divide-y border-y" aria-label="Advisor comments">
@@ -51,7 +51,9 @@ export function EssayCommentList({
               </p>
               <p className="mt-1.5 break-words whitespace-pre-line">{c.body}</p>
             </div>
-            {actions ? <div className="flex items-start gap-2">{actions(c)}</div> : null}
+            {renderActions ? (
+              <div className="flex items-start gap-2">{renderActions(c)}</div>
+            ) : null}
           </li>
         );
       })}

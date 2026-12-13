@@ -133,7 +133,7 @@ export default async function ScholarshipPage({
                   rel="noopener noreferrer"
                   className="bg-primary text-on-primary hover:bg-primary-strong inline-flex h-10 items-center rounded-full px-5 text-sm font-bold"
                 >
-                  Go to the provider&rsquo;s page
+                  {"Go to the provider’s page"}
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               ) : null
