@@ -100,7 +100,7 @@ export const NOTIFICATION_CATEGORIES: {
   {
     key: "lsat",
     label: "Planned LSAT dates",
-    description: "Test dates you marked as planned, in the next 30 days.",
+    description: "Official LSAT dates you marked as planned, in the next 30 days.",
     kinds: ["lsat_test"],
   },
   {

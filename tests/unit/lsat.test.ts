@@ -45,8 +45,11 @@ import {
 } from "@/lib/lsat/validation";
 import {
   highestOfficialLsat,
+  isAdmissionsTest,
   isOfficialCompletedLsat,
   latestOfficialLsat,
+  nextScheduledOfficialLsat,
+  testLabel,
 } from "@/lib/lsat/official";
 import { buildLsatCsv, CSV_HEADER, csvCell } from "@/lib/lsat/csv";
 import { compareScore } from "@/lib/lsat/schools";
@@ -563,6 +566,56 @@ describe("official LSAT selection (school comparisons, advisor)", () => {
   });
   it("treats legacy rows without kind/status as official completed", () => {
     expect(isOfficialCompletedLsat({ test: "lsat", lsatScore: 150, isPlanned: false })).toBe(true);
+  });
+});
+
+describe("next scheduled official LSAT", () => {
+  const row = (p: Record<string, unknown>) => ({
+    test: "lsat",
+    lsatScore: null,
+    isPlanned: true,
+    attemptKind: "official",
+    attemptStatus: "scheduled",
+    testDate: "2027-01-13",
+    ...p,
+  });
+  it("ignores scheduled practice, diagnostic and simulated tests", () => {
+    const rows = [
+      row({ attemptKind: "practice", testDate: "2026-12-14" }),
+      row({ attemptKind: "diagnostic", testDate: "2026-12-15" }),
+      row({ attemptKind: "simulated", testDate: "2026-12-16" }),
+      row({ testDate: "2027-02-12" }),
+      row({}),
+    ];
+    expect(nextScheduledOfficialLsat(rows, "2026-12-12")).toBe("2027-01-13");
+  });
+  it("ignores past dates, undated rows, completed attempts and other tests", () => {
+    const rows = [
+      row({ testDate: "2026-11-11" }),
+      row({ testDate: null }),
+      row({ isPlanned: false, attemptStatus: "completed", lsatScore: 160 }),
+      row({ test: "mpre", testDate: "2026-12-20" }),
+    ];
+    expect(nextScheduledOfficialLsat(rows, "2026-12-12")).toBeNull();
+    // A test on today's date still counts as upcoming.
+    expect(nextScheduledOfficialLsat([row({ testDate: "2026-12-12" })], "2026-12-12")).toBe(
+      "2026-12-12",
+    );
+  });
+});
+
+describe("admissions tests vs the MPRE", () => {
+  it("treats only the LSAT and GRE as admissions tests", () => {
+    expect(isAdmissionsTest("lsat")).toBe(true);
+    expect(isAdmissionsTest("gre")).toBe(true);
+    expect(isAdmissionsTest("mpre")).toBe(false);
+  });
+  it("labels every stored test code by its own name", () => {
+    expect(testLabel("mpre")).toBe("MPRE");
+    expect(testLabel("gre")).toBe("GRE");
+    expect(testLabel("lsat")).toBe("LSAT");
+    expect(testLabel("jd_next")).toBe("JD-Next");
+    expect(testLabel("other")).toBe("Other test");
   });
 });
 

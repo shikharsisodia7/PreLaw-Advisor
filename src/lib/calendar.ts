@@ -35,7 +35,7 @@ export const CALENDAR_KINDS: { key: CalendarKind; label: string; description: st
     description: "Saved scholarships: your own date, or the published deadline",
   },
   { key: "appointment", label: "Appointment", description: "Confirmed advising appointments" },
-  { key: "lsat", label: "LSAT", description: "Planned LSAT test dates" },
+  { key: "lsat", label: "LSAT", description: "Planned official LSAT test dates" },
 ];
 
 const LABEL = new Map(CALENDAR_KINDS.map((k) => [k.key, k.label]));

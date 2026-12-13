@@ -179,7 +179,7 @@ export async function allNotificationsFor(userId: string, today: string): Promis
         union all
         select 'lsat_test', t.id::text, t.test_date::text, 'Planned LSAT', null, null
           from applicant_test_scores t
-         where t.test = 'lsat' and t.is_planned
+         where t.test = 'lsat' and t.is_planned and t.attempt_kind = 'official'
            and t.test_date between ${today}::date and ${addDays(today, 30)}::date
         union all
         select 'advisor_feedback', n.id::text,

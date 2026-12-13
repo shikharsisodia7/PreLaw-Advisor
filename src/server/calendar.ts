@@ -93,7 +93,8 @@ export async function calendarEntriesFor(userId: string): Promise<CalendarEntry[
         select 'lsat', t.id::text, t.test_date::text, 'Planned LSAT', null, null, false, null,
                null, null, null, null, t.notes, false
           from applicant_test_scores t
-         where t.test = 'lsat' and t.is_planned and t.test_date is not null
+         where t.test = 'lsat' and t.is_planned and t.attempt_kind = 'official'
+           and t.test_date is not null
         `,
       )
       .then((r) => r.rows),

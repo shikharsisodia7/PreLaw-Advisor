@@ -52,3 +52,47 @@ export function latestOfficialLsat(
   const last = sorted.at(-1)!;
   return { score: last.lsatScore, testDate: last.testDate ?? null };
 }
+
+/**
+ * The next scheduled official LSAT on or after `today` (date-only strings). Scheduled practice,
+ * diagnostic and simulated tests are study plans, not test registrations, so they never count.
+ */
+export function nextScheduledOfficialLsat(
+  rows: readonly ScoreRowLike[],
+  today: string,
+): string | null {
+  const dates = rows
+    .filter(
+      (r) =>
+        r.test === "lsat" &&
+        (r.attemptKind ?? "official") === "official" &&
+        (r.isPlanned || r.attemptStatus === "scheduled") &&
+        !!r.testDate &&
+        r.testDate >= today,
+    )
+    .map((r) => r.testDate!)
+    .sort();
+  return dates[0] ?? null;
+}
+
+/**
+ * Tests a law school accepts for admission, as stored in `applicant_test_scores.test`. The MPRE
+ * shares that table but is a professional-responsibility exam for bar admission, so it is never
+ * listed, counted or labelled as an admissions test (and never as a GRE).
+ */
+export const ADMISSIONS_TESTS = ["lsat", "gre"] as const;
+export type AdmissionsTest = (typeof ADMISSIONS_TESTS)[number];
+
+export function isAdmissionsTest(test: string): test is AdmissionsTest {
+  return (ADMISSIONS_TESTS as readonly string[]).includes(test);
+}
+
+/** Display name for any stored test code. Unknown codes are shown as stored, never guessed. */
+export function testLabel(test: string): string {
+  if (test === "lsat") return "LSAT";
+  if (test === "gre") return "GRE";
+  if (test === "mpre") return "MPRE";
+  if (test === "jd_next") return "JD-Next";
+  if (test === "other") return "Other test";
+  return test;
+}

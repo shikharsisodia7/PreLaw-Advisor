@@ -4,6 +4,7 @@ import { ArrowLeft, Eye, EyeOff, NotebookPen } from "lucide-react";
 import { notFound } from "next/navigation";
 import { formatDateOnly, DEFAULT_TIME_ZONE } from "@/lib/deadlines";
 import { STATES } from "@/lib/geo";
+import { testLabel } from "@/lib/lsat/official";
 import { humanize } from "@/lib/status";
 import { careerSettingLabel } from "@/lib/taxonomy/career-settings";
 import { NOTE_VISIBILITY } from "@/lib/advising/labels";
@@ -148,8 +149,15 @@ function otherTestScores(x: LsatScore): string {
   if (x.test === "gre") {
     return `Verbal ${x.greVerbal ?? "—"} · Quantitative ${x.greQuant ?? "—"} · Writing ${x.greWriting ?? "—"}`;
   }
-  return `MPRE ${x.mpreScore ?? "—"}`;
+  if (x.test === "mpre") return `Scaled ${x.mpreScore ?? "—"}`;
+  return "—";
 }
+
+/** GRE is an admissions test; the MPRE is part of bar admission. They are never listed together. */
+const OTHER_TEST_GROUPS = [
+  { test: "gre", caption: "GRE (law school admissions test)" },
+  { test: "mpre", caption: "MPRE (bar admission, not an admissions test)" },
+] as const;
 
 function LsatBody({
   lsat,
@@ -205,26 +213,30 @@ function LsatBody({
           </tbody>
         </DataTable>
       ))}
-      {otherTests.length ? (
-        <DataTable caption="GRE and MPRE">
-          <thead>
-            <tr>
-              <Th>Date</Th>
-              <Th>Test</Th>
-              <Th>Scores</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {otherTests.map((x) => (
-              <tr key={x.id}>
-                <Td>{x.testDate ? formatDateOnly(x.testDate, { short: true }) : "No date"}</Td>
-                <Td>{x.test.toUpperCase()}</Td>
-                <Td>{otherTestScores(x)}</Td>
+      {OTHER_TEST_GROUPS.map((g) => {
+        const rows = otherTests.filter((x) => x.test === g.test);
+        if (!rows.length) return null;
+        return (
+          <DataTable key={g.test} caption={g.caption}>
+            <thead>
+              <tr>
+                <Th>Date</Th>
+                <Th>Test</Th>
+                <Th>Scores</Th>
               </tr>
-            ))}
-          </tbody>
-        </DataTable>
-      ) : null}
+            </thead>
+            <tbody>
+              {rows.map((x) => (
+                <tr key={x.id}>
+                  <Td>{x.testDate ? formatDateOnly(x.testDate, { short: true }) : "No date"}</Td>
+                  <Td>{testLabel(x.test)}</Td>
+                  <Td>{otherTestScores(x)}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        );
+      })}
     </div>
   );
 }
