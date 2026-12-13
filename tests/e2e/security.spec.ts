@@ -29,7 +29,9 @@ test("user A creates private records", async ({ page }) => {
   await page.getByLabel("File").setInputFiles(pdf);
   await page.getByLabel("Title").fill("Private transcript");
   await page.getByRole("button", { name: "Upload document" }).click();
-  docHref = (await page.getByRole("link", { name: "Private transcript" }).getAttribute("href"))!;
+  docHref = (await page
+    .getByRole("link", { name: "Private transcript", exact: true })
+    .getAttribute("href"))!;
   expect(docHref).toMatch(/^\/api\/documents\/[0-9a-f-]{36}\/download$/);
 });
 

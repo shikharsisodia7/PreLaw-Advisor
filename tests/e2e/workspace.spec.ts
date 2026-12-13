@@ -94,10 +94,10 @@ test("an applicant can run a full application workflow", async ({ page }) => {
   await page.getByLabel("File").setInputFiles(pdf);
   await page.getByLabel("Title").fill("Résumé v1");
   await page.getByRole("button", { name: "Upload document" }).click();
-  await expect(page.getByRole("link", { name: "Résumé v1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Résumé v1", exact: true })).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("link", { name: "Résumé v1" }).click(),
+    page.getByRole("link", { name: "Résumé v1", exact: true }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/);
 
