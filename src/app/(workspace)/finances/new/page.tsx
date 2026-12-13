@@ -43,10 +43,11 @@ export default async function NewScenarioPage({
   const user = await requireUser("/finances/new");
   const residency = sp.res === "resident" ? "resident" : "nonresident";
   const living = parseLiving(sp.living);
+  const track = sp.track === "part_time" ? "part_time" : "full_time";
   const [schools, apps, prefill] = await Promise.all([
     schoolOptions(user.id),
     applicationOptions(user.id),
-    sp.prefill ? prefillFromSchool(sp.prefill, residency, living) : Promise.resolve(null),
+    sp.prefill ? prefillFromSchool(sp.prefill, residency, living, track) : Promise.resolve(null),
   ]);
   return (
     <div className="space-y-8">
@@ -69,6 +70,7 @@ export default async function NewScenarioPage({
         requested={!!sp.prefill}
         residency={residency}
         living={living}
+        track={track}
       />
       <ScenarioForm
         action={onCreate}
