@@ -15,7 +15,8 @@ test("scenario prefill uses published part-time tuition and never the full-time 
 
   // Fordham publishes an annual part-time rate.
   await prefill("Fordham University School of Law", "Part-time");
-  const report = page.locator("output");
+  // The prefill report, not the loading placeholder (also an <output>, labelled "Loading").
+  const report = page.locator('output:not([aria-label="Loading"])');
   await expect(report).toContainText("part-time figures");
   await expect(report).toContainText("$58,560");
   await expect(page.locator("#tuitionAnnual")).toHaveValue("58560");
