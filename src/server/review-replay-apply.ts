@@ -202,6 +202,11 @@ async function rereadSource(
     const { htmlToText } = await import("@/ingest/admissions/extract");
     if (!evidenceOnPage(d.evidence, htmlToText(html)))
       return { fail: "evidence_not_found", detail: `cited text is no longer on ${url}` };
+  } else {
+    // An admissions email must still be on the page; an aid page must still be one.
+    const { contactStillOnPage } = await import("@/ingest/admissions/contacts");
+    if (!contactStillOnPage(d.field, d.newValue, html, res.finalUrl))
+      return { fail: "evidence_not_found", detail: `the reviewed value is no longer on ${url}` };
   }
   if (ctx.dryRun) return { snapshotId: null };
   const run = await ensureRun(ctx);

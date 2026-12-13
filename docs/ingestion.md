@@ -8,6 +8,7 @@ npm run data:aba509       [-- --year 2025 | --years 2017-2025  --school <code|na
 npm run data:employment   [-- --year 2025 | --years 2011-2025]
 npm run data:bar          [-- --year 2026 | --years 2018-2026]
 npm run data:admissions   [-- --school <slug> --state CA --limit 20 --dry-run --force-refresh --skip-crawl]
+npm run data:admissions -- --contacts-only            # admissions email + financial aid page only
 npm run data:practice-areas                      # publish the area-of-law catalog and program types
 npm run data:majors       [-- --file <CIPCode2020.csv> --dry-run]
 npm run data:programs     [-- --school <slug> --state CA --kind clinic --limit 20 --dry-run --force-refresh]
@@ -47,6 +48,16 @@ One school failing never aborts a batch. The failure is recorded in `ingestion_e
 5. **Removal.** A verified program not seen for 120 days produces a removal candidate. Programs are marked `removed`, never deleted.
 
 Parser version: `programs-generic-v3`. The HTML is parsed as data. Scripts, styles, forms and iframes are removed before reading, and nothing from a page is executed or rendered.
+
+## Admissions email and financial aid page (`src/ingest/admissions/contacts.ts`)
+
+The admissions crawl also reads two school-level contact details into review. `--contacts-only` runs just this stage: no ABA stage, no requirement or deadline proposals, no coverage-state refresh and no change to the recorded admissions page.
+
+1. **Email.** Addresses are read from `mailto:` links and page text on the school's own admissions pages, with the words around them. When those pages print none, one admissions contact page linked from them is read. An address is proposed only when it is on the school's own registrable domain and tied to admissions (by its name, such as `lawadmissions@`, or the words around it), or when it is on another domain and the page states it as the admissions contact. Addresses of other offices or programs (LL.M., financial aid, registrar…) and named people's addresses are refused. Addresses a site hides from automated readers (Cloudflare email protection, scripts) are not decoded.
+2. **Financial aid page.** Same-site links whose path or text name financial aid are scored from the homepage and the admissions pages. The best is read, and it is proposed only when it is an HTML page on the school's site whose title or main heading names financial aid, and not only for undergraduate or LL.M. students.
+3. **Queue.** Both are `law_schools` field candidates (`admissionsEmail`, `financialAidUrl`) that fail `crawled_value_requires_admin_review`, with the page snapshot and the page's own words as evidence. The profile shows a value only with the approved revision's source page and date, and "Not reported" otherwise. A replayed decision is applied only when the re-read page still shows the email, or is still a financial aid page.
+
+Parser version: `admissions-contacts-v1`.
 
 ## Area-of-law links (`src/lib/taxonomy/area-match.ts`)
 
