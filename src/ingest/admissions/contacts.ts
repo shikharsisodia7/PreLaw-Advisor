@@ -373,3 +373,22 @@ export function aidEvidence(v: Extract<AidVerdict, { ok: true }>): string {
   const heading = v.heading && v.heading !== v.title ? `; main heading “${v.heading}”` : "";
   return `Page title “${v.title}”${heading}.`;
 }
+
+/**
+ * Whether a re-read page still shows a reviewed contact value (used when a decision is replayed
+ * on another database): the email is printed or linked on it, or the page is still the school's
+ * financial-aid page. Other fields are not checked here.
+ */
+export function contactStillOnPage(
+  field: string,
+  value: unknown,
+  html: string,
+  url: string,
+): boolean {
+  if (field === "admissionsEmail") {
+    const email = normalizeEmail(typeof value === "string" ? value : null);
+    return !!email && findEmails(html).some((c) => c.email === email);
+  }
+  if (field === "financialAidUrl") return assessFinancialAidPage(html, url, url).ok;
+  return true;
+}

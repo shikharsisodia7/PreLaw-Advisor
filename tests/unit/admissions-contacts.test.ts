@@ -10,6 +10,7 @@ import {
   scoreContactLinks,
   scoreFinancialAidLinks,
   validFinancialAidUrl,
+  contactStillOnPage,
 } from "@/ingest/admissions/contacts";
 
 const SITE = "https://law.example-u.edu/";
@@ -218,5 +219,23 @@ describe("scoreContactLinks", () => {
     expect(scoreContactLinks(html, SITE).map((l) => l.url)).toEqual([
       "https://law.example-u.edu/admissions/contact-us",
     ]);
+  });
+});
+
+describe("contactStillOnPage (replaying a decision on another database)", () => {
+  it("needs the reviewed email on the re-read page, and the aid page to still be one", () => {
+    const html = `<a href="mailto:LawAdmissions@example-u.edu">Email us</a>`;
+    expect(contactStillOnPage("admissionsEmail", "lawadmissions@example-u.edu", html, SITE)).toBe(
+      true,
+    );
+    expect(contactStillOnPage("admissionsEmail", "other@example-u.edu", html, SITE)).toBe(false);
+    const aid = "https://law.example-u.edu/financial-aid";
+    expect(contactStillOnPage("financialAidUrl", aid, "<title>Financial Aid</title>", aid)).toBe(
+      true,
+    );
+    expect(contactStillOnPage("financialAidUrl", aid, "<title>Page not found</title>", aid)).toBe(
+      false,
+    );
+    expect(contactStillOnPage("websiteUrl", SITE, "", SITE)).toBe(true);
   });
 });
