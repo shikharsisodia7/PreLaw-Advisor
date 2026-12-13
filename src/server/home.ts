@@ -55,7 +55,7 @@ export async function upcomingDeadlines(limit = 10): Promise<UpcomingDeadline[]>
       join law_schools s on s.id = d.law_school_id
       join admissions_cycles c on c.id = d.cycle_id
       where c.label = ${cycle.label} and d.verification_status = 'verified'
-        and d.kind::text not in ('application_open', 'seat_deposit', 'second_deposit', 'financial_aid')
+        and d.kind::text not in ('application_open', 'seat_deposit', 'second_deposit', 'financial_aid', 'other')
         and d.deadline_date >= current_date and s.directory_status = 'active'
       order by s.slug, d.kind, d.deadline_date, d.updated_at desc
     ) u order by "on", name, kind limit ${limit}`);
