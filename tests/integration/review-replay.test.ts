@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { admissionsStatistics, candidateChanges } from "@/db/schema";
+import { admissionsStatistics, candidateChanges, lawSchools } from "@/db/schema";
 import { getDb, getPool } from "@/lib/db/client";
 import { applyRecord, finishRun, startRun } from "@/ingest/store";
 import { lsatChecks } from "@/ingest/validate";
@@ -80,5 +80,60 @@ describe("review decisions exported by natural key and replayed", () => {
       .where(eq(candidateChanges.id, pending.id));
     expect(after!.status).toBe("approved");
     expect(after!.reviewNote).toContain(label);
+  });
+
+  it("finds the pending candidate for a school's own field, which is keyed by the school's id", async () => {
+    const db = getDb();
+    const school = await createSchool();
+    const since = new Date(Date.now() - 60_000).toISOString();
+    const url = `https://law.example.edu/${school.slug}`;
+    const proposeUrl = async () => {
+      const ctx = await startRun(db, "admissions", {}, { log: () => undefined });
+      await applyRecord(ctx, {
+        table: lawSchools,
+        tableName: "law_schools",
+        key: { id: school.id },
+        lawSchoolId: school.id,
+        snapshotId: null,
+        provenance: false,
+        values: { websiteUrl: url },
+        checks: [{ rule: "needs_review", passed: false, message: "held for review" }],
+      });
+      await finishRun(ctx);
+      const [c] = await db
+        .select()
+        .from(candidateChanges)
+        .where(
+          and(
+            eq(candidateChanges.lawSchoolId, school.id),
+            eq(candidateChanges.field, "websiteUrl"),
+            eq(candidateChanges.status, "pending"),
+          ),
+        );
+      return c!;
+    };
+
+    const first = await proposeUrl();
+    expect((await approveCandidate(db, first.id, "Read on the school's site", reviewer)).ok).toBe(
+      true,
+    );
+    const file = await exportDecisions(db, { reviewer: label, since });
+    const decision = file.decisions.find((d) => d.table === "law_schools")!;
+    expect(decision.key).toEqual({ id: { $school: school.slug } });
+
+    // The same value is proposed again on another copy: the replay must find that candidate.
+    await db.update(lawSchools).set({ websiteUrl: null }).where(eq(lawSchools.id, school.id));
+    const pending = await proposeUrl();
+    const res = await replayDecisions(
+      db,
+      { ...file, decisions: [decision], states: [] },
+      { reviewer: label, refetch: false },
+    );
+    expect(res.tally).toEqual({ approved: 1 });
+    const [after] = await db
+      .select()
+      .from(candidateChanges)
+      .where(eq(candidateChanges.id, pending.id));
+    expect(after!.status).toBe("approved");
   });
 });

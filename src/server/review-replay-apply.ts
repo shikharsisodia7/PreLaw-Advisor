@@ -114,10 +114,15 @@ function decisionLabel(d: PortableDecision): string {
 
 /** The pending candidate for this record and field, if any. */
 async function pendingFor(ctx: Ctx, table: string, key: Record<string, unknown>, field: string) {
+  // Candidates store the row id in entity_key next to the natural key. Most resolved keys are
+  // natural keys without an id; a school's own fields are keyed by the id itself, so when the
+  // key carries one it must match too.
+  const k = JSON.stringify(key);
   const rows = await ctx.db.execute<{ id: string; new_value: unknown }>(sql`
     select id, new_value from candidate_changes
     where entity_table = ${table} and field = ${field} and status = 'pending'
-      and (entity_key - 'id') = ${JSON.stringify(key)}::jsonb
+      and (entity_key - 'id') = (${k}::jsonb - 'id')
+      and (not (${k}::jsonb ? 'id') or entity_key ->> 'id' = ${k}::jsonb ->> 'id')
     order by created_at desc limit 1`);
   return rows.rows[0] ?? null;
 }
