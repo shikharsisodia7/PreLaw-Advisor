@@ -279,10 +279,6 @@ function schemeBefore(s: string, end: number): number {
  * each run is read once; a scheme can only start where a run ends in "http" or "https".
  */
 export function websiteIn(s: string): string | undefined {
-  const withPath = (start: number, end: number) => {
-    if (s[end] === "/") end = skipNonSpace(s, end + 1);
-    return s.slice(start, end);
-  };
   let i = 0;
   while (i < s.length) {
     if (!test1(DOMAIN_CHAR, s[i])) {
@@ -290,31 +286,50 @@ export function websiteIn(s: string): string | undefined {
       continue;
     }
     const runEnd = domainRunEnd(s, i);
-    let j = i;
-    while (j < runEnd && !test1(ALNUM, s[j])) j++;
-    const scheme = schemeBefore(s, runEnd);
-    const schemeStart = scheme ? runEnd + 3 - scheme : -1;
-    const bare = () => (j < runEnd ? domainEnd(s, j, runEnd) : -1);
-    const viaScheme = () => {
-      const d = runEnd + 3;
-      return scheme && test1(ALNUM, s[d]) ? domainEnd(s, d, domainRunEnd(s, d)) : -1;
-    };
-    if (j < schemeStart || schemeStart < 0) {
-      const end = bare();
-      if (end >= 0) return withPath(j, end);
-      if (schemeStart >= 0) {
-        const e2 = viaScheme();
-        if (e2 >= 0) return withPath(schemeStart, e2);
-      }
-    } else {
-      const e2 = viaScheme();
-      if (e2 >= 0) return withPath(schemeStart, e2);
-      const end = bare();
-      if (end >= 0) return withPath(j, end);
-    }
+    const found = addressInRun(s, i, runEnd);
+    if (found !== undefined) return found;
     i = runEnd;
   }
   return undefined;
+}
+
+/** `s[start, end)` and the path that follows it, if one does. */
+function withPath(s: string, start: number, end: number): string {
+  if (s[end] === "/") end = skipNonSpace(s, end + 1);
+  return s.slice(start, end);
+}
+
+/** End of a domain with no scheme that starts at `j` inside the run ending at `runEnd`, or -1. */
+function bareEnd(s: string, j: number, runEnd: number): number {
+  return j < runEnd ? domainEnd(s, j, runEnd) : -1;
+}
+
+/** End of the domain after the "://" that follows the run, or -1. */
+function schemeEnd(s: string, runEnd: number, scheme: number): number {
+  const d = runEnd + 3;
+  return scheme && test1(ALNUM, s[d]) ? domainEnd(s, d, domainRunEnd(s, d)) : -1;
+}
+
+/**
+ * The address that starts in the run of domain characters `[i, runEnd)`, or undefined. The one
+ * that starts first wins: a bare domain from the run's first letter or digit, or a scheme that
+ * ends the run ("http" + "://").
+ */
+function addressInRun(s: string, i: number, runEnd: number): string | undefined {
+  let j = i;
+  while (j < runEnd && !test1(ALNUM, s[j])) j++;
+  const scheme = schemeBefore(s, runEnd);
+  const schemeStart = scheme ? runEnd + 3 - scheme : -1;
+  if (schemeStart < 0 || j < schemeStart) {
+    const end = bareEnd(s, j, runEnd);
+    if (end >= 0) return withPath(s, j, end);
+    const e2 = schemeStart >= 0 ? schemeEnd(s, runEnd, scheme) : -1;
+    return e2 >= 0 ? withPath(s, schemeStart, e2) : undefined;
+  }
+  const e2 = schemeEnd(s, runEnd, scheme);
+  if (e2 >= 0) return withPath(s, schemeStart, e2);
+  const end = bareEnd(s, j, runEnd);
+  return end >= 0 ? withPath(s, j, end) : undefined;
 }
 
 function skipNonSpace(s: string, i: number): number {
