@@ -5,6 +5,23 @@ import type { CareerSeed } from "../types";
 export const PUBLIC_CAREERS: CareerSeed[] = [
   attorney({
     slug: "government-attorney",
+    organizations: [
+      {
+        name: "International Municipal Lawyers Association (IMLA)",
+        url: "https://imla.org/",
+        focus: "City and county attorneys and other lawyers who practise local government law.",
+        readOn: "2026-12-12",
+        pageTitle: "IMLA - Advancing Excellence in the Practice of Local Government Law",
+      },
+      {
+        name: "Federal Bar Association (FBA)",
+        url: "https://www.fedbar.org/",
+        focus:
+          "Lawyers and judges who practise in or before the federal courts and federal agencies.",
+        readOn: "2026-12-12",
+        pageTitle: "Federal Bar Association – Serving the Federal Legal Community",
+      },
+    ],
     title: "Government attorney",
     family: "public",
     aliases: [
@@ -60,6 +77,16 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "federal-agency-attorney",
+    organizations: [
+      {
+        name: "Federal Bar Association (FBA)",
+        url: "https://www.fedbar.org/",
+        focus:
+          "Lawyers and judges who practise in or before the federal courts and federal agencies.",
+        readOn: "2026-12-12",
+        pageTitle: "Federal Bar Association – Serving the Federal Legal Community",
+      },
+    ],
     title: "Federal agency attorney",
     family: "public",
     aliases: [
@@ -111,6 +138,17 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "legislative-counsel",
+    organizations: [
+      {
+        name: "National Conference of State Legislatures (NCSL)",
+        url: "https://www.ncsl.org/",
+        focus:
+          "State legislators and legislative staff, with staff sections for counsel, researchers and clerks.",
+        readOn: "2026-12-12",
+        pageTitle:
+          "Legislative News, Studies and Analysis | National Conference of State Legislatures",
+      },
+    ],
     title: "Legislative counsel",
     family: "public",
     aliases: ["Bill drafter", "Legislative attorney", "Committee counsel"],
@@ -155,6 +193,17 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   }),
   {
     slug: "legislative-staff",
+    organizations: [
+      {
+        name: "National Conference of State Legislatures (NCSL)",
+        url: "https://www.ncsl.org/",
+        focus:
+          "State legislators and legislative staff, with staff sections for counsel, researchers and clerks.",
+        readOn: "2026-12-12",
+        pageTitle:
+          "Legislative News, Studies and Analysis | National Conference of State Legislatures",
+      },
+    ],
     title: "Legislative staff member",
     family: "public",
     pathway: "jd_or_other",
@@ -200,6 +249,15 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   },
   {
     slug: "policy-analyst",
+    organizations: [
+      {
+        name: "Association for Public Policy Analysis & Management (APPAM)",
+        url: "https://www.appam.org/",
+        focus: "Researchers, analysts and educators who study and evaluate public policy.",
+        readOn: "2026-12-12",
+        pageTitle: "Public Policy Analysis & Management | APPAM",
+      },
+    ],
     title: "Policy analyst",
     family: "public",
     pathway: "jd_or_other",
@@ -254,6 +312,16 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   },
   {
     slug: "government-relations-lobbyist",
+    organizations: [
+      {
+        name: "Public Affairs Council",
+        url: "https://pac.org/",
+        focus:
+          "Government relations and public affairs professionals at companies and associations.",
+        readOn: "2026-12-12",
+        pageTitle: "Public Affairs Council | Public Affairs Professionals Worldwide",
+      },
+    ],
     title: "Government relations specialist or lobbyist",
     family: "public",
     pathway: "jd_or_other",
@@ -313,6 +381,37 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   },
   attorney({
     slug: "civil-rights-attorney",
+    organizations: [
+      {
+        name: "National Bar Association",
+        url: "https://nationalbar.org/",
+        focus:
+          "Black lawyers and judges; founded in 1925 with a long history in civil rights work.",
+        readOn: "2026-12-12",
+        pageTitle: "National Bar Association",
+      },
+      {
+        name: "National Police Accountability Project (NPAP)",
+        url: "https://nationalpoliceaccountability.org/",
+        focus: "Civil rights attorneys who bring cases about police and jail misconduct.",
+        readOn: "2026-12-12",
+        pageTitle: "National Police Accountability Project (NPAP)",
+      },
+      {
+        name: "National Lawyers Guild",
+        url: "https://www.nlg.org/",
+        focus: "Lawyers, law students and legal workers focused on civil and human rights.",
+        readOn: "2026-12-12",
+        pageTitle: "National Lawyers Guild",
+      },
+      {
+        name: "National Employment Lawyers Association (NELA)",
+        url: "https://www.nela.org/",
+        focus: "Lawyers who represent workers in employment, labor and civil rights disputes.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - NELA",
+      },
+    ],
     title: "Civil rights attorney",
     family: "public",
     aliases: ["Civil liberties lawyer", "Impact litigator", "Constitutional rights attorney"],
@@ -354,6 +453,23 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "immigration-attorney",
+    organizations: [
+      {
+        name: "American Immigration Lawyers Association (AILA)",
+        url: "https://www.aila.org/",
+        focus: "Attorneys and law professors who practise and teach immigration law.",
+        readOn: "2026-12-12",
+        pageTitle: "Home",
+      },
+      {
+        name: "Federal Bar Association (FBA)",
+        url: "https://www.fedbar.org/",
+        focus:
+          "Lawyers and judges who practise in or before the federal courts and federal agencies.",
+        readOn: "2026-12-12",
+        pageTitle: "Federal Bar Association – Serving the Federal Legal Community",
+      },
+    ],
     title: "Immigration attorney",
     family: "public",
     aliases: [
@@ -413,6 +529,16 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   }),
   {
     slug: "accredited-immigration-representative",
+    organizations: [
+      {
+        name: "Immigration Advocates Network",
+        url: "https://www.immigrationadvocates.org/",
+        focus:
+          "Nonprofit immigration legal services providers, including staff working toward DOJ accreditation.",
+        readOn: "2026-12-12",
+        pageTitle: "Immigration Advocates Network",
+      },
+    ],
     title: "Accredited immigration representative",
     family: "public",
     pathway: "non_jd",
@@ -468,6 +594,23 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   },
   attorney({
     slug: "human-rights-attorney",
+    organizations: [
+      {
+        name: "American Society of International Law (ASIL)",
+        url: "https://asil.org/",
+        focus: "Lawyers, scholars and students who work on international law.",
+        readOn: "2026-12-12",
+        pageTitle: "ASIL",
+      },
+      {
+        name: "International Bar Association (IBA)",
+        url: "https://www.ibanet.org/",
+        focus:
+          "Lawyers, bar associations and law societies worldwide, with committees by practice area.",
+        readOn: "2026-12-12",
+        pageTitle: "International Bar Association | IBA",
+      },
+    ],
     title: "International and human rights attorney",
     family: "public",
     aliases: [
@@ -521,6 +664,23 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "national-security-attorney",
+    organizations: [
+      {
+        name: "Federal Bar Association (FBA)",
+        url: "https://www.fedbar.org/",
+        focus:
+          "Lawyers and judges who practise in or before the federal courts and federal agencies.",
+        readOn: "2026-12-12",
+        pageTitle: "Federal Bar Association – Serving the Federal Legal Community",
+      },
+      {
+        name: "American Society of International Law (ASIL)",
+        url: "https://asil.org/",
+        focus: "Lawyers, scholars and students who work on international law.",
+        readOn: "2026-12-12",
+        pageTitle: "ASIL",
+      },
+    ],
     title: "National security attorney",
     family: "public",
     aliases: [
@@ -620,6 +780,23 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "legal-aid-attorney",
+    organizations: [
+      {
+        name: "National Legal Aid & Defender Association (NLADA)",
+        url: "https://www.nlada.org/",
+        focus:
+          "Civil legal aid programs and public defense providers and the lawyers who work in them.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | National Legal Aid & Defender Association",
+      },
+      {
+        name: "Management Information Exchange (MIE)",
+        url: "https://mielegalaid.org/",
+        focus: "Leaders and managers of civil legal aid programs.",
+        readOn: "2026-12-12",
+        pageTitle: "Management Information Exchange",
+      },
+    ],
     title: "Legal aid attorney",
     family: "public",
     aliases: ["Legal services attorney", "Staff attorney (legal aid)", "Poverty lawyer"],
@@ -666,6 +843,24 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "public-interest-fellow",
+    organizations: [
+      {
+        name: "Equal Justice Works",
+        url: "https://www.equaljusticeworks.org/",
+        focus:
+          "Law students and lawyers pursuing public service, including its two-year fellowships.",
+        readOn: "2026-12-12",
+        pageTitle: "Equal Justice Works",
+      },
+      {
+        name: "National Legal Aid & Defender Association (NLADA)",
+        url: "https://www.nlada.org/",
+        focus:
+          "Civil legal aid programs and public defense providers and the lawyers who work in them.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | National Legal Aid & Defender Association",
+      },
+    ],
     title: "Public interest fellow",
     family: "public",
     aliases: [
@@ -708,6 +903,15 @@ export const PUBLIC_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "jag-attorney",
+    organizations: [
+      {
+        name: "Judge Advocates Association",
+        url: "https://www.jaa.org/",
+        focus: "Current and former military lawyers (judge advocates) of all services.",
+        readOn: "2026-12-12",
+        pageTitle: "Home",
+      },
+    ],
     title: "Military judge advocate (JAG)",
     family: "public",
     aliases: ["JAG", "Judge advocate", "JAG officer", "Military lawyer"],

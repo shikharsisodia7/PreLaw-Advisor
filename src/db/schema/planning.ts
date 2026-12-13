@@ -3,13 +3,16 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { authUser } from "./auth";
 import { verificationStatus } from "./enums";
 import { lawSchools } from "./schools";
@@ -95,6 +98,47 @@ export const barJurisdictions = pgTable("bar_jurisdictions", {
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
+
+/**
+ * Published bar admission facts per jurisdiction (drizzle/0036_bar_requirements.sql). A changed
+ * value supersedes the old row instead of overwriting it.
+ */
+export const barJurisdictionFacts = pgTable(
+  "bar_jurisdiction_facts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    jurisdictionCode: text("jurisdiction_code")
+      .notNull()
+      .references(() => barJurisdictions.code),
+    field: text("field").notNull(),
+    value: jsonb("value").$type<Record<string, unknown>>().notNull(),
+    summary: text("summary").notNull(),
+    detail: text("detail"),
+    /** "YYYY-MM" when the fact takes effect in a given month; null for current rules. */
+    effectiveMonth: text("effective_month"),
+    sourceUrl: text("source_url").notNull(),
+    sourceTitle: text("source_title").notNull(),
+    sourceOrganization: text("source_organization").notNull(),
+    sourceModifiedOn: date("source_modified_on"),
+    extraSources: jsonb("extra_sources")
+      .$type<{ url: string; title: string }[]>()
+      .notNull()
+      .default([]),
+    remarkFingerprint: text("remark_fingerprint"),
+    retrievedOn: date("retrieved_on").notNull(),
+    verificationStatus: verificationStatus("verification_status").notNull().default("unverified"),
+    reviewNote: text("review_note"),
+    verifiedAt: ts("verified_at"),
+    supersededAt: ts("superseded_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("bar_jurisdiction_facts_active")
+      .on(t.jurisdictionCode, t.field)
+      .where(sql`superseded_at IS NULL`),
+  ],
+);
 
 export const INTERVIEW_CATEGORIES = [
   "why_law",

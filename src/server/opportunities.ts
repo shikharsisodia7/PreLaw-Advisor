@@ -27,11 +27,17 @@ import {
   practiceAreas,
   savedOpportunities,
 } from "@/db/schema";
+import type { SavedOpportunityStatus } from "@/db/schema/opportunities";
 import { getDb } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
 import { DEFAULT_TIME_ZONE } from "@/lib/deadlines";
 import { FAILURE_FLAG_THRESHOLD } from "@/lib/opportunities/availability";
-import type { OpportunityFilters } from "@/lib/opportunities/filters";
+import {
+  EXPERIENCE_TYPE_CATEGORIES,
+  PAY_FILTER_COMPENSATION,
+  type OpportunityFilters,
+} from "@/lib/opportunities/filters";
+import type { ListingStatus } from "@/lib/opportunities/availability";
 import { findDuplicates } from "@/lib/opportunities/normalize";
 
 /*
@@ -46,16 +52,32 @@ const lo = legalOpportunities;
 const PUBLISHED = eq(lo.publicationStatus, "published");
 
 /**
- * Still open on `today`: not recorded closed, and no fixed deadline before today. Date-only
- * comparison (`deadline >= today::date`), the same rule as `listingClosure` in availability.ts.
+ * The listing's status on `today`, the SQL twin of `listingStatus` in availability.ts (the
+ * integration tests compare the two). Fixed deadlines compare date-only
+ * (`deadline < today::date` means passed; the deadline day itself is still open).
  */
-const openOn = (today: string) =>
-  sql`(${lo.availability} <> 'closed' and (${lo.deadlineKind} <> 'fixed' or ${lo.deadline} >= ${today}::date))`;
+export const listingStatusSql = (today: string) => sql<ListingStatus>`(case
+  when ${lo.availability} = 'closed'
+       or (${lo.deadlineKind} = 'fixed' and ${lo.deadline} < ${today}::date)
+    then case when ${lo.recurrence} = 'recurring' then 'upcoming' else 'closed' end
+  when ${lo.availability} in ('accepting', 'upcoming')
+       and ${lo.verificationStatus} = 'verified'
+       and ${lo.lastVerifiedAt} is not null
+       and (${lo.lastVerifiedAt} at time zone ${DEFAULT_TIME_ZONE})::date
+           between ${today}::date - coalesce(${opportunitySources.verificationFrequencyDays}, 30)
+               and ${today}::date
+    then ${lo.availability}
+  when ${lo.recurrence} = 'recurring' then 'upcoming'
+  else 'unconfirmed'
+end)`;
+
+/** Shown in the default directory: every status except closed. */
+const openOn = (today: string) => sql`${listingStatusSql(today)} <> 'closed'`;
 
 /** When a person last recorded the listing closed (only for listings that are closed now). */
 const closedRecordedAt = sql<Date | null>`case when ${lo.availability} = 'closed' then (
     select max(ra.created_at) from ${opportunityReviewActions} ra
-    where ra.opportunity_id = ${lo.id} and ra.action = 'marked_closed') end`.mapWith(
+    where ra.opportunity_id = ${lo.id} and ra.action in ('marked_closed', 'expired')) end`.mapWith(
   lo.lastVerifiedAt,
 );
 
@@ -84,6 +106,8 @@ const publicColumns = {
   deadline: lo.deadline,
   deadlineKind: lo.deadlineKind,
   deadlineText: lo.deadlineText,
+  cycle: lo.cycle,
+  recurrence: lo.recurrence,
   applicationUrl: lo.applicationUrl,
   sourceUrl: lo.sourceUrl,
   sourceAuthority: lo.sourceAuthority,
@@ -115,14 +139,20 @@ function searchConditions(f: OpportunityFilters, c: SQL[]): void {
       )!,
     );
   }
-  if (f.state) c.push(eq(lo.state, f.state));
+  if (f.state)
+    c.push(
+      f.remote ? or(eq(lo.state, f.state), eq(lo.workMode, "remote"))! : eq(lo.state, f.state),
+    );
   if (f.city) {
     const cityLike = `%${escapeLike(f.city)}%`;
     c.push(sql`${lo.city} ilike ${cityLike}`);
   }
   if (f.mode) c.push(eq(lo.workMode, f.mode));
-  if (f.pay === "paid") c.push(inArray(lo.compensation, ["paid", "stipend"]));
-  if (f.pay === "unpaid") c.push(inArray(lo.compensation, ["unpaid", "academic_credit"]));
+  if (f.pay.length)
+    c.push(
+      inArray(lo.compensation, [...new Set(f.pay.flatMap((p) => PAY_FILTER_COMPENSATION[p]))]),
+    );
+  if (f.type) c.push(inArray(lo.category, EXPERIENCE_TYPE_CATEGORIES[f.type]));
   if (f.category) c.push(eq(lo.category, f.category));
   if (f.area)
     c.push(sql`exists (
@@ -145,14 +175,14 @@ function eligibilityConditions(f: OpportunityFilters, c: SQL[]): void {
 function timingConditions(f: OpportunityFilters, today: string, c: SQL[]): void {
   if (f.before)
     c.push(and(eq(lo.deadlineKind, "fixed"), lte(lo.deadline, f.before), gte(lo.deadline, today))!);
-  if (f.accepting)
-    // Same rule as displayAvailability: accepting, verified within the source's window, and
-    // a fixed deadline (if any) not yet passed.
-    c.push(sql`(${lo.availability} = 'accepting' and ${lo.verificationStatus} = 'verified'
-      and ${lo.lastVerifiedAt} is not null
-      and (${lo.lastVerifiedAt} at time zone ${DEFAULT_TIME_ZONE})::date
-          >= ${today}::date - coalesce(${opportunitySources.verificationFrequencyDays}, 30)
-      and (${lo.deadlineKind} <> 'fixed' or ${lo.deadline} >= ${today}::date))`);
+  if (f.due === "rolling") c.push(eq(lo.deadlineKind, "rolling"));
+  else if (f.due)
+    c.push(
+      sql`(${lo.deadlineKind} = 'fixed' and ${lo.deadline} between ${today}::date and ${today}::date + ${Number(f.due)}::int)`,
+    );
+  // Same rule as listingStatus: "accepting" needs a fresh human verification, an open cycle and
+  // no passed deadline; a recurring program between cycles is "upcoming", never "accepting".
+  if (f.status) c.push(sql`${listingStatusSql(today)} = ${f.status}`);
   if (f.term) c.push(sql`${lo.terms} @> array[${f.term}]::text[]`);
   if (f.commitment) c.push(eq(lo.commitment, f.commitment));
 }
@@ -167,9 +197,12 @@ function filterConditions(f: OpportunityFilters, today: string): SQL[] {
   return c;
 }
 
-/** Open listings always first; then the reader's chosen order (nearest deadline by default). */
+/**
+ * Accepting first, then upcoming/recurring, then unconfirmed, then closed; within each, the
+ * reader's chosen order (nearest deadline by default). The order is never a ranking.
+ */
 function orderFor(f: OpportunityFilters, today: string): SQL[] {
-  const openFirst = sql`case when ${openOn(today)} then 0 else 1 end`;
+  const openFirst = sql`case ${listingStatusSql(today)} when 'accepting' then 0 when 'upcoming' then 1 when 'unconfirmed' then 2 else 3 end`;
   if (f.sort === "verified")
     return [
       openFirst,
@@ -250,15 +283,18 @@ export async function getPublishedOpportunity(slug: string) {
 
 /**
  * Published listing counts for browse and filters. `total` counts every published listing;
- * `openTotal` and `byCategory` count only listings still open on `today` (what the default
- * directory shows), so category links never promise listings the directory then hides.
+ * `openTotal` and `byCategory` count only listings that are not closed on `today` (what the
+ * default directory shows), so category links never promise listings the directory then hides.
+ * `byStatus` counts every published listing by its status.
  */
 export async function publishedFacets(today: string) {
   const db = getDb();
-  const [byCategory, byState, total, open] = await Promise.all([
+  const status = listingStatusSql(today);
+  const [byCategory, byState, byStatus] = await Promise.all([
     db
       .select({ category: lo.category, n: sql<number>`count(*)::int` })
       .from(lo)
+      .leftJoin(opportunitySources, eq(opportunitySources.id, lo.sourceId))
       .where(and(PUBLISHED, openOn(today)))
       .groupBy(lo.category),
     db
@@ -267,17 +303,26 @@ export async function publishedFacets(today: string) {
       .where(and(PUBLISHED, isNotNull(lo.state)))
       .groupBy(lo.state),
     db
-      .select({ n: sql<number>`count(*)::int` })
+      .select({ status, n: sql<number>`count(*)::int` })
       .from(lo)
-      .where(PUBLISHED),
-    db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(lo)
-      .where(and(PUBLISHED, openOn(today))),
+      .leftJoin(opportunitySources, eq(opportunitySources.id, lo.sourceId))
+      .where(PUBLISHED)
+      // The status expression carries bound parameters, so group by its position.
+      .groupBy(sql`1`),
   ]);
+  const counts = Object.fromEntries(byStatus.map((r) => [r.status, r.n])) as Partial<
+    Record<ListingStatus, number>
+  >;
+  const total = byStatus.reduce((n, r) => n + r.n, 0);
   return {
-    total: total[0]?.n ?? 0,
-    openTotal: open[0]?.n ?? 0,
+    total,
+    openTotal: total - (counts.closed ?? 0),
+    byStatus: {
+      accepting: counts.accepting ?? 0,
+      upcoming: counts.upcoming ?? 0,
+      unconfirmed: counts.unconfirmed ?? 0,
+      closed: counts.closed ?? 0,
+    } satisfies Record<ListingStatus, number>,
     byCategory: Object.fromEntries(byCategory.map((r) => [r.category, r.n])) as Record<
       string,
       number
@@ -287,7 +332,7 @@ export async function publishedFacets(today: string) {
 }
 
 export async function listActivePracticeAreas() {
-  return getDb()
+  return await getDb()
     .select({ id: practiceAreas.id, slug: practiceAreas.slug, name: practiceAreas.name })
     .from(practiceAreas)
     .where(eq(practiceAreas.status, "active"))
@@ -299,8 +344,12 @@ export async function listActivePracticeAreas() {
 export type SavedRow = {
   id: string;
   opportunityId: string;
-  status: "interested" | "applying" | "applied" | "not_pursuing";
+  status: SavedOpportunityStatus;
   notes: string | null;
+  /** The student's own target date (date-only), if set. */
+  ownDeadline: string | null;
+  /** When the student applied (date-only), if recorded. */
+  appliedOn: string | null;
   updatedAt: Date;
   /** Present while the listing is published. */
   listing: PublicOpportunity | null;
@@ -316,6 +365,8 @@ export async function listSavedOpportunities(userId: string): Promise<SavedRow[]
         opportunityId: savedOpportunities.opportunityId,
         status: savedOpportunities.status,
         notes: savedOpportunities.notes,
+        ownDeadline: savedOpportunities.ownDeadline,
+        appliedOn: savedOpportunities.appliedOn,
         updatedAt: savedOpportunities.updatedAt,
       })
       .from(savedOpportunities)
@@ -571,7 +622,7 @@ export async function getCandidateDetail(id: string) {
 }
 
 export async function reviewHistory(by: { candidateId?: string; opportunityId?: string }) {
-  return getDb()
+  return await getDb()
     .select({
       id: opportunityReviewActions.id,
       action: opportunityReviewActions.action,
@@ -657,7 +708,7 @@ export async function getListingDetail(id: string) {
 }
 
 export async function listSources() {
-  return getDb()
+  return await getDb()
     .select()
     .from(opportunitySources)
     .orderBy(desc(opportunitySources.active), asc(opportunitySources.organization));

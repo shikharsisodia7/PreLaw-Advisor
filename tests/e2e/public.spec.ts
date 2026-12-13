@@ -4,9 +4,12 @@ import { SCHOOL, SCHOOL_2 } from "./helpers";
 test("home page shows live dataset counts and the independence disclaimer", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Browse all \d+ schools/ })).toBeVisible();
+  await expect(page.getByText("ABA-approved schools")).toBeVisible();
+  await expect(page.getByText(/^\d{3}$/).first()).toBeVisible();
   await expect(
-    page.getByText(/not affiliated with, endorsed by, or sponsored by Santa Clara University/),
+    page
+      .getByRole("contentinfo")
+      .getByText(/not affiliated with, endorsed by, or sponsored by Santa Clara University/),
   ).toBeVisible();
 });
 
@@ -87,20 +90,35 @@ test("comparison shows schools side by side without a winner", async ({ page }) 
 test("home page leads to the four starting points", async ({ page }) => {
   await page.goto("/");
   const main = page.locator("main");
-  await expect(main.getByRole("link", { name: /Browse all \d+ schools/ })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Explore law schools" })).toBeVisible();
+  // One unified journey panel with four stages.
+  await expect(main.getByRole("heading", { level: 3, name: /^Stage [1-4]:/ })).toHaveCount(4);
   await main.getByRole("link", { name: /All \d+ areas of law/ }).click();
   await expect(page).toHaveURL(/\/areas-of-law$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/law majors?\b/i);
 });
 
-test("primary navigation groups pages under Explore, Prepare, Plan and About", async ({ page }) => {
+test("primary navigation follows the applicant journey", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Primary" });
-  for (const group of ["Explore", "Prepare", "Plan", "About"])
+  await expect(nav.getByRole("link", { name: "Find law schools" })).toBeVisible();
+  for (const group of [
+    "About",
+    "Explore law",
+    "Prepare for law school",
+    "Apply to law school",
+    "Pay for law school",
+  ])
     await expect(nav.getByRole("button", { name: group })).toBeVisible();
-  await nav.getByRole("button", { name: "Explore" }).click();
-  await nav.getByRole("link", { name: /Areas of Law/ }).click();
+  const explore = nav.getByRole("button", { name: "Explore law" });
+  await explore.click();
+  await expect(explore).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(explore).toHaveAttribute("aria-expanded", "false");
+  await expect(explore).toBeFocused();
+  await explore.click();
+  await nav.getByRole("link", { name: /Areas of law/i }).click();
   await expect(page).toHaveURL(/\/areas-of-law/);
 });
 
@@ -163,4 +181,30 @@ test("security headers are present", async ({ request }) => {
   expect(res.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(res.headers()["x-content-type-options"]).toBe("nosniff");
   expect(res.headers()["x-powered-by"]).toBeUndefined();
+});
+
+test("a career page lists its own professional organizations, alphabetically and dated", async ({
+  page,
+}) => {
+  await page.goto("/careers/immigration-attorney");
+  const panel = page.locator("#organizations");
+  await expect(panel.getByRole("heading", { name: "Professional organizations" })).toBeVisible();
+  const aila = panel.getByRole("link", { name: /American Immigration Lawyers Association/ });
+  await expect(aila).toHaveAttribute("href", "https://www.aila.org/");
+  await expect(aila).toHaveAttribute("rel", /noopener/);
+  await expect(panel.getByRole("columnheader", { name: "Site read on" })).toBeAttached();
+  await expect(
+    panel.getByText("Listed alphabetically, not ranked.", { exact: false }),
+  ).toBeVisible();
+  const names = await panel.locator("tbody tr td:first-child").allTextContents();
+  expect(names.length).toBeGreaterThan(0);
+  expect([...names].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }))).toEqual(
+    names,
+  );
+
+  // A career with no organizations of its own keeps the general Resource Library list.
+  await page.goto("/careers/antitrust-attorney");
+  await expect(
+    page.locator("#organizations").getByText(/serve law students and lawyers generally/),
+  ).toBeVisible();
 });

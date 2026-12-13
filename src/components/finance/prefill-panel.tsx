@@ -22,6 +22,7 @@ export function PrefillPanel({
   requested,
   residency,
   living,
+  track,
 }: Readonly<{
   path: string;
   schools: SchoolOption[];
@@ -29,6 +30,7 @@ export function PrefillPanel({
   requested: boolean;
   residency: string;
   living: string;
+  track: string;
 }>) {
   const filled = prefill ? Object.entries(prefill.values) : [];
   return (
@@ -37,7 +39,9 @@ export function PrefillPanel({
         <h2 className="t-h3 text-lg">Prefill from a school</h2>
         <p className="t-meta mt-1">
           Fills tuition, fees and cost-of-attendance lines from the school&rsquo;s latest verified
-          ABA Standard 509 figures. Anything the school did not publish stays blank.
+          ABA Standard 509 figures. Choose part-time to use the school&rsquo;s published part-time
+          tuition; the full-time figure is never used in its place. Anything the school did not
+          publish stays blank.
         </p>
       </div>
       {schools.length ? (
@@ -47,6 +51,7 @@ export function PrefillPanel({
           selected={prefill?.schoolId}
           residency={residency}
           living={living}
+          track={track}
         />
       ) : (
         <p className="text-fg-muted text-sm">
@@ -62,13 +67,15 @@ export function PrefillPanel({
         <output className="block space-y-2 text-sm">
           {filled.length ? (
             <>
-              <p className="flex flex-wrap items-center gap-2">
+              {/* A div, not a p: the citation is a <details>, which a paragraph cannot hold. */}
+              <div className="flex flex-wrap items-center gap-2">
                 <span>
                   Filled from <span className="font-semibold">{prefill.schoolName}</span>,{" "}
-                  {prefill.academicYear} figures (ABA Standard 509, {prefill.reportYear} report).
+                  {prefill.academicYear} {prefill.track === "part_time" ? "part-time" : "full-time"}{" "}
+                  figures (ABA Standard 509, {prefill.reportYear} report).
                 </span>
                 <SourceCitation source={prefill.source} />
-              </p>
+              </div>
               <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
                 {filled.map(([k, val]) => (
                   <li key={k} className="flex justify-between gap-3">
@@ -89,8 +96,8 @@ export function PrefillPanel({
               {n}
             </p>
           ))}
-          {prefill.missing.length && filled.length ? (
-            <p className="t-meta">Not published, left blank: {prefill.missing.join(", ")}.</p>
+          {prefill.missing.length && (filled.length || prefill.track === "part_time") ? (
+            <p className="t-meta">Not published, left blank: {prefill.missing.join("; ")}.</p>
           ) : null}
           <p className="t-meta">
             Published figures describe one academic year. Your annual increase assumption, not the

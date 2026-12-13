@@ -1,17 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { formatDateOnly } from "@/lib/deadlines";
+import { DEFAULT_TIME_ZONE, formatDateOnly, todayIn } from "@/lib/deadlines";
 import {
   BAR_RETRIEVED_ON,
   KIND_LABELS,
   MPRE_LABELS,
   NCBE_URLS,
+  NEXTGEN_TIMING_LABELS,
   NEXTGEN_WAVES,
   ncbeJurisdictionUrl,
+  nextgenTiming,
   type JurisdictionKind,
 } from "@/lib/bar/catalog";
-import { listJurisdictions, type JurisdictionRow } from "@/server/bar";
+import {
+  getJurisdictionFacts,
+  listJurisdictions,
+  type JurisdictionFacts,
+  type JurisdictionRow,
+} from "@/server/bar";
+import { BAR_FACT_LABELS, type BarFactField } from "@/lib/bar/requirements";
+import {
+  FactSource,
+  FactText,
+  NotReported,
+  timingOf,
+} from "@/components/planning/bar-requirements";
 import { Band, PageMasthead } from "@/components/editorial/layout";
 import { FilterGroup } from "@/components/editorial/data";
 import { MpreFacts, NextgenFacts } from "@/components/planning/bar-facts";
@@ -82,6 +96,7 @@ const waveRank = (r: JurisdictionRow) => {
 };
 
 function NextgenCell({ r }: Readonly<{ r: JurisdictionRow }>) {
+  const timing = nextgenTiming(r.nextgenFirst, todayIn(DEFAULT_TIME_ZONE));
   return (
     <>
       {r.nextgenFirst ??
@@ -90,6 +105,7 @@ function NextgenCell({ r }: Readonly<{ r: JurisdictionRow }>) {
         ) : (
           <span className="text-fg-muted italic">Not verified / TBA</span>
         ))}
+      {timing ? <span className="t-meta block">{NEXTGEN_TIMING_LABELS[timing]}</span> : null}
     </>
   );
 }
@@ -243,6 +259,11 @@ export default async function BarAdmissionPage({
     .filter((r): r is JurisdictionRow => !!r)
     .slice(0, MAX_COMPARE);
   const droppedCompare = Math.max(0, compareCodes.length - MAX_COMPARE);
+  const compareFacts = compared.length
+    ? await getJurisdictionFacts(compared.map((c) => c.code)).catch(
+        () => new Map<string, JurisdictionFacts>(),
+      )
+    : new Map<string, JurisdictionFacts>();
 
   const state = { q, kind, nextgen, mpre, sort: sort === "name" ? undefined : sort };
   const href = (over: Partial<typeof state> & { compare?: string }) =>
@@ -300,6 +321,8 @@ export default async function BarAdmissionPage({
           {compared.length ? (
             <CompareTable
               rows={compared}
+              facts={compareFacts}
+              today={todayIn(DEFAULT_TIME_ZONE)}
               dropped={droppedCompare}
               removeHref={(code) =>
                 href({
@@ -363,9 +386,10 @@ export default async function BarAdmissionPage({
               )}
             </div>
             <p className="t-meta border-border-strong mt-6 max-w-3xl border-l-2 pl-3">
-              Character and fitness, education requirements, application deadlines, fees and exam
-              components are not listed here because they differ by jurisdiction. Open a
-              jurisdiction for links, or see NCBE&rsquo;s{" "}
+              Application deadlines and fees are not listed here. Open a jurisdiction for its exam
+              format, MPRE time limit, education and foreign-education rules, admission on motion,
+              UBE score transfer and character and fitness, each with its source, or see
+              NCBE&rsquo;s{" "}
               <a href={NCBE_URLS.compGuide} className="link" {...ext}>
                 Comprehensive Guide to Bar Admission Requirements
               </a>
@@ -599,50 +623,116 @@ function Small({
   );
 }
 
-/** The attributes compared side by side, one row each. */
-const COMPARE_ROWS: { label: string; cell: (r: JurisdictionRow) => ReactNode }[] = [
-  { label: "Kind", cell: (r) => KIND_LABELS[r.kind] },
-  { label: "Official admitting authority", cell: (r) => <Authority r={r} /> },
-  { label: "MPRE", cell: (r) => MPRE_LABELS[r.mpreRequired] },
-  {
-    label: "MPRE minimum passing score",
-    cell: (r) => (
-      <span className="num">
-        <MpreMinimum r={r} />
-      </span>
-    ),
-  },
-  { label: "First NextGen UBE administration", cell: (r) => <NextgenCell r={r} /> },
-  {
-    label: "NCBE note",
-    cell: (r) => r.notes ?? <span className="text-fg-muted">None recorded</span>,
-  },
-  {
-    label: "Source",
-    cell: (r) => (
-      <a href={r.sourceUrl ?? ncbeJurisdictionUrl(r.code)} className="link" {...ext}>
-        NCBE&rsquo;s {r.name} page<span className="sr-only"> (opens in a new tab)</span>
-      </a>
-    ),
-  },
-  {
-    label: "Last verified",
-    cell: (r) =>
-      r.verificationStatus === "verified" ? (
-        <Badge tone="success">Verified {r.retrievedOn ? formatDateOnly(r.retrievedOn) : ""}</Badge>
-      ) : (
-        <Badge>Not verified</Badge>
-      ),
-  },
+/** The requirement fields compared side by side, as current rules. */
+const COMPARE_FIELDS: BarFactField[] = [
+  "exam_format",
+  "mpre_validity",
+  "education",
+  "foreign_education",
+  "admission_on_motion",
+  "ube_transfer",
+  "character_fitness",
 ];
+
+type CompareCtx = { facts: Map<string, JurisdictionFacts>; today: string };
+
+function CurrentFact({
+  r,
+  field,
+  ctx,
+}: Readonly<{ r: JurisdictionRow; field: BarFactField; ctx: CompareCtx }>) {
+  const data = ctx.facts.get(r.code);
+  const f = data?.facts[field];
+  const authority = r.authorityName ?? "the admitting authority";
+  if (!f) return <NotReported field={field} data={data} authority={authority} />;
+  if (timingOf(f, ctx.today) === "announced")
+    return <span className="text-fg-muted italic">See announced changes.</span>;
+  return (
+    <>
+      <FactText fact={f} today={ctx.today} />
+      <FactSource fact={f} />
+    </>
+  );
+}
+
+function AnnouncedFacts({ r, ctx }: Readonly<{ r: JurisdictionRow; ctx: CompareCtx }>) {
+  const data = ctx.facts.get(r.code);
+  const items = Object.values(data?.facts ?? {}).filter(
+    (f) => timingOf(f, ctx.today) === "announced",
+  );
+  if (!items.length) return <span className="text-fg-muted">None recorded</span>;
+  return (
+    <ul className="space-y-3">
+      {items.map((f) => (
+        <li key={f.field}>
+          <span className="font-semibold">{BAR_FACT_LABELS[f.field]}: </span>
+          <FactText fact={f} today={ctx.today} />
+          <FactSource fact={f} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The attributes compared side by side, one row each. */
+const COMPARE_ROWS: { label: string; cell: (r: JurisdictionRow, ctx: CompareCtx) => ReactNode }[] =
+  [
+    { label: "Kind", cell: (r) => KIND_LABELS[r.kind] },
+    { label: "Official admitting authority", cell: (r) => <Authority r={r} /> },
+    { label: "MPRE", cell: (r) => MPRE_LABELS[r.mpreRequired] },
+    {
+      label: "MPRE minimum passing score",
+      cell: (r) => (
+        <span className="num">
+          <MpreMinimum r={r} />
+        </span>
+      ),
+    },
+    { label: "First NextGen UBE administration", cell: (r) => <NextgenCell r={r} /> },
+    ...COMPARE_FIELDS.map((field) => ({
+      label: BAR_FACT_LABELS[field],
+      cell: (r: JurisdictionRow, ctx: CompareCtx) => <CurrentFact r={r} field={field} ctx={ctx} />,
+    })),
+    {
+      label: "Announced changes",
+      cell: (r: JurisdictionRow, ctx: CompareCtx) => <AnnouncedFacts r={r} ctx={ctx} />,
+    },
+    {
+      label: "NCBE note",
+      cell: (r) => r.notes ?? <span className="text-fg-muted">None recorded</span>,
+    },
+    {
+      label: "Source for the authority and MPRE",
+      cell: (r) => (
+        <a href={r.sourceUrl ?? ncbeJurisdictionUrl(r.code)} className="link" {...ext}>
+          NCBE&rsquo;s {r.name} page<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      ),
+    },
+    {
+      label: "Authority and MPRE facts verified",
+      cell: (r) =>
+        r.verificationStatus === "verified" ? (
+          <Badge tone="success">
+            Verified {r.retrievedOn ? formatDateOnly(r.retrievedOn) : ""}
+          </Badge>
+        ) : (
+          <Badge>Not verified</Badge>
+        ),
+    },
+  ];
 
 function CompareTable({
   rows,
+  facts,
+  today,
   dropped,
   removeHref,
   clearHref,
 }: Readonly<{
   rows: JurisdictionRow[];
+  facts: Map<string, JurisdictionFacts>;
+  today: string;
   dropped: number;
   removeHref: (code: string) => string;
   clearHref: string;
@@ -655,7 +745,8 @@ function CompareTable({
             Comparing {rows.length} {rows.length === 1 ? "jurisdiction" : "jurisdictions"}
           </h2>
           <p className="t-meta mt-1">
-            Only what NCBE publishes. Every other rule is for each admitting authority to answer.
+            Only what NCBE publishes, with the source and date of each fact. Current rules and
+            announced changes are kept apart. Each admitting authority&rsquo;s own rules govern.
           </p>
         </div>
         <Link href={clearHref} className="link text-sm font-semibold">
@@ -700,13 +791,17 @@ function CompareTable({
               </th>
               {rows.map((r) => (
                 <Td key={r.code} className="min-w-[12rem]">
-                  {row.cell(r)}
+                  {row.cell(r, { facts, today })}
                 </Td>
               ))}
             </tr>
           ))}
         </tbody>
       </DataTable>
+      <p className="t-meta mt-3">
+        General information summarized from official sources, not legal advice about your own
+        eligibility. Only each admitting authority can decide whether you qualify.
+      </p>
     </section>
   );
 }

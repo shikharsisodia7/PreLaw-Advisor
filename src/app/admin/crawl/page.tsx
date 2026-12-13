@@ -37,6 +37,7 @@ export default async function CrawlHealthPage() {
       where cs.state in ('retrieval_blocked','parse_failed','stale') and s.directory_status = 'active'
       order by cs.state, s.name, cs.dimension`),
     db.execute<{
+      id: string;
       slug: string | null;
       name: string | null;
       job: string;
@@ -46,7 +47,7 @@ export default async function CrawlHealthPage() {
       http_status: number | null;
       created_at: string;
     }>(sql`
-      select s.slug, s.name, r.job, e.code, e.message, e.source_url, e.http_status, e.created_at::text
+      select e.id, s.slug, s.name, r.job, e.code, e.message, e.source_url, e.http_status, e.created_at::text
       from ingestion_errors e
       join ingestion_runs r on r.id = e.run_id
       left join law_schools s on s.id = e.law_school_id
@@ -84,7 +85,12 @@ export default async function CrawlHealthPage() {
   const ext = (url: string | null) => {
     const href = safeExternalUrl(url);
     return href ? (
-      <a href={href} target="_blank" rel="noopener noreferrer" className="link break-all">
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="link inline-flex min-h-6 items-center break-all"
+      >
         {href.replace(/^https?:\/\//, "").slice(0, 70)}
       </a>
     ) : (
@@ -159,12 +165,15 @@ export default async function CrawlHealthPage() {
               </tr>
             </thead>
             <tbody>
-              {failures.rows.map((r, i) => (
-                <tr key={i} className="hover:bg-surface-muted">
+              {failures.rows.map((r) => (
+                <tr key={r.id} className="hover:bg-surface-muted">
                   <Td>{humanize(r.job)}</Td>
                   <Td>
                     {r.slug ? (
-                      <Link href={`/admin/health/${r.slug}`} className="link">
+                      <Link
+                        href={`/admin/health/${r.slug}`}
+                        className="link inline-flex min-h-6 items-center"
+                      >
                         {r.name}
                       </Link>
                     ) : (
@@ -184,7 +193,7 @@ export default async function CrawlHealthPage() {
         )}
       </WorkspaceSection>
 
-      <div className="grid gap-10 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-10 xl:grid-cols-2">
         <WorkspaceSection
           id="stale"
           title={`Published programs not seen for ${STALE_DAYS} days (${stalePrograms.rows.length})`}
@@ -203,7 +212,10 @@ export default async function CrawlHealthPage() {
                 {stalePrograms.rows.map((r) => (
                   <tr key={`${r.slug}|${r.kind}|${r.program}`}>
                     <Td>
-                      <Link href={`/admin/health/${r.slug}`} className="link">
+                      <Link
+                        href={`/admin/health/${r.slug}`}
+                        className="link inline-flex min-h-6 items-center"
+                      >
                         {r.name}
                       </Link>
                     </Td>
@@ -239,7 +251,10 @@ export default async function CrawlHealthPage() {
                 {staleTargets.rows.map((r) => (
                   <tr key={`${r.slug}|${r.url}`}>
                     <Td className="min-w-0">
-                      <Link href={`/admin/health/${r.slug}`} className="link">
+                      <Link
+                        href={`/admin/health/${r.slug}`}
+                        className="link inline-flex min-h-6 items-center"
+                      >
                         {r.name}
                       </Link>
                       <span className="block text-xs">{ext(r.url)}</span>

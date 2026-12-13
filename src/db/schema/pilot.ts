@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
   check,
-  date,
   index,
   integer,
   jsonb,
@@ -12,7 +11,6 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { authUser } from "./auth";
-import { verificationStatus } from "./enums";
 import { candidateChanges, ingestionRuns } from "./provenance";
 import { legalOpportunities } from "./opportunities";
 import { lawSchools } from "./schools";
@@ -197,30 +195,4 @@ export const intakeDocuments = pgTable(
   ],
 );
 
-// ── Scholarships from their original providers ──────────────────────────────
-
-/**
- * An outside scholarship listed only after a reviewer read the provider's own page. The
- * evidence sentence and retrieval time are kept; unverified listings are not shown.
- */
-export const externalScholarships = pgTable(
-  "external_scholarships",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    slug: text("slug").notNull().unique(),
-    name: text("name").notNull(),
-    provider: text("provider").notNull(),
-    url: text("url").notNull(),
-    amountText: text("amount_text"),
-    eligibility: text("eligibility"),
-    deadline: date("deadline", { mode: "string" }),
-    deadlineText: text("deadline_text"),
-    evidenceExcerpt: text("evidence_excerpt"),
-    retrievedAt: timestamp("retrieved_at", { withTimezone: true }).notNull(),
-    verificationStatus: verificationStatus("verification_status").notNull().default("unverified"),
-    reviewedBy: text("reviewed_by"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [index("external_scholarships_status_idx").on(t.verificationStatus)],
-);
+// Outside scholarships (`external_scholarships`) live in ./scholarships.ts (drizzle/0031).

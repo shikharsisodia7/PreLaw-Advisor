@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { withUserScope } from "@/lib/db/user-scope";
 import { todayIn } from "@/lib/deadlines";
+import { alertCount } from "@/lib/notifications";
 import { notificationsFor } from "@/server/notifications";
 import { listApplications } from "@/server/workspace-queries";
 import type { SidebarState } from "@/components/layout/nav-data";
@@ -29,10 +30,13 @@ export async function workspaceProgress(userId: string): Promise<SidebarState> {
         documents: number;
         deadlines: number;
         lsat_scores: number;
+        gre_scores: number;
         lsat_target: boolean;
         journal: number;
         study_sessions: number;
         saved_opps: number;
+        saved_scholarships: number;
+        saved_resources: number;
         scenarios: number;
         activities: number;
       }>(
@@ -49,10 +53,13 @@ export async function workspaceProgress(userId: string): Promise<SidebarState> {
           (select count(*)::int from user_documents) as documents,
           (select count(*)::int from user_deadlines) as deadlines,
           (select count(*)::int from applicant_test_scores where test = 'lsat') as lsat_scores,
+          (select count(*)::int from applicant_test_scores where test = 'gre') as gre_scores,
           exists(select 1 from lsat_targets) as lsat_target,
           (select count(*)::int from lsat_journal_entries) as journal,
           (select count(*)::int from lsat_study_sessions) as study_sessions,
           (select count(*)::int from saved_opportunities) as saved_opps,
+          (select count(*)::int from saved_scholarships) as saved_scholarships,
+          (select count(*)::int from saved_resources) as saved_resources,
           (select count(*)::int from financial_scenarios) as scenarios,
           (select count(*)::int from applicant_activities) as activities`,
       )
@@ -64,7 +71,7 @@ export async function workspaceProgress(userId: string): Promise<SidebarState> {
   ]);
   const c = counts!;
   return {
-    alerts: notices.filter((n) => n.kind !== "status_change").length,
+    alerts: alertCount(notices),
     marks: {
       "/profile": profileMark(c),
       "/lsat/target": c.lsat_target ? "complete" : "empty",
@@ -77,9 +84,12 @@ export async function workspaceProgress(userId: string): Promise<SidebarState> {
       "/documents": c.documents,
       "/deadlines": c.deadlines,
       "/lsat/scores": c.lsat_scores,
+      "/lsat/gre": c.gre_scores,
       "/lsat/journal": c.journal,
       "/lsat/study": c.study_sessions,
       "/saved-opportunities": c.saved_opps,
+      "/saved-scholarships": c.saved_scholarships,
+      "/saved-resources": c.saved_resources,
       "/finances": c.scenarios,
       "/activities": c.activities,
     },

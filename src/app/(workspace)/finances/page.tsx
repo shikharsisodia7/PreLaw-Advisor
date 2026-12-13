@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit";
 import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
 import { WorkspaceHeader, WorkspaceSection } from "@/components/workspace/page-header";
+import { RelatedResources } from "@/components/resources/related-resources";
 
 export const metadata: Metadata = { title: "Financial planning" };
 export const dynamic = "force-dynamic";
@@ -152,6 +153,12 @@ export default async function FinancesPage({
       <WorkspaceSection id="assumptions" title="How the estimates work">
         <AssumptionsList heading={false} />
       </WorkspaceSection>
+
+      <RelatedResources
+        categories={["financial_aid", "scholarships"]}
+        title="Official financial aid resources"
+        limit={5}
+      />
     </div>
   );
 }

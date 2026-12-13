@@ -65,7 +65,10 @@ export type JobName =
   | "careers"
   | "opportunities"
   | "bar_jurisdictions"
-  | "interview_questions";
+  | "interview_questions"
+  | "scholarships"
+  | "resources"
+  | "bar_requirements";
 
 export async function startRun(
   db: Database,

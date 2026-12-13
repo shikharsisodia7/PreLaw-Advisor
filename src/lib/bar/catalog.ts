@@ -755,6 +755,46 @@ export const MPRE_LABELS: Record<MpreRequired, string> = {
 /** NextGen first-administration waves in date order, for filters. */
 export const NEXTGEN_WAVES = ["July 2026", "July 2027", "February 2028", "July 2028"] as const;
 
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/**
+ * Whether a jurisdiction's first NextGen UBE administration (a "Month YYYY" label from NCBE's
+ * decisions table) is already behind us or still an announced change. `today` is a date-only
+ * string. "passed" means only that the scheduled month is over, not that anyone verified the
+ * administration took place; unknown labels return null.
+ */
+export function nextgenTiming(
+  first: string | null,
+  today: string,
+): "passed" | "this_month" | "announced" | null {
+  const m = first ? /^([A-Z][a-z]+) (\d{4})$/.exec(first) : null;
+  const month = m ? MONTHS.indexOf(m[1]!) + 1 : 0;
+  if (!m || month === 0) return null;
+  const label = `${m[2]}-${String(month).padStart(2, "0")}`;
+  const now = today.slice(0, 7);
+  if (now > label) return "passed";
+  return now === label ? "this_month" : "announced";
+}
+
+export const NEXTGEN_TIMING_LABELS = {
+  passed: "Scheduled date has passed",
+  this_month: "Scheduled for this month",
+  announced: "Announced future change",
+} as const;
+
 export function findJurisdiction(code: string): BarJurisdiction | undefined {
   const c = code.toUpperCase();
   return BAR_JURISDICTIONS.find((x) => x.code === c);

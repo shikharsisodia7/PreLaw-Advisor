@@ -13,7 +13,7 @@
 - `proxy.ts` only redirects visitors who have no session cookie. **It is not the security boundary.**
 - Every protected page calls `requireUser()`. Every Server Action and route handler resolves the session itself. Admin pages and actions call `checkAdmin()` / `assertAdmin()` against `user_roles`.
 - **Row-level security** (see [database.md](database.md)): all private reads and writes run through `withUserScope(userId)`, which sets `app.user_id` and switches to the `prelaw_app_user` role for the transaction. Postgres policies restrict every private table to the owner's rows. Child rows must reference a parent owned by the same user.
-- **IDOR:** ids in URLs are validated as UUIDs, and lookups run under RLS. Another user's application or essay renders the 404 page, and another user's document download returns 403/404. Covered by `tests/integration/rls.test.ts`, `tests/integration/actions.test.ts` and `tests/e2e/security.spec.ts`.
+- **IDOR:** ids in URLs are validated as UUIDs, and lookups run under RLS. Another user's application, essay or essay print view renders the 404 page, another user's essay export (`/api/essays/[id]/export`) returns 404, and another user's document download returns 403/404. Covered by `tests/integration/rls.test.ts`, `tests/integration/actions.test.ts`, `tests/integration/portal.test.ts`, `tests/e2e/security.spec.ts` and `tests/e2e/portal.spec.ts`.
 
 ## Private documents (`src/lib/storage.ts`)
 
@@ -89,7 +89,10 @@ Atomic Postgres upsert counters (`rate_limits`) work across serverless instances
 - Student data is included only when the student ticks it for that question (highest official LSAT and GPA, LSAT history, saved opportunities, deadlines in the next 30 days), and always through `withUserScope`. Every record is labeled published, student-entered or calculated; the answer itself is labeled model-generated. Practice LSAT scores are never presented as official, and saved listings that are closed or past their deadline are marked CLOSED in the record text.
 - Without `AI_GATEWAY_API_KEY`/OIDC, or when the model call fails, the records are shown without generated text.
 - It is rate limited per user and is optional: the UI explains when it is not configured.
+- Prompt injection (`src/lib/advisor/guard.ts`): records and the question are sent inside fenced `<records>` and `<question>` blocks with delimiter tags and control characters removed, and the system prompt treats their contents as data. The model has no tools, so injected text cannot fetch or change anything.
+- Every generated answer is checked before it is shown. An admission chance, a best-school verdict, repeated instructions or a citation to a record that was not supplied withholds the answer; the student sees the verified records instead.
 
 ## Reporting
 
-This is a private repository. Report issues to the repository owner.
+The repository is public. Report a vulnerability privately to the repository owner through
+GitHub's "Report a vulnerability" (Security tab), not in a public issue or pull request.

@@ -30,6 +30,8 @@ export function listingFromForm(fd: FormData) {
     deadlineKind: s(fd, "deadlineKind"),
     deadline: s(fd, "deadline"),
     deadlineText: s(fd, "deadlineText"),
+    cycle: s(fd, "cycle"),
+    recurrence: s(fd, "recurrence") || "unknown",
     applicationUrl: s(fd, "applicationUrl"),
     sourceUrl: s(fd, "sourceUrl"),
     sourceId: s(fd, "sourceId"),

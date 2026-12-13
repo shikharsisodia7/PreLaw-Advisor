@@ -1,4 +1,5 @@
 import { barYears, loadBar, pickYear, withVerification } from "@/server/school";
+import { ScrollRegion } from "@/components/ui/table";
 import { SourceCitation } from "@/components/data/source";
 import { fmt, Val } from "@/components/data/value";
 import { StatTile } from "@/components/ui/card";
@@ -13,7 +14,7 @@ function signedPoints(diff: number): string {
 
 export async function BarTab({ school, sp }: Readonly<TabProps>) {
   const years = await barYears(school.id);
-  const year = await pickYear(years, sp.barYear);
+  const year = pickYear(years, sp.barYear);
   if (!year)
     return (
       <EmptyState title="No verified bar-passage data yet">
@@ -71,7 +72,10 @@ export async function BarTab({ school, sp }: Readonly<TabProps>) {
               takers. It gives context for the school&rsquo;s own rate.
             </Note>
             {d.jurisdictions.length ? (
-              <div className="border-border bg-surface relative mt-4 overflow-x-auto rounded-xl border">
+              <ScrollRegion
+                labelledBy="ft-h"
+                className="border-border bg-surface relative mt-4 overflow-x-auto rounded-xl border"
+              >
                 <table className="w-full min-w-[32rem] text-sm">
                   <caption className="sr-only">First-time results by jurisdiction</caption>
                   <thead className="bg-surface-muted text-fg-muted text-left text-xs">
@@ -124,7 +128,7 @@ export async function BarTab({ school, sp }: Readonly<TabProps>) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollRegion>
             ) : null}
           </>
         ) : (
@@ -165,7 +169,10 @@ export async function BarTab({ school, sp }: Readonly<TabProps>) {
       {firstHistory.length > 1 ? (
         <section aria-labelledby="hist-h">
           <SectionHeading id="hist-h">First-time passage history</SectionHeading>
-          <div className="border-border bg-surface relative overflow-x-auto rounded-xl border">
+          <ScrollRegion
+            labelledBy="hist-h"
+            className="border-border bg-surface relative overflow-x-auto rounded-xl border"
+          >
             <table className="w-full min-w-[26rem] text-sm">
               <caption className="sr-only">First-time pass rate by graduating class</caption>
               <thead className="bg-surface-muted text-fg-muted text-left text-xs">
@@ -200,7 +207,7 @@ export async function BarTab({ school, sp }: Readonly<TabProps>) {
                   ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </section>
       ) : null}
     </div>

@@ -17,6 +17,7 @@
  * error, never as evidence that data does not exist.
  */
 
+import { isLineTerminator } from "@/lib/linear-text";
 import { createHash, randomInt } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -183,13 +184,24 @@ function applyRobotsRule(group: RobotsGroup, field: string, value: string) {
   }
 }
 
+/**
+ * A robots.txt line without its comment: `line.replace(/#.*$/, "")`, which cuts at the first
+ * "#" after the last line terminator (a "." never crosses one).
+ */
+export function withoutComment(line: string): string {
+  let last = -1;
+  for (let i = 0; i < line.length; i++) if (isLineTerminator(line[i])) last = i;
+  const hash = line.indexOf("#", last + 1);
+  return hash < 0 ? line : line.slice(0, hash);
+}
+
 /** Parse robots.txt, returning the rules that apply to our agent (or `*`). */
 export function parseRobots(text: string, agentToken = "prelawadvisorbot"): RobotsRules {
   const groups: RobotsGroup[] = [];
   let current: RobotsGroup | null = null;
   let lastWasAgent = false;
   for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.replace(/#.*$/, "").trim();
+    const line = withoutComment(rawLine).trim();
     if (!line) continue;
     const idx = line.indexOf(":");
     if (idx < 0) continue;
@@ -207,12 +219,17 @@ export function parseRobots(text: string, agentToken = "prelawadvisorbot"): Robo
     lastWasAgent = false;
     if (current) applyRobotsRule(current, field, value);
   }
-  const specific = groups.find((g) => g.agents.some((a) => a !== "*" && agentToken.includes(a)));
-  const wildcard = groups.find((g) => g.agents.includes("*"));
-  const g = specific ?? wildcard;
-  return g
-    ? { allow: g.allow, disallow: g.disallow, crawlDelayMs: g.delay }
-    : { allow: [], disallow: [], crawlDelayMs: null };
+  // RFC 9309 §2.2.1: every group that names our agent applies, combined into one; only when
+  // none does, every `*` group applies, combined.
+  const specific = groups.filter((g) => g.agents.some((a) => a !== "*" && agentToken.includes(a)));
+  const chosen = specific.length ? specific : groups.filter((g) => g.agents.includes("*"));
+  if (!chosen.length) return { allow: [], disallow: [], crawlDelayMs: null };
+  const delays = chosen.map((g) => g.delay).filter((d): d is number => d !== null);
+  return {
+    allow: chosen.flatMap((g) => g.allow),
+    disallow: chosen.flatMap((g) => g.disallow),
+    crawlDelayMs: delays.length ? Math.max(...delays) : null,
+  };
 }
 
 function patternToRegex(pattern: string): RegExp {

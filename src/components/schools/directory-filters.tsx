@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { X } from "lucide-react";
 import { REGIONS, stateName } from "@/lib/geo";
+import { formatDateOnly } from "@/lib/deadlines";
 import type { directoryFacets, ExploreFilters } from "@/server/directory";
 import { filtersToParams } from "@/server/directory";
 import { Checkbox } from "@/components/ui/form";
@@ -23,7 +24,8 @@ type Key = keyof ExploreFilters;
 export const FILTER_GROUPS = {
   location: [["states"], ["region"]],
   institution: [["type"], ["status"]],
-  format: [["partTime"], ["fullTime"], ["distance"], ["greReported"], ["earlyDecision"]],
+  format: [["partTime"], ["fullTime"], ["distance"], ["greReported"]],
+  application: [["earlyDecision"], ["rolling"], ["deadlineFrom"], ["acceptsTest"], ["feeMax"]],
   admissions: [
     ["lsatMin", "lsatMax"],
     ["gpaMin", "gpaMax"],
@@ -32,6 +34,9 @@ export const FILTER_GROUPS = {
   enrollment: [
     ["classMin", "classMax"],
     ["jdMin", "jdMax"],
+    ["transfersInMin", "transfersInMax"],
+    ["pocPctMin", "pocPctMax"],
+    ["facultyMin", "facultyMax"],
   ],
   cost: [["tuitionMin", "tuitionMax"], ["grantsPctMin"]],
   outcomes: [["employmentPctMin"], ["barPassMin"]],
@@ -81,8 +86,16 @@ export function FilterPanel({
         </span>
       }
     >
-      <LiveForm method="get" action="/schools" className="px-4 pb-4 text-sm lg:px-0">
+      {/* Keyed by the applied state: uncontrolled inputs keep their old values across a
+          client-side navigation (a chip removed, a link followed) unless the form remounts. */}
+      <LiveForm
+        key={filtersToParams(filters, { sort, view })}
+        method="get"
+        action="/schools"
+        className="px-4 pb-4 text-sm lg:px-0"
+      >
         {filters.q ? <input type="hidden" name="q" value={filters.q} /> : null}
+        {filters.literal ? <input type="hidden" name="nl" value="0" /> : null}
         {sort !== "name" ? <input type="hidden" name="sort" value={sort} /> : null}
         {view === "map" ? <input type="hidden" name="view" value="map" /> : null}
 
@@ -165,16 +178,67 @@ export function FilterPanel({
               defaultChecked={!!filters.greReported}
               label={`Enrolled GRE-admitted students (${facets.gre})`}
             />
+            {filters.fullTime ? (
+              <Checkbox name="fullTime" value="1" defaultChecked label="Full-time program" />
+            ) : null}
+          </div>
+        </FilterSection>
+
+        <FilterSection
+          title="Deadlines, tests and fees"
+          applied={appliedIn(filters, "application")}
+        >
+          <div className="grid gap-2.5">
             <Checkbox
               name="earlyDecision"
               value="1"
               defaultChecked={!!filters.earlyDecision}
               label={`Early Decision, verified for ${facets.cycle} (${facets.edVerified})`}
             />
-            {filters.fullTime ? (
-              <Checkbox name="fullTime" value="1" defaultChecked label="Full-time program" />
-            ) : null}
+            <Checkbox
+              name="rolling"
+              value="1"
+              defaultChecked={!!filters.rolling}
+              label={`Rolling admission, no fixed deadline, verified for ${facets.cycle} (${facets.rolling})`}
+            />
           </div>
+          <div>
+            <FilterLabel htmlFor="f-deadline">Regular or final deadline on or after</FilterLabel>
+            <Input
+              id="f-deadline"
+              name="deadlineFrom"
+              type="date"
+              defaultValue={filters.deadlineFrom ?? ""}
+              className="min-w-0"
+            />
+          </div>
+          <div>
+            <FilterLabel htmlFor="f-test">Accepts this test instead of the LSAT</FilterLabel>
+            <Select id="f-test" name="acceptsTest" defaultValue={filters.acceptsTest ?? ""}>
+              <option value="">Any test policy</option>
+              <option value="gre">GRE ({facets.greAccepted})</option>
+              <option value="jd_next">JD-Next ({facets.jdNextAccepted})</option>
+            </Select>
+          </div>
+          <div>
+            <FilterLabel htmlFor="f-fee">Application fee, at most ($)</FilterLabel>
+            <Input
+              id="f-fee"
+              name="feeMax"
+              type="number"
+              min={0}
+              max={1000}
+              step="1"
+              defaultValue={filters.feeMax ?? ""}
+              placeholder="Any"
+              className="w-28"
+            />
+          </div>
+          <p className="t-meta">
+            Deadlines and test policies are verified from each school&rsquo;s own site for{" "}
+            {facets.cycle}. The application fee is the one reported to the ABA ({facets.feeReported}{" "}
+            schools); 0 means no fee.
+          </p>
         </FilterSection>
 
         <FilterSection title="Admissions figures" applied={appliedIn(filters, "admissions")}>
@@ -208,7 +272,7 @@ export function FilterPanel({
           <p className="t-meta">Published medians of the latest entering class.</p>
         </FilterSection>
 
-        <FilterSection title="Class size and enrollment" applied={appliedIn(filters, "enrollment")}>
+        <FilterSection title="Students and faculty" applied={appliedIn(filters, "enrollment")}>
           <Range
             legend="First-year class"
             minName="classMin"
@@ -227,7 +291,37 @@ export function FilterPanel({
             step="1"
             placeholder={["150", "1800"]}
           />
-          <p className="t-meta">From each school&rsquo;s latest ABA 509 disclosure.</p>
+          <Range
+            legend="Transfers in"
+            minName="transfersInMin"
+            maxName="transfersInMax"
+            min={filters.transfersInMin}
+            max={filters.transfersInMax}
+            step="1"
+            placeholder={["0", "100"]}
+          />
+          <Range
+            legend="J.D. students who are people of color (%)"
+            minName="pocPctMin"
+            maxName="pocPctMax"
+            min={filters.pocPctMin}
+            max={filters.pocPctMax}
+            step="1"
+            placeholder={["0", "100"]}
+          />
+          <Range
+            legend="Full-time faculty"
+            minName="facultyMin"
+            maxName="facultyMax"
+            min={filters.facultyMin}
+            max={filters.facultyMax}
+            step="1"
+            placeholder={["20", "150"]}
+          />
+          <p className="t-meta">
+            From each school&rsquo;s latest ABA 509 disclosure. People of color is the ABA&rsquo;s
+            own subtotal; the share of all J.D. students is PreLaw Advisor&rsquo;s arithmetic.
+          </p>
         </FilterSection>
 
         <FilterSection title="Cost and aid" applied={appliedIn(filters, "cost")}>
@@ -431,6 +525,22 @@ function basicChips(f: ExploreFilters): Chip[] {
   if (f.distance) chips.push({ label: "Distance J.D.", drop: ["distance"] });
   if (f.greReported) chips.push({ label: "Enrolled GRE-admitted students", drop: ["greReported"] });
   if (f.earlyDecision) chips.push({ label: "Early Decision", drop: ["earlyDecision"] });
+  if (f.rolling) chips.push({ label: "Rolling admission", drop: ["rolling"] });
+  if (f.deadlineFrom)
+    chips.push({
+      label: `Deadline on or after ${formatDateOnly(f.deadlineFrom, { short: true })}`,
+      drop: ["deadlineFrom"],
+    });
+  if (f.acceptsTest)
+    chips.push({
+      label: `Accepts the ${f.acceptsTest === "gre" ? "GRE" : "JD-Next"}`,
+      drop: ["acceptsTest"],
+    });
+  if (f.feeMax !== undefined)
+    chips.push({
+      label: f.feeMax === 0 ? "No application fee" : `Application fee ≤ $${f.feeMax}`,
+      drop: ["feeMax"],
+    });
   return chips;
 }
 
@@ -455,6 +565,9 @@ function rangeChips(f: ExploreFilters): Chip[] {
   range("Acceptance %", ["acceptanceMin", "acceptanceMax"]);
   range("Class size", ["classMin", "classMax"]);
   range("J.D. enrollment", ["jdMin", "jdMax"]);
+  range("Transfers in", ["transfersInMin", "transfersInMax"]);
+  range("People of color %", ["pocPctMin", "pocPctMax"]);
+  range("Full-time faculty", ["facultyMin", "facultyMax"]);
   if (f.barPassMin !== undefined)
     chips.push({ label: `Bar pass ≥ ${f.barPassMin}%`, drop: ["barPassMin"] });
   if (f.employmentPctMin !== undefined)

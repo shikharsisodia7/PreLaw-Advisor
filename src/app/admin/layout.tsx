@@ -5,8 +5,12 @@ import { PermissionDenied } from "@/components/ui/states";
 
 export const dynamic = "force-dynamic";
 
-/** Data reviewers (role `data_reviewer`) may review Experience Finder candidates only. */
-const REVIEWER_PAGES = ["/admin/opportunities", "/admin/opportunity-sources"];
+/** Data reviewers (role `data_reviewer`) may review Experience Finder and scholarship records only. */
+const REVIEWER_PAGES = [
+  "/admin/opportunities",
+  "/admin/opportunity-sources",
+  "/admin/scholarships",
+];
 
 /**
  * A layout is not a security boundary: every /admin page re-checks its own role on the server

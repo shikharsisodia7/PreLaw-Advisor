@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, lte, ne, or } from "drizzle-orm";
 import {
   legalOpportunities,
   opportunityCandidates,
@@ -506,6 +506,73 @@ export async function reverifyDue(
       failures,
       flagged,
       nextCheckDue: addDays(opts.today, recheckAfterDays(result, window)),
+    });
+  }
+  return summary;
+}
+
+// ── expire ──────────────────────────────────────────────────────────────────
+
+export type ExpireSummary = { due: number; expired: number; recurring: number };
+
+/**
+ * Close listings whose fixed deadline has passed (date-only: `deadline < today`; the deadline
+ * day itself is still open). Each one gets availability 'closed', `expired_at`, and an
+ * append-only 'expired' review action naming the deadline. Publication never changes: the page
+ * stays reachable and labelled, and a recurring program is then shown as between cycles.
+ * Idempotent: a listing already closed is not touched again. Safe to run daily from a scheduler.
+ */
+export async function expireListings(
+  db: Database,
+  opts: { today: string; dryRun?: boolean; log?: Log },
+): Promise<ExpireSummary> {
+  const log = opts.log ?? (() => undefined);
+  const due = await db
+    .select({
+      id: legalOpportunities.id,
+      slug: legalOpportunities.slug,
+      deadline: legalOpportunities.deadline,
+      cycle: legalOpportunities.cycle,
+      recurrence: legalOpportunities.recurrence,
+      availability: legalOpportunities.availability,
+    })
+    .from(legalOpportunities)
+    .where(
+      and(
+        eq(legalOpportunities.deadlineKind, "fixed"),
+        lt(legalOpportunities.deadline, opts.today),
+        ne(legalOpportunities.availability, "closed"),
+        ne(legalOpportunities.publicationStatus, "archived"),
+      ),
+    );
+  const summary: ExpireSummary = { due: due.length, expired: 0, recurring: 0 };
+  for (const o of due) {
+    const recurring = o.recurrence === "recurring";
+    log(`  · ${o.slug}: deadline ${o.deadline} passed${recurring ? " (recurring program)" : ""}`);
+    if (opts.dryRun) continue;
+    const cycle = o.cycle ? ` for ${o.cycle}` : "";
+    await db.transaction(async (tx) => {
+      const rows = await tx
+        .update(legalOpportunities)
+        .set({ availability: "closed", expiredAt: new Date(), updatedAt: new Date() })
+        .where(and(eq(legalOpportunities.id, o.id), ne(legalOpportunities.availability, "closed")))
+        .returning({ id: legalOpportunities.id });
+      if (!rows.length) return;
+      await tx.insert(opportunityReviewActions).values({
+        opportunityId: o.id,
+        actorId: null,
+        action: "expired",
+        fromStatus: o.availability,
+        toStatus: "closed",
+        note: `Automated expiration: the published deadline${cycle} (${o.deadline}) passed before ${opts.today}.${
+          recurring
+            ? " Recurring program: shown as between cycles until a person verifies the next one."
+            : ""
+        }`,
+        diff: { availability: { from: o.availability, to: "closed" }, deadline: o.deadline },
+      });
+      summary.expired++;
+      if (recurring) summary.recurring++;
     });
   }
   return summary;

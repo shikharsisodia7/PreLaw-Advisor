@@ -38,8 +38,8 @@ export function Wordmark({ className = "" }: Readonly<{ className?: string }>) {
   return (
     <span className={`inline-flex items-center gap-3 ${className}`}>
       <LogoMark size={56} className="!h-10 !w-10 sm:!h-12 sm:!w-12" />
-      <span className="text-[1.125rem] leading-none font-extrabold tracking-[-0.02em] sm:text-[1.375rem]">
-        PreLaw<span className="text-primary"> Advisor</span>
+      <span className="text-[1.125rem] leading-none font-extrabold tracking-[-0.02em] sm:text-[1.3125rem] xl:text-[1.25rem] 2xl:text-[1.375rem]">
+        PreLaw<span className="wordmark-accent"> Advisor</span>
       </span>
     </span>
   );

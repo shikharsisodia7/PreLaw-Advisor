@@ -5,6 +5,22 @@ import type { CareerSeed } from "../types";
 export const LITIGATION_CAREERS: CareerSeed[] = [
   attorney({
     slug: "prosecutor",
+    organizations: [
+      {
+        name: "National District Attorneys Association (NDAA)",
+        url: "https://www.ndaa.org/",
+        focus: "State and local prosecutors, with training and resources for prosecution offices.",
+        readOn: "2026-12-12",
+        pageTitle: "National District Attorneys Association | NDAA",
+      },
+      {
+        name: "Association of Prosecuting Attorneys",
+        url: "https://www.apainc.org/",
+        focus: "Prosecutors and prosecution teams, with training and technical assistance.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - Association of Prosecuting Attorneys",
+      },
+    ],
     title: "Prosecutor",
     family: "litigation",
     aliases: [
@@ -63,6 +79,31 @@ export const LITIGATION_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "public-defender",
+    organizations: [
+      {
+        name: "National Association for Public Defense (NAPD)",
+        url: "https://thenapd.org/",
+        focus: "Public defenders and others who work in public defense systems.",
+        readOn: "2026-12-12",
+        pageTitle: "NAPD",
+      },
+      {
+        name: "National Legal Aid & Defender Association (NLADA)",
+        url: "https://www.nlada.org/",
+        focus:
+          "Civil legal aid programs and public defense providers and the lawyers who work in them.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | National Legal Aid & Defender Association",
+      },
+      {
+        name: "National Association of Criminal Defense Lawyers (NACDL)",
+        url: "https://www.nacdl.org/",
+        focus:
+          "Private criminal defense lawyers, public defenders and others who defend people accused of crimes.",
+        readOn: "2026-12-12",
+        pageTitle: "National Association of Criminal Defense Lawyers",
+      },
+    ],
     title: "Public defender",
     family: "litigation",
     aliases: ["Assistant public defender", "Federal defender", "Indigent defense attorney"],
@@ -107,6 +148,16 @@ export const LITIGATION_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "criminal-defense-attorney",
+    organizations: [
+      {
+        name: "National Association of Criminal Defense Lawyers (NACDL)",
+        url: "https://www.nacdl.org/",
+        focus:
+          "Private criminal defense lawyers, public defenders and others who defend people accused of crimes.",
+        readOn: "2026-12-12",
+        pageTitle: "National Association of Criminal Defense Lawyers",
+      },
+    ],
     title: "Criminal defense attorney",
     family: "litigation",
     aliases: ["Criminal defense lawyer", "Defense attorney", "Criminal lawyer"],
@@ -152,6 +203,15 @@ export const LITIGATION_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "appellate-attorney",
+    organizations: [
+      {
+        name: "American Academy of Appellate Lawyers",
+        url: "https://www.appellateacademy.org/",
+        focus: "Experienced appellate lawyers; membership is by invitation.",
+        readOn: "2026-12-12",
+        pageTitle: "American Academy of Appellate Lawyers",
+      },
+    ],
     title: "Appellate attorney",
     family: "litigation",
     aliases: ["Appellate lawyer", "Appellate advocate", "Appeals attorney"],
@@ -203,6 +263,23 @@ export const LITIGATION_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "white-collar-attorney",
+    organizations: [
+      {
+        name: "National Association of Criminal Defense Lawyers (NACDL)",
+        url: "https://www.nacdl.org/",
+        focus:
+          "Private criminal defense lawyers, public defenders and others who defend people accused of crimes.",
+        readOn: "2026-12-12",
+        pageTitle: "National Association of Criminal Defense Lawyers",
+      },
+      {
+        name: "Association of Certified Fraud Examiners (ACFE)",
+        url: "https://www.acfe.com/",
+        focus: "Fraud examiners and investigators, with a professional certification.",
+        readOn: "2026-12-12",
+        pageTitle: "Association of Certified Fraud Examiners",
+      },
+    ],
     title: "White-collar defense and investigations attorney",
     family: "litigation",
     aliases: ["White-collar lawyer", "Investigations attorney", "Government investigations lawyer"],
@@ -254,6 +331,31 @@ export const LITIGATION_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "trial-attorney",
+    organizations: [
+      {
+        name: "American Association for Justice (AAJ)",
+        url: "https://www.justice.org/",
+        focus:
+          "Trial lawyers who represent people injured or harmed, mostly plaintiffs in civil cases.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | AAJ",
+      },
+      {
+        name: "DRI",
+        url: "https://www.dri.org/",
+        focus:
+          "Civil defense lawyers and in-house counsel who defend businesses and individuals in litigation.",
+        readOn: "2026-12-12",
+        pageTitle: "DRI | Association of Lawyers Defending Business",
+      },
+      {
+        name: "Federation of Defense & Corporate Counsel (FDCC)",
+        url: "https://www.thefederation.org/",
+        focus: "Civil defense lawyers, insurance counsel and corporate counsel.",
+        readOn: "2026-12-12",
+        pageTitle: "Home",
+      },
+    ],
     title: "Civil trial attorney",
     family: "litigation",
     aliases: ["Trial lawyer", "Civil litigator", "Courtroom attorney"],
@@ -304,6 +406,23 @@ export const LITIGATION_CAREERS: CareerSeed[] = [
   }),
   {
     slug: "arbitrator",
+    organizations: [
+      {
+        name: "Chartered Institute of Arbitrators (Ciarb)",
+        url: "https://www.ciarb.org/",
+        focus:
+          "Arbitrators, mediators and other dispute resolution practitioners, with professional qualifications.",
+        readOn: "2026-12-12",
+        pageTitle: "Ciarb | Home",
+      },
+      {
+        name: "National Academy of Distinguished Neutrals (NADN)",
+        url: "https://www.nadn.org/",
+        focus: "Attorney mediators and arbitrators who handle civil and commercial disputes.",
+        readOn: "2026-12-12",
+        pageTitle: "National Academy of Distinguished Neutrals",
+      },
+    ],
     title: "Arbitrator",
     family: "litigation",
     pathway: "jd_or_other",
@@ -364,6 +483,30 @@ export const LITIGATION_CAREERS: CareerSeed[] = [
   },
   {
     slug: "mediator",
+    organizations: [
+      {
+        name: "National Academy of Distinguished Neutrals (NADN)",
+        url: "https://www.nadn.org/",
+        focus: "Attorney mediators and arbitrators who handle civil and commercial disputes.",
+        readOn: "2026-12-12",
+        pageTitle: "National Academy of Distinguished Neutrals",
+      },
+      {
+        name: "International Mediation Institute (IMI)",
+        url: "https://imimediation.org/",
+        focus: "Mediators worldwide, with standards for mediator competency.",
+        readOn: "2026-12-12",
+        pageTitle: "The International Mediation Institute",
+      },
+      {
+        name: "Chartered Institute of Arbitrators (Ciarb)",
+        url: "https://www.ciarb.org/",
+        focus:
+          "Arbitrators, mediators and other dispute resolution practitioners, with professional qualifications.",
+        readOn: "2026-12-12",
+        pageTitle: "Ciarb | Home",
+      },
+    ],
     title: "Mediator",
     family: "litigation",
     pathway: "jd_or_other",

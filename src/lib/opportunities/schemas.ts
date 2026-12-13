@@ -9,6 +9,7 @@ import {
   DEADLINE_KINDS,
   EMPLOYER_TYPES,
   OPPORTUNITY_CATEGORIES,
+  RECURRENCES,
   SAVED_STATUSES,
   SOURCE_TYPES,
   TERMS,
@@ -98,6 +99,8 @@ export const listingInputSchema = z
     deadlineKind: z.enum(DEADLINE_KINDS),
     deadline: optDate,
     deadlineText: optText(300),
+    cycle: optText(60),
+    recurrence: z.enum(RECURRENCES).default("unknown"),
     applicationUrl: optHttpUrl("Application URL"),
     sourceUrl: httpUrl("Source URL"),
     sourceId: z
@@ -177,6 +180,10 @@ export const savedUpdateSchema = z.object({
   id: z.string().uuid(),
   status: z.enum(SAVED_STATUSES),
   notes: optText(2000),
+  /** The student's own target date (date-only). */
+  ownDeadline: optDate,
+  /** When the student applied (date-only). */
+  appliedOn: optDate,
 });
 
 export const manualCheckSchema = z.object({

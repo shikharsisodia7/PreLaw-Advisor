@@ -7,6 +7,7 @@ import {
   admissionsCycles,
   applications,
   essaySchoolLinks,
+  essayVersionComments,
   essayVersions,
   lawSchools,
   userEssays,
@@ -14,20 +15,37 @@ import {
 import { withUserScope } from "@/lib/db/user-scope";
 import { requireUser } from "@/lib/session";
 import { ESSAY_STATUSES, humanize, toneForStatus } from "@/lib/status";
-import { deleteEssay, saveEssay, setEssayApplicationLink } from "@/server/actions/workspace";
+import {
+  deleteEssay,
+  saveEssay,
+  setEssayApplicationLink,
+  setEssayCommentResolved,
+} from "@/server/actions/workspace";
+import { DEFAULT_TIME_ZONE } from "@/lib/deadlines";
 import { backWith, bool, str } from "@/server/forms";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { CompletionMark, Panel } from "@/components/ui/panel";
 import { FlashMessage } from "@/components/ui/flash";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
 import { EssayEditor } from "@/components/workspace/essay-editor";
+import { EssayCommentList } from "@/components/workspace/essay-comments";
 import { WorkspaceHeader } from "@/components/workspace/page-header";
 import { safeExternalUrl } from "@/components/data/source";
 import { ESSAY_KIND_LABELS, ESSAY_KINDS } from "@/lib/essays";
 
 export const metadata: Metadata = { title: "Essay" };
 export const dynamic = "force-dynamic";
+
+async function onResolveComment(fd: FormData) {
+  "use server";
+  const essayId = str(fd, "essayId");
+  const resolved = str(fd, "resolved") === "1";
+  const res = await setEssayCommentResolved({ id: str(fd, "id"), resolved });
+  const path = z.string().uuid().safeParse(essayId).success ? `/essays/${essayId}` : "/essays";
+  backWith(path, res, resolved ? "Comment resolved." : "Comment reopened.");
+}
 
 export default async function EssayPage({
   params,
@@ -44,7 +62,7 @@ export default async function EssayPage({
   const data = await withUserScope(user.id, async (tx) => {
     const essay = (await tx.select().from(userEssays).where(eq(userEssays.id, id)).limit(1))[0];
     if (!essay) return null;
-    const [versions, links, apps] = await Promise.all([
+    const [versions, links, apps, comments] = await Promise.all([
       tx
         .select()
         .from(essayVersions)
@@ -57,8 +75,23 @@ export default async function EssayPage({
         .innerJoin(lawSchools, eq(lawSchools.id, applications.lawSchoolId))
         .innerJoin(admissionsCycles, eq(admissionsCycles.id, applications.cycleId))
         .orderBy(asc(lawSchools.name)),
+      // Every advisor comment on this essay, including ones from advisors the student no
+      // longer shares with: the comments stay with the student.
+      tx
+        .select({
+          id: essayVersionComments.id,
+          body: essayVersionComments.body,
+          authorName: essayVersionComments.authorName,
+          createdAt: essayVersionComments.createdAt,
+          resolvedAt: essayVersionComments.resolvedAt,
+          versionNumber: essayVersions.versionNumber,
+        })
+        .from(essayVersionComments)
+        .innerJoin(essayVersions, eq(essayVersions.id, essayVersionComments.essayVersionId))
+        .where(eq(essayVersionComments.essayId, id))
+        .orderBy(desc(essayVersionComments.createdAt)),
     ]);
-    return { essay, versions, links, apps };
+    return { essay, versions, links, apps, comments };
   });
   if (!data) notFound();
   const { essay } = data;
@@ -106,6 +139,7 @@ export default async function EssayPage({
       ? essay.customKind
       : (ESSAY_KIND_LABELS[essay.kind] ?? "Essay");
   const applicationsWord = linked.size === 1 ? "application" : "applications";
+  const openComments = data.comments.filter((c) => !c.resolvedAt).length;
   return (
     <div className="space-y-7">
       <div>
@@ -119,6 +153,13 @@ export default async function EssayPage({
         <WorkspaceHeader
           section={essay.isMaster ? `Master · ${kindLabel}` : kindLabel}
           title={essay.title}
+          actions={
+            data.versions.length ? (
+              <ButtonLink href={`/essays/${essay.id}/print`} variant="secondary">
+                Print or export
+              </ButtonLink>
+            ) : null
+          }
           description={
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Badge tone={toneForStatus(essay.status)}>{humanize(essay.status)}</Badge>
@@ -167,6 +208,29 @@ export default async function EssayPage({
           content: v.content,
         }))}
       />
+      {data.comments.length ? (
+        <Panel
+          id="comments"
+          title="Advisor comments"
+          description={`${openComments} open of ${data.comments.length}. Each comment names the version it was made on. Comments stay here even if you stop sharing this essay.`}
+        >
+          <EssayCommentList
+            comments={data.comments}
+            latestVersion={data.versions[0]?.versionNumber ?? null}
+            tz={DEFAULT_TIME_ZONE}
+            actions={(c) => (
+              <form action={onResolveComment}>
+                <input type="hidden" name="id" value={c.id} />
+                <input type="hidden" name="essayId" value={essay.id} />
+                <input type="hidden" name="resolved" value={c.resolvedAt ? "0" : "1"} />
+                <SubmitButton size="sm" variant="secondary" pendingText="Saving…">
+                  {c.resolvedAt ? "Reopen" : "Mark resolved"}
+                </SubmitButton>
+              </form>
+            )}
+          />
+        </Panel>
+      ) : null}
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Panel
           id="assign"
@@ -307,8 +371,8 @@ export default async function EssayPage({
             Delete this essay
           </h2>
           <p className="t-meta mt-0.5">
-            Removes the essay, every saved version and its school assignments. This cannot be
-            undone.
+            Removes the essay, every saved version, the advisor comments on them and its school
+            assignments. This cannot be undone.
           </p>
         </div>
         <form action={onDelete}>

@@ -1,3 +1,5 @@
+import { asciiLower, isLineTerminator, isSpace, skipSpace, spaceRunStart } from "@/lib/linear-text";
+
 export const PARSER_VERSION_IDENTITY = "aba509-identity-v1";
 
 export type SchoolIdentity = {
@@ -227,13 +229,129 @@ function findCityLine(addressLines: string[]): { parsed: CityLine | null; index:
   return { parsed: null, index: -1 };
 }
 
+const PHONE = /^\(?\d{3}\)?[\s.-]*\d{3}[\s.-]\d{4}/;
+
+/**
+ * The phone number and the text after it, as `/^(PHONE)\s*(.*)$/.exec(line)` returns them in
+ * groups 1 and 2: null when the text after the number holds a line break past its leading space.
+ */
+export function phoneLineParts(line: string): [string, string] | null {
+  const m = PHONE.exec(line);
+  if (!m) return null;
+  const rest = skipSpace(line, m[0].length);
+  for (let i = rest; i < line.length; i++) if (isLineTerminator(line[i])) return null;
+  return [m[0], line.slice(rest)];
+}
+
+const ALNUM = /[a-z0-9]/i;
+const DOMAIN_CHAR = /[a-z0-9.-]/i;
+const LETTER = /[a-z]/i;
+const test1 = (re: RegExp, ch: string | undefined) => ch !== undefined && re.test(ch);
+
+/** End of `[a-z0-9][a-z0-9.-]*\.[a-z]{2,}` starting at `j` (the last dot that works), or -1. */
+function domainEnd(s: string, j: number, runEnd: number): number {
+  for (let d = runEnd - 1; d > j; d--) {
+    if (s[d] !== "." || !test1(LETTER, s[d + 1]) || !test1(LETTER, s[d + 2])) continue;
+    let k = d + 1;
+    while (test1(LETTER, s[k])) k++;
+    return k;
+  }
+  return -1;
+}
+
+/** End of the run of `[a-z0-9.-]` that starts at `i`. */
+function domainRunEnd(s: string, i: number): number {
+  while (test1(DOMAIN_CHAR, s[i])) i++;
+  return i;
+}
+
+/** Length of an "http://" or "https://" that the run ending at `end` closes, or 0. */
+function schemeBefore(s: string, end: number): number {
+  if (s.slice(end, end + 3) !== "://") return 0;
+  if (asciiLower(s.slice(Math.max(0, end - 5), end)) === "https") return 8;
+  return asciiLower(s.slice(Math.max(0, end - 4), end)) === "http" ? 7 : 0;
+}
+
+/**
+ * The first web address in `s`, exactly as
+ * `/((?:https?:\/\/)?[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/\S*)?)/i.exec(s)?.[1]` finds it.
+ * A start inside a run of domain characters reads the same dots as the run's first start, so
+ * each run is read once; a scheme can only start where a run ends in "http" or "https".
+ */
+export function websiteIn(s: string): string | undefined {
+  const withPath = (start: number, end: number) => {
+    if (s[end] === "/") end = skipNonSpace(s, end + 1);
+    return s.slice(start, end);
+  };
+  let i = 0;
+  while (i < s.length) {
+    if (!test1(DOMAIN_CHAR, s[i])) {
+      i++;
+      continue;
+    }
+    const runEnd = domainRunEnd(s, i);
+    let j = i;
+    while (j < runEnd && !test1(ALNUM, s[j])) j++;
+    const scheme = schemeBefore(s, runEnd);
+    const schemeStart = scheme ? runEnd + 3 - scheme : -1;
+    const bare = () => (j < runEnd ? domainEnd(s, j, runEnd) : -1);
+    const viaScheme = () => {
+      const d = runEnd + 3;
+      return scheme && test1(ALNUM, s[d]) ? domainEnd(s, d, domainRunEnd(s, d)) : -1;
+    };
+    if (j < schemeStart || schemeStart < 0) {
+      const end = bare();
+      if (end >= 0) return withPath(j, end);
+      if (schemeStart >= 0) {
+        const e2 = viaScheme();
+        if (e2 >= 0) return withPath(schemeStart, e2);
+      }
+    } else {
+      const e2 = viaScheme();
+      if (e2 >= 0) return withPath(schemeStart, e2);
+      const end = bare();
+      if (end >= 0) return withPath(j, end);
+    }
+    i = runEnd;
+  }
+  return undefined;
+}
+
+function skipNonSpace(s: string, i: number): number {
+  while (i < s.length && !isSpace(s[i])) i++;
+  return i;
+}
+
 /** Phone number and website printed on the phone line. */
 function parsePhoneLine(pl: string): { phone: string | null; websiteUrl: string | null } {
-  const pm = /^(\(?\d{3}\)?[\s.-]*\d{3}[\s.-]\d{4})\s*(.*)$/.exec(pl);
+  const pm = phoneLineParts(pl);
   if (!pm) return { phone: null, websiteUrl: null };
-  const rest = pm[2]!.trim();
-  const w = /((?:https?:\/\/)?[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/\S*)?)/i.exec(rest);
-  return { phone: pm[1]!.replace(/\s+/g, " "), websiteUrl: normalizeWebsite(w?.[1]) };
+  const rest = pm[1].trim();
+  return { phone: pm[0].replace(/\s+/g, " "), websiteUrl: normalizeWebsite(websiteIn(rest)) };
+}
+
+const TITLE_TAIL = /-\s+(\d{4})\s+Standard\s+509\s+Information\s+Report/iy;
+
+/**
+ * The report title at the start of the text: the school name, the year and where the title
+ * ends, as `/^\s*([\s\S]*?)\s+-\s+(\d{4})\s+Standard\s+509\s+Information\s+Report/i`
+ * reads them (groups 1 and 2, and the match length).
+ */
+export function reportTitle(text: string): { name: string; year: string; end: number } | null {
+  const lead = skipSpace(text, 0);
+  const tailAt = (d: number) => {
+    TITLE_TAIL.lastIndex = d;
+    const m = TITLE_TAIL.exec(text);
+    return m ? { year: m[1]!, end: TITLE_TAIL.lastIndex } : null;
+  };
+  for (let d = text.indexOf("-", lead + 1); d >= 0; d = text.indexOf("-", d + 1)) {
+    if (!isSpace(text[d - 1])) continue;
+    const tail = tailAt(d);
+    if (tail) return { name: text.slice(lead, spaceRunStart(text, d, lead)), ...tail };
+  }
+  // Only a title with an empty name is left: the space before it gives "\s+".
+  const tail = lead > 0 ? tailAt(lead) : null;
+  return tail ? { name: "", ...tail } : null;
 }
 
 function approvalYearOf(
@@ -250,14 +368,14 @@ function approvalYearOf(
  */
 export function parseIdentity(text: string): SchoolIdentity | null {
   // Long names wrap the title across lines, so match it on the raw text first.
-  const title = /^\s*([\s\S]*?)\s+-\s+(\d{4})\s+Standard\s+509\s+Information\s+Report/i.exec(text);
-  if (!title || title[1]!.length > 250) return null;
-  const officialName = title[1]!.replace(/\s+/g, " ").trim();
-  const reportYear = Number(title[2]);
+  const title = reportTitle(text);
+  if (!title || title.name.length > 250) return null;
+  const officialName = title.name.replace(/\s+/g, " ").trim();
+  const reportYear = Number(title.year);
   const lines = [
     `${officialName} - ${reportYear} Standard 509 Information Report`,
     ...text
-      .slice(title.index + title[0].length)
+      .slice(title.end)
       .split(/\r?\n/)
       .map((l) => l.replace(/\s+/g, " ").trim())
       .filter(Boolean),

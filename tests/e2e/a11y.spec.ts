@@ -29,6 +29,7 @@ const PUBLIC = [
   "/schools?area=immigration-law",
   "/report",
   "/schools?area=intellectual-property&programKind=clinic",
+  "/schools?tuitionMax=60000&acceptsTest=gre&rolling=1",
   `/schools/${SCHOOL}`,
   `/schools/${SCHOOL}?tab=admissions`,
   `/schools/${SCHOOL}?tab=requirements`,
@@ -75,7 +76,7 @@ for (const url of PUBLIC) {
 }
 
 test("accessible in dark mode", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await page.addInitScript(() => localStorage.setItem("pla-theme", "dark"));
   await page.emulateMedia({ colorScheme: "dark" });
   for (const url of ["/", "/schools", `/schools/${SCHOOL}`, "/areas-of-law/immigration-law"])
     await audit(page, url);
@@ -104,6 +105,7 @@ test("accessible: signed-in workspace", async ({ page }) => {
     "/lsat/study",
     "/lsat/target",
     "/lsat/schools",
+    "/lsat/gre",
     "/lsat/report",
     "/saved-opportunities",
     "/experience/suggest",

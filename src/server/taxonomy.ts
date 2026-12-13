@@ -141,10 +141,15 @@ export async function areasForSchool(lawSchoolId: string): Promise<AreaEvidence[
   return r.rows;
 }
 
-/** Evidence for a set of schools and one area (with its subareas), for directory results. */
+/**
+ * Evidence for a set of schools and one area (with its subareas), for directory results. With
+ * a program type, only evidence of that type is returned, matching the directory filter: a
+ * search for intellectual property clinics shows the clinic, not an IP certificate.
+ */
 export async function evidenceForSchools(
   schoolIds: string[],
   areaSlug: string,
+  programKind?: string,
 ): Promise<Map<string, AreaEvidence[]>> {
   const out = new Map<string, AreaEvidence[]>();
   if (!schoolIds.length) return out;
@@ -157,6 +162,7 @@ export async function evidenceForSchools(
     left join practice_areas p on p.id = a.parent_id
     join law_schools s on s.id = e.law_school_id
     where (a.slug = ${areaSlug} or p.slug = ${areaSlug})
+      ${programKind ? sql`and e.relationship_type = ${programKind}` : sql``}
       and e.law_school_id in (${sql.join(
         schoolIds.map((id) => sql`${id}::uuid`),
         sql`, `,

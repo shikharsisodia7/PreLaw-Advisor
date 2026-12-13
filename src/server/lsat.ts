@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import {
   applicantTestScores,
   lsatJournalEntries,
@@ -11,7 +11,7 @@ import {
 } from "@/db/schema";
 import { withUserScope, type UserTx } from "@/lib/db/user-scope";
 import { sortAttempts, type StatAttempt } from "@/lib/lsat/stats";
-import { num } from "@/lib/lsat/schools";
+import { num, type Percentiles } from "@/lib/lsat/schools";
 
 /*
  * LSAT Center loaders. Every read goes through withUserScope, so row-level security limits it
@@ -270,4 +270,95 @@ export function loadOverview(userId: string, today: string) {
       })
       .from(lsatJournalEntries),
   }));
+}
+
+/**
+ * The student's official GRE and JD-Next rows, newest first. Each test is shown as its own kind;
+ * neither is mixed into LSAT statistics or charts. The MPRE is not an admissions test and is
+ * never included.
+ */
+export function loadOtherAdmissionsTests(userId: string) {
+  return withUserScope(userId, (tx) =>
+    tx
+      .select()
+      .from(applicantTestScores)
+      .where(
+        and(
+          inArray(applicantTestScores.test, ["gre", "jd_next"]),
+          eq(applicantTestScores.attemptKind, "official"),
+        ),
+      )
+      .orderBy(
+        sql`${applicantTestScores.testDate} desc nulls last`,
+        desc(applicantTestScores.createdAt),
+      ),
+  );
+}
+
+export type GreSchoolRow = {
+  savedId: string;
+  slug: string;
+  name: string;
+  status: string;
+  reportYear: number | null;
+  greEnrollees: number | null;
+  verbal: Percentiles;
+  quant: Percentiles;
+  writing: Percentiles;
+};
+
+/**
+ * Each saved school's latest verified ABA 509 admissions row for the whole entering class, with
+ * its published GRE percentiles. A school that reported no GRE figures has nulls, which pages
+ * render as "Not reported".
+ */
+export function loadSavedSchoolGrePercentiles(userId: string): Promise<GreSchoolRow[]> {
+  return withUserScope(userId, async (tx) => {
+    const res = await tx.execute<{
+      saved_id: string;
+      slug: string;
+      name: string;
+      status: string;
+      report_year: number | null;
+      gre_enrollees: number | null;
+      gre_verbal_25: number | null;
+      gre_verbal_50: number | null;
+      gre_verbal_75: number | null;
+      gre_quant_25: number | null;
+      gre_quant_50: number | null;
+      gre_quant_75: number | null;
+      gre_writing_25: string | null;
+      gre_writing_50: string | null;
+      gre_writing_75: string | null;
+    }>(sql`
+      select s.id as saved_id, l.slug, l.name, s.status::text as status, a.report_year,
+             a.gre_enrollees, a.gre_verbal_25, a.gre_verbal_50, a.gre_verbal_75,
+             a.gre_quant_25, a.gre_quant_50, a.gre_quant_75,
+             a.gre_writing_25, a.gre_writing_50, a.gre_writing_75
+      from ${savedSchools} s
+      join law_schools l on l.id = s.law_school_id
+      left join lateral (
+        select * from admissions_statistics x
+        where x.law_school_id = s.law_school_id and x.cohort = 'all'
+          and x.verification_status = 'verified'
+        order by x.report_year desc
+        limit 1
+      ) a on true
+      order by l.name`);
+    return res.rows.map((r) => ({
+      savedId: r.saved_id,
+      slug: r.slug,
+      name: r.name,
+      status: r.status,
+      reportYear: num(r.report_year),
+      greEnrollees: num(r.gre_enrollees),
+      verbal: { p25: num(r.gre_verbal_25), p50: num(r.gre_verbal_50), p75: num(r.gre_verbal_75) },
+      quant: { p25: num(r.gre_quant_25), p50: num(r.gre_quant_50), p75: num(r.gre_quant_75) },
+      writing: {
+        p25: num(r.gre_writing_25),
+        p50: num(r.gre_writing_50),
+        p75: num(r.gre_writing_75),
+      },
+    }));
+  });
 }

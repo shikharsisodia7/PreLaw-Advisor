@@ -2,7 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signUp } from "./helpers";
+import { SCHOOL, signInShared, signUp } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -85,7 +85,22 @@ test("an applicant can run a full application workflow", async ({ page }) => {
 
   // Cost comparison uses the recorded offer
   await page.goto("/costs");
-  await expect(page.getByRole("table")).toContainText("$25,000");
+  await expect(
+    page.getByRole("table", { name: "Estimated costs at schools that admitted you" }),
+  ).toContainText("$25,000");
+  // The school bills by the credit: no annual figure until the student enters credits per year.
+  const comparison = page.getByRole("table", {
+    name: "Estimated costs at schools that admitted you",
+  });
+  await expect(comparison).toContainText("Not reported");
+  await expect(comparison).toContainText("$2,260 per credit");
+  await page.getByLabel("Credits per year (per-credit schools)").fill("30");
+  await page.getByRole("button", { name: "Update" }).click();
+  await expect(page).toHaveURL(/credits=30/);
+  await expect(comparison).toContainText(
+    "Calculated from your assumption: $2,260 × 30 credits = $67,800, plus $990 published fees",
+  );
+  await expect(comparison).toContainText("$2,260 per credit");
 
   // Private document upload + download
   await page.goto("/documents");
@@ -94,10 +109,10 @@ test("an applicant can run a full application workflow", async ({ page }) => {
   await page.getByLabel("File").setInputFiles(pdf);
   await page.getByLabel("Title").fill("Résumé v1");
   await page.getByRole("button", { name: "Upload document" }).click();
-  await expect(page.getByRole("link", { name: "Résumé v1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Résumé v1", exact: true })).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("link", { name: "Résumé v1" }).click(),
+    page.getByRole("link", { name: "Résumé v1", exact: true }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/);
 
@@ -109,7 +124,10 @@ test("an applicant can run a full application workflow", async ({ page }) => {
 });
 
 test("the profile keeps majors, areas of interest and career settings apart", async ({ page }) => {
-  await signUp(page, "taxonomy");
+  // Uses the shared account (every value below is set, not toggled, so reruns are safe) to keep
+  // a full run under the production sign-up limit of 10 per hour.
+  await signInShared(page, "taxonomy");
+  await page.goto("/profile");
 
   // A listed field is chosen from the suggestions and keeps its code.
   const primary = page.getByRole("combobox", { name: "Primary major" });
@@ -142,7 +160,7 @@ test("the profile keeps majors, areas of interest and career settings apart", as
 });
 
 test("spoofed file types are rejected", async ({ page }) => {
-  await signUp(page, "upload");
+  await signInShared(page, "upload");
   await page.goto("/documents");
   const fake = path.join(os.tmpdir(), `fake-${Date.now()}.pdf`);
   fs.writeFileSync(fake, "MZ this is not a pdf");
@@ -153,9 +171,13 @@ test("spoofed file types are rejected", async ({ page }) => {
 });
 
 test("the advisor answers from cited records about saved schools", async ({ page }) => {
-  await signUp(page, "advisor");
+  // The shared account may already have saved the school in another test.
+  await signInShared(page, "advisor");
   await page.goto(`/schools/${SCHOOL}`);
-  await page.getByRole("button", { name: /^Save Santa Clara/ }).click();
+  const saveOrSaved = page.getByRole("button", { name: /^(Save Santa Clara|Saved)/ }).first();
+  await expect(saveOrSaved).toBeVisible();
+  const save = page.getByRole("button", { name: /^Save Santa Clara/ });
+  if (await save.count()) await save.first().click();
   await expect(page.getByRole("button", { name: /^Saved/ }).first()).toBeVisible();
   await page.goto("/advisor");
   await page.getByRole("checkbox", { name: /Santa Clara/ }).check();

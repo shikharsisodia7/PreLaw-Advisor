@@ -9,7 +9,7 @@ export type Answer = typeof userInterviewAnswers.$inferSelect;
 
 /** Active bank questions (public table), in bank order. */
 export async function listQuestions(): Promise<Question[]> {
-  return getDb()
+  return await getDb()
     .select()
     .from(interviewQuestions)
     .where(eq(interviewQuestions.status, "active"))

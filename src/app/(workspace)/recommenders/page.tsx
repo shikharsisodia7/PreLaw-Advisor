@@ -1,13 +1,34 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, gte, isNull } from "drizzle-orm";
 import { Trash2 } from "lucide-react";
-import { applications, lawSchools, recommenders, recommendationTracking } from "@/db/schema";
+import {
+  admissionsCycles,
+  applications,
+  lawSchools,
+  recommenders,
+  recommendationTracking,
+  userDeadlines,
+} from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
 import { formatDateOnly, relativeLabel, todayIn, urgency } from "@/lib/deadlines";
 import { requireUser } from "@/lib/session";
-import { humanize, RECOMMENDATION_STATUSES, toneForStatus } from "@/lib/status";
-import { deleteRecommender, saveRecommender } from "@/server/actions/workspace";
+import { letterRequirementText, lettersNeeded, type LetterRequirement } from "@/lib/letters";
+import {
+  humanize,
+  LETTER_SCHOOL_LABELS,
+  LETTER_SCHOOL_STATUSES,
+  RECOMMENDATION_STATUSES,
+  toneForStatus,
+  type LetterSchoolStatus,
+} from "@/lib/status";
+import {
+  assignRecommender,
+  deleteRecommender,
+  saveRecommender,
+  setLetterSchoolStatus,
+} from "@/server/actions/workspace";
+import { verifiedLetterRequirements } from "@/server/letter-requirements";
 import { backWith, str } from "@/server/forms";
 import { Badge } from "@/components/ui/badge";
 import { FlashMessage } from "@/components/ui/flash";
@@ -59,6 +80,159 @@ async function onSave(fd: FormData) {
 async function onDelete(fd: FormData) {
   "use server";
   backWith("/recommenders", await deleteRecommender(str(fd, "id")), "Recommender removed.");
+}
+
+async function onLetterStatus(fd: FormData) {
+  "use server";
+  backWith(
+    "/recommenders#by-school",
+    await setLetterSchoolStatus({
+      recommenderId: str(fd, "recommenderId"),
+      applicationId: str(fd, "applicationId"),
+      schoolStatus: str(fd, "schoolStatus") as LetterSchoolStatus,
+    }),
+    "Letter status updated.",
+  );
+}
+
+async function onAssign(fd: FormData) {
+  "use server";
+  backWith(
+    "/recommenders#by-school",
+    await assignRecommender({
+      recommenderId: str(fd, "recommenderId"),
+      applicationId: str(fd, "applicationId"),
+      assigned: str(fd, "assigned") !== "0",
+    }),
+    "Recommenders updated.",
+  );
+}
+
+type SchoolApp = {
+  id: string;
+  lawSchoolId: string;
+  cycleId: string;
+  school: string;
+  cycle: string;
+};
+type Assignment = { rec: string; app: string; school: string; schoolStatus: LetterSchoolStatus };
+
+/** One school: what it publishes about letters, the next date, and each assigned letter. */
+function SchoolLetters({
+  app,
+  requirement,
+  next,
+  assigned,
+  recs,
+  today,
+}: Readonly<{
+  app: SchoolApp;
+  requirement: LetterRequirement | undefined;
+  next: { date: string; title: string } | undefined;
+  assigned: Assignment[];
+  recs: Rec[];
+  today: string;
+}>) {
+  const needed = lettersNeeded(requirement);
+  const text = letterRequirementText(requirement);
+  const unassigned = recs.filter((r) => !assigned.some((a) => a.rec === r.id));
+  return (
+    <li className="space-y-3 px-5 py-4 sm:px-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className="font-bold">
+          <Link href={`/applications/${app.id}#recommendations`} className="hover:underline">
+            {app.school}
+          </Link>{" "}
+          <span className="t-meta font-normal">{app.cycle.replace("-", "–")}</span>
+        </h3>
+        <span className="t-meta">
+          {next ? (
+            <>
+              Next deadline:{" "}
+              <span className="num text-fg font-semibold">
+                {formatDateOnly(next.date, { short: true })}
+              </span>{" "}
+              ({relativeLabel(next.date, today)}, {next.title})
+            </>
+          ) : (
+            <>
+              No open deadline added.{" "}
+              <Link href={`/applications/${app.id}#status`} className="link">
+                Import or add one
+              </Link>
+            </>
+          )}
+        </span>
+      </div>
+      <p className="text-[0.9375rem]">
+        <span className="font-semibold">School requirement: </span>
+        {text ?? <span className="text-fg-muted">Not reported</span>}
+        {requirement?.preferredRecommenders ? ` · ${requirement.preferredRecommenders}` : ""}
+        {needed !== null ? (
+          <span className="t-meta ml-2">
+            {assigned.length} of {needed} assigned
+          </span>
+        ) : (
+          <span className="t-meta ml-2">{assigned.length} assigned</span>
+        )}
+      </p>
+      {assigned.length ? (
+        <ul className="divide-border border-border divide-y border-y">
+          {assigned.map((a) => {
+            const r = recs.find((x) => x.id === a.rec);
+            if (!r) return null;
+            const label = `Letter status for ${r.name} at ${app.school}`;
+            return (
+              <li key={a.rec} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <span className="min-w-0">
+                  <span className="font-semibold">{r.name}</span>{" "}
+                  <Badge tone={toneForStatus(r.status)}>{humanize(r.status)}</Badge>
+                </span>
+                <form action={onLetterStatus} className="flex items-center gap-2">
+                  <input type="hidden" name="recommenderId" value={r.id} />
+                  <input type="hidden" name="applicationId" value={app.id} />
+                  <Select
+                    name="schoolStatus"
+                    defaultValue={a.schoolStatus}
+                    aria-label={label}
+                    className="h-9 w-56 text-sm"
+                  >
+                    {LETTER_SCHOOL_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {LETTER_SCHOOL_LABELS[st]}
+                      </option>
+                    ))}
+                  </Select>
+                  <SubmitButton variant="secondary" size="sm" pendingText="…">
+                    Set<span className="sr-only"> {label}</span>
+                  </SubmitButton>
+                </form>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {unassigned.length ? (
+        <form action={onAssign} className="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="applicationId" value={app.id} />
+          <Select
+            name="recommenderId"
+            aria-label={`Assign a recommender to ${app.school}`}
+            className="h-9 w-56 text-sm"
+          >
+            {unassigned.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </Select>
+          <SubmitButton variant="ghost" size="sm" pendingText="…">
+            Assign<span className="sr-only"> to {app.school}</span>
+          </SubmitButton>
+        </form>
+      ) : null}
+    </li>
+  );
 }
 
 function RecForm({
@@ -306,19 +480,43 @@ export default async function RecommendersPage({
   const sp = await searchParams;
   const user = await requireUser("/recommenders");
   const today = todayIn();
-  const { recs, assignments } = await withUserScope(user.id, async (tx) => ({
+  const { recs, assignments, apps, deadlines } = await withUserScope(user.id, async (tx) => ({
     recs: await tx.select().from(recommenders).orderBy(asc(recommenders.name)),
     assignments: await tx
       .select({
         rec: recommendationTracking.recommenderId,
         app: applications.id,
         school: lawSchools.name,
+        schoolStatus: recommendationTracking.schoolStatus,
       })
       .from(recommendationTracking)
       .innerJoin(applications, eq(applications.id, recommendationTracking.applicationId))
       .innerJoin(lawSchools, eq(lawSchools.id, applications.lawSchoolId))
       .orderBy(asc(lawSchools.name)),
+    apps: await tx
+      .select({
+        id: applications.id,
+        lawSchoolId: applications.lawSchoolId,
+        cycleId: applications.cycleId,
+        school: lawSchools.name,
+        cycle: admissionsCycles.label,
+      })
+      .from(applications)
+      .innerJoin(lawSchools, eq(lawSchools.id, applications.lawSchoolId))
+      .innerJoin(admissionsCycles, eq(admissionsCycles.id, applications.cycleId))
+      .orderBy(asc(lawSchools.name)),
+    deadlines: await tx
+      .select({
+        app: userDeadlines.applicationId,
+        date: userDeadlines.dueDate,
+        title: userDeadlines.title,
+      })
+      .from(userDeadlines)
+      .where(and(isNull(userDeadlines.completedAt), gte(userDeadlines.dueDate, today)))
+      .orderBy(asc(userDeadlines.dueDate)),
   }));
+  const requirements = await verifiedLetterRequirements(apps);
+  const nextDeadline = (appId: string) => deadlines.find((d) => d.app === appId);
   const editing = sp.edit ? (recs.find((r) => r.id === sp.edit) ?? null) : null;
 
   const count = (s: string) => recs.filter((r) => r.status === s).length;
@@ -384,8 +582,9 @@ export default async function RecommendersPage({
               </tbody>
             </DataTable>
             <p className="t-meta">
-              Assign a recommender to a school from that school&rsquo;s application record.
-              Follow-up dates also appear in your notifications.
+              Assign a recommender to a school under &ldquo;Letters by school&rdquo; below or from
+              that school&rsquo;s application record. Target and follow-up dates appear in your
+              notifications and on the calendar.
             </p>
           </section>
         </>
@@ -395,6 +594,29 @@ export default async function RecommendersPage({
           the schools that will receive their letter from that school&rsquo;s application record.
         </EmptyState>
       )}
+
+      {apps.length ? (
+        <Panel
+          id="by-school"
+          title="Letters by school"
+          description="Each school's published letter requirement (verified against the school's own site), your next deadline there, and where each assigned letter stands. LSAC assigns letters to schools; record what your LSAC account shows."
+          flush
+        >
+          <ul className="divide-border divide-y">
+            {apps.map((a) => (
+              <SchoolLetters
+                key={a.id}
+                app={a}
+                requirement={requirements.get(`${a.lawSchoolId}|${a.cycleId}`)}
+                next={nextDeadline(a.id)}
+                assigned={assignments.filter((x) => x.app === a.id)}
+                recs={recs}
+                today={today}
+              />
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
 
       <Panel
         id="add-recommender"

@@ -8,10 +8,8 @@ import { adminAuditLog, ingestionJobRequests, lawSchools } from "@/db/schema";
 import { JOB_REQUEST_JOBS } from "@/db/schema/pilot";
 import { getDb } from "@/lib/db/client";
 import { assertAdmin } from "@/lib/session";
+import { PER_SCHOOL_JOBS as PER_SCHOOL } from "@/ingest/job-queue";
 import { safeRedirectPath } from "@/lib/safe-redirect";
-
-/** Jobs that take a school filter; the others always run over every school. */
-const PER_SCHOOL = new Set(["aba509", "employment", "bar", "admissions", "programs", "area-links"]);
 
 const requestSchema = z.object({
   job: z.enum(JOB_REQUEST_JOBS),
@@ -47,8 +45,9 @@ async function admin(path: string) {
 }
 
 /**
- * Queue a data job from the console. It runs later on a trusted machine (`npm run data:queue`),
- * never inside this request. Duplicate queued requests for the same job and school are refused.
+ * Queue a data job from the console. It is only a request: the scheduled "Data jobs" workflow or
+ * an operator runs it later with `npm run data:queue` (src/ingest/job-queue.ts), never inside
+ * this request. Duplicate queued requests for the same job and school are refused.
  */
 export async function requestDataJob(fd: FormData): Promise<void> {
   const returnTo = safeRedirectPath(str(fd, "returnTo"), "/admin/jobs");
@@ -96,7 +95,9 @@ export async function requestDataJob(fd: FormData): Promise<void> {
     details: { job: d.job, school: d.school || null, args, reason: d.reason || null },
   });
   revalidatePath("/admin/jobs");
-  back(returnTo, { ok: "Queued. It runs the next time `npm run data:queue` is run." });
+  back(returnTo, {
+    ok: "Queued. It runs when the scheduled Data jobs workflow or an operator next runs npm run data:queue.",
+  });
 }
 
 export async function cancelDataJob(fd: FormData): Promise<void> {

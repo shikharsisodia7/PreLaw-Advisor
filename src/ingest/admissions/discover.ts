@@ -4,6 +4,8 @@
  * third-party sites are never treated as official sources.
  */
 
+import { findAnchors, replaceTags } from "@/lib/linear-text";
+
 export function registrableDomain(host: string): string {
   const parts = host
     .toLowerCase()
@@ -31,8 +33,44 @@ const POSITIVE: [RegExp, number][] = [
   [/requirement|instructions|how[-\s]to[-\s]apply/i, 3],
   [/prospective|future[-\s]students/i, 1],
 ];
-const NEGATIVE =
-  /(llm|ll\.m|lll?\.?m|graduate|master|m\.?s\.?l|msl|jsd|s\.?j\.?d|certificate|online|undergrad|transfer|visiting|mls|m\.?l\.?s|news|event|calendar|alumni|giving|donat|faculty|library|career|clinic|staff|login|mailto:|tel:|\.pdf$)/i;
+const NEGATIVE = new RegExp(
+  "(" +
+    [
+      "llm",
+      String.raw`ll\.m`,
+      String.raw`lll?\.?m`,
+      "graduate",
+      "master",
+      String.raw`m\.?s\.?l`,
+      "msl",
+      "jsd",
+      String.raw`s\.?j\.?d`,
+      "certificate",
+      "online",
+      "undergrad",
+      "transfer",
+      "visiting",
+      "mls",
+      String.raw`m\.?l\.?s`,
+      "news",
+      "event",
+      "calendar",
+      "alumni",
+      "giving",
+      "donat",
+      "faculty",
+      "library",
+      "career",
+      "clinic",
+      "staff",
+      "login",
+      "mailto:",
+      "tel:",
+      String.raw`\.pdf$`,
+    ].join("|") +
+    ")",
+  "i",
+);
 
 export type LinkCandidate = { url: string; text: string; score: number };
 
@@ -62,15 +100,9 @@ function admissionsScore(hay: string): number | null {
 /** Extract and score links that look like J.D. admissions pages. */
 export function scoreLinks(html: string, baseUrl: string): LinkCandidate[] {
   const out = new Map<string, LinkCandidate>();
-  const re = /<a\b[^>]*href\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html))) {
-    const hrefRaw = m[2]!.trim();
-    const text = m[3]!
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 120);
+  for (const a of findAnchors(html)) {
+    const hrefRaw = a.href.trim();
+    const text = replaceTags(a.inner, " ").replace(/\s+/g, " ").trim().slice(0, 120);
     const url = resolveSameSiteLink(hrefRaw, baseUrl);
     if (!url) continue;
     const key = url.toString();

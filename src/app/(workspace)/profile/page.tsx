@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import { Trash2 } from "lucide-react";
 import {
   admissionsCycles,
+  applicantInstitutions,
   applicantPracticeInterests,
   applicantProfileMajors,
   applicantProfiles,
@@ -14,11 +15,20 @@ import { getDb } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
 import { currentCycle } from "@/lib/cycles";
 import { formatDateOnly } from "@/lib/deadlines";
+import { isAdmissionsTest, testLabel } from "@/lib/lsat/official";
+import { JD_NEXT_SCALE, JD_NEXT_SCALE_TEXT } from "@/lib/lsat/jd-next";
 import { REGIONS, STATES } from "@/lib/geo";
 import { requireUser } from "@/lib/session";
 import { CAREER_SETTINGS, FORMAT_PREFERENCES } from "@/lib/taxonomy/career-settings";
 import type { MajorKind } from "@/lib/taxonomy/profile";
 import { addTestScore, deleteTestScore, saveProfile } from "@/server/actions/workspace";
+import {
+  addInstitution,
+  deleteInstitution,
+  setTranscriptStatus,
+} from "@/server/actions/institutions";
+import { TRANSCRIPT_LABELS, TRANSCRIPT_STATUSES } from "@/lib/status";
+import { monthYear } from "@/lib/activities/categories";
 import { backWith, bool, list, str } from "@/server/forms";
 import { groupAreas, listAreas } from "@/server/taxonomy";
 import { FlashMessage } from "@/components/ui/flash";
@@ -128,7 +138,7 @@ function profileSections(
       ),
       detail: officialScores.length
         ? `${officialScores.length} official ${entryNoun}`
-        : "LSAT or GRE, completed or planned",
+        : "LSAT, GRE or JD-Next, completed or planned",
     },
     {
       id: "prefs",
@@ -167,7 +177,7 @@ function scoreText(s: TestScore) {
     return s.attemptStatus === "cancelled" ? "score cancelled" : s.attemptStatus;
   }
   if (s.test === "lsat") return s.lsatScore ?? "—";
-  if (s.test === "mpre") return s.mpreScore ?? "—";
+  if (s.test === "jd_next") return s.jdNextScore ?? "—";
   const verbal = s.greVerbal ?? "—";
   const quant = s.greQuant ?? "—";
   const writing = s.greWriting ?? "—";
@@ -208,11 +218,17 @@ async function onSave(fd: FormData) {
   backWith("/profile", res, "Profile saved.");
 }
 
+function scoreTest(v: string): "lsat" | "gre" | "jd_next" {
+  if (v === "gre" || v === "jd_next") return v;
+  return "lsat";
+}
+
 async function onAddScore(fd: FormData) {
   "use server";
   const res = await addTestScore({
-    test: str(fd, "test") === "gre" ? "gre" : "lsat",
+    test: scoreTest(str(fd, "test")),
     lsatScore: str(fd, "lsatScore"),
+    jdNextScore: str(fd, "jdNextScore"),
     greVerbal: str(fd, "greVerbal"),
     greQuant: str(fd, "greQuant"),
     greWriting: str(fd, "greWriting"),
@@ -227,6 +243,136 @@ async function onDeleteScore(fd: FormData) {
   backWith("/profile", await deleteTestScore(str(fd, "id")), "Score removed.");
 }
 
+async function onAddInstitution(fd: FormData) {
+  "use server";
+  backWith(
+    "/profile#institutions",
+    await addInstitution({
+      name: str(fd, "instName"),
+      location: str(fd, "instLocation"),
+      degree: str(fd, "instDegree"),
+      startDate: str(fd, "instStart"),
+      endDate: str(fd, "instEnd"),
+      transcriptStatus: (str(fd, "instTranscript") ||
+        "not_requested") as (typeof TRANSCRIPT_STATUSES)[number],
+    }),
+    "Institution added.",
+  );
+}
+
+async function onTranscript(fd: FormData) {
+  "use server";
+  backWith(
+    "/profile#institutions",
+    await setTranscriptStatus({
+      id: str(fd, "id"),
+      status: str(fd, "status") as (typeof TRANSCRIPT_STATUSES)[number],
+    }),
+    "Transcript status updated.",
+  );
+}
+
+async function onDeleteInstitution(fd: FormData) {
+  "use server";
+  backWith("/profile#institutions", await deleteInstitution(str(fd, "id")), "Institution removed.");
+}
+
+type Institution = typeof applicantInstitutions.$inferSelect;
+
+function institutionDates(i: Institution): string {
+  const start = i.startDate ? monthYear(i.startDate) : "";
+  const end = i.endDate ? monthYear(i.endDate) : "";
+  if (start && end) return `${start} – ${end}`;
+  return start || end || "Dates not entered";
+}
+
+/** Every college attended, each with the transcript status the student records for LSAC CAS. */
+function InstitutionsSection({ rows }: Readonly<{ rows: Institution[] }>) {
+  return (
+    <Section
+      id="institutions"
+      title="Colleges and universities attended"
+      state={rows.length ? "complete" : "empty"}
+      description="LSAC's Credential Assembly Service asks for a transcript from every institution where you earned credit, including transfer, summer and study-abroad credit. Track each one here; PreLaw Advisor cannot see your LSAC account, so update the status yourself. These save on their own."
+    >
+      {rows.length ? (
+        <ul className="divide-border border-border mb-6 divide-y border-y">
+          {rows.map((i) => (
+            <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+              <div className="min-w-0 flex-1 basis-56">
+                <p className="font-semibold">{i.name}</p>
+                <p className="t-meta">
+                  {[i.degree, i.location, institutionDates(i)].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+              <form action={onTranscript} className="flex items-center gap-2">
+                <input type="hidden" name="id" value={i.id} />
+                <label className="sr-only" htmlFor={`tr-${i.id}`}>
+                  Transcript status for {i.name}
+                </label>
+                <Select
+                  id={`tr-${i.id}`}
+                  name="status"
+                  defaultValue={i.transcriptStatus}
+                  className="h-9 w-60 text-sm"
+                >
+                  {TRANSCRIPT_STATUSES.map((t) => (
+                    <option key={t} value={t}>
+                      {TRANSCRIPT_LABELS[t]}
+                    </option>
+                  ))}
+                </Select>
+                <SubmitButton variant="secondary" size="sm" pendingText="…">
+                  Set<span className="sr-only"> transcript status for {i.name}</span>
+                </SubmitButton>
+              </form>
+              <form action={onDeleteInstitution}>
+                <input type="hidden" name="id" value={i.id} />
+                <button
+                  type="submit"
+                  className="text-fg-muted hover:text-danger hover:bg-danger-soft rounded p-1.5"
+                  aria-label={`Remove ${i.name}`}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden />
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <form action={onAddInstitution} className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+        <Field label="Institution" htmlFor="instName" required>
+          <Input id="instName" name="instName" required maxLength={200} autoComplete="off" />
+        </Field>
+        <Field label="Location" htmlFor="instLocation">
+          <Input id="instLocation" name="instLocation" maxLength={200} />
+        </Field>
+        <Field label="Degree or credit" htmlFor="instDegree" hint="e.g. B.A., transfer credit">
+          <Input id="instDegree" name="instDegree" maxLength={200} />
+        </Field>
+        <Field label="Transcript" htmlFor="instTranscript">
+          <Select id="instTranscript" name="instTranscript" defaultValue="not_requested">
+            {TRANSCRIPT_STATUSES.map((t) => (
+              <option key={t} value={t}>
+                {TRANSCRIPT_LABELS[t]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Started" htmlFor="instStart">
+          <Input id="instStart" name="instStart" type="date" />
+        </Field>
+        <Field label="Ended" htmlFor="instEnd" hint="Leave empty if you still attend">
+          <Input id="instEnd" name="instEnd" type="date" />
+        </Field>
+        <div className="sm:col-span-2">
+          <SubmitButton variant="secondary">Add institution</SubmitButton>
+        </div>
+      </form>
+    </Section>
+  );
+}
+
 export default async function ProfilePage({
   searchParams,
 }: Readonly<{
@@ -234,9 +380,16 @@ export default async function ProfilePage({
 }>) {
   const sp = await searchParams;
   const user = await requireUser("/profile");
-  const [{ profile, scores, majors, interests }, areas] = await Promise.all([
+  const [{ profile, scores, majors, interests, institutions }, areas] = await Promise.all([
     withUserScope(user.id, async (tx) => ({
       profile: (await tx.select().from(applicantProfiles).limit(1))[0] ?? null,
+      institutions: await tx
+        .select()
+        .from(applicantInstitutions)
+        .orderBy(
+          sql`${applicantInstitutions.startDate} asc nulls last`,
+          asc(applicantInstitutions.createdAt),
+        ),
       scores: await tx
         .select()
         .from(applicantTestScores)
@@ -281,15 +434,18 @@ export default async function ProfilePage({
   const chosen = new Set(interests);
   const chosenAreas = areas.filter((a) => chosen.has(a.id));
 
-  const officialScores = scores.filter((s) => s.attemptKind === "official");
-  const otherLsat = scores.length - officialScores.length;
+  // The MPRE shares the scores table but is a bar-admission exam, not an admissions test.
+  const admissionsScores = scores.filter((s) => isAdmissionsTest(s.test));
+  const mpreCount = scores.length - admissionsScores.length;
+  const officialScores = admissionsScores.filter((s) => s.attemptKind === "official");
+  const otherLsat = admissionsScores.length - officialScores.length;
   const has = (arr: string[] | undefined, v: string) => (arr ?? []).includes(v);
   const major = (kind: MajorKind, position: number) =>
     majors.find((m) => m.kind === kind && m.position === position);
 
   const sections = profileSections(
     profile,
-    scores,
+    admissionsScores,
     officialScores,
     majors.length,
     interests.length,
@@ -413,7 +569,11 @@ export default async function ProfilePage({
           }
         >
           <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-            <Field label="Undergraduate institution" htmlFor="undergraduateInstitution">
+            <Field
+              label="Undergraduate institution"
+              htmlFor="undergraduateInstitution"
+              hint="Where you earn your bachelor's degree. List every school you attended under Colleges and universities attended."
+            >
               <Input
                 id="undergraduateInstitution"
                 name="undergraduateInstitution"
@@ -508,8 +668,8 @@ export default async function ProfilePage({
           description={
             <>
               Your highest official, completed LSAT is used for school comparisons; practice scores
-              never are. GRE scores are never converted to LSAT equivalents. Scores are saved as
-              soon as you add them.{" "}
+              never are. GRE and JD-Next scores are each kept on their own scale and never converted
+              to LSAT equivalents. Scores are saved as soon as you add them.{" "}
               <Link href="/lsat" className="link">
                 Open the LSAT Center
               </Link>{" "}
@@ -527,6 +687,15 @@ export default async function ProfilePage({
               and not listed here.
             </p>
           ) : null}
+          {mpreCount ? (
+            <p className="text-fg-muted mb-3 text-sm">
+              {mpreCount} MPRE {mpreCount === 1 ? "attempt is" : "attempts are"} kept in{" "}
+              <Link href="/bar-planning" className="link">
+                Bar planning
+              </Link>
+              . The MPRE is part of bar admission, not a law school admissions test.
+            </p>
+          ) : null}
           {officialScores.length ? (
             <ul className="divide-border border-border mb-5 divide-y rounded-lg border">
               {officialScores.map((s) => (
@@ -535,7 +704,7 @@ export default async function ProfilePage({
                   className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
                 >
                   <span>
-                    <strong className="font-semibold">{s.test.toUpperCase()}</strong>{" "}
+                    <strong className="font-semibold">{testLabel(s.test)}</strong>{" "}
                     <span className="num">{scoreText(s)}</span>
                     {s.testDate ? (
                       <span className="text-fg-muted">
@@ -549,7 +718,7 @@ export default async function ProfilePage({
                     form={`del-score-${s.id}`}
                     formNoValidate
                     className="text-fg-muted hover:text-danger hover:bg-danger-soft rounded p-1.5"
-                    aria-label={`Remove ${s.test.toUpperCase()} score`}
+                    aria-label={`Remove ${testLabel(s.test)} score`}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden />
                   </button>
@@ -561,11 +730,12 @@ export default async function ProfilePage({
           )}
           <div className="bg-surface-muted border-border rounded-lg border p-4">
             <p className="mb-3 text-sm font-semibold">Add a score or planned test</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Field label="Test" htmlFor="test">
                 <Select id="test" name="test" form="score-form">
                   <option value="lsat">LSAT</option>
                   <option value="gre">GRE</option>
+                  <option value="jd_next">JD-Next</option>
                 </Select>
               </Field>
               <Field label="LSAT" htmlFor="lsatScore">
@@ -606,6 +776,17 @@ export default async function ProfilePage({
                   min={0}
                   max={6}
                   step={0.5}
+                  form="score-form"
+                />
+              </Field>
+              <Field label="JD-Next" htmlFor="jdNextScore" hint={JD_NEXT_SCALE_TEXT}>
+                <Input
+                  id="jdNextScore"
+                  name="jdNextScore"
+                  type="number"
+                  min={JD_NEXT_SCALE.min}
+                  max={JD_NEXT_SCALE.max}
+                  step={JD_NEXT_SCALE.step}
                   form="score-form"
                 />
               </Field>
@@ -805,6 +986,8 @@ export default async function ProfilePage({
           <SubmitButton size="lg">Save profile</SubmitButton>
         </div>
       </form>
+
+      <InstitutionsSection rows={institutions} />
 
       {/* Score forms: their controls live in the Test scores section above (see `form=`). */}
       <form id="score-form" action={onAddScore} hidden />

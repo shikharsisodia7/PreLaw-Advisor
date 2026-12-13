@@ -35,6 +35,7 @@ export default async function WorldPage({
   return (
     <div className="pb-20">
       <PageMasthead
+        tone="slate"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "World" }]}
         eyebrow="Explore"
         title="Law schools around the world"

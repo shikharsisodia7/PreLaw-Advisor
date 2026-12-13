@@ -5,6 +5,23 @@ import type { CareerSeed } from "../types";
 export const ACADEMIC_CAREERS: CareerSeed[] = [
   {
     slug: "law-professor",
+    organizations: [
+      {
+        name: "Association of American Law Schools (AALS)",
+        url: "https://www.aals.org/",
+        focus:
+          "Member law schools and their faculty; runs the annual meeting and the faculty recruitment process.",
+        readOn: "2026-12-12",
+        pageTitle: "Association of American Law Schools",
+      },
+      {
+        name: "Law and Society Association",
+        url: "https://www.lawandsociety.org/",
+        focus: "Scholars from many disciplines who study law and legal institutions in society.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | Law & Society Association | For Sociolegal Scholars",
+      },
+    ],
     title: "Law professor",
     family: "academic",
     pathway: "jd_or_other",
@@ -62,6 +79,23 @@ export const ACADEMIC_CAREERS: CareerSeed[] = [
   },
   {
     slug: "academic-legal-researcher",
+    organizations: [
+      {
+        name: "Law and Society Association",
+        url: "https://www.lawandsociety.org/",
+        focus: "Scholars from many disciplines who study law and legal institutions in society.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | Law & Society Association | For Sociolegal Scholars",
+      },
+      {
+        name: "Association of American Law Schools (AALS)",
+        url: "https://www.aals.org/",
+        focus:
+          "Member law schools and their faculty; runs the annual meeting and the faculty recruitment process.",
+        readOn: "2026-12-12",
+        pageTitle: "Association of American Law Schools",
+      },
+    ],
     title: "Academic legal researcher",
     family: "academic",
     pathway: "jd_or_other",

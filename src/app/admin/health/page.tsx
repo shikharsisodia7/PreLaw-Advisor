@@ -71,6 +71,11 @@ export default async function HealthPage({
         id="cov"
         title="Coverage by dimension"
         description="The target is no unresolved schools, not a value in every field. Choose a dimension to list the schools that still need it."
+        action={
+          <Link href="/admin/unresolved" className="link text-sm">
+            Why each unresolved record is missing
+          </Link>
+        }
       >
         <div className="border-border relative overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[36rem] text-sm">

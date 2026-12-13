@@ -8,6 +8,7 @@ npm run data:aba509       [-- --year 2025 | --years 2017-2025  --school <code|na
 npm run data:employment   [-- --year 2025 | --years 2011-2025]
 npm run data:bar          [-- --year 2026 | --years 2018-2026]
 npm run data:admissions   [-- --school <slug> --state CA --limit 20 --dry-run --force-refresh --skip-crawl]
+npm run data:admissions -- --contacts-only            # admissions email + financial aid page only
 npm run data:practice-areas                      # publish the area-of-law catalog and program types
 npm run data:majors       [-- --file <CIPCode2020.csv> --dry-run]
 npm run data:programs     [-- --school <slug> --state CA --kind clinic --limit 20 --dry-run --force-refresh]
@@ -47,6 +48,16 @@ One school failing never aborts a batch. The failure is recorded in `ingestion_e
 5. **Removal.** A verified program not seen for 120 days produces a removal candidate. Programs are marked `removed`, never deleted.
 
 Parser version: `programs-generic-v3`. The HTML is parsed as data. Scripts, styles, forms and iframes are removed before reading, and nothing from a page is executed or rendered.
+
+## Admissions email and financial aid page (`src/ingest/admissions/contacts.ts`)
+
+The admissions crawl also reads two school-level contact details into review. `--contacts-only` runs just this stage: no ABA stage, no requirement or deadline proposals, no coverage-state refresh and no change to the recorded admissions page.
+
+1. **Email.** Addresses are read from `mailto:` links and page text on the school's own admissions pages, with the words around them. When those pages print none, one admissions contact page linked from them is read. An address is proposed only when it is on the school's own registrable domain and tied to admissions (by its name, such as `lawadmissions@`, or the words around it), or when it is on another domain and the page states it as the admissions contact. Addresses of other offices or programs (LL.M., financial aid, registrar…) and named people's addresses are refused. Addresses a site hides from automated readers (Cloudflare email protection, scripts) are not decoded.
+2. **Financial aid page.** Same-site links whose path or text name financial aid are scored from the homepage and the admissions pages. The best is read, and it is proposed only when it is an HTML page on the school's site whose title or main heading names financial aid, and not only for undergraduate or LL.M. students.
+3. **Queue.** Both are `law_schools` field candidates (`admissionsEmail`, `financialAidUrl`) that fail `crawled_value_requires_admin_review`, with the page snapshot and the page's own words as evidence. The profile shows a value only with the approved revision's source page and date, and "Not reported" otherwise. A replayed decision is applied only when the re-read page still shows the email, or is still a financial aid page.
+
+Parser version: `admissions-contacts-v1`.
 
 ## Area-of-law links (`src/lib/taxonomy/area-match.ts`)
 
@@ -170,9 +181,48 @@ requirements and deadlines). Only HTTP 404/410 counts as broken (`broken_source_
 401/403/429, robots.txt refusal or timeout is "could not check" (`source_link_blocked`,
 `source_link_unreachable`). Nothing is unpublished automatically.
 
+## Scheduled refresh
+
+`.github/workflows/data-refresh.yml` runs every Monday at 14:00 UTC and on demand (Actions → Data
+refresh → Run workflow). It runs the current-cycle admissions crawl, re-verifies published
+opportunities, checks official links, then runs `data:verify` and the coverage report, which is
+kept as a workflow artifact for 90 days. The annual ABA datasets (509, employment, bar passage)
+run only when "annual" is ticked on a manual run.
+
+Nothing is published by the schedule: crawled requirements and changed values become candidate
+changes in the review queue, and link problems become data-health issues. The ABA Council list
+(`data:schools`) is not scheduled because that page sits behind a bot challenge; run it by hand.
+
+The workflow does nothing until the site owner adds the repository secret `PRELAW_DATABASE_URL`
+(the production database URL, ideally a role limited to the ingestion tables). Each run then
+writes to that database, so add the secret only once you want the schedule live.
+
 ## Admin-requested jobs (`npm run data:queue`)
 
 Admins queue jobs from **Admin > Data jobs** or a school's data-health page
-(`ingestion_job_requests`). The CLI claims requests one at a time (`FOR UPDATE SKIP LOCKED`), runs
-the same job code with the stored arguments (school, year, re-fetch), and records the run id and
-outcome. Web requests never run ingestion.
+(`ingestion_job_requests`). A queued job is only a request: web requests never run ingestion.
+
+**Who runs it.** `.github/workflows/data-jobs.yml` runs `npm run data:queue` every six hours
+(and on demand) once the repository secret `PRELAW_DATABASE_URL` is set. Without the secret the
+workflow does nothing and requests stay queued until an operator runs
+`PRELAW_ENV_FILE=.env.neon-prod npm run data:queue` on a trusted machine. The Data jobs page shows
+when a runner last picked up a request, so a stalled queue is visible.
+
+**How** (`src/ingest/job-queue.ts`):
+
+- Each request is claimed with `UPDATE … WHERE id = (SELECT … FOR UPDATE SKIP LOCKED)`, moving it
+  `queued → running` in one statement, so concurrent runners never take the same row.
+- Only the school slug (for per-school jobs), a four-digit `year` (ABA jobs) and `force-refresh`
+  (admissions, programs) are passed from the stored arguments; anything else is dropped.
+- The run ids the job started are captured directly (not guessed by time). The request ends
+  `succeeded`, or `failed` with the error text when the job throws or its run failed; the last
+  run id is linked. One failing request does not stop the others, and the CLI exits non-zero so
+  the workflow run shows the failure.
+- Finishing is conditional on the row still being `running`. A request still `running` after
+  12 hours (`STALE_AFTER_HOURS`; CI stops a job after 3) is marked `failed` with the reason
+  "The runner stopped without recording a result" the next time the runner starts.
+- A queued `coverage` job rewrites the coverage files on the machine that runs it; on CI that
+  checkout is discarded, so run it by hand when the committed report should change.
+
+Covered by `tests/integration/job-queue.test.ts` (order, argument filtering, failures recorded,
+three concurrent runners, stale recovery, admin-only queueing) and `tests/unit/role-guards.test.ts`.

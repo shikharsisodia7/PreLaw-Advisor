@@ -29,6 +29,8 @@
   /* Fields */
   --field: #a32035;
   --on-field: #ffffff;
+  --footer: #1f1f1f;
+  --footer-strip: #141414;
   --field-accent: #f1e7cc;
   --pill: #a32035;
   --on-pill: #ffffff;
@@ -60,13 +62,25 @@
   --warning-soft: #fbf1d9;
   --danger: #a5211a;
   --danger-soft: #fbe9e7;
+  --on-danger: #ffffff;
   --info: #35505f;
   --info-soft: #e6ebef;
   --focus: #862633;
   --shadow: 0 1px 2px rgb(31 31 31 / 0.06), 0 4px 14px rgb(31 31 31 / 0.07);
-  /* Utility bar above the navigation bar. */
-  --utility: #862633;
-  --on-utility: #ffffff;
+  /* Utility bar above the navigation bar: a light Adobe field, so red is not the only color. */
+  --utility: #f1e7cc;
+  --on-utility: #252525;
+  --utility-border: #d8c9a3;
+  /* Deep slate field (from Stone): the journey panel and the directory mastheads. */
+  --slate-field: #2b3e4b;
+  --on-slate-field: #ffffff;
+  /* Sunrise on slate passes AA (6.1:1); never Sunrise text on white. */
+  --slate-accent: #ffb600;
+  /* Sand field for the Prepare mastheads. */
+  --sand-field: #f1e7cc;
+  --on-sand-field: #252525;
+  /* Scrim over hero photography: keeps white type above 7:1 on the text side. */
+  --hero-scrim: 24 20 20;
   /* Tile-map and chart shades, from few to many. Each has its own text color. */
   --tile-0: #f5f3f0;
   --tile-0-fg: #565656;
@@ -80,6 +94,10 @@
   --tile-4-fg: #ffffff;
   --tile-5: #56101b;
   --tile-5-fg: #ffffff;
+  /* A printed page shown on screen (the résumé preview): white paper in both themes. */
+  --paper: #ffffff;
+  --on-paper: #1f1f1f;
+  --paper-rule: #9a9a9a;
   color-scheme: light;
 }
 
@@ -91,6 +109,8 @@
   --on-primary: #1b0a0d;
   --field: #56101b;
   --on-field: #ffffff;
+  --footer: #161414;
+  --footer-strip: #0e0d0d;
   --field-accent: #f1e7cc;
   --pill: #ee8e9b;
   --on-pill: #1b0a0d;
@@ -111,7 +131,8 @@
   --fg: #f3efea;
   --fg-muted: #b8b0aa;
   --border: #36302e;
-  --border-strong: #6b625d;
+  /* Control borders need 3:1 against every surface (WCAG 1.4.11): 3.6:1 on surface-muted. */
+  --border-strong: #7d746e;
   --rule: #f3efea;
   --success: #74d19b;
   --success-soft: #12291d;
@@ -119,12 +140,21 @@
   --warning-soft: #2e2410;
   --danger: #ff9385;
   --danger-soft: #331613;
+  /* Dark ink on the light danger fill (white on it is 2.2:1). */
+  --on-danger: #1b0a0d;
   --info: #a9bccb;
   --info-soft: #1c252c;
   --focus: #a9bccb;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 20px rgb(0 0 0 / 0.4);
-  --utility: #3b1b21;
-  --on-utility: #ffffff;
+  --utility: #2a2520;
+  --on-utility: #f3efea;
+  --utility-border: #4a4238;
+  --slate-field: #1f2d37;
+  --on-slate-field: #ffffff;
+  --slate-accent: #ffc533;
+  --sand-field: #2a2520;
+  --on-sand-field: #f3efea;
+  --hero-scrim: 10 8 8;
   --band: #121010;
   --tile-0: #231f1f;
   --tile-0-fg: #b8b0aa;
@@ -142,6 +172,8 @@
 }
 
 @theme inline {
+  --color-footer: var(--footer);
+  --color-footer-strip: var(--footer-strip);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
@@ -149,6 +181,12 @@
   --color-band-warm: var(--band-warm);
   --color-utility: var(--utility);
   --color-on-utility: var(--on-utility);
+  --color-utility-border: var(--utility-border);
+  --color-slate-field: var(--slate-field);
+  --color-on-slate-field: var(--on-slate-field);
+  --color-slate-accent: var(--slate-accent);
+  --color-sand-field: var(--sand-field);
+  --color-on-sand-field: var(--on-sand-field);
   --color-ink: var(--ink);
   --color-fog: var(--fog);
   --color-adobe: var(--adobe);
@@ -177,6 +215,10 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-on-danger: var(--on-danger);
+  --color-paper: var(--paper);
+  --color-on-paper: var(--on-paper);
+  --color-paper-rule: var(--paper-rule);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -344,6 +386,16 @@
     padding-inline: 2rem; /* NOSONAR: Tailwind v4 nested @utility syntax */
   }
 }
+/* The header spans a wider measure than page content, as portal headers do. */
+@utility header-x {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 96rem;
+  padding-inline: 1.25rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.75rem; /* NOSONAR: Tailwind v4 nested @utility syntax */
+  }
+}
 @utility section-y {
   padding-block: clamp(3rem, 2rem + 4vw, 5.5rem);
 }
@@ -501,6 +553,7 @@
   body > footer,
   nav[aria-label="Portal sections"],
   nav[aria-label="Workspace"],
+  nav[aria-label="Advisor Portal"],
   .no-print {
     display: none !important;
   }
@@ -512,5 +565,208 @@
     border: 0 !important;
     padding: 0 !important;
     box-shadow: none !important;
+  }
+}
+
+/*
+ * Site header. The utility bar is a light Adobe field; the navigation bar is white, or, on pages
+ * that open with a photograph, transparent with white type until the page scrolls.
+ */
+.site-header {
+  --nav-accent: var(--primary);
+}
+.site-header .utility-bar {
+  background: var(--utility);
+  color: var(--on-utility);
+  border-bottom: 1px solid var(--utility-border);
+}
+.site-header .nav-row {
+  background: var(--bg);
+  color: var(--fg);
+  border-bottom: 1px solid var(--border);
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+.site-header[data-overlay] {
+  --nav-accent: #ffffff;
+}
+.site-header[data-overlay] .nav-row {
+  background: transparent;
+  color: #ffffff;
+  border-bottom-color: transparent;
+}
+.wordmark-accent {
+  color: var(--primary);
+}
+.site-header[data-overlay] .wordmark-accent {
+  color: #ffffff;
+}
+.nav-item {
+  color: inherit;
+}
+.nav-item:hover {
+  box-shadow: inset 0 -2px 0 currentColor;
+}
+.nav-item[aria-current="page"],
+.nav-item[data-current],
+.nav-item[aria-expanded="true"] {
+  box-shadow: inset 0 -4px 0 var(--nav-accent);
+}
+.nav-item[aria-current="page"],
+.nav-item[data-current] {
+  font-weight: 700;
+}
+.nav-pill-outline {
+  border: 2px solid var(--fg);
+  color: var(--fg);
+  background: transparent;
+}
+.nav-pill-outline:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+.nav-pill-solid {
+  border: 2px solid var(--pill);
+  background: var(--pill);
+  color: var(--on-pill);
+}
+.nav-pill-solid:hover {
+  border-color: var(--primary-strong);
+  background: var(--primary-strong);
+}
+.dark .nav-pill-solid:hover {
+  color: var(--bg);
+}
+.nav-icon-button {
+  color: inherit;
+}
+.nav-icon-button:hover {
+  background: var(--band);
+}
+.site-header[data-overlay] .nav-pill-outline {
+  border-color: #ffffff;
+  color: #ffffff;
+}
+.site-header[data-overlay] .nav-pill-outline:hover,
+.site-header[data-overlay] .nav-pill-solid {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #1f1f1f;
+}
+.site-header[data-overlay] .nav-pill-solid:hover {
+  background: rgb(255 255 255 / 0.88);
+}
+.site-header[data-overlay] .nav-icon-button:hover,
+.site-header[data-overlay] .nav-row button[aria-pressed]:hover {
+  background: rgb(255 255 255 / 0.16);
+}
+.utility-item {
+  color: var(--on-utility);
+}
+.utility-item:hover,
+.utility-item[aria-expanded="true"] {
+  background: rgb(37 37 37 / 0.08);
+}
+.dark .utility-item:hover,
+.dark .utility-item[aria-expanded="true"] {
+  background: rgb(255 255 255 / 0.1);
+}
+.site-search-input {
+  border-color: var(--on-utility);
+}
+.site-search-input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+/*
+ * Photographic hero. The section slides under the transparent navigation bar (4.5rem); a scrim
+ * on the text side keeps white type above 7:1 whatever the photograph does.
+ */
+.photo-hero {
+  position: relative;
+  isolation: isolate;
+  margin-top: -4.5rem;
+  padding-top: 4.5rem;
+  background: rgb(var(--hero-scrim));
+  color: #ffffff;
+}
+.photo-hero__image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.photo-hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(var(--hero-scrim) / 0.9) 0%,
+      rgb(var(--hero-scrim) / 0.78) 34%,
+      rgb(var(--hero-scrim) / 0.2) 62%,
+      rgb(var(--hero-scrim) / 0) 78%
+    ),
+    linear-gradient(180deg, rgb(var(--hero-scrim) / 0.55) 0%, rgb(var(--hero-scrim) / 0) 22%);
+}
+@media (width < 64rem) {
+  .photo-hero__scrim {
+    background: linear-gradient(
+      180deg,
+      rgb(var(--hero-scrim) / 0.6) 0%,
+      rgb(var(--hero-scrim) / 0.55) 45%,
+      rgb(var(--hero-scrim) / 0.88) 100%
+    );
+  }
+}
+
+/* Colored fields for page mastheads and editorial panels, beyond the red one. */
+@utility field-slate {
+  background: var(--slate-field);
+  color: var(--on-slate-field);
+}
+@utility field-sand {
+  background: var(--sand-field);
+  color: var(--on-sand-field);
+}
+.field-slate .t-meta,
+.field-slate .text-fg-muted {
+  color: rgb(255 255 255 / 0.88);
+}
+.field-slate .link,
+.field-slate a.underline {
+  color: #ffffff;
+}
+.field-slate .pill-dark,
+.field-slate .pill-fill {
+  background: #ffffff;
+  color: #1f1f1f;
+  border-color: #ffffff;
+}
+.field-slate .pill-outline {
+  color: #ffffff;
+  border-color: #ffffff;
+}
+.field-slate .pill-outline:hover {
+  background: #ffffff;
+  color: #1f1f1f;
+}
+.field-slate input:not([type="checkbox"]):not([type="radio"]),
+.field-slate select {
+  background: var(--surface);
+  color: var(--fg);
+}
+.field-slate .bg-surface,
+.field-sand .bg-surface {
+  color: var(--fg);
+}
+
+/* Filter sidebars (FilterShell): on wide screens the panel content shows even while the
+   <details> is closed, so the server-rendered narrow state never collapses the sidebar. */
+@media (min-width: 64rem) {
+  .filter-shell::details-content {
+    content-visibility: visible;
   }
 }

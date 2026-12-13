@@ -20,6 +20,7 @@ import { EmptyState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit";
 import {
   AdminHeader,
+  ExportLinks,
   FilterBar,
   FilterField,
   Pager,
@@ -153,6 +154,13 @@ export default async function ChangesPage({
         section="Review"
         title="Review queue"
         description="Candidate changes from ingestion and crawling. Nothing here is published until you approve it; rejecting leaves the published value unchanged."
+        actions={
+          <ExportLinks
+            dataset="changes"
+            status={status}
+            label={`Export all ${humanize(status).toLowerCase()}`}
+          />
+        }
       />
       <FlashMessage sp={sp} />
       <FilterBar reset="/admin/changes">

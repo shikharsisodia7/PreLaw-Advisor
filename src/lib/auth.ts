@@ -91,10 +91,10 @@ export const auth = betterAuth({
     user: {
       create: {
         // Controlled pilot: only invited addresses can create an account (src/lib/pilot.ts).
-        before: async (user) => {
-          if (!signupAllowed(user.email))
-            throw new APIError("FORBIDDEN", { message: PILOT_CLOSED_MESSAGE });
-        },
+        before: (user) =>
+          signupAllowed(user.email)
+            ? Promise.resolve()
+            : Promise.reject(new APIError("FORBIDDEN", { message: PILOT_CLOSED_MESSAGE })),
       },
     },
   },

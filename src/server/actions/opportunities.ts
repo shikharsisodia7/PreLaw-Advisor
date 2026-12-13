@@ -325,16 +325,26 @@ export async function updateSavedOpportunity(input: {
   id: string;
   status: string;
   notes?: string;
+  ownDeadline?: string;
+  appliedOn?: string;
 }): Promise<ActionResult> {
   const user = await getSessionUser();
   if (!user) return signedOut();
   const p = savedUpdateSchema.safeParse(input);
   if (!p.success) return fail(firstIssue(p.error), "invalid");
+  if (p.data.appliedOn && daysUntil(p.data.appliedOn, today()) > 0)
+    return fail("The date you applied cannot be in the future.", "invalid");
   try {
     const rows = await withUserScope(user.id, (tx) =>
       tx
         .update(savedOpportunities)
-        .set({ status: p.data.status, notes: p.data.notes, updatedAt: new Date() })
+        .set({
+          status: p.data.status,
+          notes: p.data.notes,
+          ownDeadline: p.data.ownDeadline,
+          appliedOn: p.data.appliedOn,
+          updatedAt: new Date(),
+        })
         .where(eq(savedOpportunities.id, p.data.id))
         .returning({ id: savedOpportunities.id }),
     );
@@ -551,6 +561,8 @@ function listingColumns(d: ListingInput) {
     deadline: d.deadlineKind === "fixed" ? d.deadline : null,
     deadlineKind: d.deadlineKind,
     deadlineText: d.deadlineText,
+    cycle: d.cycle,
+    recurrence: d.recurrence,
     applicationUrl: d.applicationUrl,
     sourceUrl: d.sourceUrl,
     sourceId: d.sourceId,
@@ -561,6 +573,7 @@ function listingColumns(d: ListingInput) {
       organization: d.organization,
       title: d.title,
       url: d.applicationUrl ?? d.sourceUrl,
+      cycle: d.cycle,
     }),
   };
 }

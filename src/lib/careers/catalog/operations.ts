@@ -10,6 +10,23 @@ import type { CareerSeed } from "../types";
 export const OPERATIONS_CAREERS: CareerSeed[] = [
   {
     slug: "compliance-officer",
+    organizations: [
+      {
+        name: "International Compliance Association (ICA)",
+        url: "https://www.int-comp.org/",
+        focus: "Compliance professionals in regulation, anti-money laundering and financial crime.",
+        readOn: "2026-12-12",
+        pageTitle:
+          "International Compliance Association (ICA) - Leading professional body for the global regulatory & financial crime compliance community",
+      },
+      {
+        name: "ISACA",
+        url: "https://www.isaca.org/",
+        focus: "IT audit, governance, risk and security professionals.",
+        readOn: "2026-12-12",
+        pageTitle: "ISACA | Empowering Careers. Advancing Trust in Technology.",
+      },
+    ],
     title: "Compliance officer",
     family: "operations",
     pathway: "jd_or_other",
@@ -74,6 +91,23 @@ export const OPERATIONS_CAREERS: CareerSeed[] = [
   },
   {
     slug: "compliance-analyst",
+    organizations: [
+      {
+        name: "International Compliance Association (ICA)",
+        url: "https://www.int-comp.org/",
+        focus: "Compliance professionals in regulation, anti-money laundering and financial crime.",
+        readOn: "2026-12-12",
+        pageTitle:
+          "International Compliance Association (ICA) - Leading professional body for the global regulatory & financial crime compliance community",
+      },
+      {
+        name: "Association of Certified Fraud Examiners (ACFE)",
+        url: "https://www.acfe.com/",
+        focus: "Fraud examiners and investigators, with a professional certification.",
+        readOn: "2026-12-12",
+        pageTitle: "Association of Certified Fraud Examiners",
+      },
+    ],
     title: "Compliance analyst",
     family: "operations",
     pathway: "non_jd",
@@ -135,6 +169,16 @@ export const OPERATIONS_CAREERS: CareerSeed[] = [
   },
   {
     slug: "regulatory-affairs-specialist",
+    organizations: [
+      {
+        name: "Regulatory Affairs Professionals Society (RAPS)",
+        url: "https://www.raps.org/",
+        focus:
+          "Regulatory professionals in health products such as drugs, medical devices and biologics.",
+        readOn: "2026-12-12",
+        pageTitle: "Homepage | RAPS",
+      },
+    ],
     title: "Regulatory affairs specialist",
     family: "operations",
     pathway: "non_jd",
@@ -190,6 +234,24 @@ export const OPERATIONS_CAREERS: CareerSeed[] = [
   },
   {
     slug: "legal-operations-manager",
+    organizations: [
+      {
+        name: "CLOC (Corporate Legal Operations Consortium)",
+        url: "https://cloc.org/",
+        focus:
+          "Legal operations professionals who run the business side of legal departments and firms.",
+        readOn: "2026-12-12",
+        pageTitle: "The Leading Peer-Driven Community for Legal Operations",
+      },
+      {
+        name: "Association of Legal Administrators (ALA)",
+        url: "https://www.alanet.org/",
+        focus:
+          "Administrators and managers who run the business operations of law firms and legal departments.",
+        readOn: "2026-12-12",
+        pageTitle: "ALA | Association of Legal Administrators",
+      },
+    ],
     title: "Legal operations manager",
     family: "operations",
     pathway: "non_jd",
@@ -249,6 +311,23 @@ export const OPERATIONS_CAREERS: CareerSeed[] = [
   },
   {
     slug: "contract-manager",
+    organizations: [
+      {
+        name: "World Commerce & Contracting (WorldCC)",
+        url: "https://www.worldcc.com/",
+        focus: "Commercial and contract management professionals in companies worldwide.",
+        readOn: "2026-12-12",
+        pageTitle: "Commercial & Contract Management Authority | WorldCC | WorldCC",
+      },
+      {
+        name: "National Contract Management Association (NCMA)",
+        url: "https://www.ncmahq.org/",
+        focus:
+          "Contract management and procurement professionals, especially in government contracting.",
+        readOn: "2026-12-12",
+        pageTitle: "Home",
+      },
+    ],
     title: "Contract manager",
     family: "operations",
     pathway: "non_jd",
@@ -292,6 +371,23 @@ export const OPERATIONS_CAREERS: CareerSeed[] = [
   },
   {
     slug: "legal-technologist",
+    organizations: [
+      {
+        name: "International Legal Technology Association (ILTA)",
+        url: "https://www.iltanet.org/home",
+        focus: "Technology professionals who work in law firms and legal departments.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - ILTA",
+      },
+      {
+        name: "CLOC (Corporate Legal Operations Consortium)",
+        url: "https://cloc.org/",
+        focus:
+          "Legal operations professionals who run the business side of legal departments and firms.",
+        readOn: "2026-12-12",
+        pageTitle: "The Leading Peer-Driven Community for Legal Operations",
+      },
+    ],
     title: "Legal technologist or legal engineer",
     family: "operations",
     pathway: "non_jd",
@@ -351,6 +447,15 @@ export const OPERATIONS_CAREERS: CareerSeed[] = [
   },
   {
     slug: "paralegal",
+    organizations: [
+      {
+        name: "NALA, The Paralegal Association",
+        url: "https://nala.org/",
+        focus: "Paralegals and legal assistants; also offers voluntary professional certification.",
+        readOn: "2026-12-12",
+        pageTitle: "NALA – The leading paralegal association",
+      },
+    ],
     title: "Paralegal",
     family: "operations",
     pathway: "non_jd",
@@ -399,6 +504,15 @@ export const OPERATIONS_CAREERS: CareerSeed[] = [
   },
   {
     slug: "legal-assistant",
+    organizations: [
+      {
+        name: "NALA, The Paralegal Association",
+        url: "https://nala.org/",
+        focus: "Paralegals and legal assistants; also offers voluntary professional certification.",
+        readOn: "2026-12-12",
+        pageTitle: "NALA – The leading paralegal association",
+      },
+    ],
     title: "Legal assistant",
     family: "operations",
     pathway: "non_jd",
@@ -445,6 +559,16 @@ export const OPERATIONS_CAREERS: CareerSeed[] = [
   },
   {
     slug: "title-examiner",
+    organizations: [
+      {
+        name: "American Land Title Association (ALTA)",
+        url: "https://www.alta.org/",
+        focus:
+          "The title insurance and abstract industry, including title searchers, examiners and agents.",
+        readOn: "2026-12-12",
+        pageTitle: "ALTA - American Land Title Association",
+      },
+    ],
     title: "Title examiner",
     family: "operations",
     pathway: "non_jd",
@@ -488,6 +612,30 @@ export const OPERATIONS_CAREERS: CareerSeed[] = [
   },
   {
     slug: "court-reporter",
+    organizations: [
+      {
+        name: "National Court Reporters Association (NCRA)",
+        url: "https://www.ncra.org/",
+        focus:
+          "Stenographic court reporters and captioners, with voluntary certification programs.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | National Court Reporters Association | NCRA",
+      },
+      {
+        name: "National Verbatim Reporters Association (NVRA)",
+        url: "https://nvra.org/",
+        focus: "Voice-writing court reporters, with certification programs.",
+        readOn: "2026-12-12",
+        pageTitle: "The National Verbatim Reporters Association | The Voice of the Future",
+      },
+      {
+        name: "CAPTUR (formerly the American Association of Electronic Reporters and Transcribers)",
+        url: "https://captur.org/",
+        focus: "Digital court reporters and transcribers, with certification programs.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | Captur",
+      },
+    ],
     title: "Court reporter",
     family: "operations",
     pathway: "non_jd",
@@ -538,6 +686,16 @@ export const OPERATIONS_CAREERS: CareerSeed[] = [
   },
   {
     slug: "law-librarian",
+    organizations: [
+      {
+        name: "American Association of Law Libraries (AALL)",
+        url: "https://www.aallnet.org/",
+        focus:
+          "Law librarians and legal information professionals in courts, firms, schools and government.",
+        readOn: "2026-12-12",
+        pageTitle: "Homepage - AALL",
+      },
+    ],
     title: "Law librarian or legal researcher",
     family: "operations",
     pathway: "jd_or_other",

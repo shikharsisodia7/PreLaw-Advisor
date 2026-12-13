@@ -57,24 +57,83 @@ function stripTrailing(s: string, ch: string): string {
   return s.slice(0, end);
 }
 
-/** Host (without www.) and path (without trailing slash or index file), lowercased. */
+/** Query parameters that only track a visit and never identify a page. */
+const TRACKING_PARAMS = new RegExp(
+  "^(" +
+    [
+      "utm(_[a-z_]+)?",
+      "gclid",
+      "fbclid",
+      "msclkid",
+      "mc_[a-z]+",
+      "_ga",
+      "_gl",
+      "ref",
+      "referrer",
+      "source",
+      "src",
+      "trk",
+      "trackingid",
+    ].join("|") +
+    String.raw`)$`,
+  "i",
+);
+
+/**
+ * Canonical comparison key for a URL: host without www. (scheme ignored), path without a
+ * trailing slash or index page, lowercased, plus the query parameters that identify a page
+ * (tracking parameters dropped, the rest sorted). Fragments are ignored.
+ */
 export function urlKey(raw: string | null | undefined): string {
   const u = parseHttpUrl(raw);
   if (!u) return "";
   const host = u.hostname.toLowerCase().replace(/^www\./, "");
-  let path = decodeURIComponent(u.pathname).toLowerCase();
+  let path: string;
+  try {
+    path = decodeURIComponent(u.pathname).toLowerCase();
+  } catch {
+    path = u.pathname.toLowerCase();
+  }
   path = stripTrailing(path.replace(/\/(index|default)\.(html?|aspx?|php)$/, "/"), "/");
-  return `${host}${path}`;
+  const params = [...u.searchParams.entries()]
+    .filter(([k, v]) => v !== "" && !TRACKING_PARAMS.test(k))
+    .map(([k, v]) => `${k.toLowerCase()}=${v}`)
+    .sort((a, b) => a.localeCompare(b));
+  return params.length ? `${host}${path}?${params.join("&")}` : `${host}${path}`;
 }
 
+/**
+ * Dedupe key: organization | title | URL key, plus | cycle when the listing names one, so the
+ * same program in two cycles ("Summer 2027", "Summer 2028") is two listings, and the same
+ * organization, title and cycle is one.
+ */
 export function dedupeKey(input: {
   organization: string | null | undefined;
   title: string | null | undefined;
   url: string | null | undefined;
+  cycle?: string | null;
 }): string {
-  return [normalizeOrganization(input.organization), normalizeText(input.title), urlKey(input.url)]
-    .join("|")
-    .slice(0, 600);
+  const parts = [
+    normalizeOrganization(input.organization),
+    normalizeText(input.title),
+    urlKey(input.url),
+  ];
+  const cycle = normalizeText(input.cycle);
+  if (cycle) parts.push(cycle);
+  return parts.join("|").slice(0, 600);
+}
+
+/** Organization, title and cycle only (no URL): the same program posted under two URLs. */
+export function programKey(input: {
+  organization: string | null | undefined;
+  title: string | null | undefined;
+  cycle?: string | null;
+}): string {
+  return [
+    normalizeOrganization(input.organization),
+    normalizeText(input.title),
+    normalizeText(input.cycle),
+  ].join("|");
 }
 
 function tokens(v: string): Set<string> {

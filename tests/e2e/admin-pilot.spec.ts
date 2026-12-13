@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signUp } from "./helpers";
+import { auditDark, useDark } from "./dark";
+import { SCHOOL, signIn, signUp } from "./helpers";
 
 /**
  * Administrator workflow for pilot feedback: a student files a report, an admin reviews and
@@ -10,6 +11,8 @@ import { SCHOOL, signUp } from "./helpers";
 test.describe.configure({ mode: "serial" });
 // Skipped against a deployed site (E2E_BASE_URL): the test grants roles directly in the database.
 test.skip(!!process.env.E2E_BASE_URL, "grants roles directly in the database");
+
+let adminEmail = "";
 
 test("admin reviews a student report, queues a data job and exports coverage", async ({
   page,
@@ -29,6 +32,7 @@ test("admin reviews a student report, queues a data job and exports coverage", a
 
   // An admin finds it in the queue.
   const email = await signUp(page, "pilot-admin");
+  adminEmail = email;
   execFileSync(
     process.platform === "win32" ? "npx.cmd" : "npx",
     ["tsx", "scripts/admin/grant-role.ts", email],
@@ -86,4 +90,23 @@ test("admin reviews a student report, queues a data job and exports coverage", a
   const body = await csv.text();
   expect(body.split("\n")[0]).toContain('"coverage_state"');
   expect(body).toContain("Santa Clara");
+});
+
+// Reuses the admin from the test above: sign-up is rate limited per IP, and the suite is close
+// to the limit.
+test("admin screens pass the accessibility rules in dark mode", async ({ page }) => {
+  test.setTimeout(240_000);
+  await useDark(page);
+  await signIn(page, adminEmail);
+  for (const url of [
+    "/admin",
+    "/admin/changes",
+    "/admin/health",
+    "/admin/crawl",
+    "/admin/unresolved",
+    "/admin/audit",
+    // An unknown record falls back to a document rendered in the browser; the theme must survive it.
+    "/admin/sources/00000000-0000-0000-0000-000000000000",
+  ])
+    await auditDark(page, url);
 });

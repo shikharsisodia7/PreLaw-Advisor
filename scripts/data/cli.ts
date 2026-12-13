@@ -6,12 +6,13 @@
  *   npm run data:employment [-- --year 2025 | --years 2011-2025]
  *   npm run data:bar       [-- --year 2026 | --years 2018-2026]
  *   npm run data:admissions [-- --school <slug> --limit 20 --dry-run]
+ *                           [--contacts-only]   admissions email + financial-aid page only
  *   npm run data:world-schools [-- --dry-run]
  *   npm run data:state-bar-schools [-- --dry-run]
  *   npm run data:majors    [-- --file <CIPCode2020.csv> --dry-run]
  *   npm run data:practice-areas [-- --dry-run]           (publishes the taxonomy catalog)
  *   npm run data:programs  [-- --school <slug> --state CA --kind clinic --limit 20 --dry-run
- *                              --force-refresh --max-pages 14]
+ *                              --force-refresh --max-pages 14 --slugs a,b --starts starts.json]
  *   npm run data:area-links [-- --school <slug> --area <slug> --dry-run]
  *   npm run data:verify
  *   npm run data:refresh   (schools + latest 509/employment/bar + verify)
@@ -22,13 +23,27 @@
  *   npm run data:careers                    (publishes the legal careers catalog)
  *   npm run data:opportunities -- discover|reverify [--source <id> --limit N]
  *                                           (creates review candidates; never publishes)
+ *   npm run data:opportunities -- expire    (closes listings whose fixed deadline passed; daily)
+ *   npm run data:opportunities -- curated [--file <path>] [--publish] [--actor <email>]
+ *                                           (loads human-read curated files through review)
  *   npm run data:bar-jurisdictions          (publishes verified bar admission authorities)
+ *   npm run data:bar-requirements [-- --check | --check-html-dir <dir>]
+ *                                           (publishes the reviewed NCBE requirement facts;
+ *                                            --check re-reads NCBE's charts and reports drift)
  *   npm run data:interview-questions        (publishes the interview practice bank)
+ *   npm run data:scholarships [-- reverify [--limit N --slug s] | expire] [--dry-run]
+ *                                           (loads the scholarship seed as pending review;
+ *                                            reverify re-reads provider pages; expire flags
+ *                                            past deadlines. --publish-reviewed is the site
+ *                                            owner's explicit opt-in to list seed records)
+ *   npm run data:resources [-- check [--slug <slug> --limit N]]
+ *                                           (loads the Resource Library seed; "check" re-checks
+ *                                            every link and flags moved/broken ones for review)
  *
  * One school failing never aborts a batch: failures are recorded as ingestion errors and
  * summarised at the end.
  */
-import { sql } from "drizzle-orm";
+import fs from "node:fs";
 import { loadEnv } from "../lib/load-env";
 
 loadEnv();
@@ -81,76 +96,44 @@ async function main() {
 
 /**
  * Runs data jobs an administrator requested from the console (`ingestion_job_requests`), oldest
- * first. Web requests only queue work; this trusted CLI does it.
+ * first. Web requests only queue work; this trusted CLI does it (scheduled by
+ * `.github/workflows/data-jobs.yml`). Claiming, stale recovery, argument filtering and outcome
+ * recording live in `src/ingest/job-queue.ts`.
  */
 async function drainQueue(args: Args) {
   const { getDb } = await import("@/lib/db/client");
-  const { ingestionJobRequests, lawSchools } = await import("@/db/schema");
-  const { eq } = await import("drizzle-orm");
-  const db = getDb();
+  const { drainJobQueue } = await import("@/ingest/job-queue");
   const max = Number(args.flags.max ?? 10);
-  for (let i = 0; i < max; i++) {
-    // Claim one request atomically so two workers never run the same job.
-    const claimed = await db.execute<{ id: string }>(sql`
-      update ingestion_job_requests set status = 'running', started_at = now()
-      where id = (select id from ingestion_job_requests where status = 'queued'
-                  order by created_at limit 1 for update skip locked)
-      returning id`);
-    const id = claimed.rows[0]?.id;
-    if (!id) {
-      console.info(i === 0 ? "No queued data jobs." : `Queue empty after ${i} job(s).`);
-      return;
-    }
-    const [req] = await db
-      .select({ r: ingestionJobRequests, slug: lawSchools.slug })
-      .from(ingestionJobRequests)
-      .leftJoin(lawSchools, eq(lawSchools.id, ingestionJobRequests.lawSchoolId))
-      .where(eq(ingestionJobRequests.id, id));
-    const r = req!.r;
-    const flags: Args["flags"] = { ...r.args };
-    if (req!.slug) flags.school = req!.slug;
-    const forSchool = req!.slug ? ` for ${req!.slug}` : "";
-    console.info(`▷ queued request ${id}: ${r.job}${forSchool}`);
-    await runQueuedRequest(id, r.job, flags);
-  }
+  const res = await drainJobQueue(getDb(), {
+    max: Number.isFinite(max) ? max : 10,
+    log: (line) => console.info(line),
+    execute: async (job, flags) => {
+      const runIds: string[] = [];
+      let failed = false;
+      try {
+        await exec(
+          job,
+          { _: [job], flags },
+          {
+            onRun: (id) => runIds.push(id),
+            onStatus: (status) => {
+              if (status === "failed") failed = true;
+            },
+          },
+        );
+      } catch (err) {
+        // Keep the run ids so the request links to the run that failed.
+        throw Object.assign(err instanceof Error ? err : new Error(String(err)), { runIds });
+      }
+      return { runIds, failed };
+    },
+  });
+  if (res.processed.some((p) => p.status === "failed")) process.exitCode = 1;
 }
 
-/** Run one claimed request and record how it ended on the request row. */
-async function runQueuedRequest(id: string, job: string, flags: Args["flags"]) {
-  const { getDb } = await import("@/lib/db/client");
-  const { ingestionJobRequests, ingestionRuns } = await import("@/db/schema");
-  const { desc, eq, gte } = await import("drizzle-orm");
-  const db = getDb();
-  const startedAt = new Date();
-  try {
-    await exec(job, { _: [job], flags });
-    const [run] = await db
-      .select({ id: ingestionRuns.id, status: ingestionRuns.status })
-      .from(ingestionRuns)
-      .where(gte(ingestionRuns.startedAt, startedAt))
-      .orderBy(desc(ingestionRuns.startedAt))
-      .limit(1);
-    await db
-      .update(ingestionJobRequests)
-      .set({
-        status: run?.status === "failed" ? "failed" : "succeeded",
-        runId: run?.id ?? null,
-        finishedAt: new Date(),
-      })
-      .where(eq(ingestionJobRequests.id, id));
-  } catch (err) {
-    await db
-      .update(ingestionJobRequests)
-      .set({
-        status: "failed",
-        error: (err instanceof Error ? err.message : String(err)).slice(0, 2000),
-        finishedAt: new Date(),
-      })
-      .where(eq(ingestionJobRequests.id, id));
-  }
-}
+type ExecHooks = { onRun?: (runId: string) => void; onStatus?: (status: string) => void };
 
-async function exec(cmd: string | undefined, args: Args) {
+async function exec(cmd: string | undefined, args: Args, hooks: ExecHooks = {}) {
   const { getDb } = await import("@/lib/db/client");
   const { startRun, finishRun } = await import("@/ingest/store");
   const db = getDb();
@@ -165,10 +148,12 @@ async function exec(cmd: string | undefined, args: Args) {
     fn: (ctx: Awaited<ReturnType<typeof startRun>>) => Promise<T>,
   ) => {
     const ctx = await startRun(db, job, { ...args.flags, argv: args._ }, { dryRun });
+    hooks.onRun?.(ctx.runId);
     console.info(`▶ ${job}${dryRun ? " (dry run)" : ""} — run ${ctx.runId}`);
     try {
       const summary = await fn(ctx);
       const status = await finishRun(ctx, summary as Record<string, unknown>);
+      hooks.onStatus?.(status);
       const c = ctx.counters;
       console.info(
         `✔ ${job} ${status}: seen ${c.seen}, inserted ${c.inserted}, updated ${c.updated}, unchanged ${c.unchanged}, candidate changes ${c.candidates}, errors ${c.errors}`,
@@ -177,6 +162,7 @@ async function exec(cmd: string | undefined, args: Args) {
       return summary;
     } catch (err) {
       await finishRun(ctx, { fatal: err instanceof Error ? err.message : String(err) }, true);
+      hooks.onStatus?.("failed");
       throw err;
     }
   };
@@ -189,15 +175,34 @@ async function exec(cmd: string | undefined, args: Args) {
     }
     case "opportunities": {
       // npm run data:opportunities -- discover --seed-registry | discover [--source <id>]
-      //   [--limit N] | reverify [--limit N]
+      //   [--limit N] | reverify [--limit N] | expire | curated [--file F] [--publish]
       const { runOpportunitiesJob } = await import("@/ingest/jobs/opportunities");
-      const mode = args._[1] === "reverify" ? "reverify" : "discover";
+      const modes = ["reverify", "expire", "curated"] as const;
+      const mode = modes.find((m) => m === args._[1]) ?? "discover";
       await run("opportunities", (ctx) =>
         runOpportunitiesJob(ctx, {
           mode,
           source: flag("source"),
           limit,
           seedRegistry: mode === "discover" && args.flags["seed-registry"] === true,
+          files: flag("file") ? [flag("file")!] : undefined,
+          publish: args.flags.publish === true,
+          actorEmail: flag("actor"),
+        }),
+      );
+      break;
+    }
+    case "scholarships": {
+      // npm run data:scholarships [-- reverify [--limit N] [--slug s] | expire] [--dry-run]
+      const { runScholarshipsJob } = await import("@/ingest/jobs/scholarships");
+      const sub = args._[1];
+      const mode = sub === "reverify" || sub === "expire" ? sub : "load";
+      await run("scholarships", (ctx) =>
+        runScholarshipsJob(ctx, {
+          mode,
+          limit,
+          slug: flag("slug"),
+          publish: args.flags["publish-reviewed"] === true,
         }),
       );
       break;
@@ -207,9 +212,29 @@ async function exec(cmd: string | undefined, args: Args) {
       await run("bar_jurisdictions", (ctx) => runBarJurisdictionsJob(ctx));
       break;
     }
+    case "bar-requirements": {
+      // npm run data:bar-requirements [-- --check | --check-html-dir <dir>]
+      const { runBarRequirementsJob } = await import("@/ingest/jobs/bar-requirements");
+      await run("bar_requirements", (ctx) =>
+        runBarRequirementsJob(ctx, {
+          checkLive: args.flags.check === true,
+          checkHtmlDir: flag("check-html-dir"),
+        }),
+      );
+      break;
+    }
     case "interview-questions": {
       const { runInterviewQuestionsJob } = await import("@/ingest/jobs/interview-questions");
       await run("interview_questions", (ctx) => runInterviewQuestionsJob(ctx));
+      break;
+    }
+    case "resources": {
+      const jobs = await import("@/ingest/jobs/resources");
+      if (args._[1] === "check")
+        await run("resources", (ctx) =>
+          jobs.runResourcesCheckJob(ctx, { limit, slug: flag("slug") }),
+        );
+      else await run("resources", (ctx) => jobs.runResourcesLoadJob(ctx));
       break;
     }
     case "schools": {
@@ -252,6 +277,7 @@ async function exec(cmd: string | undefined, args: Args) {
           limit,
           skipCrawl: !!args.flags["skip-crawl"],
           forceRefresh: !!args.flags["force-refresh"],
+          contactsOnly: !!args.flags["contacts-only"],
         }),
       );
       break;
@@ -286,6 +312,10 @@ async function exec(cmd: string | undefined, args: Args) {
           limit,
           forceRefresh: !!args.flags["force-refresh"],
           maxPages: args.flags["max-pages"] ? Number(args.flags["max-pages"]) : undefined,
+          slugs: flag("slugs")?.split(",").filter(Boolean),
+          starts: flag("starts")
+            ? (JSON.parse(fs.readFileSync(flag("starts")!, "utf8")) as Record<string, string[]>)
+            : undefined,
         }),
       );
       break;

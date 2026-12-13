@@ -7,6 +7,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   real,
   smallint,
@@ -288,6 +289,25 @@ export const adminAuditLog = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("admin_audit_log_created_idx").on(t.createdAt)],
+);
+
+/**
+ * One row per AI advisor model call: model, outcome, tokens and the cost the AI Gateway
+ * reported. No user id and no question or answer text.
+ */
+export const advisorUsage = pgTable(
+  "advisor_usage",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    model: text("model").notNull(),
+    outcome: text("outcome").$type<"answered" | "withheld" | "failed">().notNull(),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    costUsd: numeric("cost_usd", { precision: 12, scale: 8 }),
+    generationId: text("generation_id"),
+  },
+  (t) => [index("advisor_usage_created_idx").on(t.createdAt)],
 );
 
 /**

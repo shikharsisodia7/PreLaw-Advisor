@@ -6,12 +6,23 @@ import { DEFAULT_TIME_ZONE, formatDateOnly, todayIn } from "@/lib/deadlines";
 import { getSessionUser } from "@/lib/session";
 import {
   activeFilterCount,
+  DUE_WINDOW_LABELS,
+  DUE_WINDOWS,
+  EXPERIENCE_TYPE_LABELS,
+  EXPERIENCE_TYPES,
   filtersToQuery,
   OPPORTUNITY_SORT_LABELS,
   OPPORTUNITY_SORTS,
+  PAY_FILTER_LABELS,
+  PAY_FILTERS,
   parseOpportunityFilters,
   type OpportunityFilters,
 } from "@/lib/opportunities/filters";
+import {
+  LISTING_STATUS_LABELS,
+  LISTING_STATUSES,
+  type ListingStatus,
+} from "@/lib/opportunities/availability";
 import {
   CATEGORY_DESCRIPTIONS,
   CATEGORY_LABELS,
@@ -92,10 +103,13 @@ function chipsFor(
   add(f.category, CATEGORY_LABELS[f.category!] ?? "", { category: null });
   add(f.area, `Area: ${areas.find((a) => a.slug === f.area)?.name ?? f.area}`, { area: null });
   add(f.employer, EMPLOYER_TYPE_LABELS[f.employer!] ?? "", { employer: null });
+  add(f.type, f.type ? EXPERIENCE_TYPE_LABELS[f.type] : "", { type: null });
   add(f.state, f.state ? (STATES[f.state]?.name ?? f.state) : "", { state: null });
+  add(f.remote, "Also remote listings", { remote: false });
   add(f.city, `City: ${f.city}`, { city: null });
   add(f.mode, f.mode ? MODE_LABELS[f.mode] : "", { mode: null });
-  add(f.pay, f.pay === "paid" ? "Paid or stipend" : "Unpaid or credit only", { pay: null });
+  for (const p of f.pay)
+    add(true, `Pay: ${PAY_FILTER_LABELS[p]}`, { pay: f.pay.filter((x) => x !== p) });
   add(f.term, f.term ? TERM_LABELS[f.term] : "", { term: null });
   add(f.commitment, f.commitment === "full_time" ? "Full time" : "Part time", {
     commitment: null,
@@ -108,9 +122,15 @@ function chipsFor(
     expReq: null,
   });
   add(f.before, f.before ? `Deadline by ${formatDateOnly(f.before)}` : "", { before: null });
+  add(f.due, f.due ? DUE_WINDOW_LABELS[f.due] : "", { due: null });
   add(f.undergrad, "Open to undergraduates", { undergrad: false });
-  add(f.accepting, "Accepting applications", { accepting: false });
-  add(f.includeClosed, "Including closed listings", { includeClosed: false });
+  add(f.status, f.status ? `Status: ${LISTING_STATUS_LABELS[f.status]}` : "", {
+    status: null,
+    includeClosed: f.status === "closed" ? false : f.includeClosed,
+  });
+  add(f.includeClosed && f.status !== "closed", "Including closed listings", {
+    includeClosed: false,
+  });
   return out;
 }
 
@@ -201,6 +221,7 @@ export default async function ExperiencePage({ searchParams }: Readonly<{ search
   return (
     <div className="pb-24">
       <PageMasthead
+        tone="sand"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Experience Finder" }]}
         eyebrow="Prepare"
         title="Experience Finder"
@@ -261,6 +282,17 @@ export default async function ExperiencePage({ searchParams }: Readonly<{ search
             }
           />
           <AppliedFilters chips={chips} clearHref="/experience" />
+          {facets.total > 0 ? (
+            <StatusSummary
+              counts={facets.byStatus}
+              current={f.status}
+              href={(status) =>
+                withView(
+                  filtersToQuery({ ...f, status, includeClosed: status === "closed", page: 1 }),
+                )
+              }
+            />
+          ) : null}
           {hiddenClosed > 0 && result.rows.length > 0 ? (
             <HiddenClosedLine hiddenClosed={hiddenClosed} withClosedHref={withClosedHref} />
           ) : null}
@@ -285,10 +317,11 @@ export default async function ExperiencePage({ searchParams }: Readonly<{ search
           />
           <p className="t-meta border-border-strong mt-8 max-w-2xl border-l-2 pl-3">
             Availability changes often. &ldquo;Accepting applications&rdquo; is shown only when a
-            reviewer confirmed it on the official page within that source&rsquo;s check window;
-            otherwise you will see the date it was last verified. Listings that are closed or whose
-            application deadline has passed are hidden unless you include them. Always confirm on
-            the organization&rsquo;s own page before applying.
+            reviewer confirmed an open application period on the official page within that
+            source&rsquo;s check window; otherwise you will see the date it was last verified.
+            Recurring programs between cycles are shown as upcoming or recurring, never as
+            accepting. One-time listings that are closed or past their deadline are hidden unless
+            you include them. Always confirm on the organization&rsquo;s own page before applying.
           </p>
         </section>
       </ExploreLayout>
@@ -330,6 +363,40 @@ function CategoryEntry({ c, n }: Readonly<{ c: CategoryKey; n: number }>) {
       </dt>
       <dd className="text-fg-muted mt-0.5 text-sm">{CATEGORY_DESCRIPTIONS[c]}</dd>
     </div>
+  );
+}
+
+/**
+ * How many published listings have each status, as links that filter to it. The counts cover
+ * every published listing (not the current filters) so the honest picture is always visible.
+ */
+function StatusSummary({
+  counts,
+  current,
+  href,
+}: Readonly<{
+  counts: Record<ListingStatus, number>;
+  current: ListingStatus | null;
+  href: (s: ListingStatus) => string;
+}>) {
+  return (
+    <nav aria-label="Listings by status" className="mt-3">
+      <ul className="t-meta flex flex-wrap gap-x-4 gap-y-1">
+        {LISTING_STATUSES.map((st) => (
+          <li key={st}>
+            {current === st ? (
+              <span aria-current="true" className="text-fg font-semibold">
+                {LISTING_STATUS_LABELS[st]}: {counts[st].toLocaleString("en-US")}
+              </span>
+            ) : (
+              <Link className="link inline-flex min-h-6 items-center" href={href(st)}>
+                {LISTING_STATUS_LABELS[st]}: {counts[st].toLocaleString("en-US")}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -435,8 +502,8 @@ function ExperienceResults({
           </Link>
         }
       >
-        Try removing a filter. &ldquo;Accepting applications&rdquo; shows only listings a reviewer
-        confirmed recently, so it is often the narrowest filter.
+        Try removing a filter. The &ldquo;Accepting applications&rdquo; status shows only listings a
+        reviewer confirmed open recently, so it is often the narrowest filter.
         {hiddenClosed > 0 ? <ClosedHiddenNote withClosedHref={withClosedHref} /> : null}
       </EmptyState>
     );
@@ -485,7 +552,41 @@ function ExperienceFilters({
         ) : null}
         {viewParam ? <input type="hidden" name="view" value={viewParam} /> : null}
         <div className="grid gap-y-7">
+          <FilterGroup legend="Status">
+            <SmallField label="Application status" htmlFor="status">
+              <Select id="status" name="status" defaultValue={f.status ?? ""}>
+                <option value="">Any status except closed</option>
+                {LISTING_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {LISTING_STATUS_LABELS[st]}
+                  </option>
+                ))}
+              </Select>
+            </SmallField>
+            <Checkbox
+              name="closed"
+              value="1"
+              defaultChecked={f.includeClosed}
+              label="Include closed listings (closed or deadline passed)"
+            />
+            <p className="text-fg-muted text-xs">
+              &ldquo;Accepting&rdquo; means a reviewer confirmed an open application period on the
+              official page recently. Recurring programs between cycles are listed as upcoming or
+              recurring.
+            </p>
+          </FilterGroup>
+
           <FilterGroup legend="Kind of experience">
+            <SmallField label="Experience type" htmlFor="type">
+              <Select id="type" name="type" defaultValue={f.type ?? ""}>
+                <option value="">Any type</option>
+                {EXPERIENCE_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {EXPERIENCE_TYPE_LABELS[t]}
+                  </option>
+                ))}
+              </Select>
+            </SmallField>
             <SmallField label="Category" htmlFor="category">
               <Select id="category" name="category" defaultValue={f.category ?? ""}>
                 <option value="">Any category</option>
@@ -529,6 +630,12 @@ function ExperienceFilters({
                 ))}
               </Select>
             </SmallField>
+            <Checkbox
+              name="remote"
+              value="1"
+              defaultChecked={f.remote}
+              label="With a state: also show remote listings"
+            />
             <SmallField label="City" htmlFor="city">
               <Input
                 id="city"
@@ -548,7 +655,26 @@ function ExperienceFilters({
             </SmallField>
           </FilterGroup>
 
-          <FilterGroup legend="Timing and pay">
+          <FilterGroup legend="Timing">
+            <SmallField label="Deadline window" htmlFor="due">
+              <Select id="due" name="due" defaultValue={f.due ?? ""}>
+                <option value="">Any deadline</option>
+                {DUE_WINDOWS.map((d) => (
+                  <option key={d} value={d}>
+                    {DUE_WINDOW_LABELS[d]}
+                  </option>
+                ))}
+              </Select>
+            </SmallField>
+            <SmallField label="Deadline on or before" htmlFor="before">
+              <Input
+                id="before"
+                name="before"
+                type="date"
+                defaultValue={f.before ?? ""}
+                className="h-10"
+              />
+            </SmallField>
             <SmallField label="Term" htmlFor="term">
               <Select id="term" name="term" defaultValue={f.term ?? ""}>
                 <option value="">Any term</option>
@@ -566,22 +692,24 @@ function ExperienceFilters({
                 <option value="part_time">Part time</option>
               </Select>
             </SmallField>
-            <SmallField label="Pay" htmlFor="pay">
-              <Select id="pay" name="pay" defaultValue={f.pay ?? ""}>
-                <option value="">Any</option>
-                <option value="paid">Paid or stipend</option>
-                <option value="unpaid">Unpaid or credit only</option>
-              </Select>
-            </SmallField>
-            <SmallField label="Deadline on or before" htmlFor="before">
-              <Input
-                id="before"
-                name="before"
-                type="date"
-                defaultValue={f.before ?? ""}
-                className="h-10"
-              />
-            </SmallField>
+          </FilterGroup>
+
+          <FilterGroup legend="Pay">
+            <div className="grid gap-2">
+              {PAY_FILTERS.map((p) => (
+                <Checkbox
+                  key={p}
+                  name="pay"
+                  value={p}
+                  defaultChecked={f.pay.includes(p)}
+                  label={PAY_FILTER_LABELS[p]}
+                />
+              ))}
+            </div>
+            <p className="text-fg-muted text-xs">
+              &ldquo;Pay not stated&rdquo; means the official page does not say. It is not the same
+              as unpaid.
+            </p>
           </FilterGroup>
 
           <FilterGroup legend="Eligibility">
@@ -595,6 +723,12 @@ function ExperienceFilters({
                 ))}
               </Select>
             </SmallField>
+            <Checkbox
+              name="undergrad"
+              value="1"
+              defaultChecked={f.undergrad}
+              label="Open to enrolled undergraduates"
+            />
             <SmallField label="Major requirement" htmlFor="majorReq">
               <Select id="majorReq" name="majorReq" defaultValue={f.majorReq ?? ""}>
                 <option value="">Either</option>
@@ -609,27 +743,6 @@ function ExperienceFilters({
                 <option value="has">Has one</option>
               </Select>
             </SmallField>
-            <Checkbox
-              name="undergrad"
-              value="1"
-              defaultChecked={f.undergrad}
-              label="Open to undergraduates"
-            />
-          </FilterGroup>
-
-          <FilterGroup legend="Availability">
-            <Checkbox
-              name="accepting"
-              value="1"
-              defaultChecked={f.accepting}
-              label="Accepting applications (recently verified)"
-            />
-            <Checkbox
-              name="closed"
-              value="1"
-              defaultChecked={f.includeClosed}
-              label="Include closed listings (closed or deadline passed)"
-            />
           </FilterGroup>
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-3">

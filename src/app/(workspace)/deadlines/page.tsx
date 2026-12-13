@@ -3,8 +3,17 @@ import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { Check, ChevronLeft, ChevronRight, Download, Trash2 } from "lucide-react";
 import { admissionsCycles, applications, lawSchools, userDeadlines } from "@/db/schema";
+import {
+  CALENDAR_KINDS,
+  entriesByDate,
+  entriesInMonth,
+  kindLabel,
+  upcomingEntries,
+  type CalendarEntry,
+} from "@/lib/calendar";
 import { withUserScope } from "@/lib/db/user-scope";
 import {
+  addDays,
   formatDateOnly,
   formatDeadlineTime,
   monthGrid,
@@ -15,6 +24,7 @@ import {
 import { requireUser } from "@/lib/session";
 import { humanize } from "@/lib/status";
 import { deleteDeadline, saveDeadline, toggleDeadlineDone } from "@/server/actions/workspace";
+import { calendarEntriesFor } from "@/server/calendar";
 import { backWith, str } from "@/server/forms";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
@@ -54,6 +64,9 @@ const WEEKDAYS = [
   ["Sat", "Saturday"],
 ] as const;
 
+/** How far ahead the list view shows dates other than deadlines. */
+const OTHER_WINDOW = 60;
+
 type Item = {
   d: typeof userDeadlines.$inferSelect;
   school: string | null;
@@ -74,18 +87,20 @@ function dueLabelClass(u: ReturnType<typeof urgency>): string {
   return "text-fg-muted";
 }
 
-/** Chip style for one deadline in a calendar cell. */
-function calendarItemClass(isDone: boolean, past: boolean): string {
-  if (isDone) return "border-border-strong bg-surface-muted text-fg-muted line-through";
-  return past
-    ? "border-danger bg-danger-soft text-danger"
-    : "border-primary bg-primary-soft text-primary-strong";
+/** Chip style for one entry in a calendar cell. */
+function calendarItemClass(e: CalendarEntry, today: string): string {
+  if (e.done) return "border-border-strong bg-surface-muted text-fg-muted line-through";
+  if (e.date < today) return "border-danger bg-danger-soft text-danger";
+  return e.kind === "deadline" || e.kind === "deposit"
+    ? "border-primary bg-primary-soft text-primary-strong"
+    : "border-border-strong bg-surface text-fg";
 }
 
-/** Tooltip for a calendar chip: the title, plus the school when there is one. */
-function calendarItemTitle(i: Item): string {
-  const school = i.school ? ` — ${i.school}` : "";
-  return `${i.d.title}${school}`;
+/** Tooltip for a calendar chip: kind, title, and the school or organization. */
+function calendarItemTitle(e: CalendarEntry): string {
+  const detail = e.detail ? ` — ${e.detail}` : "";
+  const time = e.timeLabel ? ` (${e.timeLabel})` : "";
+  return `${kindLabel(e.kind)}: ${e.title}${detail}${time}`;
 }
 
 /** Heading above the month's deadline list. */
@@ -250,14 +265,16 @@ function MonthCalendar({
   label,
 }: Readonly<{
   grid: (string | null)[][];
-  byDate: Map<string, Item[]>;
+  byDate: Map<string, CalendarEntry[]>;
   today: string;
   label: string;
 }>) {
   return (
     <div className="border-border hidden overflow-hidden rounded-lg border sm:block">
       <table className="w-full table-fixed border-collapse text-sm">
-        <caption className="sr-only">Deadlines in {label}</caption>
+        <caption className="sr-only">
+          Calendar for {label}. Every date is also listed in the tables below.
+        </caption>
         <thead>
           <tr>
             {WEEKDAYS.map(([short, long]) => (
@@ -274,13 +291,14 @@ function MonthCalendar({
           </tr>
         </thead>
         <tbody>
-          {grid.map((week, wi) => (
-            <tr key={wi}>
+          {grid.map((week) => (
+            // Every week row holds at least one date of the month.
+            <tr key={week.find((d) => d !== null)}>
               {week.map((day, di) => {
                 const list = day ? (byDate.get(day) ?? []) : [];
                 return (
                   <td
-                    key={di}
+                    key={WEEKDAYS[di]![0]}
                     className={cn(
                       "border-border h-28 border-r border-b p-1.5 align-top last:border-r-0",
                       !day && "bg-surface-muted",
@@ -299,23 +317,22 @@ function MonthCalendar({
                         </span>
                         {list.length ? (
                           <ul className="mt-1 space-y-1">
-                            {list.slice(0, 3).map((i) => {
-                              const isDone = !!i.d.completedAt;
-                              const past = !isDone && i.d.dueDate < today;
-                              return (
-                                <li
-                                  key={i.d.id}
+                            {list.slice(0, 3).map((e) => (
+                              <li key={e.key}>
+                                <Link
+                                  href={e.href}
                                   className={cn(
-                                    "truncate rounded border-l-[3px] px-1.5 py-0.5 text-xs leading-snug",
-                                    calendarItemClass(isDone, past),
+                                    "block truncate rounded border-l-[3px] px-1.5 py-0.5 text-xs leading-snug hover:underline",
+                                    calendarItemClass(e, today),
                                   )}
-                                  title={calendarItemTitle(i)}
+                                  title={calendarItemTitle(e)}
                                 >
-                                  {i.d.title}
-                                  {isDone ? <span className="sr-only"> (done)</span> : null}
-                                </li>
-                              );
-                            })}
+                                  <span className="font-semibold">{kindLabel(e.kind)}:</span>{" "}
+                                  {e.short}
+                                  {e.done ? <span className="sr-only"> (done)</span> : null}
+                                </Link>
+                              </li>
+                            ))}
                             {list.length > 3 ? (
                               <li className="text-fg-muted px-1 text-xs">
                                 +{list.length - 3} more
@@ -369,11 +386,76 @@ function MonthDeadlines({
   );
 }
 
+/** Dated records other than deadlines: checklist items, letters, appointments and more. */
+function OtherDates({
+  caption,
+  items,
+  today,
+}: Readonly<{ caption: string; items: CalendarEntry[]; today: string }>) {
+  return (
+    <DataTable
+      caption={caption}
+      captionHidden
+      className="rounded-lg border max-sm:[&_table]:min-w-0"
+    >
+      <thead>
+        <tr>
+          <Th>Date</Th>
+          <Th>What</Th>
+          <Th className="hidden sm:table-cell">Type</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((e) => (
+          <tr key={e.key} className="hover:bg-surface-muted">
+            <Td className="whitespace-nowrap">
+              <span className="num font-semibold">
+                {formatDateOnly(e.date, { short: true, withWeekday: true })}
+              </span>
+              {e.done ? (
+                <span className="text-fg-muted block text-xs">Done</span>
+              ) : (
+                <span
+                  className={cn(
+                    "block text-xs",
+                    e.date < today ? "text-danger font-semibold" : "text-fg-muted",
+                  )}
+                >
+                  {relativeLabel(e.date, today)}
+                </span>
+              )}
+            </Td>
+            <Td className="min-w-48">
+              <Link
+                href={e.href}
+                className={cn(
+                  "hover:text-primary font-semibold hover:underline",
+                  e.done && "text-fg-muted line-through",
+                )}
+              >
+                {e.title}
+              </Link>
+              <span className="t-meta block">
+                {[e.detail, e.timeLabel].filter(Boolean).join(" · ")}
+              </span>
+              <span className="t-meta block sm:hidden">{kindLabel(e.kind)}</span>
+            </Td>
+            <Td className="hidden sm:table-cell">
+              <Badge tone="neutral">{kindLabel(e.kind)}</Badge>
+            </Td>
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
+  );
+}
+
 function DeadlineLists({
   items,
   upcoming,
   overdue,
   done,
+  others,
   today,
   onToggle,
   onDelete,
@@ -382,16 +464,33 @@ function DeadlineLists({
   upcoming: Item[];
   overdue: Item[];
   done: Item[];
+  others: CalendarEntry[];
   today: string;
   onToggle: Action;
   onDelete: Action;
 }>) {
+  const otherSection = others.length ? (
+    <section aria-labelledby="other-h" className="space-y-3">
+      <h2 id="other-h" className="t-h3">
+        Other dates in the next {OTHER_WINDOW} days
+      </h2>
+      <p className="text-fg-muted text-[0.9375rem]">
+        Checklist due dates, letters, deposits, saved opportunities, appointments and planned LSAT
+        dates from your own records. Edit each one where it lives.
+      </p>
+      <OtherDates caption="Other upcoming dates" items={others} today={today} />
+    </section>
+  ) : null;
   if (!items.length) {
     return (
-      <EmptyState title="No deadlines yet">
-        Add your own with the form below, or open an application record and import that
-        school&rsquo;s verified official deadlines. They will appear here and on the month calendar.
-      </EmptyState>
+      <div className="space-y-7">
+        <EmptyState title="No deadlines yet">
+          Add your own with the form below, or open an application record and import that
+          school&rsquo;s verified official deadlines. They will appear here and on the month
+          calendar.
+        </EmptyState>
+        {otherSection}
+      </div>
     );
   }
   return (
@@ -442,6 +541,7 @@ function DeadlineLists({
           </div>
         </details>
       ) : null}
+      {otherSection}
     </div>
   );
 }
@@ -473,6 +573,7 @@ export default async function DeadlinesPage({
       .orderBy(asc(lawSchools.name)),
   }));
 
+  const entries = await calendarEntriesFor(user.id);
   const thisMonth = ym(year, month);
   const calHref = (v: string) => `/deadlines?view=calendar&month=${v}`;
   const self = calendar ? calHref(thisMonth) : "/deadlines";
@@ -506,9 +607,13 @@ export default async function DeadlinesPage({
 
   // Calendar data: compare date-only strings; never parse them into Date for display.
   const grid = monthGrid(year, month);
-  const byDate = new Map<string, Item[]>();
-  for (const i of items) byDate.set(i.d.dueDate, [...(byDate.get(i.d.dueDate) ?? []), i]);
+  const byDate = entriesByDate(entries);
   const inMonth = items.filter((i) => i.d.dueDate.startsWith(`${thisMonth}-`));
+  const othersInMonth = entriesInMonth(entries, thisMonth).filter((e) => e.kind !== "deadline");
+  const othersUpcoming = upcomingEntries(entries, today, addDays(today, OTHER_WINDOW)).filter(
+    (e) => e.kind !== "deadline",
+  );
+  const exportable = entries.some((e) => !e.done);
   const label = monthName(year, month);
 
   return (
@@ -516,9 +621,9 @@ export default async function DeadlinesPage({
       <WorkspaceHeader
         section="My Applications"
         title="Deadlines & calendar"
-        description="Dates are calendar days. When a school publishes only a date, no time is shown, so confirm exact cut-off times on the school's own site."
+        description="Your deadlines plus every other dated record in your workspace. Dates are calendar days. When a school publishes only a date, no time is shown, so confirm exact cut-off times on the school's own site."
         actions={
-          upcoming.length ? (
+          exportable ? (
             // Plain anchor: a file download, not a client-side navigation.
             <a href="/api/deadlines/calendar" download className={buttonClass("secondary", "md")}>
               <Download className="h-4 w-4" aria-hidden />
@@ -577,6 +682,9 @@ export default async function DeadlinesPage({
             {label}
           </h2>
           <MonthCalendar grid={grid} byDate={byDate} today={today} label={label} />
+          <p className="t-meta hidden sm:block">
+            {CALENDAR_KINDS.map((k) => `${k.label}: ${k.description}`).join(" · ")}
+          </p>
 
           <MonthDeadlines
             inMonth={inMonth}
@@ -585,6 +693,14 @@ export default async function DeadlinesPage({
             onToggle={onToggle}
             onDelete={onDelete}
           />
+          <div>
+            <h3 className="mb-2 font-bold">
+              {othersInMonth.length ? `Other dates in ${label}` : `No other dates in ${label}`}
+            </h3>
+            {othersInMonth.length ? (
+              <OtherDates caption={`Other dates in ${label}`} items={othersInMonth} today={today} />
+            ) : null}
+          </div>
         </section>
       ) : (
         <DeadlineLists
@@ -592,11 +708,18 @@ export default async function DeadlinesPage({
           upcoming={upcoming}
           overdue={overdue}
           done={done}
+          others={othersUpcoming}
           today={today}
           onToggle={onToggle}
           onDelete={onDelete}
         />
       )}
+      {exportable ? (
+        <p className="t-meta">
+          The .ics export is a one-time copy of every open date above for any calendar app. It does
+          not stay in sync; export again after you make changes.
+        </p>
+      ) : null}
 
       <Panel
         id="add-deadline"

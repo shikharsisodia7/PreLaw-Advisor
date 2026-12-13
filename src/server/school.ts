@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import {
   aba509Basics,
   accreditationRecords,
@@ -119,10 +119,7 @@ export async function stat509Years(schoolId: string): Promise<number[]> {
   return rows.map((r) => r.y);
 }
 
-export async function pickYear(
-  available: number[],
-  requested: string | undefined,
-): Promise<number | null> {
+export function pickYear(available: number[], requested: string | undefined): number | null {
   const n = Number(requested);
   if (requested && available.includes(n)) return n;
   return available[0] ?? null;
@@ -621,43 +618,231 @@ export function defaultCycleLabel(): string {
 export type KeyFact = "admissions" | "tuition" | "employment" | "bar";
 
 /**
+ * Every sourced figure on the compare page. Each names the row the figure is read from, chosen
+ * exactly as the `school_directory` view (drizzle/0004, 0005) or the compare page's own query
+ * chooses it, so a citation always points at the document behind the number shown.
+ */
+export type FactKey =
+  | KeyFact
+  | "identity"
+  | "councilList"
+  | "fullTimeCohort"
+  | "partTimeList"
+  | "distanceList"
+  | "partTimeAdmissions"
+  | "tuitionNonresident"
+  | "tuitionPerCredit"
+  | "grants"
+  | "grantsFullTime"
+  | "barUltimate"
+  | "aba509Basics"
+  | "enrollment"
+  | "transfers"
+  | "faculty"
+  | "conditionalScholarships"
+  | "livingCost"
+  | "testPolicy";
+
+type FactRow = {
+  law_school_id: string;
+  fact: FactKey;
+  snapshot_id: string | null;
+  verification_status: string | null;
+  verified_at: string | Date | null;
+};
+
+/** The latest verified row of `table` per school (`where` and `order` complete the query). */
+function latestVerified(fact: FactKey, table: string, ids: SQL, where: string, order: string) {
+  return sql`(SELECT DISTINCT ON (law_school_id) law_school_id, ${fact}::text AS fact, snapshot_id,
+      verification_status::text AS verification_status, verified_at
+    FROM ${sql.raw(table)}
+    WHERE law_school_id IN (${ids}) AND verification_status = 'verified' ${sql.raw(where)}
+    ORDER BY law_school_id, ${sql.raw(order)})`;
+}
+
+/** The ABA list behind a J.D.-format flag: the latest revision that set that field. */
+function listFlag(fact: FactKey, field: string, ids: SQL) {
+  return sql`(SELECT DISTINCT ON (s.id) s.id AS law_school_id, ${fact}::text AS fact, r.snapshot_id,
+      NULL::text AS verification_status, NULL::timestamptz AS verified_at
+    FROM law_schools s JOIN record_revisions r ON r.entity_table = 'law_schools' AND r.entity_id = s.id::text
+    WHERE s.id IN (${ids}) AND r.snapshot_id IS NOT NULL
+      AND (r.field = ${field} OR (r.field = '__created__' AND r.new_value ? ${field}))
+    ORDER BY s.id, r.applied_at DESC)`;
+}
+
+/** Tuition rows from the latest full-time academic year, as the directory view reads them. */
+function tuitionFact(fact: FactKey, residency: string, basis: string, ids: SQL) {
+  return sql`(SELECT DISTINCT ON (t.law_school_id) t.law_school_id, ${fact}::text AS fact, t.snapshot_id,
+      t.verification_status::text, t.verified_at
+    FROM tuition_costs t
+    JOIN (SELECT law_school_id, max(academic_year) AS y FROM tuition_costs
+          WHERE track = 'full_time' AND verification_status = 'verified' AND law_school_id IN (${ids})
+          GROUP BY 1) l ON l.law_school_id = t.law_school_id AND l.y = t.academic_year
+    WHERE t.track = 'full_time' AND t.residency = ${residency}::residency
+      AND t.basis = ${basis}::tuition_basis AND t.verification_status = 'verified'
+    ORDER BY t.law_school_id)`;
+}
+
+/**
+ * Where each figure for these schools comes from: per school, the source snapshot of the row
+ * behind each fact, with its verification status. Facts without a stored source are absent.
+ */
+export async function factSourcesFor(
+  schoolIds: string[],
+  cycleLabel: string = currentCycle().label,
+): Promise<Map<string, Map<FactKey, SourceRef>>> {
+  const out = new Map<string, Map<FactKey, SourceRef>>();
+  if (!schoolIds.length) return out;
+  const ids = sql.join(
+    schoolIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+  const parts: SQL[] = [
+    sql`(SELECT id AS law_school_id, 'identity' AS fact, identity_snapshot_id AS snapshot_id,
+        NULL::text AS verification_status, NULL::timestamptz AS verified_at
+      FROM law_schools WHERE id IN (${ids}) AND identity_snapshot_id IS NOT NULL)`,
+    sql`(SELECT id, 'councilList', list_snapshot_id, NULL::text, NULL::timestamptz
+      FROM law_schools WHERE id IN (${ids}) AND list_snapshot_id IS NOT NULL)`,
+    // offers_full_time is set from a reported full-time first-year cohort (aba509 job).
+    latestVerified(
+      "fullTimeCohort",
+      "admissions_statistics",
+      ids,
+      "AND cohort = 'full_time'",
+      "report_year DESC",
+    ),
+    listFlag("partTimeList", "offersPartTime", ids),
+    listFlag("distanceList", "offersDistanceJd", ids),
+    latestVerified(
+      "admissions",
+      "admissions_statistics",
+      ids,
+      "AND cohort = 'all'",
+      "report_year DESC",
+    ),
+    latestVerified(
+      "partTimeAdmissions",
+      "admissions_statistics",
+      ids,
+      "AND cohort = 'part_time'",
+      "report_year DESC",
+    ),
+    tuitionFact("tuition", "resident", "annual", ids),
+    tuitionFact("tuitionNonresident", "nonresident", "annual", ids),
+    tuitionFact("tuitionPerCredit", "resident", "per_credit", ids),
+    latestVerified(
+      "grants",
+      "scholarship_statistics",
+      ids,
+      "AND cohort = 'all'",
+      "report_year DESC",
+    ),
+    latestVerified(
+      "grantsFullTime",
+      "scholarship_statistics",
+      ids,
+      "AND cohort = 'full_time'",
+      "report_year DESC",
+    ),
+    latestVerified("employment", "employment_reports", ids, "", "report_year DESC"),
+    latestVerified(
+      "bar",
+      "bar_passage_reports",
+      ids,
+      "AND kind = 'first_time'",
+      "report_year DESC",
+    ),
+    latestVerified(
+      "barUltimate",
+      "bar_passage_reports",
+      ids,
+      "AND kind = 'ultimate'",
+      "report_year DESC",
+    ),
+    latestVerified("aba509Basics", "aba509_basics", ids, "", "report_year DESC"),
+    latestVerified("enrollment", "enrollment_statistics", ids, "", "report_year DESC"),
+    latestVerified("transfers", "transfer_statistics", ids, "", "report_year DESC"),
+    latestVerified("faculty", "faculty_statistics", ids, "", "report_year DESC"),
+    latestVerified(
+      "conditionalScholarships",
+      "conditional_scholarship_statistics",
+      ids,
+      "",
+      "report_year DESC, academic_year DESC",
+    ),
+    latestVerified(
+      "livingCost",
+      "cost_of_attendance_components",
+      ids,
+      "AND component = 'living_off_campus'",
+      "academic_year DESC",
+    ),
+    sql`(SELECT DISTINCT ON (t.law_school_id) t.law_school_id, 'testPolicy', t.snapshot_id,
+        t.verification_status::text, t.verified_at
+      FROM test_policies t JOIN admissions_cycles c ON c.id = t.cycle_id
+      WHERE c.label = ${cycleLabel} AND t.verification_status = 'verified' AND t.law_school_id IN (${ids})
+      ORDER BY t.law_school_id, t.verified_at DESC NULLS LAST)`,
+  ];
+  const r = await getDb().execute<FactRow>(sql.join(parts, sql` UNION ALL `));
+  const sources = await sourcesFor(r.rows.map((x) => x.snapshot_id));
+  for (const row of r.rows) {
+    const s = row.snapshot_id ? sources.get(row.snapshot_id) : undefined;
+    if (!s) continue;
+    let m = out.get(row.law_school_id);
+    if (!m) out.set(row.law_school_id, (m = new Map()));
+    m.set(row.fact, {
+      ...s,
+      ...(row.verification_status
+        ? { verificationStatus: row.verification_status, verifiedAt: row.verified_at }
+        : {}),
+    });
+  }
+  return out;
+}
+
+/**
  * Where each headline figure on a school profile comes from: the source snapshot of the latest
  * verified row behind the admissions, tuition, employment and bar-passage figures (the same rows
  * the `school_directory` view reads).
  */
 export async function keyFactSources(schoolId: string): Promise<Map<KeyFact, SourceRef>> {
-  const r = await getDb().execute<{
-    fact: KeyFact;
-    snapshot_id: string | null;
-    verification_status: string;
-    verified_at: string | Date | null;
-  }>(sql`
-    (SELECT 'admissions' AS fact, snapshot_id, verification_status, verified_at FROM admissions_statistics
-      WHERE law_school_id = ${schoolId} AND cohort = 'all' AND verification_status = 'verified'
-      ORDER BY report_year DESC LIMIT 1)
-    UNION ALL
-    (SELECT 'tuition', snapshot_id, verification_status, verified_at FROM tuition_costs
-      WHERE law_school_id = ${schoolId} AND track = 'full_time' AND residency = 'resident'
-        AND verification_status = 'verified'
-      ORDER BY academic_year DESC LIMIT 1)
-    UNION ALL
-    (SELECT 'employment', snapshot_id, verification_status, verified_at FROM employment_reports
-      WHERE law_school_id = ${schoolId} AND verification_status = 'verified'
-      ORDER BY report_year DESC LIMIT 1)
-    UNION ALL
-    (SELECT 'bar', snapshot_id, verification_status, verified_at FROM bar_passage_reports
-      WHERE law_school_id = ${schoolId} AND kind = 'first_time' AND verification_status = 'verified'
-      ORDER BY report_year DESC LIMIT 1)`);
-  const sources = await sourcesFor(r.rows.map((x) => x.snapshot_id));
+  const all = (await factSourcesFor([schoolId])).get(schoolId) ?? new Map<FactKey, SourceRef>();
   const out = new Map<KeyFact, SourceRef>();
+  for (const k of ["admissions", "tuition", "employment", "bar"] as const) {
+    // Tuition reported only per credit is cited from that row.
+    const s = all.get(k) ?? (k === "tuition" ? all.get("tuitionPerCredit") : undefined);
+    if (s) out.set(k, s);
+  }
+  return out;
+}
+
+export type ContactField = "admissionsEmail" | "financialAidUrl";
+
+/**
+ * Where each published contact detail was read: the source page of the approved revision that set
+ * the field to its current value, and when it was approved. A value with no such revision gets no
+ * citation (and is not shown as verified).
+ */
+export async function contactSources(
+  school: Pick<School, "id" | "admissionsEmail" | "financialAidUrl">,
+): Promise<Map<ContactField, SourceRef>> {
+  const r = await getDb().execute<{
+    field: ContactField;
+    snapshot_id: string | null;
+    applied_at: string | Date;
+  }>(sql`
+    select distinct on (field) field, snapshot_id, applied_at from record_revisions
+    where entity_table = 'law_schools' and entity_id = ${school.id}
+      and field in ('admissionsEmail', 'financialAidUrl')
+      and new_value = case field
+        when 'admissionsEmail' then to_jsonb(${school.admissionsEmail}::text)
+        else to_jsonb(${school.financialAidUrl}::text) end
+    order by field, applied_at desc`);
+  const sources = await sourcesFor(r.rows.map((x) => x.snapshot_id));
+  const out = new Map<ContactField, SourceRef>();
   for (const row of r.rows) {
     const s = row.snapshot_id ? sources.get(row.snapshot_id) : undefined;
-    if (s)
-      out.set(row.fact, {
-        ...s,
-        verificationStatus: row.verification_status,
-        verifiedAt: row.verified_at,
-      });
+    if (s) out.set(row.field, { ...s, verificationStatus: "verified", verifiedAt: row.applied_at });
   }
   return out;
 }

@@ -22,6 +22,8 @@ import {
   UNDERGRAD_LABELS,
   WORK_MODES,
   WORK_MODE_LABELS,
+  RECURRENCES,
+  RECURRENCE_LABELS,
 } from "@/lib/opportunities/labels";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 
@@ -47,6 +49,8 @@ export type ListingDefaults = Partial<{
   deadlineKind: string;
   deadline: string | null;
   deadlineText: string | null;
+  cycle?: string | null;
+  recurrence?: string | null;
   applicationUrl: string | null;
   sourceUrl: string | null;
   sourceId: string | null;
@@ -347,6 +351,28 @@ export function ListingFields({
             defaultValue={v(d.deadlineText)}
           />
         </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Application cycle (as published, optional)"
+            htmlFor="cycle"
+            hint="For example “Summer 2027”. The same program in another cycle is a separate listing."
+          >
+            <Input id="cycle" name="cycle" maxLength={60} defaultValue={v(d.cycle ?? null)} />
+          </Field>
+          <Field
+            label="Program schedule"
+            htmlFor="recurrence"
+            hint="A recurring program is never shown as accepting unless its current cycle is verified open."
+          >
+            <Select id="recurrence" name="recurrence" defaultValue={d.recurrence ?? "unknown"}>
+              {RECURRENCES.map((m) => (
+                <option key={m} value={m}>
+                  {RECURRENCE_LABELS[m]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
         <Field
           label="Availability"
           htmlFor="availability"

@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 
 export function uniqueEmail(tag: string) {
-  return `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
+  return `e2e-${tag}-${Date.now()}-${randomUUID().slice(0, 8)}@example.test`;
 }
 
 export const PASSWORD = "Correct-Horse-9-Battery";
@@ -36,6 +37,20 @@ export async function signIn(page: Page, email: string) {
 export async function signInShared(page: Page, tag: string) {
   const email = process.env.E2E_SHARED_EMAIL;
   if (!email) return signUp(page, tag);
+  const saved = process.env.E2E_SHARED_COOKIES;
+  if (saved) {
+    // Reuse the session from global-setup; fall back to the sign-in form if it was not accepted.
+    if (!page.url().startsWith("http")) await page.goto("/");
+    const url = new URL(page.url());
+    await page.context().addCookies(
+      (JSON.parse(saved) as string[]).map((pair) => {
+        const i = pair.indexOf("=");
+        return { name: pair.slice(0, i), value: pair.slice(i + 1), url: url.origin };
+      }),
+    );
+    await page.goto("/settings");
+    if (!/\/sign-in/.test(page.url())) return email;
+  }
   await signIn(page, email);
   return email;
 }

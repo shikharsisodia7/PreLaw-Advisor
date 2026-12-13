@@ -267,6 +267,14 @@ export function capFlags(annualPrincipal: number[]): CapFlags {
   };
 }
 
+/**
+ * Cost lines the student left blank (stored as 0). Totals simply leave them out, so the page
+ * must say so; without tuition the estimate is not a cost of attendance at all.
+ */
+export function missingCostLines(costs: Record<CostKey, number>): CostKey[] {
+  return COST_KEYS.filter((k) => !costs[k]);
+}
+
 /** Comparison rows for up to four scenarios; descriptive only, never a "winner". */
 export const MAX_COMPARE = 4;
 export type CompareMetric = { key: string; label: string; values: (number | null)[] };

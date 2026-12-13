@@ -3,13 +3,28 @@ import Link from "next/link";
 import { and, eq, inArray } from "drizzle-orm";
 import { admissionsDecisions, applications, lawSchools, userScholarshipOffers } from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
-import { estimateCost } from "@/lib/costs";
+import {
+  estimateCost,
+  MAX_CREDITS_PER_YEAR,
+  parseCreditsPerYear,
+  perCreditFor,
+  tuitionFor,
+  tuitionFromCredits,
+  type PerCreditRates,
+  type TuitionRates,
+} from "@/lib/costs";
+import { formatDateOnly } from "@/lib/deadlines";
+import { feeSummary } from "@/lib/fees";
+import { LSAC_FEES } from "@/lib/lsac-fees";
 import { requireUser } from "@/lib/session";
 import { latestCosts } from "@/server/costs";
+import { sourcesFor } from "@/server/school";
+import { awardedScholarships } from "@/server/scholarships";
+import { SourceCitation } from "@/components/data/source";
 import { fmt } from "@/components/data/value";
 import { ProvenanceBadge, ProvenanceLegend } from "@/components/finance/provenance";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
-import { Field, Select } from "@/components/ui/form";
+import { Field, Input, Select } from "@/components/ui/form";
 import { Panel } from "@/components/ui/panel";
 import { EmptyState } from "@/components/ui/states";
 import { Td, TdNum, Th } from "@/components/ui/table";
@@ -31,6 +46,26 @@ function parseLivingBasis(v: string | undefined): LivingBasis {
   return "off";
 }
 
+function ratesOf(c: SchoolCosts | undefined): TuitionRates {
+  return {
+    resident: n(c?.ft_res),
+    residentFees: n(c?.ft_res_fees),
+    nonresident: n(c?.ft_nr),
+    nonresidentFees: n(c?.ft_nr_fees),
+    institutionType: c?.institution_type ?? null,
+  };
+}
+
+function perCreditRatesOf(c: SchoolCosts | undefined): PerCreditRates {
+  return {
+    resident: n(c?.pc_res),
+    residentFees: n(c?.pc_res_fees),
+    nonresident: n(c?.pc_nr),
+    nonresidentFees: n(c?.pc_nr_fees),
+    institutionType: c?.institution_type ?? null,
+  };
+}
+
 function livingExpensesFor(basis: LivingBasis, c: SchoolCosts | undefined): number | null {
   if (basis === "none") return 0;
   return basis === "on" ? n(c?.living_on) : n(c?.living_off);
@@ -40,6 +75,72 @@ function LivingCell({ basis, living }: Readonly<{ basis: LivingBasis; living: nu
   if (basis === "none") return <span className="text-fg-muted">Left out</span>;
   if (living !== null) return <>{fmt.usd(living)}</>;
   return <span className="text-fg-muted">Not reported</span>;
+}
+
+function TuitionCell({
+  tf,
+  perCredit,
+  credits,
+}: Readonly<{
+  tf: number;
+  /** Set when tuition was calculated from a per-credit rate and the student's credits. */
+  perCredit: { rate: number; fees: number | null } | null;
+  credits: number | null;
+}>) {
+  if (!tf) return <span className="text-fg-muted">Not reported</span>;
+  if (!perCredit || credits === null) return <>{fmt.usd(tf)}</>;
+  const tuition = tuitionFromCredits(perCredit.rate, credits);
+  return (
+    <>
+      {fmt.usd(tf)}
+      <span className="t-meta block font-normal">
+        Calculated from your assumption: {fmt.usd(perCredit.rate)} × {credits} credits ={" "}
+        {fmt.usd(tuition)}
+        {perCredit.fees !== null ? `, plus ${fmt.usd(perCredit.fees)} published fees` : ""}
+      </span>
+    </>
+  );
+}
+
+const LSAC_FEE_ROWS = [LSAC_FEES.lsat, LSAC_FEES.cas, LSAC_FEES.report];
+
+/** LSAC's published fees, each with its source and the date it was read. */
+function PublishedLsacFees() {
+  return (
+    <table className="mt-4 w-full text-sm">
+      <caption className="t-h3 mb-2 text-left text-base">
+        LSAC fees{" "}
+        <ProvenanceBadge kind="published" className="ml-1 align-middle">
+          Published by LSAC
+        </ProvenanceBadge>
+      </caption>
+      <thead>
+        <tr>
+          <Th>Fee</Th>
+          <Th className="text-right">Amount</Th>
+          <Th>Source</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {LSAC_FEE_ROWS.map((f) => (
+          <tr key={f.label}>
+            <Td>
+              <span className="font-semibold">{f.label}</span>
+              <span className="t-meta block">{f.note}</span>
+            </Td>
+            <TdNum>{fmt.usd(f.amount)}</TdNum>
+            <Td>
+              <a href={f.sourceUrl} className="link" target="_blank" rel="noopener noreferrer">
+                LSAC: {f.sourceTitle}
+                <span className="sr-only"> (opens LSAC&rsquo;s site in a new tab)</span>
+              </a>
+              <span className="t-meta block">Read {formatDateOnly(f.readOn)}</span>
+            </Td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
 
 export default async function CostsPage({
@@ -53,6 +154,8 @@ export default async function CostsPage({
   // Assumptions the student can change (kept in the address so the view can be shared or saved).
   const years = ["1", "2", "3", "4"].includes(sp.years ?? "") ? Number(sp.years) : 3;
   const livingBasis = parseLivingBasis(sp.living);
+  // Credits per year apply only where a school publishes a per-credit rate and no annual figure.
+  const credits = parseCreditsPerYear(sp.credits);
   const campus = livingBasis === "on" ? "on" : "off";
   const { admitted, allApps } = await withUserScope(user.id, async (tx) => {
     const admitted = await tx
@@ -69,7 +172,13 @@ export default async function CostsPage({
       .innerJoin(lawSchools, eq(lawSchools.id, applications.lawSchoolId))
       .where(and(eq(admissionsDecisions.outcome, "admitted")));
     const allApps = await tx
-      .select({ lawSchoolId: applications.lawSchoolId, name: lawSchools.name })
+      .select({
+        lawSchoolId: applications.lawSchoolId,
+        name: lawSchools.name,
+        applicationFee: applications.applicationFee,
+        feePaid: applications.feePaid,
+        feeWaived: applications.feeWaived,
+      })
       .from(applications)
       .innerJoin(lawSchools, eq(lawSchools.id, applications.lawSchoolId));
     return { admitted, allApps };
@@ -87,6 +196,9 @@ export default async function CostsPage({
           ),
       )
     : [];
+  const fees = feeSummary(allApps);
+  const outsideAwards = await awardedScholarships(user.id);
+  const outsideTotal = outsideAwards.reduce((sum, a) => sum + (a.amount ?? 0), 0);
   const costs = await latestCosts([
     ...new Set([...admitted.map((a) => a.lawSchoolId), ...allApps.map((a) => a.lawSchoolId)]),
   ]);
@@ -94,9 +206,17 @@ export default async function CostsPage({
     const c = costs.get(a.lawSchoolId);
     const myOffers = offers.filter((o) => o.applicationId === a.appId);
     const annualScholarship = myOffers.reduce((s, o) => s + o.annualAmount, 0);
-    const tuition = residency === "resident" ? n(c?.ft_res) : (n(c?.ft_nr) ?? n(c?.ft_res));
-    const fees =
-      residency === "resident" ? n(c?.ft_res_fees) : (n(c?.ft_nr_fees) ?? n(c?.ft_res_fees));
+    const rate = tuitionFor(ratesOf(c), residency);
+    let { tuition, fees } = rate;
+    // A school with no annual figure but a published per-credit rate: the student's credits
+    // times that rate, labelled as a calculation, never as a published annual figure.
+    const perCredit =
+      rate.basis === "not_reported" ? perCreditFor(perCreditRatesOf(c), residency) : null;
+    const fromCredits = perCredit?.rate != null && credits !== null;
+    if (fromCredits) {
+      tuition = tuitionFromCredits(perCredit.rate!, credits);
+      fees = perCredit.fees;
+    }
     const est = estimateCost({
       tuition,
       fees,
@@ -108,8 +228,19 @@ export default async function CostsPage({
       annualScholarship,
       years,
     });
-    return { ...a, c, myOffers, est, conditional: myOffers.some((o) => o.isConditional) };
+    return {
+      ...a,
+      c,
+      myOffers,
+      est,
+      rateBasis: rate.basis,
+      perCredit: perCredit?.rate != null ? perCredit : null,
+      fromCredits,
+      conditional: myOffers.some((o) => o.isConditional),
+    };
   });
+
+  const perCreditSources = await sourcesFor(comparisons.map((x) => x.c?.pc_snapshot_id));
 
   const schoolOptions = [...new Map(allApps.map((a) => [a.lawSchoolId, a])).values()].map((a) => {
     const c = costs.get(a.lawSchoolId);
@@ -117,10 +248,7 @@ export default async function CostsPage({
       id: a.lawSchoolId,
       name: a.name,
       academicYear: c?.academic_year ?? null,
-      resident: n(c?.ft_res),
-      residentFees: n(c?.ft_res_fees),
-      nonresident: n(c?.ft_nr),
-      nonresidentFees: n(c?.ft_nr_fees),
+      rates: ratesOf(c),
       living: n(c?.living_off),
     };
   });
@@ -152,7 +280,7 @@ export default async function CostsPage({
         <form
           method="get"
           aria-label="Comparison assumptions"
-          className="bg-surface-muted border-border grid grid-cols-2 gap-3 border-b px-5 py-4 sm:grid-cols-4 sm:items-end sm:px-6"
+          className="bg-surface-muted border-border grid grid-cols-2 gap-3 border-b px-5 py-4 sm:grid-cols-5 sm:items-end sm:px-6"
         >
           <Field label="Tuition rate" htmlFor="a-res">
             <Select id="a-res" name="residency" defaultValue={residency}>
@@ -176,11 +304,29 @@ export default async function CostsPage({
               ))}
             </Select>
           </Field>
+          <Field label="Credits per year (per-credit schools)" htmlFor="a-credits">
+            <Input
+              id="a-credits"
+              name="credits"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_CREDITS_PER_YEAR}
+              step={1}
+              defaultValue={credits ?? ""}
+              placeholder="e.g. 30"
+            />
+          </Field>
           <div className="flex items-center gap-3">
             <button type="submit" className={buttonClass("secondary")}>
               Update
             </button>
           </div>
+          <p className="t-meta col-span-2 sm:col-span-5">
+            Some schools publish only a per-credit rate. Enter the credits you expect to take in a
+            year and those schools&rsquo; tuition is calculated as rate × credits. Your number, not
+            the school&rsquo;s.
+          </p>
         </form>
         {comparisons.length ? (
           <div className="relative w-full overflow-x-auto">
@@ -243,11 +389,45 @@ export default async function CostsPage({
                           {x.c?.academic_year
                             ? `${x.c.academic_year} ABA 509 figures`
                             : "No verified cost data"}
+                          {x.rateBasis === "not_reported" && x.c?.per_credit && !x.perCredit
+                            ? " · tuition billed per credit; no annual figure"
+                            : ""}
+                          {x.rateBasis === "single_rate"
+                            ? " · one published rate for all students"
+                            : ""}
                           {x.conditional ? " · includes a conditional award" : ""}
                         </span>
+                        {x.perCredit ? (
+                          <span className="t-meta mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <ProvenanceBadge kind="published" />
+                            <span>
+                              {fmt.usd(x.perCredit.rate!)} per credit
+                              {x.perCredit.basis === "single_rate"
+                                ? " (one published rate for all students)"
+                                : ""}
+                              , {x.c?.academic_year} (ABA Standard 509
+                              {x.c?.pc_report_year ? `, ${x.c.pc_report_year} report` : ""})
+                            </span>
+                            <SourceCitation
+                              source={
+                                x.c?.pc_snapshot_id
+                                  ? perCreditSources.get(x.c.pc_snapshot_id)
+                                  : null
+                              }
+                            />
+                          </span>
+                        ) : null}
                       </Td>
                       <TdNum>
-                        {tf ? fmt.usd(tf) : <span className="text-fg-muted">Not reported</span>}
+                        <TuitionCell
+                          tf={tf}
+                          perCredit={
+                            x.fromCredits && x.perCredit
+                              ? { rate: x.perCredit.rate!, fees: x.perCredit.fees }
+                              : null
+                          }
+                          credits={credits}
+                        />
                       </TdNum>
                       <TdNum>
                         <LivingCell basis={livingBasis} living={living} />
@@ -299,6 +479,108 @@ export default async function CostsPage({
             financial scenario
           </Link>
           .
+        </p>
+      </Panel>
+
+      <Panel
+        id="outside-awards"
+        title="Outside scholarships you won"
+        description="Awards you marked as won in Saved scholarships. They are not added to the comparison above, because the terms (one-time, per year, paid to the school) vary by provider. Add them to a cost scenario as grants if they apply."
+        action={{ href: "/saved-scholarships", label: "Saved scholarships" }}
+      >
+        {outsideAwards.length ? (
+          <table className="w-full text-sm">
+            <caption className="sr-only">Outside scholarships you recorded as awarded</caption>
+            <thead>
+              <tr>
+                <Th>Scholarship</Th>
+                <Th className="text-right">Amount you recorded</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {outsideAwards.map((a) => (
+                <tr key={a.id}>
+                  <Td>
+                    {a.slug ? (
+                      <Link className="link font-semibold" href={`/scholarships/${a.slug}`}>
+                        {a.name}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold">Scholarship no longer listed</span>
+                    )}
+                    {a.provider ? <span className="t-meta block">{a.provider}</span> : null}
+                    {a.note ? <span className="t-meta block">{a.note}</span> : null}
+                  </Td>
+                  <TdNum>
+                    {a.amount === null ? (
+                      <span className="text-fg-muted">Not entered</span>
+                    ) : (
+                      fmt.usd(a.amount)
+                    )}
+                  </TdNum>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <Th scope="row">Total entered</Th>
+                <TdNum className="font-bold">{fmt.usd(outsideTotal)}</TdNum>
+              </tr>
+            </tfoot>
+          </table>
+        ) : (
+          <p className="text-fg-muted text-sm">
+            None recorded. When you win an outside scholarship, mark it Awarded in{" "}
+            <Link href="/saved-scholarships" className="link">
+              Saved scholarships
+            </Link>{" "}
+            and enter the amount. Find scholarships in the{" "}
+            <Link href="/scholarships" className="link">
+              Scholarship Finder
+            </Link>
+            .
+          </p>
+        )}
+      </Panel>
+
+      <Panel
+        id="application-costs"
+        title="Application costs"
+        description="Application fees come from the amounts you entered on each application. The LSAT and Credential Assembly Service fees are the figures LSAC published, with the date they were read."
+        action={{ href: "/applications#fees", label: "Application fees by school" }}
+      >
+        {allApps.length ? (
+          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            <div className="flex justify-between gap-3">
+              <dt className="text-fg-muted">Paid (amounts you entered)</dt>
+              <dd className="num">{fmt.usd(fees.paid)}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-fg-muted">Not paid yet (amounts you entered)</dt>
+              <dd className="num">{fmt.usd(fees.outstanding)}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-fg-muted">Fees waived</dt>
+              <dd className="num">{fees.waived}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-fg-muted">Applications with no fee entered</dt>
+              <dd className="num">{fees.notEntered}</dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="text-fg-muted text-sm">
+            No applications yet. Each application record has a fee, paid and waiver field.
+          </p>
+        )}
+        <PublishedLsacFees />
+        <p className="t-meta mt-3">
+          LSAC sets these fees and runs a fee waiver program; PreLaw Advisor does not add them to
+          your totals. The{" "}
+          <Link href="/lsat-guide#links" className="link">
+            LSAT guide
+          </Link>{" "}
+          links LSAC&rsquo;s pages. Confirm current amounts on LSAC&rsquo;s site.
         </p>
       </Panel>
 

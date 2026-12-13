@@ -258,6 +258,114 @@ describe("prefill from a school's verified figures", () => {
   });
 });
 
+describe("prefill when a school moved to per-credit billing", () => {
+  it("does not reuse an older annual figure", async () => {
+    const other = await createSchool();
+    await getDb()
+      .insert(tuitionCosts)
+      .values([
+        {
+          lawSchoolId: other.id,
+          reportYear: 2017,
+          academicYear: "2017-2018",
+          track: "full_time",
+          residency: "resident",
+          basis: "annual",
+          tuition: 48000,
+          fees: 500,
+          verificationStatus: "verified",
+        },
+        {
+          lawSchoolId: other.id,
+          reportYear: 2025,
+          academicYear: "2025-2026",
+          track: "full_time",
+          residency: "resident",
+          basis: "per_credit",
+          tuition: 2260,
+          fees: 990,
+          verificationStatus: "verified",
+        },
+      ]);
+    const p = await prefillFromSchool(other.id, "resident", "off");
+    expect(p!.academicYear).toBe("2025-2026");
+    expect(p!.values.tuitionAnnual).toBeUndefined();
+    expect(p!.missing[0]).toMatch(/billed per credit in 2025-2026/);
+    const { latestCosts } = await import("@/server/costs");
+    const c = (await latestCosts([other.id])).get(other.id)!;
+    expect(c).toMatchObject({ academic_year: "2025-2026", ft_res: null, per_credit: true });
+  });
+});
+
+describe("part-time prefill", () => {
+  const row = (
+    lawSchoolId: string,
+    track: "full_time" | "part_time",
+    basis: "annual" | "per_credit",
+    tuition: number,
+    fees: number,
+    academicYear = "2025-2026",
+  ) => ({
+    lawSchoolId,
+    reportYear: Number(academicYear.slice(0, 4)),
+    academicYear,
+    track,
+    residency: "resident" as const,
+    basis,
+    tuition,
+    fees,
+    verificationStatus: "verified" as const,
+  });
+
+  it("uses the published part-time tuition and fees, not the full-time figure", async () => {
+    const s = await createSchool();
+    await getDb()
+      .insert(tuitionCosts)
+      .values([
+        row(s.id, "full_time", "annual", 60000, 900),
+        row(s.id, "part_time", "annual", 41000, 600),
+      ]);
+    const pt = await prefillFromSchool(s.id, "resident", "off", "part_time");
+    expect(pt!.track).toBe("part_time");
+    expect(pt!.values).toMatchObject({ tuitionAnnual: 41000, feesAnnual: 600 });
+    expect(pt!.prefillSource).toMatch(/part-time resident/);
+    const ft = await prefillFromSchool(s.id, "resident", "off", "full_time");
+    expect(ft!.values).toMatchObject({ tuitionAnnual: 60000, feesAnnual: 900 });
+  });
+
+  it("leaves tuition blank and says so when no part-time figure is published", async () => {
+    const s = await createSchool();
+    await getDb()
+      .insert(tuitionCosts)
+      .values([
+        row(s.id, "full_time", "annual", 60000, 900),
+        // An old part-time figure from a year the school has since stopped reporting.
+        row(s.id, "part_time", "annual", 30000, 400, "2019-2020"),
+      ]);
+    const pt = await prefillFromSchool(s.id, "resident", "off", "part_time");
+    expect(pt!.values.tuitionAnnual).toBeUndefined();
+    expect(pt!.values.feesAnnual).toBeUndefined();
+    expect(pt!.academicYear).toBe("2025-2026");
+    expect(pt!.missing[0]).toMatch(
+      /no part-time tuition for 2025-2026, and the full-time figure is not used/,
+    );
+    expect(pt!.prefillSource).toBeNull();
+  });
+
+  it("reports part-time per-credit billing instead of an annual figure", async () => {
+    const s = await createSchool();
+    await getDb()
+      .insert(tuitionCosts)
+      .values([
+        row(s.id, "full_time", "annual", 60000, 900),
+        row(s.id, "part_time", "per_credit", 1800, 400),
+      ]);
+    const pt = await prefillFromSchool(s.id, "resident", "off", "part_time");
+    expect(pt!.values.tuitionAnnual).toBeUndefined();
+    expect(pt!.missing[0]).toMatch(/part-time, resident\): billed per credit in 2025-2026/);
+  });
+});
+
 describe("publishing jobs", () => {
   it("publish bar jurisdictions idempotently", async () => {
     const first = await runJob("bar_jurisdictions");

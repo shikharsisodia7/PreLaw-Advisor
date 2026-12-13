@@ -1,0 +1,84 @@
+name: Data jobs
+
+# Runs the data jobs an administrator queued in Admin > Data jobs (ingestion_job_requests).
+# The web app on Vercel only stores a request; this workflow is what executes it, through
+# `npm run data:queue` (src/ingest/job-queue.ts): each request is claimed with
+# FOR UPDATE SKIP LOCKED, moved queued -> running -> succeeded | failed, and its run id or error is
+# written back to the request row. A request still running after 12 hours is marked failed.
+# Nothing is published by a job alone: crawled findings and changed values go to the review queue.
+#
+# Runs only when the repository secret PRELAW_DATABASE_URL is set (the same secret as
+# data-refresh.yml). Without it every run exits successfully and does nothing, and queued
+# requests stay queued until an operator runs `npm run data:queue` on a trusted machine.
+# See docs/ingestion.md#admin-requested-jobs-npm-run-dataqueue.
+
+on:
+  schedule:
+    # Every six hours, at a quiet minute.
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "Maximum number of queued requests to run"
+        type: number
+        default: 10
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-jobs
+  cancel-in-progress: false
+
+jobs:
+  run-queued:
+    name: Run queued data jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      DATABASE_URL: ${{ secrets.PRELAW_DATABASE_URL }}
+      CRAWL_CACHE_DIR: .data/crawl-cache
+    steps:
+      - name: Check configuration
+        id: cfg
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::PRELAW_DATABASE_URL is not set; queued data jobs are not run."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.enabled == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.enabled == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.cfg.outputs.enabled == 'true'
+      - name: Run queued requests
+        if: steps.cfg.outputs.enabled == 'true'
+        env:
+          MAX_JOBS: ${{ inputs.max || 10 }}
+        run: npm run data:queue -- --max "$MAX_JOBS"
+      # A queued `coverage` job rewrites docs/coverage/coverage.json and COVERAGE.md in this
+      # checkout, which is discarded when the job ends. Keep them as an artifact so the report can
+      # be downloaded (and committed by an operator). Nothing is uploaded when no coverage job ran.
+      - name: Check for regenerated coverage files
+        id: coverage
+        if: steps.cfg.outputs.enabled == 'true' && always()
+        run: |
+          if [ -n "$(git status --porcelain -- docs/coverage/coverage.json docs/coverage/COVERAGE.md)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::A queued coverage job regenerated the coverage report; it is uploaded as an artifact."
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.cfg.outputs.enabled == 'true' && always() && steps.coverage.outputs.changed == 'true'
+        with:
+          name: coverage-${{ github.run_id }}
+          path: |
+            docs/coverage/coverage.json
+            docs/coverage/COVERAGE.md
+          if-no-files-found: error
+          retention-days: 90

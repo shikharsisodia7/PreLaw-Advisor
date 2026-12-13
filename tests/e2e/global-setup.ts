@@ -34,6 +34,16 @@ export default async function globalSetup(config: FullConfig) {
     headers: { "content-type": "application/json", origin: baseURL },
     body: JSON.stringify({ name: "E2E shared", email, password: PASSWORD }),
   });
-  if (res.ok) process.env.E2E_SHARED_EMAIL = email;
-  else console.warn(`Shared E2E account not created (${res.status}); tests will sign up.`);
+  if (!res.ok) {
+    console.warn(`Shared E2E account not created (${res.status}); tests will sign up.`);
+    return;
+  }
+  process.env.E2E_SHARED_EMAIL = email;
+  // Keep the session the sign-up created, so tests can reuse it instead of signing in again.
+  // Sign-in is limited to 8 a minute, exactly as in production, and parallel tests exceed that.
+  const cookies = res.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0]!)
+    .filter((c) => c.includes("="));
+  if (cookies.length) process.env.E2E_SHARED_COOKIES = JSON.stringify(cookies);
 }

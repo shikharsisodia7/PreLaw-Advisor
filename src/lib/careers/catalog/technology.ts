@@ -5,6 +5,31 @@ import type { CareerSeed } from "../types";
 export const TECHNOLOGY_CAREERS: CareerSeed[] = [
   attorney({
     slug: "patent-attorney",
+    organizations: [
+      {
+        name: "American Intellectual Property Law Association (AIPLA)",
+        url: "https://www.aipla.org/",
+        focus:
+          "Lawyers and patent agents who work in patent, trademark, copyright and trade secret law.",
+        readOn: "2026-12-12",
+        pageTitle: "Home",
+      },
+      {
+        name: "Intellectual Property Owners Association (IPO)",
+        url: "https://ipo.org/",
+        focus:
+          "Companies and individuals who own patents, trademarks and copyrights, and their IP lawyers.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - Intellectual Property Owners Association",
+      },
+      {
+        name: "National Association of Patent Practitioners (NAPP)",
+        url: "https://napp.org/",
+        focus: "Patent agents and patent attorneys registered to practise before the USPTO.",
+        readOn: "2026-12-12",
+        pageTitle: "NAPP",
+      },
+    ],
     title: "Patent attorney",
     family: "technology",
     aliases: ["Patent lawyer", "Patent prosecutor", "Patent litigator", "IP attorney"],
@@ -59,6 +84,23 @@ export const TECHNOLOGY_CAREERS: CareerSeed[] = [
   }),
   {
     slug: "patent-agent",
+    organizations: [
+      {
+        name: "National Association of Patent Practitioners (NAPP)",
+        url: "https://napp.org/",
+        focus: "Patent agents and patent attorneys registered to practise before the USPTO.",
+        readOn: "2026-12-12",
+        pageTitle: "NAPP",
+      },
+      {
+        name: "American Intellectual Property Law Association (AIPLA)",
+        url: "https://www.aipla.org/",
+        focus:
+          "Lawyers and patent agents who work in patent, trademark, copyright and trade secret law.",
+        readOn: "2026-12-12",
+        pageTitle: "Home",
+      },
+    ],
     title: "Patent agent",
     family: "technology",
     pathway: "non_jd",
@@ -110,6 +152,30 @@ export const TECHNOLOGY_CAREERS: CareerSeed[] = [
   },
   attorney({
     slug: "trademark-copyright-attorney",
+    organizations: [
+      {
+        name: "International Trademark Association (INTA)",
+        url: "https://www.inta.org/",
+        focus: "Brand owners and the lawyers and other professionals who protect trademarks.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - International Trademark Association",
+      },
+      {
+        name: "The Copyright Society",
+        url: "https://copyrightsociety.org/",
+        focus: "Lawyers, scholars and professionals who work with copyright.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | The Copyright Society - The Copyright Society",
+      },
+      {
+        name: "American Intellectual Property Law Association (AIPLA)",
+        url: "https://www.aipla.org/",
+        focus:
+          "Lawyers and patent agents who work in patent, trademark, copyright and trade secret law.",
+        readOn: "2026-12-12",
+        pageTitle: "Home",
+      },
+    ],
     title: "Trademark and copyright attorney",
     family: "technology",
     aliases: ["Trademark lawyer", "Copyright lawyer", "Brand protection counsel", "IP counsel"],
@@ -150,6 +216,23 @@ export const TECHNOLOGY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "privacy-counsel",
+    organizations: [
+      {
+        name: "International Association of Privacy Professionals (IAPP)",
+        url: "https://iapp.org/",
+        focus:
+          "Privacy, data protection and AI governance professionals, lawyers and non-lawyers alike.",
+        readOn: "2026-12-12",
+        pageTitle: "IAPP",
+      },
+      {
+        name: "International Technology Law Association (ITechLaw)",
+        url: "https://www.itechlaw.org/",
+        focus: "Lawyers who work on technology law, from contracts to data and AI.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | ITechLaw",
+      },
+    ],
     title: "Privacy counsel",
     family: "technology",
     aliases: ["Privacy attorney", "Data protection lawyer", "Privacy lawyer"],
@@ -194,6 +277,23 @@ export const TECHNOLOGY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "technology-ai-counsel",
+    organizations: [
+      {
+        name: "International Technology Law Association (ITechLaw)",
+        url: "https://www.itechlaw.org/",
+        focus: "Lawyers who work on technology law, from contracts to data and AI.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | ITechLaw",
+      },
+      {
+        name: "International Association of Privacy Professionals (IAPP)",
+        url: "https://iapp.org/",
+        focus:
+          "Privacy, data protection and AI governance professionals, lawyers and non-lawyers alike.",
+        readOn: "2026-12-12",
+        pageTitle: "IAPP",
+      },
+    ],
     title: "Technology and AI counsel",
     family: "technology",
     aliases: ["Technology lawyer", "AI counsel", "Tech transactions attorney", "Product counsel"],
@@ -235,6 +335,30 @@ export const TECHNOLOGY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "cybersecurity-attorney",
+    organizations: [
+      {
+        name: "International Association of Privacy Professionals (IAPP)",
+        url: "https://iapp.org/",
+        focus:
+          "Privacy, data protection and AI governance professionals, lawyers and non-lawyers alike.",
+        readOn: "2026-12-12",
+        pageTitle: "IAPP",
+      },
+      {
+        name: "ISACA",
+        url: "https://www.isaca.org/",
+        focus: "IT audit, governance, risk and security professionals.",
+        readOn: "2026-12-12",
+        pageTitle: "ISACA | Empowering Careers. Advancing Trust in Technology.",
+      },
+      {
+        name: "International Technology Law Association (ITechLaw)",
+        url: "https://www.itechlaw.org/",
+        focus: "Lawyers who work on technology law, from contracts to data and AI.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | ITechLaw",
+      },
+    ],
     title: "Cybersecurity attorney",
     family: "technology",
     aliases: ["Data breach lawyer", "Incident response counsel", "Cyber lawyer"],
@@ -275,6 +399,15 @@ export const TECHNOLOGY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "telecommunications-attorney",
+    organizations: [
+      {
+        name: "Federal Communications Bar Association (FCBA)",
+        url: "https://www.fcba.org/",
+        focus: "Lawyers and policy professionals working on communications and technology law.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - Federal Communications Bar Association",
+      },
+    ],
     title: "Telecommunications attorney",
     family: "technology",
     aliases: ["Communications lawyer", "Telecom lawyer", "Spectrum attorney"],
@@ -315,6 +448,23 @@ export const TECHNOLOGY_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "fintech-regulatory-counsel",
+    organizations: [
+      {
+        name: "American College of Consumer Financial Services Lawyers",
+        url: "https://accfsl.org/",
+        focus:
+          "Lawyers, regulators and academics in consumer financial services law; membership is by election.",
+        readOn: "2026-12-12",
+        pageTitle: "American College of Consumer Financial Services Lawyers - ACCFSL",
+      },
+      {
+        name: "International Technology Law Association (ITechLaw)",
+        url: "https://www.itechlaw.org/",
+        focus: "Lawyers who work on technology law, from contracts to data and AI.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | ITechLaw",
+      },
+    ],
     title: "Fintech regulatory counsel",
     family: "technology",
     aliases: ["Fintech lawyer", "Payments counsel", "Digital assets lawyer", "Crypto counsel"],

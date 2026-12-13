@@ -8,6 +8,7 @@ export default function TermsPage() {
   return (
     <div>
       <PageMasthead
+        tone="slate"
         breadcrumbs={[
           { href: "/", label: "Home" },
           { href: "/about", label: "About" },

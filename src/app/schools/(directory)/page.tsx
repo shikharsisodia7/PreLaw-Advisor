@@ -4,11 +4,13 @@ import { inArray } from "drizzle-orm";
 import { savedSchools } from "@/db/schema";
 import { withUserScope } from "@/lib/db/user-scope";
 import { parseSearchQuery } from "@/lib/search-parse";
+import { exclusionText } from "@/lib/exclusion-text";
 import { getSessionUser } from "@/lib/session";
 import { searchAllowed, TooManySearches } from "@/server/search-limit";
 import {
   directoryFacets,
   directoryStateCounts,
+  directoryUnknownExclusions,
   filtersFromParams,
   filtersToParams,
   PAGE_SIZE,
@@ -16,6 +18,7 @@ import {
   SORTS,
   type ExploreFilters,
   type SortKey,
+  type UnknownExclusion,
 } from "@/server/directory";
 import { evidenceForSchools, type AreaEvidence } from "@/server/taxonomy";
 import { EmptyState } from "@/components/ui/states";
@@ -50,7 +53,7 @@ type Listed = Awaited<ReturnType<typeof searchDirectory>>["rows"];
 function readQuery(parsedFilters: ExploreFilters): { filters: ExploreFilters; chips: ReadChips } {
   let filters = parsedFilters;
   let chips: ReadChips = [];
-  if (filters.q) {
+  if (filters.q && !filters.literal) {
     const nl = parseSearchQuery(filters.q);
     if (nl.chips.length) {
       chips = nl.chips;
@@ -78,11 +81,12 @@ function savedIdsFor(userId: string | undefined, listed: Listed): Promise<Set<st
 }
 
 /** Verified program evidence for the listed schools in the chosen area. */
-function evidenceFor(area: string | undefined, listed: Listed) {
+function evidenceFor(area: string | undefined, programKind: string | undefined, listed: Listed) {
   if (!area || !listed.length) return Promise.resolve(new Map<string, AreaEvidence[]>());
   return evidenceForSchools(
     listed.map((r) => r.id),
     area,
+    programKind,
   );
 }
 
@@ -151,26 +155,31 @@ function ResultsHeading({
 export default async function SchoolsPage({ searchParams }: Readonly<{ searchParams: SP }>) {
   const sp = await searchParams;
   const parsed = filtersFromParams(sp);
-  const { sort, page } = parsed;
+  const { page } = parsed;
   const view = viewFrom(sp.view);
   const { filters, chips } = readQuery(parsed.filters);
+  // Text in the URL makes relevance the default order. When every word was read as a filter,
+  // there is nothing left to match, so relevance falls back to name order.
+  const defaultSort: SortKey = parsed.filters.q ? "relevance" : "name";
+  const sort: SortKey = parsed.sort === "relevance" && !filters.q ? "name" : parsed.sort;
 
   if (filters.q && !(await searchAllowed("schools"))) return <TooManySearches />;
 
-  const [{ rows, total }, facets, user, stateCounts] = await Promise.all([
+  const [{ rows, total }, facets, user, stateCounts, excluded] = await Promise.all([
     searchDirectory(filters, sort, view === "map" ? 1 : page),
     directoryFacets(),
     getSessionUser(),
     view === "map" ? directoryStateCounts(filters) : Promise.resolve([]),
+    directoryUnknownExclusions(filters),
   ]);
   const listed = view === "list" ? rows : [];
   const [savedIds, evidence] = await Promise.all([
     savedIdsFor(user?.id, listed),
-    evidenceFor(filters.area, listed),
+    evidenceFor(filters.area, filters.programKind, listed),
   ]);
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const sortParam = sort === "name" ? undefined : sort;
+  const sortParam = sort === defaultSort ? undefined : sort;
   const qs = (extra: Record<string, string | undefined>) =>
     filtersToParams(filters, { sort: sortParam, ...extra });
   const originalQ = firstParam(sp.q) ?? "";
@@ -199,7 +208,9 @@ export default async function SchoolsPage({ searchParams }: Readonly<{ searchPar
           />
         </aside>
         <div className="min-w-0">
-          {chips.length ? <ReadAsFilters chips={chips} q={filters.q} /> : null}
+          {chips.length ? (
+            <ReadAsFilters chips={chips} q={filters.q} literalHref={literalHref(originalQ)} />
+          ) : null}
 
           <section aria-labelledby="results-heading" className="min-w-0">
             <ResultsHeading
@@ -213,13 +224,15 @@ export default async function SchoolsPage({ searchParams }: Readonly<{ searchPar
               mapHref={`/schools?${qs({ view: "map" })}`}
             />
 
-            <ActiveChips filters={filters} sort={sort} view={view} facets={facets} />
+            <ActiveChips filters={filters} sort={sortParam ?? "name"} view={view} facets={facets} />
+            <UnknownExclusions excluded={excluded} />
 
             <DirectoryResults
               total={total}
               view={view}
               filters={filters}
               sortParam={sortParam}
+              defaultSort={defaultSort}
               rows={rows}
               savedIds={savedIds}
               signedIn={!!user}
@@ -244,7 +257,40 @@ export default async function SchoolsPage({ searchParams }: Readonly<{ searchPar
   );
 }
 
-function ReadAsFilters({ chips, q }: Readonly<{ chips: ReadChips; q: string | undefined }>) {
+/** The same text searched as words, without reading it into filters. */
+function literalHref(q: string): string {
+  return `/schools?${new URLSearchParams({ q, nl: "0" }).toString()}`;
+}
+
+/**
+ * Schools a filter could not judge because nothing is reported for it. They are not shown,
+ * and they did not fail the filter; the count says how many there are.
+ */
+function UnknownExclusions({ excluded }: Readonly<{ excluded: UnknownExclusion[] }>) {
+  if (!excluded.length) return null;
+  return (
+    <div className="border-border bg-surface mt-4 rounded-lg border px-4 py-3 text-sm">
+      <p className="font-semibold">Not shown because nothing is reported for a filter you set</p>
+      <ul className="text-fg-muted mt-1 list-disc space-y-0.5 pl-5">
+        {excluded.map((e) => (
+          <li key={e.keys.join(",")} data-excluded={`${e.keys[0]}:${e.count}`}>
+            {exclusionText(e)}
+          </li>
+        ))}
+      </ul>
+      <p className="t-meta mt-1">
+        A school with no reported value has not failed the filter. Remove the filter to see these
+        schools; their profiles say what is missing and why.
+      </p>
+    </div>
+  );
+}
+
+function ReadAsFilters({
+  chips,
+  q,
+  literalHref,
+}: Readonly<{ chips: ReadChips; q: string | undefined; literalHref: string }>) {
   return (
     <div className="border-info/25 bg-info-soft mb-5 rounded-lg border px-5 py-4 text-[0.9375rem]">
       <p className="font-semibold">We read your search as these filters:</p>
@@ -262,7 +308,10 @@ function ReadAsFilters({ chips, q }: Readonly<{ chips: ReadChips; q: string | un
         {q ? <li>· Text: “{q}”</li> : null}
       </ul>
       <p className="t-meta mt-2">
-        Filters are applied to published data only; nothing here is generated or estimated.
+        Filters are applied to published data only; nothing here is generated or estimated.{" "}
+        <Link href={literalHref} className="link">
+          Search for these words in school names instead
+        </Link>
       </p>
     </div>
   );
@@ -271,6 +320,7 @@ function ReadAsFilters({ chips, q }: Readonly<{ chips: ReadChips; q: string | un
 function SortForm({ filters, sort }: Readonly<{ filters: ExploreFilters; sort: SortKey }>) {
   return (
     <LiveForm
+      key={filtersToParams(filters, { sort })}
       method="get"
       action="/schools"
       className="flex w-full min-w-0 items-center gap-2 sm:w-auto"
@@ -292,11 +342,13 @@ function SortForm({ filters, sort }: Readonly<{ filters: ExploreFilters; sort: S
         defaultValue={sort}
         className="w-auto max-w-full min-w-0 flex-1 sm:max-w-[17rem] sm:flex-none"
       >
-        {Object.entries(SORTS).map(([k, v]) => (
-          <option key={k} value={k}>
-            {v.label}
-          </option>
-        ))}
+        {Object.entries(SORTS)
+          .filter(([k]) => k !== "relevance" || filters.q)
+          .map(([k, v]) => (
+            <option key={k} value={k}>
+              {v.label}
+            </option>
+          ))}
       </CompactSelect>
       <noscript>
         <button className="pill-outline h-9 px-4 text-sm font-semibold">Apply</button>
@@ -310,6 +362,7 @@ function DirectoryResults({
   view,
   filters,
   sortParam,
+  defaultSort,
   rows,
   savedIds,
   signedIn,
@@ -323,6 +376,7 @@ function DirectoryResults({
   view: View;
   filters: ExploreFilters;
   sortParam: SortKey | undefined;
+  defaultSort: SortKey;
   rows: Listed;
   savedIds: Set<string>;
   signedIn: boolean;
@@ -370,7 +424,7 @@ function DirectoryResults({
         signedIn={signedIn}
         evidence={evidence}
         sort={sort}
-        href={(k) => `/schools?${qs({ sort: k === "name" ? undefined : k, page: undefined })}`}
+        href={(k) => `/schools?${qs({ sort: k === defaultSort ? undefined : k, page: undefined })}`}
       />
       <ResultsCards rows={rows} savedIds={savedIds} signedIn={signedIn} evidence={evidence} />
       <Pagination page={page} pages={pages} href={(p) => `/schools?${qs({ page: String(p) })}`} />

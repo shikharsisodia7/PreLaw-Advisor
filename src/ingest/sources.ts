@@ -184,6 +184,22 @@ export const SOURCES = {
     automatedAccess: "unknown",
     verificationFrequencyDays: 180,
   },
+  ncbeCompGuide: {
+    key: "ncbe_comp_guide",
+    organization: "National Conference of Bar Examiners",
+    title: "NCBE Comprehensive Guide to Bar Admission Requirements (online charts)",
+    homepageUrl: "https://reports.ncbex.org/charts/",
+    description:
+      "NCBE's per-jurisdiction charts on legal education, foreign legal education, character and fitness, UBE score transfer, MPRE time limits, admission on motion and NextGen dates.",
+    usageNotes:
+      "Read for bar admission requirement facts (npm run data:bar-requirements). robots.txt allows all paths with a 10-second crawl delay. Values are stored as structured data with plain-language summaries; NCBE's text is not reproduced.",
+    sourceType: "ncbe",
+    authorityLevel: 4,
+    dataCategories: ["bar_requirements"],
+    retrievalMethod: "manual",
+    automatedAccess: "allowed",
+    verificationFrequencyDays: 180,
+  },
   blsOoh: {
     key: "bls_ooh",
     organization: "U.S. Bureau of Labor Statistics",

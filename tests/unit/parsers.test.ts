@@ -16,6 +16,7 @@ import {
   parseAlphabeticalList,
   parsePartTimeList,
 } from "@/ingest/aba/councilList";
+import { htmlToText, joinDateLines, sentences } from "@/ingest/admissions/extract";
 
 const sheet = (headers: string[], rows: (string | number | null)[][]): Sheet => ({
   name: "t",
@@ -225,7 +226,7 @@ describe("employment and bar parsers", () => {
     const buf = fs.readFileSync(
       path.join(import.meta.dirname, "../fixtures/aba-bar-ultimate-2026.xlsx"),
     );
-    const sheets = await readWorkbook(buf);
+    const sheets = readWorkbook(buf);
     const { ultimate } = classifyBarSheets(sheets);
     expect(ultimate).toHaveLength(1);
     const rows = parseUltimateBarSheet(ultimate[0]!);
@@ -363,5 +364,48 @@ describe("ABA Council lists", () => {
     const a = assignEntries(entries, candidates);
     expect([a.get(0), a.get(1), a.get(2), a.get(3)]).toEqual([1, 2, 3, 4]);
     expect(nameTokens("Akron, University of")).toEqual(["akron"]);
+  });
+});
+
+describe("joinDateLines", () => {
+  const html = fs.readFileSync(
+    path.join(import.meta.dirname, "../fixtures/deadlines-split-dates.html"),
+    "utf8",
+  );
+
+  it("keeps a date heading with the items printed under it", () => {
+    const s = sentences(joinDateLines(htmlToText(html)));
+    expect(s).toContain(
+      "SEPTEMBER 1 — Application for JD programs opens and is accessible via LSAC.",
+    );
+    expect(s).toContain("MARCH 1 — Legal Education Opportunity (LEO) Program priority deadline.");
+    expect(s).toContain(
+      "APRIL 1 — + General Admission priority deadline. (Applications still accepted after this date.)",
+    );
+    expect(s).toContain("APRIL 1 — + Financial Aid (FAFSA) priority deadline.");
+  });
+
+  it("keeps a label ending in a colon with the date on the next line", () => {
+    const s = sentences(joinDateLines(htmlToText(html)));
+    expect(s).toContain("Applications open: September 1");
+    expect(s).toContain("Priority application date for Fall admission: March 1");
+    // Not a bare date, so the line is left alone rather than guessed at.
+    expect(s).toContain("Transfer and Visitor applications open:");
+  });
+
+  it("keeps a table row together when its cells were split onto lines", () => {
+    const tableText = htmlToText(html.replace(/<\/t[dh]>\s*(?=<t[dh]\b)/gi, " — "));
+    expect(sentences(joinDateLines(tableText))).toContain("Fall application closes: July 1");
+  });
+
+  it("reads a line break inside a paragraph as a space", () => {
+    expect(
+      htmlToText("<p>If you are unable to meet the April\n   30th deadline, contact us.</p>"),
+    ).toBe("If you are unable to meet the April 30th deadline, contact us.");
+  });
+
+  it("leaves text without split dates unchanged", () => {
+    const text = "Applications are due March 1.\nApply early.";
+    expect(joinDateLines(text)).toBe(text);
   });
 });

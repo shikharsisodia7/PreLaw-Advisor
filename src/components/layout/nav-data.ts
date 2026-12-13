@@ -1,60 +1,108 @@
 export type NavLink = { href: string; label: string; description: string };
-export type NavGroup = { key: string; label: string; links: NavLink[] };
+export type NavGroup = {
+  key: string;
+  label: string;
+  /** A shorter label for narrower desktop widths (the full label is still read aloud). */
+  short?: string;
+  links: NavLink[];
+};
+
+/** The law school directory: the first item of the primary navigation, a plain link. */
+export const DIRECTORY_LINK = { href: "/schools", label: "Find law schools" } as const;
 
 /**
- * Public navigation. Four groups keep the top level uncrowded; every destination is also listed
+ * Primary navigation, organized around the applicant's journey the way application portals do:
+ * find schools, learn about the field, prepare, apply and pay. Every destination is also listed
  * in the footer, which works without JavaScript.
  */
 export const NAV_GROUPS: NavGroup[] = [
   {
-    key: "explore",
-    label: "Explore",
+    key: "about",
+    label: "About",
     links: [
       {
-        href: "/schools",
-        label: "Law Schools",
-        description: "Every ABA-approved J.D. program, with official figures.",
+        href: "/about",
+        label: "About PreLaw Advisor",
+        description: "Who this is for, what it does and what it will not do.",
       },
       {
-        href: "/compare",
-        label: "Compare Schools",
-        description: "Up to four schools side by side. No winner is named.",
+        href: "/methodology",
+        label: "Data & methodology",
+        description: "Where every figure comes from and how current it is.",
       },
       {
-        href: "/world",
-        label: "World Law Schools",
-        description: "Law schools in over a hundred countries, each with its source.",
+        href: "/for-advisors",
+        label: "For pre-law advisors",
+        description: "How advisors work with students who choose to share.",
       },
+      {
+        href: "/for-institutions",
+        label: "For law schools & institutions",
+        description: "Correct a record, read the data policy, or plan a pilot.",
+      },
+      {
+        href: "/report",
+        label: "Report an issue",
+        description: "Tell us when something looks wrong.",
+      },
+    ],
+  },
+  {
+    key: "explore",
+    label: "Explore law",
+    short: "Explore",
+    links: [
       {
         href: "/areas-of-law",
-        label: "Areas of Law",
+        label: "Areas of law",
         description: "What lawyers in each field do, and where it is taught.",
       },
       {
         href: "/careers",
-        label: "Legal Careers",
-        description: "Roles in and around law, with or without a J.D.",
+        label: "Legal careers",
+        description: "Roles in and around law, with official pay and outlook.",
       },
       {
-        href: "/undergraduate-majors",
-        label: "Undergraduate Majors",
-        description: "No major is required. Browse fields of study.",
+        href: "/careers/pathways",
+        label: "J.D. and non-J.D. pathways",
+        description: "Which roles need a law license, and which do not.",
       },
       {
         href: "/degrees",
-        label: "Degrees & Program Types",
-        description: "J.D. formats, joint degrees, LL.M. and more.",
+        label: "Law degrees",
+        description: "J.D. formats, joint degrees, LL.M., S.J.D. and more.",
+      },
+      {
+        href: "/undergraduate-majors",
+        label: "Undergraduate majors",
+        description: "No major is required. Browse fields of study.",
+      },
+      {
+        href: "/world",
+        label: "International law schools",
+        description: "Law faculties in over a hundred countries, with sources.",
+      },
+      {
+        href: "/bar-admission",
+        label: "Bar admission & MPRE",
+        description: "Every U.S. jurisdiction's admitting authority and rules.",
       },
     ],
   },
   {
     key: "prepare",
-    label: "Prepare",
+    label: "Prepare for law school",
+    short: "Prepare",
     links: [
       {
         href: "/lsat-guide",
-        label: "LSAT Guide",
-        description: "The current test format, scoring and official policies.",
+        label: "LSAT & GRE guide",
+        description: "Test formats, scoring and official policies.",
+      },
+      {
+        href: "/lsat",
+        label: "LSAT Center",
+        description: "Log official and practice scores and plan your study.",
       },
       {
         href: "/experience",
@@ -62,56 +110,119 @@ export const NAV_GROUPS: NavGroup[] = [
         description: "Verified internships, research and volunteer roles.",
       },
       {
+        href: "/resources",
+        label: "Resource library",
+        description: "Official guides from the ABA, LSAC, NCBE and more.",
+      },
+      {
+        href: "/activities",
+        label: "Activities & résumé",
+        description: "Record your experience and print a résumé.",
+      },
+    ],
+  },
+  {
+    key: "apply",
+    label: "Apply to law school",
+    short: "Apply",
+    links: [
+      {
         href: "/admissions-guide",
-        label: "Admissions Guide",
+        label: "Admissions guide",
         description: "How a law school application is put together.",
       },
       {
         href: "/planner",
-        label: "Application Planner",
+        label: "Application planner",
         description: "Checklists, essays, recommenders and deadlines.",
+      },
+      {
+        href: "/compare",
+        label: "Compare schools",
+        description: "Up to four schools side by side. No winner is named.",
+      },
+      {
+        href: "/applications",
+        label: "My applications",
+        description: "One record and checklist for every school you apply to.",
+      },
+      {
+        href: "/deadlines",
+        label: "Deadlines & calendar",
+        description: "Every date in one calendar you can export.",
       },
     ],
   },
   {
-    key: "plan",
-    label: "Plan",
+    key: "pay",
+    label: "Pay for law school",
+    short: "Pay",
     links: [
       {
+        href: "/scholarships",
+        label: "Scholarship Finder",
+        description: "Verified outside scholarships, with deadlines and sources.",
+      },
+      {
         href: "/costs-and-outcomes",
-        label: "Costs & Outcomes",
+        label: "Costs & outcomes",
         description: "Tuition, grants, employment and bar passage.",
       },
       {
-        href: "/bar-admission",
-        label: "Bar Admission & MPRE",
-        description: "Every U.S. jurisdiction's admitting authority, and the MPRE.",
+        href: "/finances",
+        label: "Financial planning",
+        description: "Cost and borrowing scenarios with your own assumptions.",
       },
       {
-        href: "/careers/pathways",
-        label: "J.D. and Non-J.D. Pathways",
-        description: "Which roles need a law license, and which do not.",
+        href: "/costs",
+        label: "Compare aid offers",
+        description: "Set scholarship offers side by side.",
+      },
+    ],
+  },
+];
+
+/** Audience menus in the utility bar, as application portals offer counselors and colleges. */
+export const UTILITY_GROUPS: NavGroup[] = [
+  {
+    key: "advisors",
+    label: "For pre-law advisors",
+    links: [
+      {
+        href: "/for-advisors",
+        label: "Working with students",
+        description: "What advisors can see, and how students grant it.",
+      },
+      {
+        href: "/advisor-portal",
+        label: "Advisor portal",
+        description: "Your roster, notes, appointments and reports.",
+      },
+      {
+        href: "/resources?audience=advisors",
+        label: "Resources for advisors",
+        description: "Official guides and advising organizations.",
       },
     ],
   },
   {
-    key: "resources",
-    label: "About",
+    key: "institutions",
+    label: "For law schools & institutions",
     links: [
       {
-        href: "/methodology",
-        label: "Data & Methodology",
-        description: "Where every figure comes from and what it means.",
-      },
-      {
-        href: "/about",
-        label: "About PreLaw Advisor",
-        description: "Who this is for and what it will not do.",
+        href: "/for-institutions",
+        label: "Institutions overview",
+        description: "Data policy, corrections and pilot readiness.",
       },
       {
         href: "/report",
-        label: "Report an Issue",
-        description: "Tell us when something looks wrong.",
+        label: "Correct a school record",
+        description: "Send a correction with the official source.",
+      },
+      {
+        href: "/methodology#missing",
+        label: "Data coverage",
+        description: "What is verified, missing or not published.",
       },
     ],
   },
@@ -190,6 +301,7 @@ export const WORKSPACE_GROUPS: WorkspaceGroup[] = [
       { href: "/lsat/study", label: "Study planner" },
       { href: "/lsat/target", label: "Target score" },
       { href: "/lsat/schools", label: "Score vs. schools" },
+      { href: "/lsat/gre", label: "GRE history" },
       { href: "/lsat/report", label: "Printable report" },
     ],
   },
@@ -219,10 +331,12 @@ export const WORKSPACE_GROUPS: WorkspaceGroup[] = [
     key: "finances",
     label: "Finances",
     href: "/finances",
-    description: "Cost scenarios with published figures and your own assumptions.",
+    description: "Cost scenarios, aid offers and outside scholarships you are tracking.",
     links: [
       { href: "/finances", label: "Cost scenarios" },
       { href: "/costs", label: "Offers & cost calculator" },
+      { href: "/saved-scholarships", label: "Saved scholarships" },
+      { href: "/scholarships", label: "Scholarship Finder", explorer: true },
     ],
   },
   {
@@ -237,6 +351,8 @@ export const WORKSPACE_GROUPS: WorkspaceGroup[] = [
       { href: "/advising/appointments", label: "Appointments" },
       { href: "/advising/events", label: "Events" },
       { href: "/advising/resources", label: "Advising resources" },
+      { href: "/saved-resources", label: "Saved resources" },
+      { href: "/resources", label: "Resource Library", explorer: true },
     ],
   },
   {

@@ -3,12 +3,13 @@ import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { currentCycle } from "@/lib/cycles";
 import { formatDateOnly } from "@/lib/deadlines";
+import { accreditationExplanation, deadlineAbsenceText } from "@/lib/coverage-text";
 import { SCALES } from "@/lib/positioning";
 import type { ReactNode } from "react";
-import { loadIdentity, sourcesFor, type School } from "@/server/school";
+import { contactSources, loadIdentity, sourcesFor, type School } from "@/server/school";
 import { PercentileBar } from "@/components/data/percentile-bar";
 import { Sparkline, type Point } from "@/components/data/sparkline";
-import { SourceCitation } from "@/components/data/source";
+import { SourceCitation, safeExternalUrl, type SourceRef } from "@/components/data/source";
 import { Missing } from "@/components/data/value";
 import { accreditationText } from "@/components/schools/accreditation-badge";
 import { KeyValue, Note, SectionHeading, type TabProps } from "./shared";
@@ -144,8 +145,113 @@ function TrendsSection({
   );
 }
 
+const readOn = (d: string | Date | null | undefined) =>
+  d
+    ? new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric" }).format(
+        new Date(d),
+      )
+    : null;
+
+/**
+ * A contact detail read from the school's own site, with its source and the date it was checked.
+ * Without an approved source it is "Not reported": an unreviewed value is never shown.
+ */
+function SourcedContact({
+  value,
+  source,
+  testId,
+}: Readonly<{ value: ReactNode; source: SourceRef | undefined; testId: string }>) {
+  if (!source) return <Missing />;
+  const date = readOn(source.verifiedAt ?? source.retrievedAt);
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1" data-testid={testId}>
+      <span className="min-w-0 break-all">{value}</span>
+      <SourceCitation source={source} label={date ? `Source · ${date}` : "Source"} align="right" />
+    </span>
+  );
+}
+
+function ContactSection({
+  school,
+  sources,
+  identitySource,
+}: Readonly<{
+  identitySource: SourceRef | null | undefined;
+  school: School;
+  sources: Map<"admissionsEmail" | "financialAidUrl", SourceRef>;
+}>) {
+  const admissionsPage = safeExternalUrl(school.admissionsUrl);
+  const aidPage = safeExternalUrl(school.financialAidUrl);
+  return (
+    <section aria-labelledby="contact-h">
+      <SectionHeading
+        id="contact-h"
+        source={<SourceCitation source={identitySource} label="Address and phone" align="right" />}
+      >
+        Contact
+      </SectionHeading>
+      <KeyValue
+        items={[
+          { k: "Address", v: addressValue(school) },
+          { k: "Phone", v: school.phone ?? <Missing /> },
+          {
+            k: "Admissions page",
+            v: admissionsPage ? (
+              <a className="link" href={admissionsPage} target="_blank" rel="noopener noreferrer">
+                Official admissions page
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ) : (
+              <Missing />
+            ),
+          },
+          {
+            k: "Admissions email",
+            v: (
+              <SourcedContact
+                testId="contact-admissions-email"
+                source={school.admissionsEmail ? sources.get("admissionsEmail") : undefined}
+                value={
+                  <a className="link" href={`mailto:${school.admissionsEmail}`}>
+                    {school.admissionsEmail}
+                  </a>
+                }
+              />
+            ),
+          },
+          {
+            k: "Financial aid page",
+            v: (
+              <SourcedContact
+                testId="contact-financial-aid"
+                source={aidPage ? sources.get("financialAidUrl") : undefined}
+                value={
+                  <a
+                    className="link"
+                    href={aidPage ?? "#"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Official financial aid page
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                }
+              />
+            ),
+          },
+        ]}
+      />
+      <Note>
+        Read on the school&rsquo;s own site and checked by a reviewer before it is shown. Confirm
+        details with the school before you rely on them.
+      </Note>
+    </section>
+  );
+}
+
 export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
   const cycle = currentCycle();
+  const contacts = await contactSources(school);
   const [dir] = (
     await getDb().execute<DirRow>(sql`select * from school_directory where id = ${school.id}`)
   ).rows;
@@ -162,6 +268,16 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
       where d.law_school_id = ${school.id} and c.label = ${cycle.label} and d.verification_status = 'verified' order by d.deadline_date`)
   ).rows;
   const dlSources = await sourcesFor(deadlines.map((d) => d.snapshot_id));
+  // Why no deadline is shown, when none is: rolling admission, not admitting, unread page…
+  const deadlineState = deadlines.length
+    ? undefined
+    : (
+        await getDb().execute<{ state: string }>(sql`
+          select s.state from school_coverage_states s join admissions_cycles c on c.id = s.cycle_id
+          where s.law_school_id = ${school.id} and c.label = ${cycle.label} and s.dimension = 'applicationDeadline'
+          limit 1`)
+      ).rows[0]?.state;
+  const statusNote = accreditationExplanation(school.accreditationStatus);
   const identitySource = school.identitySnapshotId
     ? identity.sources.get(school.identitySnapshotId)
     : null;
@@ -272,16 +388,12 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
                   </>
                 ),
               },
+              ...(statusNote ? [{ k: "What this status means", v: statusNote }] : []),
               { k: "Approved since", v: school.approvalYear ?? <Missing /> },
               {
                 k: "Institution type",
                 v: institutionTypeValue(school.institutionType),
               },
-              {
-                k: "Address",
-                v: addressValue(school),
-              },
-              { k: "Phone", v: school.phone ?? <Missing /> },
               {
                 k: "Part-time J.D.",
                 v: partTimeValue(school.offersPartTime),
@@ -289,6 +401,7 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
             ]}
           />
         </section>
+        <ContactSection school={school} sources={contacts} identitySource={identitySource} />
         <section aria-labelledby="deadlines-h">
           <SectionHeading id="deadlines-h">{cycle.label} deadlines</SectionHeading>
           {deadlines.length ? (
@@ -322,8 +435,7 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
             </ul>
           ) : (
             <p className="border-border-strong text-fg-muted border-l-2 pl-3 text-sm">
-              No {cycle.label} deadlines have been verified yet from the school&rsquo;s official
-              site. Check the{" "}
+              {deadlineAbsenceText(deadlineState, cycle.label)} See the{" "}
               <Link className="link" href={`/schools/${school.slug}?tab=requirements`}>
                 Requirements
               </Link>{" "}

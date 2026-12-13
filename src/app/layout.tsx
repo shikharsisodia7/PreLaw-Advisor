@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { Figtree } from "next/font/google";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { ThemeSync } from "@/components/layout/theme-toggle";
 import "./globals.css";
 
 // One geometric sans for headings and text, as application portals use.
@@ -34,8 +35,12 @@ export const viewport: Viewport = {
   ],
 };
 
-// Applies the saved/system theme before first paint (no flash of the wrong theme).
-const themeScript = `(function(){try{var t=localStorage.getItem('pla-theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){}})();`;
+// Applies the saved/system theme before first paint (no flash of the wrong theme). React owns
+// <html>, and when it has to render the page again on the client (a hydration error, or a 404
+// streamed after the shell) it resets the element's class, dropping "dark" mid-page. The
+// observer puts the chosen theme back before the next paint; the theme toggle updates the choice
+// in `window.__plaDark` first, so its own change is kept.
+const themeScript = `(function(){var e=document.documentElement,d=false;try{var t=localStorage.getItem('pla-theme');d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(x){}window.__plaDark=d;if(d)e.classList.add('dark');new MutationObserver(function(){var w=window.__plaDark===true;if(e.classList.contains('dark')!==w)e.classList.toggle('dark',w);}).observe(e,{attributes:true,attributeFilter:['class']});})();`;
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Reading the request nonce also makes every page render per request, which the CSP needs.
@@ -57,6 +62,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           {children}
         </main>
         <SiteFooter />
+        <ThemeSync />
       </body>
     </html>
   );

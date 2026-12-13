@@ -34,7 +34,9 @@ Defined in `drizzle/0016_advising.sql` and extended in `drizzle/0018_advising_re
    `applications`, `deadlines`, `progress`, or one `essay` / one `document`. The sharing page
    lists, in plain language, exactly what the advisor will see for each scope
    (`SCOPE_INFO` in `src/lib/advising/scopes.ts`; the advisor's student page renders only those
-   fields).
+   fields). The `lsat` scope covers every test score the student entered: LSAT attempts, and
+   official GRE, JD-Next and MPRE rows, each in its own table (JD-Next on its own 400–1,000
+   scale, never with the LSAT).
 3. **The database decides visibility.** Student tables have SELECT-only `*_advisor_share`
    policies that call `app_has_share(owner, scope, item)`: true only for an active advisor with
    an active relationship and an unrevoked grant. Advisors have no INSERT, UPDATE or DELETE on
@@ -77,6 +79,30 @@ Pure functions in `src/lib/advising/rules.ts`, applied by every action:
   cannot change a recorded attendance. Both rules are enforced by the guard trigger and host
   policy in `0023_event_attendance.sql`. Unconnected registrants stay anonymous, so their
   attendance is not recorded.
+
+### Essay comments
+
+Defined in `drizzle/0037_jd_next_essay_comments.sql`. An advisor can comment on a saved version
+of an essay the student shares with them (`/advisor-portal/students/[id]`, under each shared
+essay; the form targets the latest version). The student sees every comment in the essay editor
+(`/essays/[id]`, "Advisor comments"), each marked with the version it was made on and whether that
+is an earlier version, and marks it resolved or reopens it.
+
+- `essay_version_comments` rows belong to the student (`user_id`) and record the advisor
+  (`author_id`) and their display name at the time (`author_name`, set by a trigger). A composite
+  foreign key to `essay_versions (id, essay_id, user_id)` stops a comment pointing at another
+  student's essay or at a version of a different essay.
+- The advisor reads and inserts only their own comments, and only while
+  `app_has_share(student, 'essay', essay_id)` is true. A second advisor connected to the same
+  student never sees them. Revoking the essay or ending the connection hides them from the
+  advisor on the next request; `addEssayComment` reads the version under the advisor's scope
+  first and answers "This essay is not shared with you."
+- The student may update only `resolved_at` and `resolved_by` (column grant). Nobody under the
+  app role can edit a comment's text or delete a comment, so the comments stay with the student
+  after sharing ends. Deleting the essay itself (the student's own action) removes its versions
+  and their comments.
+- Tests: `tests/integration/essay-comments.test.ts` (all checks as `prelaw_app_user` through
+  `withUserScope`) and the round trip in `tests/e2e/advising.spec.ts`.
 
 ### Documents
 
@@ -189,12 +215,35 @@ generic 404 otherwise), `/advising/sharing` (what each advisor sees, full histor
 Advisor (`src/app/advisor-portal`, own layout; every page calls `requireAdvisorPage`):
 `/advisor-portal` (requests, the most recent connected students with scope chips, upcoming
 appointments, recent sharing changes), `/advisor-portal/students` (every connected student and
-what each shares), `/advisor-portal/students/[id]` (404 without an active relationship; each
-section says "Shared since" or "Not shared"),
+what each shares; `?q=` searches names, emails and shared categories of connected students only),
+`/advisor-portal/students/[id]` (404 without an active relationship; each
+section says "Shared since" or "Not shared"), `/advisor-portal/students/[id]/print` (printable
+advising summary) and `/advisor-portal/students/[id]/readiness` (printable application-readiness
+report: applications by stage with open checklist items, overdue and next-60-day deadlines by
+calendar date, highest completed official LSAT),
 `/advisor-portal/invitations`, `/advisor-portal/appointments`, `/advisor-portal/events`, `/advisor-portal/events/[id]`,
 `/advisor-portal/resources`, `/advisor-portal/profile`, `/advisor-portal/reports`.
 
 Admin: `/admin/advisors`.
+
+## Printable summaries
+
+Both printouts read `getAdvisorStudent` on every request (no cache), so they contain exactly
+what the student shares at that moment: a section whose scope is not granted prints "Not shared
+by the student" and no data. The summary lists shared essays by title, status and word count
+(never their text) and only notes marked shared with the student; advisor-only notes are left
+out. "Print or save as PDF" uses the browser's dialog, and the portal tabs are hidden in print.
+
+## Revocation is immediate
+
+There is no cache between a grant and an advisor's page: every portal page is
+`force-dynamic` and reads under `withUserScope(advisor)`, where `app_has_share` is evaluated by
+the database on each query. `tests/integration/advising-access.test.ts` proves it per scope
+(granted: rows visible to `prelaw_app_user` and in the loader; revoked: zero rows and a null
+section on the very next call), for the single-grant Revoke button, for both printouts, and for
+an ended connection (404). `tests/e2e/advising.spec.ts` does the same through the browser: the
+student revokes, and the advisor's next load shows "Not shared"; the student ends the
+connection, and the advisor's next load is a 404.
 
 ## Tests
 

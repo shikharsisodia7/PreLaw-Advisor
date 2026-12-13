@@ -16,6 +16,8 @@ import {
   advisorProfiles,
   advisorSharingGrants,
   authUser,
+  essayVersionComments,
+  essayVersions,
   userDocuments,
   userEssays,
   type ShareScope,
@@ -817,6 +819,60 @@ export async function deleteNote(input: { id: string }): Promise<ActionResult> {
   if (!n) return fail("Note not found.", "not_found");
   revalidateAdvising();
   return ok();
+}
+
+// ── Essay comments (advisor) ────────────────────────────────────────────────
+
+const essayCommentSchema = z.object({
+  studentId: z.string().min(1).max(200),
+  essayVersionId: uuid,
+  body: reqText(1, 5000),
+});
+
+/**
+ * Advisor: comment on one saved version of an essay the student shares with them. The version is
+ * read under the advisor's own RLS scope, so an essay that is not shared (or a revoked one) is
+ * simply not found; the insert policy checks the same grant again.
+ */
+export async function addEssayComment(
+  input: z.input<typeof essayCommentSchema>,
+): Promise<ActionResult> {
+  const u = await requireAdvisor();
+  if (!u) return notAdvisor();
+  const p = essayCommentSchema.safeParse(input);
+  if (!p.success) return invalid(p.error);
+  const notShared = () => fail("This essay is not shared with you.", "not_found");
+  try {
+    const res = await withUserScope(u.id, async (tx) => {
+      const [v] = await tx
+        .select({ id: essayVersions.id, essayId: essayVersions.essayId })
+        .from(essayVersions)
+        .where(
+          and(
+            eq(essayVersions.id, p.data.essayVersionId),
+            eq(essayVersions.userId, p.data.studentId),
+          ),
+        )
+        .limit(1);
+      if (!v) return notShared();
+      await tx.insert(essayVersionComments).values({
+        userId: p.data.studentId,
+        essayId: v.essayId,
+        essayVersionId: v.id,
+        authorId: u.id,
+        body: p.data.body,
+      });
+      return ok();
+    });
+    if (res.ok) {
+      revalidateAdvising();
+      revalidatePath("/essays", "layout");
+    }
+    return res;
+  } catch (err) {
+    if (pgCode(err) === "42501") return notShared();
+    throw err;
+  }
 }
 
 // ── Events (advisor) and registrations (student) ────────────────────────────

@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { tieredStandardMaxYears, FSA_URLS } from "@/lib/finance/federal";
-import { COST_KEYS, COST_LABELS, evaluateScenario } from "@/lib/finance/math";
+import { COST_KEYS, COST_LABELS, evaluateScenario, missingCostLines } from "@/lib/finance/math";
 import { toScenarioInput } from "@/lib/finance/scenario";
+import { DEFAULT_TIME_ZONE, todayIn } from "@/lib/deadlines";
 import { requireUser } from "@/lib/session";
 import { deleteScenario } from "@/server/actions/finance";
-import { getScenario, latestConditionalStats } from "@/server/finance";
+import { getScenario, latestConditionalStats, publishedOutcomes } from "@/server/finance";
 import { backWith, str } from "@/server/forms";
+import { listSavedScholarships } from "@/server/scholarships";
 import { fmt } from "@/components/data/value";
 import {
   AssumptionsList,
@@ -15,13 +17,17 @@ import {
   ConditionalScholarshipPanel,
   EstimateDisclaimer,
   FederalLoanNotice,
+  MissingCostLines,
 } from "@/components/finance/notices";
 import { ResultSummary, YearTable } from "@/components/finance/summary";
 import { ProvenanceBadge, ProvenanceLegend } from "@/components/finance/provenance";
+import { PublishedOutcomesPanel } from "@/components/finance/published-outcomes";
+import { TrackedScholarships } from "@/components/finance/tracked-scholarships";
 import { ButtonLink } from "@/components/ui/button";
 import { FlashMessage } from "@/components/ui/flash";
 import { ConfirmSubmit } from "@/components/ui/submit";
 import { WorkspaceHeader, WorkspaceSection } from "@/components/workspace/page-header";
+import { RelatedResources } from "@/components/resources/related-resources";
 
 export const metadata: Metadata = { title: "Cost scenario" };
 export const dynamic = "force-dynamic";
@@ -46,7 +52,11 @@ export default async function ScenarioPage({
   const s = await getScenario(user.id, id);
   if (!s) notFound();
   const r = evaluateScenario(toScenarioInput(s));
-  const stats = s.lawSchoolId ? await latestConditionalStats(s.lawSchoolId) : null;
+  const [stats, tracked, outcomes] = await Promise.all([
+    s.lawSchoolId ? latestConditionalStats(s.lawSchoolId) : null,
+    listSavedScholarships(user.id, todayIn(DEFAULT_TIME_ZONE)),
+    s.lawSchoolId ? publishedOutcomes(s.lawSchoolId) : null,
+  ]);
   const input = toScenarioInput(s);
   const money = (n: number) =>
     n ? fmt.usd(n) : <span className="text-fg-muted italic">Not entered</span>;
@@ -93,6 +103,7 @@ export default async function ScenarioPage({
         action={<ProvenanceBadge kind="estimate" />}
       >
         <div className="space-y-5">
+          <MissingCostLines missing={missingCostLines(input.costs)} />
           <ResultSummary r={r} years={s.years} />
           <CapFlagsAlert flags={r.flags} />
         </div>
@@ -111,63 +122,78 @@ export default async function ScenarioPage({
         title="Repayment estimate"
         action={<ProvenanceBadge kind="estimate" />}
       >
-        {r.rateEntered ? (
-          <div className="space-y-3 text-sm">
-            <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-              <div className="flex justify-between gap-3">
-                <dt className="text-fg-muted">Principal borrowed (incl. fees)</dt>
-                <dd className="num">{fmt.usd(Math.round(r.totalPrincipal))}</dd>
+        <div
+          className={
+            outcomes
+              ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:items-start"
+              : undefined
+          }
+        >
+          <div>
+            {r.rateEntered ? (
+              <div className="space-y-3 text-sm">
+                <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-fg-muted">Principal borrowed (incl. fees)</dt>
+                    <dd className="num">{fmt.usd(Math.round(r.totalPrincipal))}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-fg-muted">Interest accrued during school</dt>
+                    <dd className="num">{fmt.usd(Math.round(r.interestDuringSchool))}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-fg-muted">Balance when repayment starts</dt>
+                    <dd className="num">{fmt.usd(Math.round(r.balanceAtRepayment))}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-fg-muted">Rate / fee used</dt>
+                    <dd className="num">
+                      {s.loanInterestRatePct}% / {s.loanOriginationFeePct ?? 0}%
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-fg-muted">Monthly payment over {r.repaymentYears} years</dt>
+                    <dd className="num font-semibold">
+                      {fmt.usd(Math.round(r.monthlyPayment ?? 0))}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-fg-muted">Total interest (school + repayment)</dt>
+                    <dd className="num">{fmt.usd(Math.round(r.totalInterest ?? 0))}</dd>
+                  </div>
+                </dl>
+                {r.totalPrincipal > 0 ? (
+                  <p className="t-meta">
+                    For reference: for loans made on or after July 1, 2026, the Tiered Standard Plan
+                    allows up to {tieredStandardMaxYears(r.totalPrincipal)} years for a total Direct
+                    Loan principal of this size, and the Repayment Assistance Plan (RAP) sets
+                    payments by income instead.{" "}
+                    <a
+                      href={FSA_URLS.definitions}
+                      className="link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Repayment plans on studentaid.gov
+                    </a>
+                    . This calculator does not choose a plan for you.
+                  </p>
+                ) : null}
               </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-fg-muted">Interest accrued during school</dt>
-                <dd className="num">{fmt.usd(Math.round(r.interestDuringSchool))}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-fg-muted">Balance when repayment starts</dt>
-                <dd className="num">{fmt.usd(Math.round(r.balanceAtRepayment))}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-fg-muted">Rate / fee used</dt>
-                <dd className="num">
-                  {s.loanInterestRatePct}% / {s.loanOriginationFeePct ?? 0}%
-                </dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-fg-muted">Monthly payment over {r.repaymentYears} years</dt>
-                <dd className="num font-semibold">{fmt.usd(Math.round(r.monthlyPayment ?? 0))}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-fg-muted">Total interest (school + repayment)</dt>
-                <dd className="num">{fmt.usd(Math.round(r.totalInterest ?? 0))}</dd>
-              </div>
-            </dl>
-            {r.totalPrincipal > 0 ? (
-              <p className="t-meta">
-                For reference: for loans made on or after July 1, 2026, the Tiered Standard Plan
-                allows up to {tieredStandardMaxYears(r.totalPrincipal)} years for a total Direct
-                Loan principal of this size, and the Repayment Assistance Plan (RAP) sets payments
-                by income instead.{" "}
-                <a
-                  href={FSA_URLS.definitions}
-                  className="link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Repayment plans on studentaid.gov
-                </a>
-                . This calculator does not choose a plan for you.
+            ) : (
+              <p className="text-fg-muted text-sm">
+                No interest rate entered, so repayment is not estimated.{" "}
+                <Link href={`/finances/${s.id}/edit`} className="link">
+                  Add loan assumptions
+                </Link>
+                .
               </p>
-            ) : null}
+            )}
           </div>
-        ) : (
-          <p className="text-fg-muted text-sm">
-            No interest rate entered, so repayment is not estimated.{" "}
-            <Link href={`/finances/${s.id}/edit`} className="link">
-              Add loan assumptions
-            </Link>
-            .
-          </p>
-        )}
+          {outcomes ? (
+            <PublishedOutcomesPanel outcomes={outcomes} schoolName={s.schoolName ?? "The school"} />
+          ) : null}
+        </div>
       </WorkspaceSection>
 
       {s.scholarshipConditional || s.scholarshipConditions || stats ? (
@@ -246,6 +272,14 @@ export default async function ScenarioPage({
         {s.notes ? <p className="mt-4 text-sm whitespace-pre-line">{s.notes}</p> : null}
       </WorkspaceSection>
 
+      <WorkspaceSection
+        id="outside-scholarships"
+        title="Outside scholarships you are tracking"
+        action={<ProvenanceBadge kind="assumption">Your tracking</ProvenanceBadge>}
+      >
+        <TrackedScholarships rows={tracked} />
+      </WorkspaceSection>
+
       <WorkspaceSection id="assumptions" title="Assumptions">
         <AssumptionsList heading={false} />
       </WorkspaceSection>
@@ -260,6 +294,11 @@ export default async function ScenarioPage({
           Delete scenario
         </ConfirmSubmit>
       </form>
+
+      <RelatedResources
+        categories={["financial_aid", "scholarships"]}
+        title="Official financial aid resources"
+      />
     </div>
   );
 }

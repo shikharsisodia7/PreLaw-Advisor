@@ -32,6 +32,10 @@ The production target is **Vercel** (Node.js runtime / Fluid Compute) plus a man
 | `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Enables verification and reset email. Without them, reset links are only logged, so set them before real users sign up. |
 | `STORAGE_*`                    | Optional S3-compatible private bucket. Without it, documents are stored in Postgres (`database` driver, 4 MB limit).              |
 | `AI_GATEWAY_API_KEY`           | Optional. On Vercel the AI advisor authenticates with OIDC automatically once AI Gateway is enabled for the team.                 |
+| `AI_MODEL`                     | Optional gateway model id for the advisor (default `google/gemini-2.5-flash`). Production uses `anthropic/claude-haiku-5.5`.      |
+| `AI_ADVISOR_DISABLED`          | Optional. `1` turns the AI explanation off; the advisor then shows only the verified records.                                     |
+
+Each advisor model call writes one row to `advisor_usage` (model, outcome, tokens and the cost the gateway reports, with no user id or question text). The admin overview shows the last 30 days, and gateway requests are tagged `advisor` for the gateway's own spend report.
 
 Deploy with Git integration or `vercel deploy --prod`. The build command is `next build`, and no `vercel.json` is required.
 
@@ -65,4 +69,4 @@ It refuses to run when production holds a manual override, or a review decision 
 
 ### Scheduled refreshes
 
-Run the data jobs on a schedule from a trusted machine or CI runner with the production `DATABASE_URL` (see [ingestion.md](ingestion.md)). New candidate changes appear in **Admin → Review queue**.
+`.github/workflows/data-refresh.yml` runs the data jobs weekly once the owner adds the `PRELAW_DATABASE_URL` repository secret (see [ingestion.md](ingestion.md#scheduled-refresh)). They can also be run by hand from a trusted machine. New candidate changes appear in **Admin → Review queue**. `.github/workflows/data-jobs.yml` uses the same secret to run the jobs admins queue in **Admin → Data jobs** every six hours; Vercel itself never runs them.

@@ -40,6 +40,8 @@ import { lawSchools } from "./schools";
  * check, independent of application code. See drizzle/0001_rls.sql.
  */
 
+export type LetterSchoolStatus = "to_assign" | "assigned_in_lsac" | "received";
+
 export type AttemptKind = "official" | "practice" | "diagnostic" | "simulated";
 export type TestFormat = "current" | "pre_2024_with_ar" | "unknown";
 export type AttemptStatus = "completed" | "incomplete" | "cancelled" | "absent" | "scheduled";
@@ -119,7 +121,7 @@ export const applicantTestScores = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: owner(),
-    test: text("test").notNull(), // lsat | gre | mpre
+    test: text("test").notNull(), // lsat | gre | mpre | jd_next
     lsatScore: integer("lsat_score"),
     greVerbal: integer("gre_verbal"),
     greQuant: integer("gre_quant"),
@@ -140,12 +142,19 @@ export const applicantTestScores = pgTable(
     verificationSource: text("verification_source"),
     verifiedOn: date("verified_on"),
     mpreScore: integer("mpre_score"),
+    /** JD-Next scaled score, 400-1,000 in 10-point increments (official attempts only). */
+    jdNextScore: integer("jd_next_score"),
     ...timestamps(),
   },
   (t) => [
     index("applicant_test_scores_user_idx").on(t.userId),
     index("applicant_test_scores_kind_idx").on(t.userId, t.test, t.attemptKind, t.testDate),
-    check("test_kind", sql`${t.test} in ('lsat','gre','mpre')`),
+    check("test_kind", sql`${t.test} in ('lsat','gre','mpre','jd_next')`),
+    check(
+      "jd_next_range",
+      sql`(${t.jdNextScore} is null or (${t.jdNextScore} between 400 and 1000 and ${t.jdNextScore} % 10 = 0))`,
+    ),
+    check("jd_next_score_test", sql`(${t.jdNextScore} is null or ${t.test} = 'jd_next')`),
     check(
       "test_attempt_kind",
       sql`${t.attemptKind} in ('official','practice','diagnostic','simulated')`,
@@ -297,7 +306,47 @@ export const essayVersions = pgTable(
     note: text("note"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("essay_versions_uq").on(t.essayId, t.versionNumber)],
+  (t) => [
+    uniqueIndex("essay_versions_uq").on(t.essayId, t.versionNumber),
+    uniqueIndex("essay_versions_identity_uq").on(t.id, t.essayId, t.userId),
+  ],
+);
+
+/**
+ * An advisor's comment on one saved essay version (drizzle/0037). The row belongs to the student
+ * (`userId`); `authorId` is the advisor, and `authorName` their display name when they wrote it
+ * (set by a trigger). Advisors insert and read their own comments only while the essay is shared
+ * with them; the student reads every comment and resolves or reopens it. Nobody deletes one.
+ */
+export const essayVersionComments = pgTable(
+  "essay_version_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    essayId: uuid("essay_id")
+      .notNull()
+      .references(() => userEssays.id, { onDelete: "cascade" }),
+    essayVersionId: uuid("essay_version_id").notNull(),
+    authorId: text("author_id").references(() => authUser.id, { onDelete: "set null" }),
+    authorName: text("author_name").notNull().default(""),
+    body: text("body").notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedBy: text("resolved_by").references(() => authUser.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("essay_version_comments_essay_idx").on(t.userId, t.essayId, t.createdAt),
+    index("essay_version_comments_author_idx").on(t.authorId, t.userId),
+    check("essay_version_comments_body_len", sql`char_length(btrim(${t.body})) between 1 and 5000`),
+    check(
+      "essay_version_comments_not_self",
+      sql`${t.authorId} is null or ${t.authorId} <> ${t.userId}`,
+    ),
+    check(
+      "essay_version_comments_resolved_pair",
+      sql`(${t.resolvedAt} is null) = (${t.resolvedBy} is null)`,
+    ),
+  ],
 );
 
 /** Reuse one essay across applications without duplicating its text. */
@@ -355,6 +404,11 @@ export const recommendationTracking = pgTable(
       .notNull()
       .references(() => applications.id, { onDelete: "cascade" }),
     assigned: boolean("assigned").notNull().default(false),
+    /**
+     * Where this letter stands for this school, as the student records it (drizzle/0035):
+     * to_assign | assigned_in_lsac | received. PreLaw Advisor cannot see LSAC.
+     */
+    schoolStatus: text("school_status").$type<LetterSchoolStatus>().notNull().default("to_assign"),
     notes: text("notes"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -493,4 +547,43 @@ export const userNotes = pgTable(
     ...timestamps(),
   },
   (t) => [index("user_notes_user_idx").on(t.userId, t.updatedAt)],
+);
+
+/**
+ * Notification categories the student turned off (drizzle/0035). Owner-only under RLS. No row
+ * means every category is on. Notifications themselves are never stored.
+ */
+export const notificationPreferences = pgTable("notification_preferences", {
+  userId: owner().primaryKey(),
+  mutedCategories: text("muted_categories")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type TranscriptStatus = "not_requested" | "requested" | "received_by_lsac" | "not_needed";
+
+/**
+ * Every college or university the student attended (drizzle/0035). LSAC CAS needs a transcript
+ * from each; `transcriptStatus` is what the student records. Owner-only under RLS.
+ */
+export const applicantInstitutions = pgTable(
+  "applicant_institutions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    name: text("name").notNull(),
+    location: text("location"),
+    degree: text("degree"),
+    startDate: date("start_date"),
+    endDate: date("end_date"),
+    transcriptStatus: text("transcript_status")
+      .$type<TranscriptStatus>()
+      .notNull()
+      .default("not_requested"),
+    notes: text("notes"),
+    ...timestamps(),
+  },
+  (t) => [index("applicant_institutions_user_idx").on(t.userId, t.startDate)],
 );

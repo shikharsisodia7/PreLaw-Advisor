@@ -218,6 +218,62 @@
       "when": 1790620024000,
       "tag": "0030_goals_follow_up",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1790620025000,
+      "tag": "0031_scholarship_finder",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1790620026000,
+      "tag": "0032_resource_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1790620033000,
+      "tag": "0033_opportunity_cycles",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1790620035000,
+      "tag": "0035_portal_completion",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1790620036000,
+      "tag": "0036_bar_requirements",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1790620037000,
+      "tag": "0037_jd_next_essay_comments",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1790620038000,
+      "tag": "0038_admissions_contact",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1790620039000,
+      "tag": "0039_advisor_usage",
+      "breakpoints": true
     }
   ]
 }

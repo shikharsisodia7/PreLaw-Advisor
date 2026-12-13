@@ -10,6 +10,8 @@ import { normalizeDegreePairing, PROGRAM_TYPE_KEYS } from "@/lib/taxonomy/progra
 export const PAGE_SIZE = 24;
 
 export const SORTS = {
+  /** Text-search relevance; only offered when there is text to match, otherwise name order. */
+  relevance: { label: "Best match", col: "name", dir: "asc" },
   name: { label: "Name (A–Z)", col: "name", dir: "asc" },
   lsat_desc: { label: "Median LSAT (high to low)", col: "lsat_50", dir: "desc" },
   lsat_asc: { label: "Median LSAT (low to high)", col: "lsat_50", dir: "asc" },
@@ -54,6 +56,22 @@ export type ExploreFilters = DirectoryFilters & {
   /** Total J.D. enrollment, latest verified ABA 509 report. */
   jdMin?: number;
   jdMax?: number;
+  /** Full-time faculty count, latest verified ABA 509 report. */
+  facultyMin?: number;
+  facultyMax?: number;
+  /** Students who transferred in, latest verified ABA 509 report. */
+  transfersInMin?: number;
+  transfersInMax?: number;
+  /**
+   * J.D. students counted as people of color (the ABA's printed subtotal) as a percent of all
+   * J.D. students, latest verified 509 report. PreLaw Advisor's arithmetic, as on the school page.
+   */
+  pocPctMin?: number;
+  pocPctMax?: number;
+  /** A verified regular or final deadline for the current cycle on or after this date (YYYY-MM-DD). */
+  deadlineFrom?: string;
+  /** Treat `q` as words to match, not as a sentence to read into filters (`nl=0`). */
+  literal?: boolean;
 };
 
 const num = z.coerce.number().finite();
@@ -93,6 +111,13 @@ const RANGES: [keyof ExploreFilters, number, number][] = [
   ["employmentPctMin", 0, 100],
   ["jdMin", 0, 5000],
   ["jdMax", 0, 5000],
+  ["facultyMin", 0, 1000],
+  ["facultyMax", 0, 1000],
+  ["transfersInMin", 0, 1000],
+  ["transfersInMax", 0, 1000],
+  ["pocPctMin", 0, 100],
+  ["pocPctMax", 0, 100],
+  ["feeMax", 0, 1000],
 ];
 
 function applySchoolParams(f: ExploreFilters, one: (k: string) => string | undefined): void {
@@ -107,9 +132,30 @@ function applySchoolParams(f: ExploreFilters, one: (k: string) => string | undef
     f.status = status as DirectoryFilters["status"];
   const type = one("type");
   if (type === "public" || type === "private") f.type = type;
-  for (const k of ["partTime", "fullTime", "distance", "greReported", "earlyDecision"] as const) {
+  for (const k of [
+    "partTime",
+    "fullTime",
+    "distance",
+    "greReported",
+    "earlyDecision",
+    "rolling",
+  ] as const) {
     if (bool.safeParse(one(k)).success) f[k] = true;
   }
+  const test = one("acceptsTest");
+  if (test === "gre" || test === "jd_next") f.acceptsTest = test;
+  const from = one("deadlineFrom");
+  if (from && isDateOnly(from)) f.deadlineFrom = from;
+  if (one("nl") === "0") f.literal = true;
+}
+
+/** A real calendar date written YYYY-MM-DD. Compared as a date-only value, never through UTC. */
+function isDateOnly(v: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  return y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= days;
 }
 
 function applyRangeParams(f: ExploreFilters, one: (k: string) => string | undefined): void {
@@ -150,7 +196,8 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
   applySchoolParams(f, one);
   applyRangeParams(f, one);
   applyProgramParams(f, one);
-  const sortRaw = one("sort") ?? "name";
+  // With text to match, results default to relevance; otherwise to name order.
+  const sortRaw = one("sort") ?? (f.q ? "relevance" : "name");
   const sort = (sortRaw in SORTS ? sortRaw : "name") as SortKey;
   const page = Math.max(1, Math.min(500, Number.parseInt(one("page") ?? "1", 10) || 1));
   return { filters: f, sort, page };
@@ -158,6 +205,7 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
 
 function paramEntry(k: string, v: ExploreFilters[keyof ExploreFilters]): [string, string] | null {
   if (v === undefined || v === null || v === "" || v === false) return null;
+  if (k === "literal") return ["nl", "0"];
   if (Array.isArray(v)) return v.length ? [k === "states" ? "state" : k, v.join(",")] : null;
   return [k, v === true ? "1" : String(v)];
 }
@@ -175,11 +223,30 @@ export function filtersToParams(
   return p.toString();
 }
 
-/** The latest verified total J.D. enrollment, joined beside each directory row as `en`. */
+/**
+ * Beside each directory row: the latest verified total J.D. enrollment (`en`), full-time faculty
+ * (`fac`), transfers in (`tr`) and the people-of-color share of J.D. students (`poc`), each from
+ * its own latest verified ABA 509 report. A report with no value leaves the column null.
+ */
 const FROM = sql`school_directory d LEFT JOIN LATERAL (
   SELECT e.total_jd, e.report_year AS enrollment_year FROM enrollment_statistics e
   WHERE e.law_school_id = d.id AND e.verification_status = 'verified'
-  ORDER BY e.report_year DESC LIMIT 1) en ON true`;
+  ORDER BY e.report_year DESC LIMIT 1) en ON true
+  LEFT JOIN LATERAL (
+  SELECT f.full_time_faculty FROM faculty_statistics f
+  WHERE f.law_school_id = d.id AND f.verification_status = 'verified'
+  ORDER BY f.report_year DESC LIMIT 1) fac ON true
+  LEFT JOIN LATERAL (
+  SELECT t.transfers_in FROM transfer_statistics t
+  WHERE t.law_school_id = d.id AND t.verification_status = 'verified'
+  ORDER BY t.report_year DESC LIMIT 1) tr ON true
+  LEFT JOIN LATERAL (
+  SELECT round(100.0 * pc.total / nullif(al.total, 0), 1) AS poc_pct
+  FROM enrollment_demographics pc JOIN enrollment_demographics al
+    ON al.law_school_id = pc.law_school_id AND al.report_year = pc.report_year AND al."group" = 'total'
+    AND al.verification_status = 'verified'
+  WHERE pc.law_school_id = d.id AND pc."group" = 'people_of_color' AND pc.verification_status = 'verified'
+  ORDER BY pc.report_year DESC LIMIT 1) poc ON true`;
 
 function textClauses(f: ExploreFilters, w: SQL[]): void {
   if (f.q) {
@@ -216,6 +283,21 @@ function flagClauses(f: ExploreFilters, w: SQL[], cycle: string): void {
   if (f.fullTime) w.push(sql`d.offers_full_time = true`);
   if (f.distance) w.push(sql`d.offers_distance_jd = true`);
   if (f.greReported) w.push(sql`coalesce(d.gre_enrollees, 0) > 0`);
+  if (f.rolling) {
+    w.push(sql`EXISTS (SELECT 1 FROM school_coverage_states s JOIN admissions_cycles c ON c.id = s.cycle_id
+      WHERE s.law_school_id = d.id AND c.label = ${cycle} AND s.dimension = 'applicationDeadline'
+      AND s.state = 'verified_rolling_no_fixed_deadline')`);
+  }
+  if (f.acceptsTest) {
+    w.push(sql`EXISTS (SELECT 1 FROM test_policies t JOIN admissions_cycles c ON c.id = t.cycle_id
+      WHERE t.law_school_id = d.id AND c.label = ${cycle} AND t.test = ${f.acceptsTest}
+      AND t.accepted = true AND t.verification_status = 'verified')`);
+  }
+  if (f.deadlineFrom) {
+    w.push(sql`EXISTS (SELECT 1 FROM application_deadlines ad JOIN admissions_cycles c ON c.id = ad.cycle_id
+      WHERE ad.law_school_id = d.id AND c.label = ${cycle} AND ad.kind IN ('regular','final')
+      AND ad.verification_status = 'verified' AND ad.deadline_date >= ${f.deadlineFrom}::date)`);
+  }
   if (f.earlyDecision) {
     w.push(sql`EXISTS (SELECT 1 FROM application_deadlines ad JOIN admissions_cycles c ON c.id = ad.cycle_id
       WHERE ad.law_school_id = d.id AND c.label = ${cycle} AND ad.kind IN ('early_decision','early_decision_2') AND ad.verification_status = 'verified')`);
@@ -230,6 +312,7 @@ function admissionsRangeClauses(f: ExploreFilters, w: SQL[]): void {
   if (f.tuitionMin !== undefined) w.push(sql`d.ft_resident_tuition >= ${f.tuitionMin}`);
   if (f.tuitionMax !== undefined) w.push(sql`d.ft_resident_tuition <= ${f.tuitionMax}`);
   if (f.grantsPctMin !== undefined) w.push(sql`d.receiving_grants_pct >= ${f.grantsPctMin}`);
+  if (f.feeMax !== undefined) w.push(sql`d.aba_reported_fee <= ${f.feeMax}`);
 }
 
 function outcomeRangeClauses(f: ExploreFilters, w: SQL[]): void {
@@ -241,6 +324,15 @@ function outcomeRangeClauses(f: ExploreFilters, w: SQL[]): void {
   if (f.employmentPctMin !== undefined) w.push(sql`d.bar_req_ft_lt_pct >= ${f.employmentPctMin}`);
   if (f.jdMin !== undefined) w.push(sql`en.total_jd >= ${f.jdMin}`);
   if (f.jdMax !== undefined) w.push(sql`en.total_jd <= ${f.jdMax}`);
+}
+
+function studentBodyClauses(f: ExploreFilters, w: SQL[]): void {
+  if (f.facultyMin !== undefined) w.push(sql`fac.full_time_faculty >= ${f.facultyMin}`);
+  if (f.facultyMax !== undefined) w.push(sql`fac.full_time_faculty <= ${f.facultyMax}`);
+  if (f.transfersInMin !== undefined) w.push(sql`tr.transfers_in >= ${f.transfersInMin}`);
+  if (f.transfersInMax !== undefined) w.push(sql`tr.transfers_in <= ${f.transfersInMax}`);
+  if (f.pocPctMin !== undefined) w.push(sql`poc.poc_pct >= ${f.pocPctMin}`);
+  if (f.pocPctMax !== undefined) w.push(sql`poc.poc_pct <= ${f.pocPctMax}`);
 }
 
 function programClauses(f: ExploreFilters, w: SQL[]): void {
@@ -277,6 +369,7 @@ function whereClauses(f: ExploreFilters): SQL[] {
   flagClauses(f, w, cycle);
   admissionsRangeClauses(f, w);
   outcomeRangeClauses(f, w);
+  studentBodyClauses(f, w);
   programClauses(f, w);
   return w;
 }
@@ -316,11 +409,30 @@ export type DirectoryRow = {
   enrollment_year: number | null;
 };
 
+/**
+ * Relevance for a text search: an exact name, then a name that starts with the words, then a
+ * name containing them, then full-text rank over name, aliases, city and state. A
+ * school named for a place comes before a school that is merely located there. This orders
+ * search matches only; it says nothing about the schools themselves.
+ */
+function relevanceOrder(q: string): SQL {
+  const escaped = q.replace(/[%_\\]/g, (c) => `\\${c}`);
+  return sql`(lower(d.name) = lower(${q})) DESC, (d.name ILIKE ${`${escaped}%`}) DESC,
+    (d.name ILIKE ${`%${escaped}%`}) DESC,
+    ts_rank(to_tsvector('english', coalesce(d.search_text, '')), plainto_tsquery('english', ${q})) DESC,
+    d.name ASC`;
+}
+
+function orderFor(f: ExploreFilters, sort: SortKey): SQL {
+  if (sort === "relevance" && f.q) return relevanceOrder(f.q);
+  const s = SORTS[sort];
+  return sql.raw(`d.${s.col} ${s.dir === "asc" ? "ASC" : "DESC"} NULLS LAST, d.name ASC`);
+}
+
 export async function searchDirectory(f: ExploreFilters, sort: SortKey, page: number) {
   const db = getDb();
   const where = sql.join(whereClauses(f), sql` AND `);
-  const s = SORTS[sort];
-  const order = sql.raw(`d.${s.col} ${s.dir === "asc" ? "ASC" : "DESC"} NULLS LAST, d.name ASC`);
+  const order = orderFor(f, sort);
   const offset = (page - 1) * PAGE_SIZE;
   const [rows, count] = await Promise.all([
     db.execute<DirectoryRow>(sql`
@@ -333,6 +445,220 @@ export async function searchDirectory(f: ExploreFilters, sort: SortKey, page: nu
     db.execute<{ n: string }>(sql`SELECT count(*)::text AS n FROM ${FROM} WHERE ${where}`),
   ]);
   return { rows: rows.rows, total: Number(count.rows[0]?.n ?? 0) };
+}
+
+/**
+ * Filters that can only match a school with a reported value. For each, `missing` is true for a
+ * school that has no value, so it is neither a match nor a failure. `perCredit` counts the
+ * subset that publishes only a per-credit tuition rate.
+ */
+type UnknownSpec = {
+  keys: (keyof ExploreFilters)[];
+  /** "no reported median LSAT": completes "N schools with …". */
+  label: string;
+  missing: (cycle: string, f: ExploreFilters) => SQL;
+  detail?: { label: readonly [string, string]; where: (cycle: string) => SQL };
+};
+
+const noPrograms = sql`NOT EXISTS (SELECT 1 FROM programs p WHERE p.law_school_id = d.id
+  AND p.verification_status = 'verified' AND p.status = 'active')`;
+
+const UNKNOWN_SPECS: UnknownSpec[] = [
+  {
+    keys: ["type"],
+    label: "no reported institution type",
+    missing: () => sql`d.institution_type IS NULL`,
+  },
+  {
+    keys: ["partTime"],
+    label: "part-time status not yet determined",
+    missing: () => sql`d.offers_part_time IS NULL`,
+  },
+  {
+    keys: ["fullTime"],
+    label: "full-time status not yet determined",
+    missing: () => sql`d.offers_full_time IS NULL`,
+  },
+  {
+    keys: ["distance"],
+    label: "distance-education status not yet determined",
+    missing: () => sql`d.offers_distance_jd IS NULL`,
+  },
+  {
+    keys: ["greReported"],
+    label: "no reported GRE enrollment",
+    missing: () => sql`d.gre_enrollees IS NULL`,
+  },
+  {
+    keys: ["earlyDecision"],
+    label: "no verified deadlines for the current cycle",
+    missing: (
+      cycle,
+    ) => sql`NOT EXISTS (SELECT 1 FROM application_deadlines ad JOIN admissions_cycles c ON c.id = ad.cycle_id
+      WHERE ad.law_school_id = d.id AND c.label = ${cycle} AND ad.verification_status = 'verified')
+      AND NOT EXISTS (SELECT 1 FROM school_coverage_states s JOIN admissions_cycles c ON c.id = s.cycle_id
+      WHERE s.law_school_id = d.id AND c.label = ${cycle} AND s.dimension = 'applicationDeadline'
+      AND s.state IN ('verified_rolling_no_fixed_deadline', 'verified_not_applicable', 'verified_not_published'))`,
+  },
+  {
+    keys: ["deadlineFrom"],
+    label: "no verified regular or final deadline for the current cycle",
+    missing: (
+      cycle,
+    ) => sql`NOT EXISTS (SELECT 1 FROM application_deadlines ad JOIN admissions_cycles c ON c.id = ad.cycle_id
+      WHERE ad.law_school_id = d.id AND c.label = ${cycle} AND ad.kind IN ('regular','final')
+      AND ad.verification_status = 'verified')`,
+    detail: {
+      label: [
+        "admits on a rolling basis with no fixed deadline",
+        "admit on a rolling basis with no fixed deadline",
+      ],
+      where: (
+        cycle,
+      ) => sql`EXISTS (SELECT 1 FROM school_coverage_states s JOIN admissions_cycles c ON c.id = s.cycle_id
+        WHERE s.law_school_id = d.id AND c.label = ${cycle} AND s.dimension = 'applicationDeadline'
+        AND s.state = 'verified_rolling_no_fixed_deadline')`,
+    },
+  },
+  {
+    keys: ["rolling"],
+    label: "deadline policy not yet verified for the current cycle",
+    missing: (
+      cycle,
+    ) => sql`NOT EXISTS (SELECT 1 FROM school_coverage_states s JOIN admissions_cycles c ON c.id = s.cycle_id
+      WHERE s.law_school_id = d.id AND c.label = ${cycle} AND s.dimension = 'applicationDeadline'
+      AND s.state IN ('verified_present', 'verified_rolling_no_fixed_deadline', 'verified_not_applicable', 'verified_not_published'))`,
+  },
+  {
+    keys: ["acceptsTest"],
+    label: "no verified policy on this test for the current cycle",
+    // A verified LSAT policy says nothing about the GRE: only a verified row for the chosen
+    // test, accepted or not, settles it.
+    missing: (
+      cycle,
+      f,
+    ) => sql`NOT EXISTS (SELECT 1 FROM test_policies t JOIN admissions_cycles c ON c.id = t.cycle_id
+      WHERE t.law_school_id = d.id AND c.label = ${cycle} AND t.test = ${f.acceptsTest ?? "gre"}
+      AND t.verification_status = 'verified')`,
+  },
+  {
+    keys: ["lsatMin", "lsatMax"],
+    label: "no reported median LSAT",
+    missing: () => sql`d.lsat_50 IS NULL`,
+  },
+  {
+    keys: ["gpaMin", "gpaMax"],
+    label: "no reported median GPA",
+    missing: () => sql`d.gpa_50 IS NULL`,
+  },
+  {
+    keys: ["acceptanceMin", "acceptanceMax"],
+    label: "no reported acceptance rate",
+    missing: () => sql`d.acceptance_rate IS NULL`,
+  },
+  {
+    keys: ["tuitionMin", "tuitionMax"],
+    label: "no reported annual resident tuition",
+    missing: () => sql`d.ft_resident_tuition IS NULL`,
+    detail: {
+      label: ["publishes only a per-credit rate", "publish only a per-credit rate"],
+      where: () => sql`d.ft_resident_per_credit IS NOT NULL`,
+    },
+  },
+  {
+    keys: ["grantsPctMin"],
+    label: "no reported share of students receiving grants",
+    missing: () => sql`d.receiving_grants_pct IS NULL`,
+  },
+  {
+    keys: ["feeMax"],
+    label: "no reported application fee",
+    missing: () => sql`d.aba_reported_fee IS NULL`,
+  },
+  {
+    keys: ["classMin", "classMax"],
+    label: "no reported first-year class size",
+    missing: () => sql`d.first_year_enrollment IS NULL`,
+  },
+  {
+    keys: ["jdMin", "jdMax"],
+    label: "no reported total J.D. enrollment",
+    missing: () => sql`en.total_jd IS NULL`,
+  },
+  {
+    keys: ["facultyMin", "facultyMax"],
+    label: "no reported full-time faculty count",
+    missing: () => sql`fac.full_time_faculty IS NULL`,
+  },
+  {
+    keys: ["transfersInMin", "transfersInMax"],
+    label: "no reported transfers in",
+    missing: () => sql`tr.transfers_in IS NULL`,
+  },
+  {
+    keys: ["pocPctMin", "pocPctMax"],
+    label: "no reported J.D. enrollment by race and ethnicity",
+    missing: () => sql`poc.poc_pct IS NULL`,
+  },
+  {
+    keys: ["barPassMin"],
+    label: "no reported first-time bar passage",
+    missing: () => sql`d.first_time_pass_pct IS NULL`,
+  },
+  {
+    keys: ["employmentPctMin"],
+    label: "no reported employment share",
+    missing: () => sql`d.bar_req_ft_lt_pct IS NULL`,
+  },
+  {
+    keys: ["area", "programKind", "pairing", "program"],
+    label: "no verified programs on file yet",
+    missing: () => noPrograms,
+  },
+];
+
+export type UnknownExclusion = {
+  /** The URL keys of the filter that excluded these schools. */
+  keys: (keyof ExploreFilters)[];
+  label: string;
+  count: number;
+  detail?: { label: readonly [string, string]; count: number };
+};
+
+/**
+ * For each filter in force that needs a reported value, how many schools match every other
+ * filter but have no value for this one. They are not shown, and the page says so: a school
+ * with nothing reported has not failed the filter.
+ */
+export async function directoryUnknownExclusions(f: ExploreFilters): Promise<UnknownExclusion[]> {
+  const cycle = currentCycle().label;
+  const active = UNKNOWN_SPECS.filter((spec) =>
+    spec.keys.some((k) => f[k] !== undefined && f[k] !== false && f[k] !== ""),
+  );
+  const db = getDb();
+  const out = await Promise.all(
+    active.map(async (spec) => {
+      const others: ExploreFilters = { ...f };
+      for (const k of spec.keys) delete others[k];
+      const where = sql.join([...whereClauses(others), spec.missing(cycle, f)], sql` AND `);
+      const detail = spec.detail
+        ? sql`count(*) FILTER (WHERE ${spec.detail.where(cycle)})::int`
+        : sql`0`;
+      const r = await db.execute<{ n: number; detail: number }>(
+        sql`SELECT count(*)::int AS n, ${detail} AS detail FROM ${FROM} WHERE ${where}`,
+      );
+      const row = r.rows[0] ?? { n: 0, detail: 0 };
+      return {
+        keys: spec.keys,
+        label: spec.label,
+        count: Number(row.n),
+        ...(spec.detail && Number(row.detail) > 0
+          ? { detail: { label: spec.detail.label, count: Number(row.detail) } }
+          : {}),
+      };
+    }),
+  );
+  return out.filter((x) => x.count > 0);
 }
 
 /** How many schools matching the filters are in each state or territory (for the map view). */
@@ -357,6 +683,10 @@ export async function directoryFacets() {
     public: string;
     private: string;
     provisional: string;
+    rolling: string;
+    gre_accepted: string;
+    jd_next_accepted: string;
+    fee_reported: string;
   }>(sql`
     SELECT count(*)::text AS total,
       count(*) FILTER (WHERE offers_part_time)::text AS part_time,
@@ -366,7 +696,17 @@ export async function directoryFacets() {
         WHERE c.label = ${cycle} AND ad.kind IN ('early_decision','early_decision_2') AND ad.verification_status = 'verified')::text AS ed_verified,
       count(*) FILTER (WHERE institution_type = 'public')::text AS public,
       count(*) FILTER (WHERE institution_type = 'private')::text AS private,
-      count(*) FILTER (WHERE accreditation_status = 'aba_provisional')::text AS provisional
+      count(*) FILTER (WHERE accreditation_status = 'aba_provisional')::text AS provisional,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM school_coverage_states s JOIN admissions_cycles c ON c.id = s.cycle_id
+        WHERE s.law_school_id = school_directory.id AND c.label = ${cycle} AND s.dimension = 'applicationDeadline'
+        AND s.state = 'verified_rolling_no_fixed_deadline'))::text AS rolling,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM test_policies t JOIN admissions_cycles c ON c.id = t.cycle_id
+        WHERE t.law_school_id = school_directory.id AND c.label = ${cycle} AND t.test = 'gre' AND t.accepted
+        AND t.verification_status = 'verified'))::text AS gre_accepted,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM test_policies t JOIN admissions_cycles c ON c.id = t.cycle_id
+        WHERE t.law_school_id = school_directory.id AND c.label = ${cycle} AND t.test = 'jd_next' AND t.accepted
+        AND t.verification_status = 'verified'))::text AS jd_next_accepted,
+      count(aba_reported_fee)::text AS fee_reported
     FROM school_directory WHERE directory_status = 'active'`);
   const x = r.rows[0]!;
   const areas = await db.execute<{
@@ -404,6 +744,10 @@ export async function directoryFacets() {
     public: Number(x.public),
     private: Number(x.private),
     provisional: Number(x.provisional),
+    rolling: Number(x.rolling),
+    greAccepted: Number(x.gre_accepted),
+    jdNextAccepted: Number(x.jd_next_accepted),
+    feeReported: Number(x.fee_reported),
     states: states.rows.map((s) => ({ state: s.state, count: Number(s.n) })),
     cycle,
     areaNames: areas.rows,

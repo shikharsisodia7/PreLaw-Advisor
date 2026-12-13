@@ -58,6 +58,9 @@ export const ingestionJob = pgEnum("ingestion_job", [
   "opportunities",
   "bar_jurisdictions",
   "interview_questions",
+  "scholarships",
+  "resources",
+  "bar_requirements",
 ]);
 
 export const runStatus = pgEnum("run_status", ["running", "succeeded", "partial", "failed"]);

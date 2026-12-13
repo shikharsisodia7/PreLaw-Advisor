@@ -4,11 +4,12 @@ import { ArrowLeft, Eye, EyeOff, NotebookPen } from "lucide-react";
 import { notFound } from "next/navigation";
 import { formatDateOnly, DEFAULT_TIME_ZONE } from "@/lib/deadlines";
 import { STATES } from "@/lib/geo";
+import { testLabel } from "@/lib/lsat/official";
 import { humanize } from "@/lib/status";
 import { careerSettingLabel } from "@/lib/taxonomy/career-settings";
 import { NOTE_VISIBILITY } from "@/lib/advising/labels";
 import { formatDayInZone, formatInZone } from "@/lib/advising/time";
-import { addNote, deleteNote, setNoteVisibility } from "@/server/actions/advising";
+import { addEssayComment, addNote, deleteNote, setNoteVisibility } from "@/server/actions/advising";
 import { getAdvisorStudent, requireAdvisorPage } from "@/server/advising";
 import { backWith, str } from "@/server/forms";
 import { DefinitionList, NotShared, ScopeChips } from "@/components/advising/advising-ui";
@@ -19,6 +20,7 @@ import { FlashMessage } from "@/components/ui/flash";
 import { Field, Select, Textarea } from "@/components/ui/form";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
 import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
+import { EssayCommentList } from "@/components/workspace/essay-comments";
 
 export const metadata: Metadata = { title: "Student" };
 export const dynamic = "force-dynamic";
@@ -38,6 +40,16 @@ async function onAddNote(fd: FormData) {
       str(fd, "visibility") === "shared_with_student" ? "shared_with_student" : "advisor_only",
   });
   backWith(`/advisor-portal/students/${encodeURIComponent(studentId)}`, res, "Note saved.");
+}
+async function onEssayComment(fd: FormData) {
+  "use server";
+  const studentId = str(fd, "studentId");
+  const res = await addEssayComment({
+    studentId,
+    essayVersionId: str(fd, "essayVersionId"),
+    body: str(fd, "body"),
+  });
+  backWith(`/advisor-portal/students/${encodeURIComponent(studentId)}`, res, "Comment saved.");
 }
 async function onNoteVisibility(fd: FormData) {
   "use server";
@@ -148,8 +160,20 @@ function otherTestScores(x: LsatScore): string {
   if (x.test === "gre") {
     return `Verbal ${x.greVerbal ?? "—"} · Quantitative ${x.greQuant ?? "—"} · Writing ${x.greWriting ?? "—"}`;
   }
-  return `MPRE ${x.mpreScore ?? "—"}`;
+  if (x.test === "jd_next") return `Scaled ${x.jdNextScore ?? "—"}`;
+  if (x.test === "mpre") return `Scaled ${x.mpreScore ?? "—"}`;
+  return "—";
 }
+
+/**
+ * The GRE and JD-Next are admissions tests, each on its own scale; the MPRE is part of bar
+ * admission. Each is its own table, and none is ever listed with the LSAT.
+ */
+const OTHER_TEST_GROUPS = [
+  { test: "gre", caption: "GRE (law school admissions test)" },
+  { test: "jd_next", caption: "JD-Next (law school admissions test, scaled 400–1,000)" },
+  { test: "mpre", caption: "MPRE (bar admission, not an admissions test)" },
+] as const;
 
 function LsatBody({
   lsat,
@@ -205,26 +229,30 @@ function LsatBody({
           </tbody>
         </DataTable>
       ))}
-      {otherTests.length ? (
-        <DataTable caption="GRE and MPRE">
-          <thead>
-            <tr>
-              <Th>Date</Th>
-              <Th>Test</Th>
-              <Th>Scores</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {otherTests.map((x) => (
-              <tr key={x.id}>
-                <Td>{x.testDate ? formatDateOnly(x.testDate, { short: true }) : "No date"}</Td>
-                <Td>{x.test.toUpperCase()}</Td>
-                <Td>{otherTestScores(x)}</Td>
+      {OTHER_TEST_GROUPS.map((g) => {
+        const rows = otherTests.filter((x) => x.test === g.test);
+        if (!rows.length) return null;
+        return (
+          <DataTable key={g.test} caption={g.caption}>
+            <thead>
+              <tr>
+                <Th>Date</Th>
+                <Th>Test</Th>
+                <Th>Scores</Th>
               </tr>
-            ))}
-          </tbody>
-        </DataTable>
-      ) : null}
+            </thead>
+            <tbody>
+              {rows.map((x) => (
+                <tr key={x.id}>
+                  <Td>{x.testDate ? formatDateOnly(x.testDate, { short: true }) : "No date"}</Td>
+                  <Td>{testLabel(x.test)}</Td>
+                  <Td>{otherTestScores(x)}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        );
+      })}
     </div>
   );
 }
@@ -343,7 +371,12 @@ function SectionNavItem({
   );
 }
 
-function EssayArticle({ e, tz }: Readonly<{ e: StudentRecord["essays"][number]; tz: string }>) {
+function EssayArticle({
+  e,
+  tz,
+  studentId,
+}: Readonly<{ e: StudentRecord["essays"][number]; tz: string; studentId: string }>) {
+  const fieldId = `comment-${e.id}`;
   return (
     <article aria-labelledby={`essay-${e.id}`} className="border-border border-t pt-4">
       <h3 id={`essay-${e.id}`} className="t-h3 text-lg">
@@ -362,6 +395,38 @@ function EssayArticle({ e, tz }: Readonly<{ e: StudentRecord["essays"][number]; 
           <div className="border-border bg-surface mt-2 max-h-[32rem] overflow-auto rounded-md border p-4 text-[0.9375rem] leading-relaxed whitespace-pre-wrap">
             {e.latest.content}
           </div>
+          <section aria-labelledby={`${fieldId}-h`} className="mt-4">
+            <h4 id={`${fieldId}-h`} className="text-sm font-semibold">
+              Your comments on this essay
+            </h4>
+            {e.comments.length ? (
+              <div className="mt-2">
+                <EssayCommentList
+                  comments={e.comments}
+                  latestVersion={e.latest.versionNumber}
+                  tz={tz}
+                  showAuthor={false}
+                />
+              </div>
+            ) : (
+              <p className="text-fg-muted mt-1 text-sm">No comments yet.</p>
+            )}
+            <form action={onEssayComment} className="mt-3 grid max-w-3xl gap-3">
+              <input type="hidden" name="studentId" value={studentId} />
+              <input type="hidden" name="essayVersionId" value={e.latest.id} />
+              <Field
+                label={`Comment on version ${e.latest.versionNumber}`}
+                htmlFor={fieldId}
+                required
+                hint="The student sees it in their essay editor and can mark it resolved. Up to 5,000 characters."
+              >
+                <Textarea id={fieldId} name="body" required maxLength={5000} rows={3} />
+              </Field>
+              <div>
+                <SubmitButton variant="secondary">Add comment</SubmitButton>
+              </div>
+            </form>
+          </section>
         </>
       ) : (
         <p className="text-fg-muted mt-2 text-sm">No saved version yet.</p>
@@ -479,6 +544,20 @@ export default async function AdvisorStudentPage({
             Read only: you cannot change this student&rsquo;s records. You see only what they chose
             to share, and anything they revoke disappears from this page at once.
           </p>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+            <Link
+              className="link"
+              href={`/advisor-portal/students/${encodeURIComponent(studentId)}/print`}
+            >
+              Printable advising summary
+            </Link>
+            <Link
+              className="link"
+              href={`/advisor-portal/students/${encodeURIComponent(studentId)}/readiness`}
+            >
+              Application readiness report
+            </Link>
+          </p>
         </PortalHeaderCard>
       </div>
       <FlashMessage sp={sp} />
@@ -540,8 +619,14 @@ export default async function AdvisorStudentPage({
           <Panel
             id="progress"
             title="Progress counts"
-            description="Counts only."
-            action={shareBadge("progress")}
+            description={
+              !sinceOf("progress") && sinceOf("applications")
+                ? "Counts only. Included because the student shares their applications."
+                : "Counts only."
+            }
+            action={shareBadge(
+              !sinceOf("progress") && sinceOf("applications") ? "applications" : "progress",
+            )}
           >
             {s.progress ? (
               <DefinitionList
@@ -568,13 +653,13 @@ export default async function AdvisorStudentPage({
           <Panel
             id="essays"
             title="Shared essays"
-            description="Latest saved version, read only."
+            description="Latest saved version, read only. You can comment on it while the student shares the essay."
             action={shareBadge("essay")}
           >
             {s.essays.length ? (
               <div className="space-y-6">
                 {s.essays.map((e) => (
-                  <EssayArticle key={e.id} e={e} tz={tz} />
+                  <EssayArticle key={e.id} e={e} tz={tz} studentId={studentId} />
                 ))}
               </div>
             ) : (

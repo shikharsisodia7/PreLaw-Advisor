@@ -25,6 +25,7 @@ import {
   SourceBlock,
 } from "@/components/editorial/data";
 import { LaborFigures, NoLaborFigure } from "@/components/careers/labor";
+import { CareerOrganizations } from "@/components/careers/organizations";
 import { KeyFacts, OnThisPage } from "@/components/explore/explore";
 
 export const dynamic = "force-dynamic";
@@ -103,6 +104,7 @@ const SECTIONS = [
   { id: "pay", label: "Salary and job outlook" },
   { id: "areas", label: "Areas of law and schools" },
   { id: "related", label: "Related careers" },
+  { id: "organizations", label: "Professional organizations" },
   { id: "sources", label: "Official sources" },
 ];
 
@@ -137,7 +139,8 @@ export default async function CareerPage({ params }: Readonly<{ params: Params }
   const data = await getCareer(slug);
   if (!data) notFound();
   const { career: c, aliases, areas, related, sources, labor, schools, schoolTotal } = data;
-  const mapped = !!findCareer(c.slug)?.soc;
+  const seed = findCareer(c.slug);
+  const mapped = !!seed?.soc;
   const lawPath = c.requires_jd !== "not_required";
 
   return (
@@ -350,6 +353,10 @@ export default async function CareerPage({ params }: Readonly<{ params: Params }
           <Panel id="related" title="Related careers" flush>
             <RelatedCareers related={related} />
           </Panel>
+
+          <div id="organizations" className="scroll-mt-44">
+            <CareerOrganizations title={c.title} organizations={seed?.organizations} />
+          </div>
 
           <section id="sources" aria-label="Official sources" className="scroll-mt-44 pt-4">
             <SourceBlock

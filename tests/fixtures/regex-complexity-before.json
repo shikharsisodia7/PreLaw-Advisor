@@ -1,0 +1,142 @@
+[
+  {
+    "file": "scripts/admin/admissions-digest.ts",
+    "source": "deadline|applications? (open|opens|due|must|will be accepted|are accepted)|apply by|must be (submitted|received|completed)|early decision|early action|priority|rolling|\\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.? \\d{1,2}\\b|no later than|fecha l[ií]mite|\\d{1,2} de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)",
+    "flags": "i"
+  },
+  {
+    "file": "scripts/admin/admissions-digest.ts",
+    "source": "(ll\\.?m|s\\.?j\\.?d|j\\.?s\\.?d|\\bmls\\b|\\bmsl\\b|\\bmjur|\\bm\\.?j\\b|master|graduate-|\\/graduate|undergrad|freshman|first-year-students|transfer|visiting|visitor|international-(students|applicants)|military|veteran|audit|non-?jd|certificate|online-(programs|degrees)|readmi|re-admi|admitted|accepted|deposit|scholarship|financial|tuition|cost|housing|tour|visit|event|news|blog|stories|profile|alumni|giving|faculty|staff|library|career|clinic|calendar|login|directory|contact|podcast|video|class-profile|statistics|consumer|aba-required|509|diversity-|pipeline|pre-law|prelaw|summer|3\\+3|3-3|bar-)",
+    "flags": "i"
+  },
+  {
+    "file": "scripts/admin/admissions-digest.ts",
+    "source": "application fee|fee waiver|waive|no (application )?fee|credential assembly|\\bCAS\\b|r[ée]sum[ée]|\\bCV\\b|interview|rolling|recommendation|\\bLSAT\\b|\\bGRE\\b|JD[-\\s]?Next|\\bGMAT\\b|deadline|applications? (are )?(open|opens|due|must|will be accepted|are accepted)|final date|accept (an )?applications?|apply by|must be (submitted|received|completed)|personal statement|addend|optional (essay|statement)|diversity statement|supplemental|why [A-Z]|page(s)? (limit|maximum|in length)|double[-\\s]spaced|words|early decision|early action|priority|binding|fall 20\\d\\d|20\\d\\d[-–]20?\\d\\d|no later than|fecha l[ií]mite|\\d{1,2} de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)",
+    "flags": "i"
+  },
+  {
+    "file": "scripts/admin/admissions-digest.ts",
+    "source": "<(h[2-6]|dt|strong|b)\\b[^>]*>\\s*((?:January|February|March|April|May|June|July|August|September|October|November|December)\\s+\\d{1,2}(?:,\\s*\\d{4})?)\\s*<\\/\\1>\\s*(?:<\\/?(?:dd|div|p)\\b[^>]*>\\s*)*<ul\\b[^>]*>([\\s\\S]*?)<\\/ul>",
+    "flags": "gi"
+  },
+  {
+    "file": "scripts/admin/world-digest.ts",
+    "source": "news|event|blog|alumni|giving|library|career|calendar|login|contact|research|staff|faculty-members|people|donat|press|media|video|podcast|gallery|jobs|vacanc|tender|covid|accommodation|housing|sport|\\.pdf|\\.docx?",
+    "flags": "i"
+  },
+  {
+    "file": "scripts/admin/world-digest.ts",
+    "source": "admission|entry requirement|entry qualification|require|eligib|apply|application|deadline|closing date|fee|IELTS|TOEFL|LNAT|LSAT|GRE\\b|A[-\\s]?level|baccalaur|matric|secondary school|high school|diploma|degree|LL\\.?B|LL\\.?M|J\\.?D\\b|bachelor|grade|GPA|percent|points|interview|personal statement|reference|recommendation|English|language|years?\\b|semester|intake",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/aba/locate.ts",
+    "source": "([A-Z][A-Za-z.'’ -]{1,40}?),?\\s+(?:([A-Z]{2})|([A-Z][a-z]+(?:\\s[A-Z][a-z]+)?))\\.?,?\\s+(\\d{5})(?:-\\d{4})?\\b",
+    "flags": ""
+  },
+  {
+    "file": "src/ingest/aba/locate.ts",
+    "source": "^(St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Way|Pkwy|Parkway|Ln|Lane|Pl|Place|Ct|Court|Sq|Square|Hwy|Highway|Suite|Ste|Floor|Hall|Building)\\.?$",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/admissions/discover.ts",
+    "source": "(llm|ll\\.m|lll?\\.?m|graduate|master|m\\.?s\\.?l|msl|jsd|s\\.?j\\.?d|certificate|online|undergrad|transfer|visiting|mls|m\\.?l\\.?s|news|event|calendar|alumni|giving|donat|faculty|library|career|clinic|staff|login|mailto:|tel:|\\.pdf$)",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/admissions/extract.ts",
+    "source": "(application|regular|filing) deadline|deadline (to|for) (apply|submit|applications?)|applications? (are |is )?due|must be (submitted|received) by|deadline is",
+    "flags": ""
+  },
+  {
+    "file": "src/ingest/admissions/extract.ts",
+    "source": "application fee[^.$]{0,60}?\\$\\s?(\\d{1,3})(?:\\.00)?\\b|\\$\\s?(\\d{1,3})(?:\\.00)?\\s+(?:non-?refundable\\s+)?application fee",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/admissions/extract.ts",
+    "source": "accept(s|ed)? (either )?(the )?(lsat,? )?(or )?(the )?gre|gre (in lieu of|instead of|as an alternative)|(lsat|gre) or (the )?(gre|lsat)|gre (scores )?(are|is) (also )?accepted|submit (a )?gre",
+    "flags": ""
+  },
+  {
+    "file": "src/ingest/admissions/extract.ts",
+    "source": "(recommend(ed)?|encourage[ds]?|welcome[ds]?)[^.]{0,30}\\b(but|though)\\b[^.]{0,20}\\bnot require|(are|is) (optional|not required)|not required|optional (letters?|recommendations?)",
+    "flags": ""
+  },
+  {
+    "file": "src/ingest/admissions/extract.ts",
+    "source": "\\b(one|two|three|four|[1-4])\\s*(?:to|-|–|or)\\s*(two|three|four|five|six|[2-6])\\s+(?:\\(\\d\\)\\s*)?(?:letters?|recommendations?)",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/opportunities/extract.ts",
+    "source": "\\b(intern(ship)?s?|extern(ship)?s?|fellow(ship)?s?|volunteer(s|ing)?|students?|undergraduates?|college|summer (programs?|associates?|assistants?)|clerkships?|prelaw|pre-law)\\b",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/programs/extract.ts",
+    "source": "^(our |the |all |view |see |explore |about |list of |more |learn |meet |visit |find |browse |current |featured |other |additional |law |legal |jd |j\\.d\\. |student |academic )*(clinics?|clinical programs?|clinical education|clinic programs?|centers?|institutes?|centers? (and|&) (institutes?|programs?|clinics?)|institutes? (and|&) centers?|journals?|law journals?|law reviews?|journals? (and|&) (law reviews?|publications)|certificates?|certificate programs?|concentrations?|specializations?|joint degrees?|dual degrees?|joint (and|&) dual degrees?|joint degree programs?|dual degree programs?|externships?|externship programs?|field placements?|moot court|study abroad|degrees?|degree programs?|programs?|academics?)( programs?| overview| home| directory| list| offerings?)?$",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/programs/extract.ts",
+    "source": "\\b(apply|application|deadline|faq|frequently asked|contact|staff|faculty|director|coordinator|professor|news|event|calendar|alumni|alumna|alumnus|giving|donate|donor|newsletter|annual report|handbook|requirement|eligib\\w*|how to|register|registration|schedule|tuition|scholarship|fellowship|award|prize|testimonial|podcast|video|photo|gallery|blog|story|stories|symposium|conference|lecture|webinar|cle|job opening|career service|hiring|login|log in|sign in|subscribe|submission|masthead|archive|volume|issue|editorial board|write-on|write on|membership|tryout|bylaw|roster|room|hours|directions|map|parking|intake|seeking help|need help|get help|legal help|request|refer|appointment|internship|initiative|impact|project|legacy|detail|option|travel|highlight|procedure|leadership|homepage|payment|funding|banquet|bootcamp|placement approval|key question|approval process)s?\\b|\\b\\d{4}\\b|[’']\\d{2}\\b|\\$\\d",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/programs/extract.ts",
+    "source": "\\b(launch|explor|submit|expand|earn|creat|grant|celebrat|announc|welcom|host|receiv|win|join|lead|fight|build|open|offer|provid|allow|help|name)(s|es|ed|ing)\\b|\\b(is|are|was|were|will|has|have|shall|to lead|to fight|to study)\\b",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/programs/extract.ts",
+    "source": "\\b(fellows?|students?|candidates?|graduates?|editors?|administrators?|members?|board|judges?|volunteers?|courses?|coursework|curriculum|enrollment|opportunities|offerings|overview|seminar|practicum|admissions?|brochure|viewbook|orientation|competitions?|tournaments?|teams?|club|society|association|experience|resources|information|covers|winners?|division|president|credits?|fieldwork|independent study|elective|required)\\b",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/programs/extract.ts",
+    "source": "\\b(hospital|medical center|health center|performing arts|arena|stadium|convention|conference center|career|professional development|continuing legal education|writing center|student center|campus center|university center|fitness|recreation|aquatics?|counseling|wellness|visitor|welcome|help center|testing|data center|learning center|child care|day care|technology center|copy center|service center|community center|civic center|media center|reading center|advising|academic success|undergraduate|english language|skills center|times union|research (center|institute))\\b",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/programs/extract.ts",
+    "source": "^(learn more about|read more about|more about|find out more about|learn about|about|visit|explore|view|see|discover|go to|connect with|in)\\s+(the\\s+|our\\s+)?(?=[A-Z])",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/programs/extract.ts",
+    "source": "\\bS\\.?J\\.?D\\.?(?![A-Za-z])|\\bJ\\.?S\\.?D\\.?(?![A-Za-z])|\\bDoctor of (the )?(Juridical|Judicial) Science|\\bDoctor of the Science of Law",
+    "flags": ""
+  },
+  {
+    "file": "src/ingest/programs/extract.ts",
+    "source": "\\bMaster of (Legal Studies|Studies in Law|Jurisprudence|Science in Law|Science of Law|Science in Legal Studies|Arts in Legal Studies)\\b|\\bJuris Master\\b|\\bM\\.?L\\.?S\\.?(?![A-Za-z])|\\bM\\.?S\\.?L\\.?(?![A-Za-z])|\\bM\\.J\\.(?![A-Za-z])|\\bJ\\.M\\.(?![A-Za-z])",
+    "flags": ""
+  },
+  {
+    "file": "src/ingest/programs/extract.ts",
+    "source": "\\b(news|events?|calendar|alumni|giving|donate|faculty[- ]?(directory|profiles?)|directory|people|staff|library|login|careers?[- ]services|admissions?|apply|tuition|financial[- ]aid|blog|stories|press|media|podcast|contact|about|visit|map|privacy|accessibility|search|sitemap|bookstore|registrar|forms?|course[- ]?(catalog|descriptions?|listings?|schedule)|courses)\\b|\\.(pdf|docx?|pptx?|xlsx?|jpg|png|zip)$|mailto:|tel:",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/scholarships/page-text.ts",
+    "source": "^(address|article|aside|blockquote|br|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)$",
+    "flags": "i"
+  },
+  {
+    "file": "src/lib/advisor/guard.ts",
+    "source": "\\byou\\s+(?:will|would|should|are\\s+likely\\s+to|are\\s+unlikely\\s+to)\\s+(?:definitely\\s+|probably\\s+|likely\\s+|almost\\s+certainly\\s+)?(?:be\\s+)?(?:get\\s+in|admitted|accepted|rejected|denied)\\b",
+    "flags": "i"
+  },
+  {
+    "file": "src/lib/opportunities/normalize.ts",
+    "source": "^(utm(_[a-z_]+)?|gclid|fbclid|msclkid|mc_[a-z]+|_ga|_gl|ref|referrer|source|src|trk|trackingid)$",
+    "flags": "i"
+  },
+  {
+    "file": "src/lib/search-parse.ts",
+    "source": "\\b(?:accept(?:s|ing)?\\s+(?:the\\s+)?jd[- ]?next|jd[- ]?next(?:\\s+accepted)?)\\b",
+    "flags": ""
+  }
+]

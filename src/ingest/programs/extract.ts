@@ -10,6 +10,15 @@
  * found to offer an environmental law program.
  */
 import * as cheerio from "cheerio";
+import {
+  asciiLower,
+  isLineTerminator,
+  isSpace,
+  skipSpace,
+  spaceRunStart,
+  stripTrailingParenGroup,
+  trimWhere,
+} from "@/lib/linear-text";
 import { resolveArea } from "@/lib/taxonomy/practice-areas";
 import { findDegreePairings } from "@/lib/taxonomy/program-types";
 
@@ -103,10 +112,12 @@ export function withinSchoolSite(url: string, base: string): boolean {
     const u = new URL(url);
     const b = new URL(base);
     if (host(u.hostname) !== host(b.hostname)) return false;
-    const basePath = stripTrailingSlashes(b.pathname).replace(/\/(index|home|default)\.\w+$/i, "");
+    const page = stripTrailingSlashes(b.pathname).replace(/\/(index|home|default)\.\w+$/i, "");
+    // A site recorded as a page ("/university/law.html") owns the section of the same name.
+    const basePath = page.replace(/\.(html?|php|aspx?|cfm|jsp)$/i, "");
     if (!basePath) return true;
     const p = stripTrailingSlashes(u.pathname);
-    return p === basePath || p.startsWith(`${basePath}/`);
+    return p === page || p === basePath || p.startsWith(`${basePath}/`);
   } catch {
     return false;
   }
@@ -114,38 +125,287 @@ export function withinSchoolSite(url: string, base: string): boolean {
 
 // ── Names ───────────────────────────────────────────────────────────────────
 
-const GENERIC =
-  /^(our |the |all |view |see |explore |about |list of |more |learn |meet |visit |find |browse |current |featured |other |additional |law |legal |jd |j\.d\. |student |academic )*(clinics?|clinical programs?|clinical education|clinic programs?|centers?|institutes?|centers? (and|&) (institutes?|programs?|clinics?)|institutes? (and|&) centers?|journals?|law journals?|law reviews?|journals? (and|&) (law reviews?|publications)|certificates?|certificate programs?|concentrations?|specializations?|joint degrees?|dual degrees?|joint (and|&) dual degrees?|joint degree programs?|dual degree programs?|externships?|externship programs?|field placements?|moot court|study abroad|degrees?|degree programs?|programs?|academics?)( programs?| overview| home| directory| list| offerings?)?$/i;
+const GENERIC = new RegExp(
+  String.raw`^(our |the |all |view |see |explore |about |list of |more |learn |meet |visit |find |browse |current |featured |other |additional |law |legal |jd |j\.d\. |student |academic )*(` +
+    [
+      "clinics?",
+      "clinical programs?",
+      "clinical education",
+      "clinic programs?",
+      "centers?",
+      "institutes?",
+      "centers? (and|&) (institutes?|programs?|clinics?)",
+      "institutes? (and|&) centers?",
+      "journals?",
+      "law journals?",
+      "law reviews?",
+      "journals? (and|&) (law reviews?|publications)",
+      "certificates?",
+      "certificate programs?",
+      "concentrations?",
+      "specializations?",
+      "joint degrees?",
+      "dual degrees?",
+      "joint (and|&) dual degrees?",
+      "joint degree programs?",
+      "dual degree programs?",
+      "externships?",
+      "externship programs?",
+      "field placements?",
+      "moot court",
+      "study abroad",
+      "degrees?",
+      "degree programs?",
+      "programs?",
+      "academics?",
+    ].join("|") +
+    String.raw`)( programs?| overview| home| directory| list| offerings?)?$`,
+  "i",
+);
 
 /** Words that mark navigation, news, logistics and people rather than a program's name. */
-const NOISE =
-  /\b(apply|application|deadline|faq|frequently asked|contact|staff|faculty|director|coordinator|professor|news|event|calendar|alumni|alumna|alumnus|giving|donate|donor|newsletter|annual report|handbook|requirement|eligib\w*|how to|register|registration|schedule|tuition|scholarship|fellowship|award|prize|testimonial|podcast|video|photo|gallery|blog|story|stories|symposium|conference|lecture|webinar|cle|job opening|career service|hiring|login|log in|sign in|subscribe|submission|masthead|archive|volume|issue|editorial board|write-on|write on|membership|tryout|bylaw|roster|room|hours|directions|map|parking|intake|seeking help|need help|get help|legal help|request|refer|appointment|internship|initiative|impact|project|legacy|detail|option|travel|highlight|procedure|leadership|homepage|payment|funding|banquet|bootcamp|placement approval|key question|approval process)s?\b|\b\d{4}\b|[’']\d{2}\b|\$\d/i;
+const NOISE = new RegExp(
+  [
+    String.raw`\b(apply|application|deadline|faq|frequently asked|contact|staff|faculty|director|coordinator|professor|news|event|calendar|alumni|alumna|alumnus|giving|donate|donor|newsletter|annual report|handbook|requirement|eligib\w*|how to|register|registration|schedule|tuition|scholarship|fellowship|award|prize|testimonial|podcast|video|photo|gallery|blog|story|stories|symposium|conference|lecture|webinar|cle|job opening|career service|hiring|login|log in|sign in|subscribe|submission|masthead|archive|volume|issue|editorial board|write-on|write on|membership|tryout|bylaw|roster|room|hours|directions|map|parking|intake|seeking help|need help|get help|legal help|request|refer|appointment|internship|initiative|impact|project|legacy|detail|option|travel|highlight|procedure|leadership|homepage|payment|funding|banquet|bootcamp|placement approval|key question|approval process)s?\b`,
+    String.raw`\b\d{4}\b`,
+    String.raw`[’']\d{2}\b`,
+    String.raw`\$\d`,
+  ].join("|"),
+  "i",
+);
 
 /** A headline reports that something happened; a program name does not contain a verb. */
-const HEADLINE =
-  /\b(launch|explor|submit|expand|earn|creat|grant|celebrat|announc|welcom|host|receiv|win|join|lead|fight|build|open|offer|provid|allow|help|name)(s|es|ed|ing)\b|\b(is|are|was|were|will|has|have|shall|to lead|to fight|to study)\b/i;
+const HEADLINE = new RegExp(
+  String.raw`\b(` +
+    [
+      "launch",
+      "explor",
+      "submit",
+      "expand",
+      "earn",
+      "creat",
+      "grant",
+      "celebrat",
+      "announc",
+      "welcom",
+      "host",
+      "receiv",
+      "win",
+      "join",
+      "lead",
+      "fight",
+      "build",
+      "open",
+      "offer",
+      "provid",
+      "allow",
+      "help",
+      "name",
+    ].join("|") +
+    String.raw`)(s|es|ed|ing)\b|\b(is|are|was|were|will|has|have|shall|to lead|to fight|to study)\b`,
+  "i",
+);
 
 /** Words that turn a program's name into a page about it ("Clinic Faculty", "LL.M. Students"). */
-const ABOUT_WORDS =
-  /\b(fellows?|students?|candidates?|graduates?|editors?|administrators?|members?|board|judges?|volunteers?|courses?|coursework|curriculum|enrollment|opportunities|offerings|overview|seminar|practicum|admissions?|brochure|viewbook|orientation|competitions?|tournaments?|teams?|club|society|association|experience|resources|information|covers|winners?|division|president|credits?|fieldwork|independent study|elective|required)\b/i;
+const ABOUT_WORDS = new RegExp(
+  String.raw`\b(` +
+    [
+      "fellows?",
+      "students?",
+      "candidates?",
+      "graduates?",
+      "editors?",
+      "administrators?",
+      "members?",
+      "board",
+      "judges?",
+      "volunteers?",
+      "courses?",
+      "coursework",
+      "curriculum",
+      "enrollment",
+      "opportunities",
+      "offerings",
+      "overview",
+      "seminar",
+      "practicum",
+      "admissions?",
+      "brochure",
+      "viewbook",
+      "orientation",
+      "competitions?",
+      "tournaments?",
+      "teams?",
+      "club",
+      "society",
+      "association",
+      "experience",
+      "resources",
+      "information",
+      "covers",
+      "winners?",
+      "division",
+      "president",
+      "credits?",
+      "fieldwork",
+      "independent study",
+      "elective",
+      "required",
+    ].join("|") +
+    String.raw`)\b`,
+  "i",
+);
 
 /** Places that are called a center but are not an academic program of the law school. */
-const NOT_ACADEMIC_CENTER =
-  /\b(hospital|medical center|health center|performing arts|arena|stadium|convention|conference center|career|professional development|continuing legal education|writing center|student center|campus center|university center|fitness|recreation|aquatics?|counseling|wellness|visitor|welcome|help center|testing|data center|learning center|child care|day care|technology center|copy center|service center|community center|civic center|media center|reading center|advising|academic success|undergraduate|english language|skills center|times union|research (center|institute))\b/i;
+const NOT_ACADEMIC_CENTER = new RegExp(
+  String.raw`\b(` +
+    [
+      "hospital",
+      "medical center",
+      "health center",
+      "performing arts",
+      "arena",
+      "stadium",
+      "convention",
+      "conference center",
+      "career",
+      "professional development",
+      "continuing legal education",
+      "writing center",
+      "student center",
+      "campus center",
+      "university center",
+      "fitness",
+      "recreation",
+      "aquatics?",
+      "counseling",
+      "wellness",
+      "visitor",
+      "welcome",
+      "help center",
+      "testing",
+      "data center",
+      "learning center",
+      "child care",
+      "day care",
+      "technology center",
+      "copy center",
+      "service center",
+      "community center",
+      "civic center",
+      "media center",
+      "reading center",
+      "advising",
+      "academic success",
+      "undergraduate",
+      "english language",
+      "skills center",
+      "times union",
+      "research (center|institute)",
+    ].join("|") +
+    String.raw`)\b`,
+  "i",
+);
 
 /** "Columbia Law School’s Center for …": a program belonging to another institution. */
 const OTHER_INSTITUTION = /\b(university|college|school|ualbany)[’']s\b/i;
 
-/** Icon names and link decorations that leak into link text. */
-const DECORATION =
-  /\s*(\(?opens in (a )?new (tab|window)\)?|open_in_new|expand_more|expand_less|arrow_forward|chevron_right|keyboard_arrow_\w+|\badd\b|\blink\b|learn more|read more|»|→)\s*$/i;
+const OPENS_IN_NEW = /\(?opens in (a )?new (tab|window)\)?$/i;
+const DECORATION_SUFFIXES = [
+  "open_in_new",
+  "expand_more",
+  "expand_less",
+  "arrow_forward",
+  "chevron_right",
+  "learn more",
+  "read more",
+  "»",
+  "→",
+];
+const isWordChar = (ch: string | undefined) => ch !== undefined && /\w/.test(ch);
+
+/**
+ * Icon names and link decorations that leak into link text, removed from the end, as
+ * `s.replace(/\s*(\(?opens in (a )?new (tab|window)\)?|open_in_new|expand_more|expand_less|
+ * arrow_forward|chevron_right|keyboard_arrow_\w+|\badd\b|\blink\b|learn more|read more|»|→)\s*$/i, "")`
+ * did. Each decoration must end where the trailing space starts; the earliest start wins.
+ */
+export function stripDecoration(s: string): string {
+  const end = spaceRunStart(s, s.length);
+  const text = s.slice(0, end);
+  const lower = asciiLower(text);
+  const starts: number[] = [];
+  const opens = OPENS_IN_NEW.exec(text);
+  if (opens) starts.push(opens.index);
+  for (const d of DECORATION_SUFFIXES) if (lower.endsWith(d)) starts.push(end - d.length);
+  for (const w of ["add", "link"])
+    if (lower.endsWith(w) && !isWordChar(text[end - w.length - 1])) starts.push(end - w.length);
+  let wordRun = end;
+  while (wordRun > 0 && isWordChar(text[wordRun - 1])) wordRun--;
+  const arrow = lower.indexOf("keyboard_arrow_", wordRun);
+  if (arrow >= 0 && arrow + 15 < end) starts.push(arrow);
+  return starts.length ? s.slice(0, spaceRunStart(s, Math.min(...starts))) : s;
+}
+
+const EDGE_PUNCTUATION = "•\xb7-–—:|>\xbb,";
+
+/**
+ * Bullets, dashes and space removed from both ends of `s`, as
+ * `s.replace(/^[\s•·\-–—:|>»,]+|[\s•·\-–—:|>»,]+$/g, "")` did.
+ */
+export function trimEdgePunctuation(s: string): string {
+  return trimWhere(s, (ch) => isSpace(ch) || EDGE_PUNCTUATION.includes(ch));
+}
 
 function clean(s: string): string {
-  return s
-    .replace(/[ ​]/g, " ")
-    .replace(/\s+/g, " ")
-    .replace(/^[\s•·\-–—:|>»,]+|[\s•·\-–—:|>»,]+$/g, "")
-    .trim();
+  const spaced = s.replace(/[\xa0​]/g, " ").replace(/\s+/g, " ");
+  return trimEdgePunctuation(spaced).trim();
+}
+
+/**
+ * "Hybrid Clinic: Domestic Violence Prosecution Hybrid Clinic": the text after a 3–40 character
+ * label and its colon, as `/^[^:]{3,40}:\s*(.{6,})$/.exec(t)?.[1]` reads it. The space after the
+ * colon is skipped only as far as six characters remain, and "." never crosses a line break.
+ */
+export function textAfterLabel(t: string): string | null {
+  const colon = t.indexOf(":");
+  if (colon < 3 || colon > 40) return null;
+  const from = Math.min(skipSpace(t, colon + 1), t.length - 6);
+  if (from < colon + 1) return null;
+  for (let i = from; i < t.length; i++) if (isLineTerminator(t[i])) return null;
+  return t.slice(from);
+}
+
+const TERM_NOTE = /^(fall|spring|summer|winter|year[- ]long|full[- ]year|offered)/i;
+const ACRONYM = /^[A-Z][A-Za-z&®.-]{1,9}$/;
+
+/** `/\s*\((fall|spring|…|offered)[^)]*\)\s*$/i`: a final "(Fall 2026)"-style note. */
+export function stripTermNote(t: string): string {
+  return stripTrailingParenGroup(t, (s, from, to) =>
+    TERM_NOTE.test(s.slice(from, Math.min(to, from + 10))),
+  );
+}
+
+/** `/\s*\(([A-Z][A-Za-z&®.-]{1,9})\)\s*$/`: a final acronym in parentheses ("(CLEO)"). */
+export function stripTrailingAcronym(t: string): string {
+  return stripTrailingParenGroup(
+    t,
+    (s, from, to) => to - from <= 10 && ACRONYM.test(s.slice(from, to)),
+  );
+}
+
+/** `/\s*[–-]\s*advanced$/i`: a trailing "– Advanced". */
+export function stripAdvancedSuffix(t: string): string {
+  if (!asciiLower(t).endsWith("advanced")) return t;
+  const dash = spaceRunStart(t, t.length - 8) - 1;
+  return t[dash] === "-" || t[dash] === "–" ? t.slice(0, spaceRunStart(t, dash)) : t;
+}
+
+/** `/\s+online$/i`: a trailing " online". */
+export function stripOnlineSuffix(name: string): string {
+  if (!asciiLower(name).endsWith("online")) return name;
+  const start = spaceRunStart(name, name.length - 6);
+  return start < name.length - 6 ? name.slice(0, start) : name;
 }
 
 function wordCount(s: string): number {
@@ -175,19 +435,36 @@ function fromCapitals(s: string): string {
  */
 export function canonicalName(raw: string): string {
   let t = clean(raw);
-  for (let i = 0; i < 3; i++) t = clean(t.replace(DECORATION, ""));
+  for (let i = 0; i < 3; i++) t = clean(stripDecoration(t));
   t = t.replace(
-    /^(learn more about|read more about|more about|find out more about|learn about|about|visit|explore|view|see|discover|go to|connect with|in)\s+(the\s+|our\s+)?(?=[A-Z])/i,
+    new RegExp(
+      "^(" +
+        [
+          "learn more about",
+          "read more about",
+          "more about",
+          "find out more about",
+          "learn about",
+          "about",
+          "visit",
+          "explore",
+          "view",
+          "see",
+          "discover",
+          "go to",
+          "connect with",
+          "in",
+        ].join("|") +
+        String.raw`)\s+(the\s+|our\s+)?(?=[A-Z])`,
+      "i",
+    ),
     "",
   );
   // "Hybrid Clinic: Domestic Violence Prosecution Hybrid Clinic" → the part after the colon.
-  const colon = /^[^:]{3,40}:\s*(.{6,})$/.exec(t);
-  if (colon && /\b(clinic|certificate|center|institute|journal|review)\b/i.test(colon[1]!))
-    t = colon[1]!;
-  t = t
-    .replace(/\s*\((fall|spring|summer|winter|year[- ]long|full[- ]year|offered)[^)]*\)\s*$/i, "")
-    .replace(/\s*\(([A-Z][A-Za-z&®.-]{1,9})\)\s*$/, "")
-    .replace(/\s*[–-]\s*advanced$/i, "")
+  const afterLabel = textAfterLabel(t);
+  if (afterLabel && /\b(clinic|certificate|center|institute|journal|review)\b/i.test(afterLabel))
+    t = afterLabel;
+  t = stripAdvancedSuffix(stripTrailingAcronym(stripTermNote(t)))
     .replace(/^advanced\s+/i, "")
     .replace(/^the\s+(?=[A-Z])/, "")
     .replace(/[®™]/g, "")
@@ -217,10 +494,24 @@ export function plausibleName(name: string): boolean {
 }
 
 const LLM = /\bLL\.?\s?M\.?(?![A-Za-z])|\bMaster of Laws\b/;
-const SJD =
-  /\bS\.?J\.?D\.?(?![A-Za-z])|\bJ\.?S\.?D\.?(?![A-Za-z])|\bDoctor of (the )?(Juridical|Judicial) Science|\bDoctor of the Science of Law/;
-const MASTERS =
-  /\bMaster of (Legal Studies|Studies in Law|Jurisprudence|Science in Law|Science of Law|Science in Legal Studies|Arts in Legal Studies)\b|\bJuris Master\b|\bM\.?L\.?S\.?(?![A-Za-z])|\bM\.?S\.?L\.?(?![A-Za-z])|\bM\.J\.(?![A-Za-z])|\bJ\.M\.(?![A-Za-z])/;
+const SJD = new RegExp(
+  [
+    String.raw`\bS\.?J\.?D\.?(?![A-Za-z])`,
+    String.raw`\bJ\.?S\.?D\.?(?![A-Za-z])`,
+    String.raw`\bDoctor of (the )?(Juridical|Judicial) Science`,
+    String.raw`\bDoctor of the Science of Law`,
+  ].join("|"),
+);
+const MASTERS = new RegExp(
+  [
+    String.raw`\bMaster of (Legal Studies|Studies in Law|Jurisprudence|Science in Law|Science of Law|Science in Legal Studies|Arts in Legal Studies)\b`,
+    String.raw`\bJuris Master\b`,
+    String.raw`\bM\.?L\.?S\.?(?![A-Za-z])`,
+    String.raw`\bM\.?S\.?L\.?(?![A-Za-z])`,
+    String.raw`\bM\.J\.(?![A-Za-z])`,
+    String.raw`\bJ\.M\.(?![A-Za-z])`,
+  ].join("|"),
+);
 
 function degreeKind(name: string): "llm" | "sjd_jsd" | "masters_legal_studies" | null {
   if (LLM.test(name)) return "llm";
@@ -243,7 +534,7 @@ function degreeFinding(name: string): { kind: string; name: string } | null {
   if (/\bJ\.?\s?D\.?\b/.test(name) || /\bpre-/i.test(name) || ABOUT_WORDS.test(name)) return null;
   if (/\b(dual|joint)\b/i.test(name)) return null;
   const online = /\bonline\b/i.test(name) ? " (online)" : "";
-  const bare = name.replace(/\s+online$/i, "");
+  const bare = stripOnlineSuffix(name);
   const field = /\bin\s+([A-Z][^()]{3,60})$/.exec(bare);
   const f = field ? clean(field[1]!) : null;
   if (kind === "masters_legal_studies") {
@@ -567,8 +858,15 @@ const LINK_SCORES: [RegExp, number][] = [
   [/\b(study abroad|international programs?)\b/i, 3],
 ];
 
-const LINK_EXCLUDE =
-  /\b(news|events?|calendar|alumni|giving|donate|faculty[- ]?(directory|profiles?)|directory|people|staff|library|login|careers?[- ]services|admissions?|apply|tuition|financial[- ]aid|blog|stories|press|media|podcast|contact|about|visit|map|privacy|accessibility|search|sitemap|bookstore|registrar|forms?|course[- ]?(catalog|descriptions?|listings?|schedule)|courses)\b|\.(pdf|docx?|pptx?|xlsx?|jpg|png|zip)$|mailto:|tel:/i;
+const LINK_EXCLUDE = new RegExp(
+  [
+    String.raw`\b(news|events?|calendar|alumni|giving|donate|faculty[- ]?(directory|profiles?)|directory|people|staff|library|login|careers?[- ]services|admissions?|apply|tuition|financial[- ]aid|blog|stories|press|media|podcast|contact|about|visit|map|privacy|accessibility|search|sitemap|bookstore|registrar|forms?|course[- ]?(catalog|descriptions?|listings?|schedule)|courses)\b`,
+    String.raw`\.(pdf|docx?|pptx?|xlsx?|jpg|png|zip)$`,
+    "mailto:",
+    "tel:",
+  ].join("|"),
+  "i",
+);
 
 export type ProgramLink = { url: string; text: string; score: number };
 

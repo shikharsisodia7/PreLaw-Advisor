@@ -65,6 +65,11 @@ export const lawSchools = pgTable(
     websiteUrl: text("website_url"),
     admissionsUrl: text("admissions_url"),
     financialAidUrl: text("financial_aid_url"),
+    /**
+     * J.D. admissions office email from the school's own admissions pages (drizzle/0038). Set
+     * only through review; the approving revision names the page it was read on.
+     */
+    admissionsEmail: text("admissions_email"),
     institutionType: institutionType("institution_type"),
     approvalYear: integer("approval_year"),
     accreditationStatus: accreditationStatus("accreditation_status").notNull(),

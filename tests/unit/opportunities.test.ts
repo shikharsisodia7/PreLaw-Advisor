@@ -197,7 +197,8 @@ describe("filters", () => {
       commitment: "part_time",
       page: "2",
     });
-    expect(f).toMatchObject({ q: "court", state: "CA", mode: "remote", pay: "paid", page: 2 });
+    expect(f).toMatchObject({ q: "court", state: "CA", mode: "remote", pay: ["paid"], page: 2 });
+    expect(f.status).toBe("accepting");
     expect(activeFilterCount(f)).toBe(15);
     const junk = parseOpportunityFilters({
       state: "ZZ",

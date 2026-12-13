@@ -28,6 +28,9 @@ import {
   CHECKLIST_STATUSES,
   checklistProgress,
   humanize,
+  LETTER_SCHOOL_LABELS,
+  LETTER_SCHOOL_STATUSES,
+  type LetterSchoolStatus,
   toneForStatus,
   type ChecklistStatus,
 } from "@/lib/status";
@@ -48,7 +51,10 @@ import {
   deleteNote,
   importOfficialDeadlines,
   setEssayApplicationLink,
+  setLetterSchoolStatus,
 } from "@/server/actions/workspace";
+import { verifiedLetterRequirements } from "@/server/letter-requirements";
+import { letterRequirementText } from "@/lib/letters";
 import { backWith, bool, str } from "@/server/forms";
 import { fmt } from "@/components/data/value";
 import { Badge } from "@/components/ui/badge";
@@ -56,6 +62,7 @@ import { CompletionMark, Panel, ProgressBar, type Completion } from "@/component
 import { FlashMessage } from "@/components/ui/flash";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
+import { RelatedResources } from "@/components/resources/related-resources";
 
 export const metadata: Metadata = { title: "Application workspace" };
 export const dynamic = "force-dynamic";
@@ -241,6 +248,9 @@ export default async function ApplicationPage({
   });
   if (!data) notFound();
   const { a } = data;
+  const letterRule = (
+    await verifiedLetterRequirements([{ lawSchoolId: a.lawSchoolId, cycleId: a.cycleId }])
+  ).get(`${a.lawSchoolId}|${a.cycleId}`);
   const progress = checklistProgress(data.items.map((i) => i.status as ChecklistStatus));
 
   async function onUpdate(fd: FormData) {
@@ -313,6 +323,18 @@ export default async function ApplicationPage({
         assigned: str(fd, "assigned") === "1",
       }),
       "Recommenders updated.",
+    );
+  }
+  async function onLetterStatus(fd: FormData) {
+    "use server";
+    backWith(
+      `${path}#recommendations`,
+      await setLetterSchoolStatus({
+        recommenderId: str(fd, "recommenderId"),
+        applicationId: id,
+        schoolStatus: str(fd, "schoolStatus") as LetterSchoolStatus,
+      }),
+      "Letter status updated.",
     );
   }
   async function onImportDeadlines() {
@@ -756,6 +778,13 @@ export default async function ApplicationPage({
           description="Private tracker. PreLaw Advisor has no connection to LSAC and cannot see letter status there."
           flush
         >
+          <p className="border-border border-b px-5 py-3 text-[0.9375rem] sm:px-6">
+            <span className="font-semibold">School requirement: </span>
+            {letterRequirementText(letterRule) ?? (
+              <span className="text-fg-muted">Not reported</span>
+            )}
+            {letterRule?.preferredRecommenders ? ` · ${letterRule.preferredRecommenders}` : ""}
+          </p>
           {data.recs.length ? (
             <ul className="divide-border divide-y text-[0.9375rem]">
               {data.recs.map((r) => (
@@ -770,6 +799,31 @@ export default async function ApplicationPage({
                       {assignedIds.has(r.id) ? <span className="t-meta">Assigned</span> : null}
                     </span>
                   </span>
+                  {assignedIds.has(r.id) ? (
+                    <form action={onLetterStatus} className="flex items-center gap-2">
+                      <input type="hidden" name="recommenderId" value={r.id} />
+                      <label className="sr-only" htmlFor={`ls-${r.id}`}>
+                        Letter status for {r.name} at this school
+                      </label>
+                      <Select
+                        id={`ls-${r.id}`}
+                        name="schoolStatus"
+                        defaultValue={
+                          data.assigned.find((x) => x.recommenderId === r.id)?.schoolStatus
+                        }
+                        className="h-9 w-52 text-sm"
+                      >
+                        {LETTER_SCHOOL_STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {LETTER_SCHOOL_LABELS[st]}
+                          </option>
+                        ))}
+                      </Select>
+                      <SubmitButton variant="secondary" size="sm" pendingText="…">
+                        Set<span className="sr-only"> letter status for {r.name}</span>
+                      </SubmitButton>
+                    </form>
+                  ) : null}
                   <form action={onAssign}>
                     <input type="hidden" name="recommenderId" value={r.id} />
                     <input
@@ -1032,6 +1086,19 @@ export default async function ApplicationPage({
           </ConfirmSubmit>
         </form>
       </div>
+
+      <RelatedResources
+        categories={[
+          "lsac_cas",
+          "personal_statements",
+          "recommendations",
+          "supplemental_essays",
+          "fee_waivers",
+        ]}
+        title="Official application resources"
+        limit={5}
+        audience="students"
+      />
     </div>
   );
 }

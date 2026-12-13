@@ -56,6 +56,18 @@ export const RECOMMENDATION_STATUSES = [
 ] as const;
 export type RecommendationStatus = (typeof RECOMMENDATION_STATUSES)[number];
 
+/**
+ * Where one recommender's letter stands for one school, as the student records it. LSAC's
+ * letter service assigns letters to schools; PreLaw Advisor cannot see it.
+ */
+export const LETTER_SCHOOL_STATUSES = ["to_assign", "assigned_in_lsac", "received"] as const;
+export type LetterSchoolStatus = (typeof LETTER_SCHOOL_STATUSES)[number];
+export const LETTER_SCHOOL_LABELS: Record<LetterSchoolStatus, string> = {
+  to_assign: "Not yet assigned in LSAC",
+  assigned_in_lsac: "Assigned in LSAC",
+  received: "Shown as received",
+};
+
 /** Applications the student is still preparing (not yet submitted). */
 export const PREPARING_STATUSES = ["planning", "in_progress", "ready_to_submit"] as const;
 
@@ -151,4 +163,31 @@ export function toneForStatus(
     return "warning";
   if (["in_progress", "drafting", "applying", "considering"].includes(s)) return "info";
   return "neutral";
+}
+
+/** Transcript status for one institution attended, as the student records it (0035). */
+export const TRANSCRIPT_STATUSES = [
+  "not_requested",
+  "requested",
+  "received_by_lsac",
+  "not_needed",
+] as const;
+export const TRANSCRIPT_LABELS: Record<(typeof TRANSCRIPT_STATUSES)[number], string> = {
+  not_requested: "Transcript not requested",
+  requested: "Transcript requested",
+  received_by_lsac: "LSAC shows it received",
+  not_needed: "Not needed (per LSAC instructions)",
+};
+
+/**
+ * A warning for the "Start an application" form when a school's recorded status means it is not
+ * admitting a new class (an ABA-approved teach-out plan, or closed). Null when nothing is known
+ * against admitting. The student can still create a record; the note says why to check first.
+ */
+export function admissionStatusNotice(status: string | null | undefined): string | null {
+  if (status === "aba_teach_out")
+    return "This school is under an ABA-approved teach-out plan, which usually means it is not admitting new students. Check the school's own site before you plan an application.";
+  if (status === "closed")
+    return "This school is recorded as closed. Check the school's own site before you plan an application.";
+  return null;
 }

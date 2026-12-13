@@ -30,6 +30,7 @@ import { EmptyState } from "@/components/ui/states";
 import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
 import { KeyFigure, KeyFigures, KindBadge } from "@/components/lsat/bits";
 import { ScoreTrendChart } from "@/components/lsat/score-trend";
+import { RelatedResources } from "@/components/resources/related-resources";
 
 export const metadata: Metadata = { title: "LSAT Center" };
 export const dynamic = "force-dynamic";
@@ -620,6 +621,13 @@ export default async function LsatOverviewPage() {
           </p>
         </div>
       </div>
+
+      <RelatedResources
+        categories={["lsat", "fee_waivers", "gre"]}
+        title="Official LSAT resources"
+        limit={5}
+        audience="students"
+      />
     </div>
   );
 }

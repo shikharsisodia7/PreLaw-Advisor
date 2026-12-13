@@ -28,7 +28,7 @@ export const SCOPE_INFO: Record<ShareScope, { label: string; sees: string[]; not
       sees: [
         "Every LSAT attempt you entered, with official tests listed apart from practice, diagnostic and simulated tests",
         "Test dates, scores and attempt status (for example completed or cancelled)",
-        "GRE and MPRE scores you entered",
+        "GRE, JD-Next and MPRE scores you entered, each listed as its own test",
         "Your LSAT target score and target test date, if you set them",
       ],
       notShown: "Notes you wrote on individual attempts are not shown.",
@@ -63,8 +63,12 @@ export const SCOPE_INFO: Record<ShareScope, { label: string; sees: string[]; not
     },
     essay: {
       label: "Essay",
-      sees: ["The essay's title, prompt and status, and its latest saved version (read only)"],
-      notShown: "Earlier versions are not shown.",
+      sees: [
+        "The essay's title, prompt and status, and its latest saved version (read only)",
+        "Comments they write on a saved version, which you see in your essay editor and can mark resolved",
+      ],
+      notShown:
+        "Earlier versions are not shown. If you stop sharing, they can no longer see or add comments; the comments stay with you.",
     },
     document: {
       label: "Document",
