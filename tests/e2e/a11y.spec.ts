@@ -29,6 +29,7 @@ const PUBLIC = [
   "/schools?area=immigration-law",
   "/report",
   "/schools?area=intellectual-property&programKind=clinic",
+  "/schools?tuitionMax=60000&acceptsTest=gre&rolling=1",
   `/schools/${SCHOOL}`,
   `/schools/${SCHOOL}?tab=admissions`,
   `/schools/${SCHOOL}?tab=requirements`,

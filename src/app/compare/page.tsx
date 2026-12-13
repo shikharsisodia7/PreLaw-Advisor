@@ -5,6 +5,8 @@ import { lawSchools } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { currentCycle } from "@/lib/cycles";
 import { formatDateOnly } from "@/lib/deadlines";
+import { deadlineAbsenceLabel } from "@/lib/coverage-text";
+import { countWithShare, testPolicyLine } from "@/lib/school-compare";
 import { BAND_SHORT, positionAgainst } from "@/lib/positioning";
 import { getSessionUser } from "@/lib/session";
 import { userContextForSchool } from "@/server/school";
@@ -126,7 +128,16 @@ export default async function ComparePage({
     ordered.map((o) => sql`${o.id}::uuid`),
     sql`, `,
   );
-  const [programCounts, areaRows, condRows, enrollRows] = ordered.length
+  const [
+    programCounts,
+    areaRows,
+    condRows,
+    enrollRows,
+    coverageRows,
+    testRows,
+    transferRows,
+    facultyRows,
+  ] = ordered.length
     ? await Promise.all([
         db.execute<{ law_school_id: string; kind: string; n: number }>(sql`
           select law_school_id, kind, count(*)::int as n from programs
@@ -150,8 +161,52 @@ export default async function ComparePage({
           from enrollment_statistics
           where verification_status = 'verified' and law_school_id in (${idList})
           order by law_school_id, report_year desc`),
+        // Why a current-cycle value is absent (rolling admission, unread page…).
+        db.execute<{ law_school_id: string; dimension: string; state: string }>(sql`
+          select s.law_school_id, s.dimension, s.state from school_coverage_states s
+          left join admissions_cycles c on c.id = s.cycle_id
+          where (c.label = ${cycle} or s.cycle_id is null) and s.law_school_id in (${idList})`),
+        db.execute<{ law_school_id: string; test: string; accepted: boolean | null }>(sql`
+          select t.law_school_id, t.test::text as test, t.accepted from test_policies t
+          join admissions_cycles c on c.id = t.cycle_id
+          where c.label = ${cycle} and t.verification_status = 'verified' and t.law_school_id in (${idList})`),
+        db.execute<{ law_school_id: string; transfers_in: number | null; report_year: number }>(sql`
+          select distinct on (law_school_id) law_school_id, transfers_in, report_year
+          from transfer_statistics
+          where verification_status = 'verified' and law_school_id in (${idList})
+          order by law_school_id, report_year desc`),
+        db.execute<{
+          law_school_id: string;
+          full_time_faculty: number | null;
+          report_year: number;
+        }>(sql`
+          select distinct on (law_school_id) law_school_id, full_time_faculty, report_year
+          from faculty_statistics
+          where verification_status = 'verified' and law_school_id in (${idList})
+          order by law_school_id, report_year desc`),
       ]).then((r) => r.map((x) => x.rows))
-    : [[], [], [], []];
+    : [[], [], [], [], [], [], [], []];
+  const coverageFor = (id: unknown, dimension: string) =>
+    (coverageRows as { law_school_id: string; dimension: string; state: string }[]).find(
+      (r) => r.law_school_id === id && r.dimension === dimension,
+    )?.state;
+  /** The latest verified 509 count for a school, with the report year beneath. */
+  const latestCount = (
+    rows: unknown,
+    id: unknown,
+    field: "transfers_in" | "full_time_faculty",
+  ): React.ReactNode => {
+    const r = (rows as Record<string, number | string | null>[]).find(
+      (x) => x.law_school_id === id,
+    );
+    if (r?.[field] === null || r?.[field] === undefined) return dash;
+    return (
+      <>
+        {fmt.int(Number(r[field]))}
+        <span className="t-meta block">{r.report_year} ABA report</span>
+      </>
+    );
+  };
   const kindCount = (id: unknown, kinds: string[]) =>
     (programCounts as { law_school_id: string; kind: string; n: number }[])
       .filter((p) => p.law_school_id === id && kinds.includes(p.kind))
@@ -172,7 +227,16 @@ export default async function ComparePage({
     return v ? "Yes" : "No";
   };
   // Zero verified programs is not evidence that a school has none: the crawl may be incomplete.
-  const noneVerified = <span className="text-fg-muted italic">None verified yet</span>;
+  // When the school's program pages could not be read, say so: that is not "none".
+  const noneVerified = (id: unknown) => {
+    const state = coverageFor(id, "programOfferings");
+    const unread = state === "retrieval_blocked" || state === "parse_failed";
+    return (
+      <span className="text-fg-muted italic">
+        {unread ? "None verified yet (school site could not be read)" : "None verified yet"}
+      </span>
+    );
+  };
   const pct = (v: unknown) => (num(v) === null ? dash : fmt.pct(num(v)!));
   const usd = (v: unknown) => (num(v) === null ? dash : fmt.usd(num(v)!));
 
@@ -298,6 +362,15 @@ export default async function ComparePage({
           );
         },
       },
+      {
+        label: "Transfers in",
+        note: "Students who transferred in, latest ABA 509 report",
+        render: (c) => latestCount(transferRows, c.d.id, "transfers_in"),
+      },
+      {
+        label: "Full-time faculty",
+        render: (c) => latestCount(facultyRows, c.d.id, "full_time_faculty"),
+      },
     ],
     deadlines: [
       {
@@ -309,7 +382,31 @@ export default async function ComparePage({
               .map((d) => `${d.label}: ${formatDateOnly(d.deadline_date, { short: true })}`)
               .join("; ")
           ) : (
-            <span className="text-fg-muted italic">Not yet verified</span>
+            <span className="text-fg-muted italic">
+              {deadlineAbsenceLabel(coverageFor(c.d.id, "applicationDeadline"))}
+            </span>
+          );
+        },
+      },
+      {
+        label: `${cycle} test policy (verified)`,
+        note: "From each school's own admissions pages. A test with no verified policy is left out.",
+        render: (c) => {
+          const line = testPolicyLine(
+            (
+              testRows as { law_school_id: string; test: string; accepted: boolean | null }[]
+            ).filter((t) => t.law_school_id === c.d.id),
+          );
+          if (line) return line;
+          const state = coverageFor(c.d.id, "testPolicy");
+          return (
+            <span className="text-fg-muted italic">
+              {state === "retrieval_blocked" ||
+              state === "parse_failed" ||
+              state === "verified_not_applicable"
+                ? deadlineAbsenceLabel(state)
+                : "Not yet verified"}
+            </span>
           );
         },
       },
@@ -388,10 +485,8 @@ export default async function ComparePage({
       },
       {
         label: "FT/LT bar-passage-required jobs",
-        render: (c) =>
-          num(c.d.bar_req_ft_lt) === null
-            ? dash
-            : `${c.d.bar_req_ft_lt} (${fmt.pct(num(c.d.bar_req_ft_lt_pct)!)})`,
+        // The share needs a graduate total; when the report gives only the count, show the count.
+        render: (c) => countWithShare(c.d.bar_req_ft_lt, c.d.bar_req_ft_lt_pct) ?? dash,
         note: "Percent is PreLaw Advisor's arithmetic.",
       },
       {
@@ -427,18 +522,21 @@ export default async function ComparePage({
       },
     ],
     programs: [
-      { label: "Clinics (verified)", render: (c) => kindCount(c.d.id, ["clinic"]) || noneVerified },
+      {
+        label: "Clinics (verified)",
+        render: (c) => kindCount(c.d.id, ["clinic"]) || noneVerified(c.d.id),
+      },
       {
         label: "Certificates & concentrations",
-        render: (c) => kindCount(c.d.id, ["certificate", "concentration"]) || noneVerified,
+        render: (c) => kindCount(c.d.id, ["certificate", "concentration"]) || noneVerified(c.d.id),
       },
       {
         label: "Externships & field placements",
-        render: (c) => kindCount(c.d.id, ["externship"]) || noneVerified,
+        render: (c) => kindCount(c.d.id, ["externship"]) || noneVerified(c.d.id),
       },
       {
         label: "Joint degrees",
-        render: (c) => kindCount(c.d.id, ["joint_degree"]) || noneVerified,
+        render: (c) => kindCount(c.d.id, ["joint_degree"]) || noneVerified(c.d.id),
       },
       {
         label: "Areas of law with a verified program",
@@ -459,7 +557,7 @@ export default async function ComparePage({
               ))}
             </ul>
           ) : (
-            noneVerified
+            noneVerified(c.d.id)
           );
         },
       },

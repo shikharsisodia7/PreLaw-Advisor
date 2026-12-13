@@ -157,7 +157,10 @@ describe("natural-language search → inspectable filters", () => {
     expect(p.filters.q).toBeUndefined();
   });
   it("schools that accept GRE", () => {
-    expect(parseSearchQuery("schools that accept GRE").filters.greReported).toBe(true);
+    // Acceptance is the school's verified test policy, not the 509 count of GRE admits.
+    const f = parseSearchQuery("schools that accept GRE").filters;
+    expect(f.acceptsTest).toBe("gre");
+    expect(f.greReported).toBeUndefined();
   });
   it("schools with median LSAT under 165", () => {
     expect(parseSearchQuery("schools with median LSAT under 165").filters.lsatMax).toBe(164);

@@ -16,6 +16,12 @@ export type DirectoryFilters = {
   distance?: boolean;
   greReported?: boolean;
   earlyDecision?: boolean;
+  /** Admission test the school's verified current-cycle policy accepts. */
+  acceptsTest?: "gre" | "jd_next";
+  /** Verified rolling admission with no fixed deadline, current cycle. */
+  rolling?: boolean;
+  /** ABA-reported application fee, at most this many dollars (0 = no fee). */
+  feeMax?: number;
   lsatMin?: number;
   lsatMax?: number;
   gpaMin?: number;
@@ -168,10 +174,32 @@ function takeCostAndOutcomeFilters(st: ParseState): void {
 
 function takeFlagFilters(st: ParseState): void {
   const { filters, chips } = st;
-  take(st, /\b(?:accept(?:s|ing)?\s+(?:the\s+)?gre|gre\s+accepted|gre)\b/, () => {
-    filters.greReported = true;
-    chips.push({ key: "greReported", label: "Enrolled GRE-admitted students (latest 509)" });
+  // "Accepts the GRE" is a question about the school's admission policy, which only its own
+  // verified test policy answers; enrolled GRE admits (509) is a different filter.
+  take(st, /\b(?:accept(?:s|ing)?\s+(?:the\s+)?jd[- ]?next|jd[- ]?next(?:\s+accepted)?)\b/, () => {
+    filters.acceptsTest = "jd_next";
+    chips.push({ key: "acceptsTest", label: "Accepts JD-Next (verified, current cycle)" });
   });
+  take(st, /\b(?:accept(?:s|ing)?\s+(?:the\s+)?gre|gre\s+accepted|gre)\b/, () => {
+    filters.acceptsTest = "gre";
+    chips.push({ key: "acceptsTest", label: "Accepts the GRE (verified, current cycle)" });
+  });
+  take(st, /\brolling(?:\s+admissions?)?\b/, () => {
+    filters.rolling = true;
+    chips.push({ key: "rolling", label: "Rolling admission (verified, current cycle)" });
+  });
+  take(st, /\b(?:no|free|without(?:\s+an?)?)\s+application\s+fees?\b/, () => {
+    filters.feeMax = 0;
+    chips.push({ key: "feeMax", label: "No application fee (ABA-reported)" });
+  });
+  take(
+    st,
+    /\bapplication\s+fees?\s+(?:is\s+)?(?:under|below|less than|at most|<=?)\s+\$?(\d{1,4})\b/,
+    (m) => {
+      filters.feeMax = Number(m[1]);
+      chips.push({ key: "feeMax", label: `Application fee ≤ $${filters.feeMax} (ABA-reported)` });
+    },
+  );
   take(st, /\bpart[- ]?time\b|\bevening\b/, () => {
     filters.partTime = true;
     chips.push({ key: "partTime", label: "ABA-approved part-time program" });

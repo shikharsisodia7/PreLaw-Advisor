@@ -54,6 +54,19 @@ export function verificationLabel(status: string | null | undefined): {
 }
 
 /**
+ * The verification line for a citation, or null when the citation carries no verification
+ * status (a document reference such as the ABA Council list behind school identity). Showing
+ * "Unknown" there would read as doubt about an official source; the retrieval date is shown
+ * instead.
+ */
+export function citationStatus(
+  source: Pick<SourceRef, "verificationStatus" | "verifiedAt">,
+): { text: string; tone: string } | null {
+  const status = source.verificationStatus ?? (source.verifiedAt ? "verified" : null);
+  return status ? verificationLabel(status) : null;
+}
+
+/**
  * Reusable provenance disclosure. Renders a compact "Source" control; expanding it shows the
  * organization, document, effective year/cycle, retrieval and verification dates and a link.
  * Built on <details> so it works without JavaScript and is keyboard accessible.
@@ -71,7 +84,7 @@ export function SourceCitation({
 }>) {
   if (!source) return null;
   const href = safeExternalUrl(source.url);
-  const v = verificationLabel(source.verificationStatus ?? (source.verifiedAt ? "verified" : null));
+  const v = citationStatus(source);
   return (
     <details className={cn("group relative inline-block text-left", className)}>
       <summary className="text-fg-muted hover:text-fg inline-flex cursor-pointer list-none items-center gap-1 rounded px-1 text-xs font-medium underline decoration-dotted underline-offset-4 [&::-webkit-details-marker]:hidden">
@@ -102,11 +115,15 @@ export function SourceCitation({
           ) : null}
           <dt className="text-fg-muted">Retrieved</dt>
           <dd className="text-fg">{fmt(source.retrievedAt)}</dd>
-          <dt className="text-fg-muted">Status</dt>
-          <dd className={cn("font-medium", v.tone)}>
-            {v.text}
-            {source.verifiedAt ? ` · ${fmt(source.verifiedAt)}` : ""}
-          </dd>
+          {v ? (
+            <>
+              <dt className="text-fg-muted">Status</dt>
+              <dd className={cn("font-medium", v.tone)}>
+                {v.text}
+                {source.verifiedAt ? ` · ${fmt(source.verifiedAt)}` : ""}
+              </dd>
+            </>
+          ) : null}
         </dl>
         {href ? (
           <a
