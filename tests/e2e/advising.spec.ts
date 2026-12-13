@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { signUp } from "./helpers";
+import { signIn, signUp } from "./helpers";
 
 /**
  * A student controls what an advisor sees, and a change applies on the advisor's very next page
@@ -19,6 +19,9 @@ function grantAdmin(email: string) {
   );
 }
 
+/** The advisor set up by the first test, reused by the essay test (serial file). */
+let advisorAccount = "";
+
 /** The "Shared since …" / "Not shared" badge in the LSAT panel's header. */
 async function lsatBadge(page: Page) {
   return page.locator("#lsat").getByText(/^(Shared since .+|Not shared)$/);
@@ -30,6 +33,7 @@ test("a student revokes, and the advisor's next page load no longer shows it", a
 }) => {
   // The advisor: an admin grants them the advisor role in the console.
   const advisorEmail = await signUp(advisor, "advisor");
+  advisorAccount = advisorEmail;
   grantAdmin(advisorEmail);
   await advisor.goto("/admin/advisors");
   await advisor.locator("#g-email").fill(advisorEmail);
@@ -97,14 +101,10 @@ test("an advisor comments on a shared essay version, and the student sees and re
   page: advisor,
   browser,
 }) => {
-  const advisorEmail = await signUp(advisor, "essay-advisor");
-  grantAdmin(advisorEmail);
-  await advisor.goto("/admin/advisors");
-  await advisor.locator("#g-email").fill(advisorEmail);
-  await advisor.locator("#g-role").selectOption("peer_advisor");
-  await advisor.locator("#g-name").fill("E2E Essay Advisor");
-  await advisor.getByRole("button", { name: "Grant role" }).click();
-  await expect(advisor.getByRole("status")).toBeVisible();
+  // The same advisor as the first test (already granted the role), to stay inside the
+  // sign-up limit. Their earlier student connection has ended, so it does not interfere.
+  expect(advisorAccount, "the first advising test sets up the advisor").not.toBe("");
+  await signIn(advisor, advisorAccount);
   await advisor.goto("/advisor-portal/profile");
   const code = (await advisor.locator('[aria-label^="Invite code"]').textContent())!.trim();
 
@@ -155,7 +155,7 @@ test("an advisor comments on a shared essay version, and the student sees and re
   const comments = student.locator("#comments");
   await expect(comments).toContainText("Open with the tenants' meeting itself");
   await expect(comments).toContainText("On version 1");
-  await expect(comments).toContainText("E2E Essay Advisor");
+  await expect(comments).toContainText("E2E Advisor");
   await expect(comments.getByText("Open", { exact: true })).toBeVisible();
   await comments.getByRole("button", { name: "Mark resolved" }).click();
   await expect(student.getByText("Comment resolved.")).toBeVisible();

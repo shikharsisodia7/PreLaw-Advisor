@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signOut, signUp } from "./helpers";
+import { SCHOOL, signInShared, signOut, signUp } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -39,7 +39,8 @@ test("user B cannot open user A's application or document by changing the URL", 
   page,
   request,
 }) => {
-  await signUp(page, "attacker");
+  // User B is the suite's shared student, a different account from the owner.
+  await signInShared(page, "attacker");
   await page.goto(appUrl);
   await expect(page.getByText("We couldn’t find that page")).toBeVisible();
   await expect(page.locator("main")).not.toContainText("Checklist");

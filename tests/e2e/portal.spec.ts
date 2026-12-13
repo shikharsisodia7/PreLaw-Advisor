@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { SCHOOL, signUp } from "./helpers";
+import { SCHOOL, signInShared, signUp } from "./helpers";
 
 /**
  * The signed-in application portal, end to end: every record is created through the real UI,
@@ -194,7 +194,8 @@ test("notifications and the calendar come from those records and can be tuned", 
 });
 
 test("a second student cannot see or reach the first student's records", async ({ page }) => {
-  await signUp(page, "portal-b");
+  // Any other student will do: the shared account never holds the first student's records.
+  await signInShared(page, "portal-b");
   for (const path of [owned.app!, owned.essay!, `${owned.essay!}/print`]) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(404);
