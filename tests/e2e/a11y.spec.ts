@@ -105,6 +105,7 @@ test("accessible: signed-in workspace", async ({ page }) => {
     "/lsat/study",
     "/lsat/target",
     "/lsat/schools",
+    "/lsat/gre",
     "/lsat/report",
     "/saved-opportunities",
     "/experience/suggest",

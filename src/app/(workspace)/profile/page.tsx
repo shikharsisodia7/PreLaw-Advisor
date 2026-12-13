@@ -16,6 +16,7 @@ import { withUserScope } from "@/lib/db/user-scope";
 import { currentCycle } from "@/lib/cycles";
 import { formatDateOnly } from "@/lib/deadlines";
 import { isAdmissionsTest, testLabel } from "@/lib/lsat/official";
+import { JD_NEXT_SCALE, JD_NEXT_SCALE_TEXT } from "@/lib/lsat/jd-next";
 import { REGIONS, STATES } from "@/lib/geo";
 import { requireUser } from "@/lib/session";
 import { CAREER_SETTINGS, FORMAT_PREFERENCES } from "@/lib/taxonomy/career-settings";
@@ -137,7 +138,7 @@ function profileSections(
       ),
       detail: officialScores.length
         ? `${officialScores.length} official ${entryNoun}`
-        : "LSAT or GRE, completed or planned",
+        : "LSAT, GRE or JD-Next, completed or planned",
     },
     {
       id: "prefs",
@@ -176,6 +177,7 @@ function scoreText(s: TestScore) {
     return s.attemptStatus === "cancelled" ? "score cancelled" : s.attemptStatus;
   }
   if (s.test === "lsat") return s.lsatScore ?? "—";
+  if (s.test === "jd_next") return s.jdNextScore ?? "—";
   const verbal = s.greVerbal ?? "—";
   const quant = s.greQuant ?? "—";
   const writing = s.greWriting ?? "—";
@@ -216,11 +218,17 @@ async function onSave(fd: FormData) {
   backWith("/profile", res, "Profile saved.");
 }
 
+function scoreTest(v: string): "lsat" | "gre" | "jd_next" {
+  if (v === "gre" || v === "jd_next") return v;
+  return "lsat";
+}
+
 async function onAddScore(fd: FormData) {
   "use server";
   const res = await addTestScore({
-    test: str(fd, "test") === "gre" ? "gre" : "lsat",
+    test: scoreTest(str(fd, "test")),
     lsatScore: str(fd, "lsatScore"),
+    jdNextScore: str(fd, "jdNextScore"),
     greVerbal: str(fd, "greVerbal"),
     greQuant: str(fd, "greQuant"),
     greWriting: str(fd, "greWriting"),
@@ -660,8 +668,8 @@ export default async function ProfilePage({
           description={
             <>
               Your highest official, completed LSAT is used for school comparisons; practice scores
-              never are. GRE scores are never converted to LSAT equivalents. Scores are saved as
-              soon as you add them.{" "}
+              never are. GRE and JD-Next scores are each kept on their own scale and never converted
+              to LSAT equivalents. Scores are saved as soon as you add them.{" "}
               <Link href="/lsat" className="link">
                 Open the LSAT Center
               </Link>{" "}
@@ -722,11 +730,12 @@ export default async function ProfilePage({
           )}
           <div className="bg-surface-muted border-border rounded-lg border p-4">
             <p className="mb-3 text-sm font-semibold">Add a score or planned test</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Field label="Test" htmlFor="test">
                 <Select id="test" name="test" form="score-form">
                   <option value="lsat">LSAT</option>
                   <option value="gre">GRE</option>
+                  <option value="jd_next">JD-Next</option>
                 </Select>
               </Field>
               <Field label="LSAT" htmlFor="lsatScore">
@@ -767,6 +776,17 @@ export default async function ProfilePage({
                   min={0}
                   max={6}
                   step={0.5}
+                  form="score-form"
+                />
+              </Field>
+              <Field label="JD-Next" htmlFor="jdNextScore" hint={JD_NEXT_SCALE_TEXT}>
+                <Input
+                  id="jdNextScore"
+                  name="jdNextScore"
+                  type="number"
+                  min={JD_NEXT_SCALE.min}
+                  max={JD_NEXT_SCALE.max}
+                  step={JD_NEXT_SCALE.step}
                   form="score-form"
                 />
               </Field>

@@ -301,6 +301,7 @@ export const WORKSPACE_GROUPS: WorkspaceGroup[] = [
       { href: "/lsat/study", label: "Study planner" },
       { href: "/lsat/target", label: "Target score" },
       { href: "/lsat/schools", label: "Score vs. schools" },
+      { href: "/lsat/gre", label: "GRE history" },
       { href: "/lsat/report", label: "Printable report" },
     ],
   },

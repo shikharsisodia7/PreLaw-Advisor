@@ -211,7 +211,7 @@ export default async function AdvisorSharingPage({
         <WorkspaceSection
           id="essays"
           title="Specific essays"
-          description={`${SCOPE_INFO.essay.sees[0]}. ${SCOPE_INFO.essay.notShown}`}
+          description={`${SCOPE_INFO.essay.sees.join(". ")}. ${SCOPE_INFO.essay.notShown}`}
         >
           {essays.length ? (
             <fieldset>

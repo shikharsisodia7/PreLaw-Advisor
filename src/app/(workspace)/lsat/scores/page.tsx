@@ -16,7 +16,8 @@ import {
 import { compareAttempts, summarizeKind } from "@/lib/lsat/stats";
 import { saveAttempt } from "@/server/actions/lsat";
 import { backWith } from "@/server/forms";
-import { loadAttemptsAndSections, toStat } from "@/server/lsat";
+import { loadAttemptsAndSections, loadOtherAdmissionsTests, toStat } from "@/server/lsat";
+import { JD_NEXT_SCALE_TEXT } from "@/lib/lsat/jd-next";
 import { WorkspaceHeader, WorkspaceSection } from "@/components/workspace/page-header";
 import { FlashMessage } from "@/components/ui/flash";
 import { Field, Input, Select } from "@/components/ui/form";
@@ -230,6 +231,81 @@ function AttemptsResults({
   );
 }
 
+type OtherTest = Awaited<ReturnType<typeof loadOtherAdmissionsTests>>[number];
+
+function otherStatus(r: OtherTest) {
+  if (r.isPlanned || r.attemptStatus === "scheduled") return "Planned";
+  return ATTEMPT_STATUS_LABELS[r.attemptStatus];
+}
+
+/**
+ * Official GRE and JD-Next entries, each in its own table. They are other tests on other scales,
+ * so they never join the LSAT attempts, statistics or charts above.
+ */
+function OtherAdmissionsTests({ rows }: Readonly<{ rows: OtherTest[] }>) {
+  const gre = rows.filter((r) => r.test === "gre");
+  const jdNext = rows.filter((r) => r.test === "jd_next");
+  if (!gre.length && !jdNext.length) {
+    return (
+      <p className="text-fg-muted text-sm">
+        No GRE or JD-Next scores recorded. Add them on your{" "}
+        <Link href="/profile#testing" className="link">
+          applicant profile
+        </Link>
+        .
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-6">
+      {gre.length ? (
+        <DataTable caption="GRE (official)">
+          <thead>
+            <tr>
+              <Th>Date</Th>
+              <Th>Status</Th>
+              <Th className="text-right">Verbal</Th>
+              <Th className="text-right">Quant</Th>
+              <Th className="text-right">Analytical Writing</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {gre.map((r) => (
+              <tr key={r.id}>
+                <Td className="whitespace-nowrap">{shortDate(r.testDate)}</Td>
+                <Td>{otherStatus(r)}</Td>
+                <TdNum>{r.greVerbal ?? "—"}</TdNum>
+                <TdNum>{r.greQuant ?? "—"}</TdNum>
+                <TdNum>{r.greWriting === null ? "—" : Number(r.greWriting).toFixed(1)}</TdNum>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      ) : null}
+      {jdNext.length ? (
+        <DataTable caption={`JD-Next (official; scaled ${JD_NEXT_SCALE_TEXT})`}>
+          <thead>
+            <tr>
+              <Th>Date</Th>
+              <Th>Status</Th>
+              <Th className="text-right">Scaled score</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {jdNext.map((r) => (
+              <tr key={r.id}>
+                <Td className="whitespace-nowrap">{shortDate(r.testDate)}</Td>
+                <Td>{otherStatus(r)}</Td>
+                <TdNum>{r.jdNextScore ?? "—"}</TdNum>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      ) : null}
+    </div>
+  );
+}
+
 export default async function ScoresPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<SP> }>) {
@@ -238,7 +314,10 @@ export default async function ScoresPage({
   const today = todayIn();
   const { kind, format, status, from, to, sort } = parseScoreFilters(sp);
 
-  const { attempts, sections } = await loadAttemptsAndSections(user.id);
+  const [{ attempts, sections }, otherTests] = await Promise.all([
+    loadAttemptsAndSections(user.id),
+    loadOtherAdmissionsTests(user.id),
+  ]);
   const sectionCount = countSections(sections);
   const base = { kind, format, status, from, to };
 
@@ -351,6 +430,19 @@ export default async function ScoresPage({
           sectionCount={sectionCount}
           today={today}
         />
+      </WorkspaceSection>
+
+      <WorkspaceSection
+        id="other-tests"
+        title="Other admissions tests"
+        description="GRE and JD-Next scores are kept apart from the LSAT: each has its own scale, and none is converted to another or counted in LSAT figures."
+        action={
+          <ButtonLink href="/lsat/gre" variant="secondary" size="sm">
+            GRE history
+          </ButtonLink>
+        }
+      >
+        <OtherAdmissionsTests rows={otherTests} />
       </WorkspaceSection>
 
       <WorkspaceSection
