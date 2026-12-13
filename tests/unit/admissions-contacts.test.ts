@@ -330,3 +330,16 @@ describe("rules found while reviewing the first crawl", () => {
     ).toBe(false);
   });
 });
+
+describe("the label before an address decides whose it is", () => {
+  it("takes the J.D. address and refuses the Juris Master one on the same page", () => {
+    const html = `<p>J.D. Admissions Email: <a href="mailto:admissions@law.state-u.edu">admissions@law.state-u.edu</a></p>
+      <p>Juris Master Contact Info: Office of Graduate Admissions
+      <a href="mailto:jmadmissions@law.state-u.edu">jmadmissions@law.state-u.edu</a></p>`;
+    const pick = pickAdmissionsEmail(
+      [{ url: "https://law.state-u.edu/admissions", html, snapshotId: null }],
+      "https://law.state-u.edu/",
+    );
+    expect(pick?.email).toBe("admissions@law.state-u.edu");
+  });
+});

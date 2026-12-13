@@ -99,6 +99,8 @@ export type EmailCandidate = {
   /** Text of the mailto: link, when the address came from one. */
   linkText: string | null;
   via: "mailto" | "text";
+  /** The words just before the address, where a page labels whose address it is. */
+  lead?: string;
 };
 
 /** Every address printed on the page or carried by a mailto: link, with the words around it. */
@@ -124,7 +126,13 @@ export function findEmails(html: string): EmailCandidate[] {
       0,
       120,
     );
-    add({ email, context: `${before} ${linkText} ${after}`.trim(), linkText, via: "mailto" });
+    add({
+      email,
+      context: `${before} ${linkText} ${after}`.trim(),
+      linkText,
+      via: "mailto",
+      lead: `${before.slice(-100)} ${linkText}`,
+    });
   }
   const text = visibleText(body);
   EMAIL_IN_TEXT.lastIndex = 0;
@@ -132,7 +140,13 @@ export function findEmails(html: string): EmailCandidate[] {
     const email = normalizeEmail(m[0]);
     if (!email) continue;
     const context = text.slice(Math.max(0, m.index - 160), m.index + m[0].length + 120).trim();
-    add({ email, context, linkText: null, via: "text" });
+    add({
+      email,
+      context,
+      linkText: null,
+      via: "text",
+      lead: text.slice(Math.max(0, m.index - 100), m.index),
+    });
   }
   return [...out.values()];
 }
@@ -149,7 +163,7 @@ const OTHER_OFFICE_CONTEXT =
   /\b(ll\.?\s?m\.?|master'?s|graduate programs?|undergraduate|financial aid|registrar|career|alumni|library|bursar|student accounts|web ?master)\b/i;
 /** Words that put an address with another program's admissions, whatever its name. */
 const OTHER_PROGRAM_CONTEXT =
-  /\b(ll\.?\s?m\.?|s\.?j\.?d\.?|j\.?s\.?d\.?|mba|non-j\.?d\.?|undergraduate admissions?|graduate (?:&|and) international programs|high school|first-year students?|readmission)\b/i;
+  /\b(ll\.?\s?m\.?|s\.?j\.?d\.?|j\.?s\.?d\.?|mba|non-j\.?d\.?|undergraduate admissions?|graduate (?:&|and) international programs|high school|first-year students?|readmission|juris master|master of)\b/i;
 /** An address that names law or the J.D. itself. */
 const LAW_ADDRESS = /law|jd|juris/;
 /** Top-level domains an off-domain admissions address may plausibly use. */
@@ -201,9 +215,11 @@ export function assessAdmissionsEmail(
   const stated = STATED_CONTACT.test(c.context);
   if (!localAdmissions && OTHER_OFFICE_LOCAL.test(local))
     return { ok: false, email, reason: "the address belongs to another office" };
-  if (/llm|grad|msl|mls|jsd|sjd|undergrad|ugrd|mba|gip|-ug\b/.test(local))
+  if (/llm|grad|msl|mls|jsd|sjd|undergrad|ugrd|mba|gip|-ug\b|\bug-|^jm/.test(local))
     return { ok: false, email, reason: "the address is for another program's admissions" };
-  if (!LAW_ADDRESS.test(email) && OTHER_PROGRAM_CONTEXT.test(c.context))
+  // The label before an address says whose it is; an address naming law or the J.D. in its own
+  // name is the law school's even beside another program's.
+  if (!LAW_ADDRESS.test(local) && OTHER_PROGRAM_CONTEXT.test(c.lead ?? c.context))
     return { ok: false, email, reason: "the page ties the address to another program" };
   // A university-wide address counts only on the law school's own pages.
   if (!LAW_ADDRESS.test(email) && pageUrl && !withinSchoolSite(pageUrl, schoolSite))
