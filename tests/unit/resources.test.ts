@@ -214,6 +214,17 @@ describe("resource seed", () => {
     expect(RESOURCE_SEED_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
   });
 
+  it("has at least six resources on each topic that used to be thin", () => {
+    const on = (c: string) => RESOURCE_SEED.filter((r) => r.categories.includes(c as never));
+    const primary = (c: string) => RESOURCE_SEED.filter((r) => r.categories[0] === c);
+    for (const c of ["interviews", "fee_waivers", "scholarships"])
+      expect(primary(c).length, c).toBeGreaterThanOrEqual(6);
+    // Transfer used to have nothing filed primarily under it.
+    expect(primary("transfer_admissions").length).toBeGreaterThanOrEqual(6);
+    for (const c of ["interviews", "transfer_admissions", "fee_waivers", "scholarships"])
+      for (const r of on(c)) expect(r.url, r.slug).toMatch(/^https:\/\//);
+  });
+
   it("covers every category", () => {
     for (const c of RESOURCE_CATEGORIES) {
       expect(

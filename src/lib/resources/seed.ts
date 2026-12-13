@@ -29,7 +29,7 @@ import type { LinkStatus } from "./link-status";
  * delete an entry to remove a resource; retire it in /admin/resources so history is kept.
  */
 
-export const RESOURCE_SEED_VERSION = "2026-12-12.1";
+export const RESOURCE_SEED_VERSION = "2026-12-12.2";
 /** Date-only. The day every URL below was fetched for this review. */
 export const RESOURCE_REVIEWED_ON = "2026-12-12";
 
@@ -951,6 +951,182 @@ export const RESOURCE_SEED: SeedResource[] = [
     evidence: ok("Interviews – Center for Pre-Law Advising – UW–Madison"),
   },
 
+  {
+    organization: "Duke University, Pre-Law Advising",
+    organizationType: "university",
+    slug: "duke-prelaw-interviews",
+    title: "Law School Interviews (Duke)",
+    resourceType: "university_guide",
+    audience: "students",
+    categories: ["interviews"],
+    url: "https://advising.duke.edu/pre-law-advising/applying-law-school/interviews/",
+    description:
+      "Duke's pre-law advisors explain that most law schools do not interview, that those that do usually choose whom to invite, and how interviews are now held (mostly video). It includes a table of schools Duke students have applied to that interview, marked invite-only or opt-in.",
+    evidence: ok("Interviews | Advising"),
+  },
+  {
+    organization: "Harvard Law School, J.D. Admissions",
+    organizationType: "university",
+    slug: "harvard-law-interview",
+    title: "Application Toolkit: Interview (Harvard Law School)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["interviews"],
+    url: "https://hls.harvard.edu/jdadmissions/apply-to-harvard-law-school/jdapplicants/application-toolkit/jdadmissions-interview/",
+    description:
+      "Harvard Law School's own description of its admissions interview, which every admitted applicant must complete and which is by invitation: format, length, how questions are prepared from the application, and links to its advice pages.",
+    evidence: ok("Application Toolkit: Interview - Harvard Law School | Harvard Law School"),
+  },
+  {
+    organization: "University of Chicago Law School, Admissions",
+    organizationType: "university",
+    slug: "uchicago-law-interviews",
+    title: "Admissions Interviews (University of Chicago Law School)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["interviews"],
+    url: "https://www.law.uchicago.edu/interviews",
+    description:
+      "How the University of Chicago Law School's invitation-only interview program works: why the school interviews, when invitations go out after an initial review, and how scheduling works.",
+    evidence: ok("Admissions Interviews | University of Chicago Law School"),
+  },
+  {
+    organization: "Northwestern Pritzker School of Law, Admissions",
+    organizationType: "university",
+    slug: "northwestern-law-interview-program",
+    title: "Interview Program (Northwestern Pritzker School of Law)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["interviews"],
+    url: "https://www.law.northwestern.edu/admissions/applying/interview/",
+    description:
+      "Northwestern's optional admissions interview, which applicants choose in the application form and complete as a recorded online video interview. The page explains what the committee hopes to learn from it.",
+    evidence: ok("Our Interview Program, Admissions: Northwestern Pritzker School of Law"),
+  },
+  {
+    organization: "NYU School of Law, J.D. Admissions",
+    organizationType: "university",
+    slug: "nyu-law-waitlist-interview-faq",
+    title: "Waitlist Interview Program FAQ (NYU School of Law)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["interviews"],
+    url: "https://www.law.nyu.edu/jdadmissions/applicants/jdinterviewfaq",
+    description:
+      "NYU Law's answers about its optional online video interview, offered only to applicants on its active waitlist: who is invited, how it works and the time limit for completing it. An example of a school that interviews at the waitlist stage.",
+    evidence: ok(
+      "JD Waitlist Interview Program - Frequently Asked Questions (FAQs) | NYU School of Law",
+    ),
+  },
+  {
+    organization: "University of Wisconsin Law School, Admissions",
+    organizationType: "university",
+    slug: "uw-law-interview-questions",
+    title: "Admissions Interview Questions (University of Wisconsin Law School)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["interviews"],
+    url: "https://www.law.wisc.edu/prospective/interviews/index.html",
+    description:
+      "The University of Wisconsin Law School publishes the question bank for its invitation-only admissions interviews; invited applicants are asked five questions from it. A rare chance to see a school's actual questions.",
+    evidence: ok("Admissions Interview Questions | University of Wisconsin Law School"),
+  },
+
+  // ── Transfer admissions ───────────────────────────────────────────────
+  {
+    organization: "Harvard Law School, J.D. Admissions",
+    organizationType: "university",
+    slug: "harvard-law-transfer",
+    title: "Transfer Applicants (Harvard Law School)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["transfer_admissions"],
+    url: "https://hls.harvard.edu/jdadmissions/apply-to-harvard-law-school/transfer-applicants/",
+    description:
+      "Harvard Law School's transfer admission rules for students finishing their first year elsewhere: who is eligible (one year of full-time study at an ABA-accredited U.S. school, and no more than one-third of the credits), when the application opens and closes, and when decisions arrive.",
+    evidence: ok("Transfer Applicants - Harvard Law School | Harvard Law School"),
+  },
+  {
+    organization: "NYU School of Law, J.D. Admissions",
+    organizationType: "university",
+    slug: "nyu-law-transfer",
+    title: "Transfer and Visiting Student Admissions (NYU School of Law)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["transfer_admissions"],
+    url: "https://www.law.nyu.edu/jdadmissions/applicants/transfersandnonmatriculants",
+    description:
+      "NYU Law's requirements for transfer and third-year visiting applicants: the credit range a completed first year must fall in, how many credits carry over, the summer filing window and the transcript and recommendation materials required.",
+    evidence: ok(
+      "Transfer and Nonmatriculant (Third-Year Visitor) Admissions Information | NYU School of Law",
+    ),
+  },
+  {
+    organization: "UC Berkeley School of Law, Admissions",
+    organizationType: "university",
+    slug: "berkeley-law-transfer",
+    title: "Transfer and Visiting Student Applicants (Berkeley Law)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["transfer_admissions"],
+    url: "https://www.law.berkeley.edu/admissions/jd/applying-for-jd-degree/for-transfer-special-status-applicants/",
+    description:
+      "Berkeley Law's transfer and visiting-student admissions, including its binding early decision and regular decision filing periods for transfers and the emphasis it places on first-year law school performance.",
+    evidence: ok("Transfer & Visiting Student Applicants - UC Berkeley Law"),
+  },
+  {
+    organization: "UCLA School of Law, Admissions",
+    organizationType: "university",
+    slug: "ucla-law-transfer",
+    title: "Transfer Students (UCLA School of Law)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["transfer_admissions"],
+    url: "https://law.ucla.edu/admissions/jd-admissions/transfer-students",
+    description:
+      "UCLA Law's transfer application: who may apply (students at another ABA-approved law school), the spring-to-summer filing window, why it accepts applications with fall-semester grades only, and how to apply through LSAC.",
+    evidence: ok("Information for transfer students to UCLA Law | UCLA Law"),
+  },
+  {
+    organization: "Duke University School of Law, Admissions",
+    organizationType: "university",
+    slug: "duke-law-transfer-visitor",
+    title: "Transfer and Visitor Admissions (Duke Law)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["transfer_admissions"],
+    url: "https://law.duke.edu/apply/transvis",
+    description:
+      "Duke Law's checklist for transfer and visiting applicants: the application, essays, CAS report, transcripts and two law-professor recommendations. It also notes that transfers receive at most one year of credit and are not eligible for Duke Law scholarships.",
+    evidence: ok("Transfer/Visitor Admissions Information | Duke University School of Law"),
+  },
+  {
+    organization: "University of Chicago Law School, Admissions",
+    organizationType: "university",
+    slug: "uchicago-law-transfer",
+    title: "Transfer Students (University of Chicago Law School)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["transfer_admissions"],
+    url: "https://www.law.uchicago.edu/transfer",
+    description:
+      "How the University of Chicago Law School decides on transfer applications for the second and third years, chiefly on first-year law school performance and a law professor's recommendation, and how to apply through LSAC.",
+    evidence: ok("Transfer Students | University of Chicago Law School"),
+  },
+  {
+    organization: "Vanderbilt Law School, Admissions",
+    organizationType: "university",
+    slug: "vanderbilt-law-transfer-visiting",
+    title: "Transfer and Visiting Students (Vanderbilt Law School)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["transfer_admissions"],
+    url: "https://law.vanderbilt.edu/jd-program/admissions/transfer-visiting-students/",
+    description:
+      "Vanderbilt's transfer FAQ answers questions applicants often overlook: how many credits transfer, why transferred grades are recorded as pass, how many semesters must be completed at the new school, and whether transfers can join journals.",
+    evidence: ok("Transfer & Visiting Students - | Vanderbilt Law School | Vanderbilt University"),
+  },
+
   // ── Character and fitness ───────────────────────────────────────────────
   {
     ...NCBE,
@@ -1016,6 +1192,102 @@ export const RESOURCE_SEED: SeedResource[] = [
     evidence: ok("GRE General Test Fees"),
   },
 
+  {
+    organization: "George Washington University, Pre-Law Advising",
+    organizationType: "university",
+    slug: "gwu-prelaw-fee-waivers",
+    title: "Application Costs and Fee Waivers (George Washington University)",
+    resourceType: "university_guide",
+    audience: "students",
+    categories: ["fee_waivers"],
+    url: "https://prelaw.gwu.edu/application-costs-and-fee-waivers",
+    description:
+      "GW's pre-law advisors list the costs of applying (LSAT, CAS and school application fees) and explain how to request an LSAC fee waiver, what documents it needs and how long processing takes.",
+    evidence: ok(
+      "Application Costs and Fee Waivers | Pre-Law Advising | The George Washington University",
+    ),
+  },
+  {
+    organization: "Hunter College (CUNY), Pre-Law Advising",
+    organizationType: "university",
+    slug: "hunter-prelaw-fee-waivers",
+    title: "Fee Waivers (Hunter College)",
+    resourceType: "university_guide",
+    audience: "students",
+    categories: ["fee_waivers"],
+    url: "https://www.hunter.cuny.edu/students/opportunities/pre-professional-programs/pre-law/applying-to-law-school/fee-waivers/",
+    description:
+      "Hunter College's short guide to the two kinds of waivers (LSAC's and each school's own), noting that many schools waive their fee even without an LSAC waiver and that an unsolicited waiver offer says nothing about the chance of admission.",
+    evidence: ok("Pre-Law | Fee Waivers | Hunter College"),
+  },
+  {
+    organization: "University of Massachusetts Amherst, SBS Pathways",
+    organizationType: "university",
+    slug: "umass-law-fee-waivers",
+    title: "Law School Applications: Fee Waivers (UMass Amherst)",
+    resourceType: "university_guide",
+    audience: "students",
+    categories: ["fee_waivers"],
+    url: "https://sbspathways.umass.edu/resources/law-school-applications-fee-waivers/",
+    description:
+      "UMass Amherst's advising page on LSAC's need-based fee waiver: its two tiers, which test, report and prep costs each covers, and the steps a recipient must complete before registering for the LSAT or using CAS.",
+    evidence: ok(
+      "Law school applications: Fee waivers – SBS Pathways | University of Massachusetts Amherst SBS",
+    ),
+  },
+  {
+    organization: "UCLA School of Law, Admissions",
+    organizationType: "university",
+    slug: "ucla-law-fee-waiver",
+    title: "J.D. Admissions Fee Waiver (UCLA School of Law)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["fee_waivers"],
+    url: "https://law.ucla.edu/admissions/jd-admissions/fee-waiver",
+    description:
+      "An example of one school's fee waiver policy: UCLA Law waives its fee for LSAC fee waiver recipients who send proof before applying, and also offers merit-based waivers to applicants it selects through LSAC's Candidate Referral Service.",
+    evidence: ok("Fee waiver information for UCLA Law | UCLA Law"),
+  },
+  {
+    organization: "University of Chicago Law School, Admissions",
+    organizationType: "university",
+    slug: "uchicago-law-fee-waivers",
+    title: "Application Fee Waivers (University of Chicago Law School)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["fee_waivers"],
+    url: "https://www.law.uchicago.edu/feewaivers",
+    description:
+      "The University of Chicago Law School's eligibility list for application fee waivers, which include service programs such as Teach for America, the Peace Corps and AmeriCorps and military service, and the window in which requests are accepted.",
+    evidence: ok("Application Fee Waivers | University of Chicago Law School"),
+  },
+  {
+    organization: "Georgetown University Law Center, Admissions",
+    organizationType: "university",
+    slug: "georgetown-law-fee-waivers",
+    title: "Application Fee Waivers (Georgetown Law)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["fee_waivers"],
+    url: "https://www.law.georgetown.edu/admissions-aid/jd-admissions/jd-application-process/application-fee-waivers-2/",
+    description:
+      "Georgetown Law's fee waiver rules and FAQ: service-based waivers (military, Teach For America, Peace Corps and others), why a waiver must be in hand before applying, and how long requests take.",
+    evidence: ok("Application Fee Waivers | Georgetown Law"),
+  },
+  {
+    organization: "University of Kansas School of Law, Admissions",
+    organizationType: "university",
+    slug: "ku-law-fee-waivers",
+    title: "Fee Waivers (KU School of Law)",
+    resourceType: "official_guide",
+    audience: "students",
+    categories: ["fee_waivers"],
+    url: "https://law.ku.edu/apply/fee-waivers",
+    description:
+      "KU Law's ways to have its application fee waived, including visiting or attending an open house and service in the military, Teach for America or the Peace Corps. Another example of a school's own waiver policy.",
+    evidence: ok("Fee Waivers | KU School of Law"),
+  },
+
   // ── Scholarships ────────────────────────────────────────────────────────
   {
     ...ACCESSLEX,
@@ -1040,6 +1312,59 @@ export const RESOURCE_SEED: SeedResource[] = [
     description:
       "The Department of Education's guidance on where scholarships come from, how to search for them safely and how they interact with other aid.",
     evidence: blocked("robots", STUDENTAID_BASIS),
+  },
+
+  {
+    organization: "UC Berkeley School of Law, Financial Aid",
+    organizationType: "university",
+    slug: "berkeley-law-external-scholarships",
+    title: "External Scholarships (Berkeley Law)",
+    resourceType: "university_guide",
+    audience: "students",
+    categories: ["scholarships"],
+    url: "https://www.law.berkeley.edu/admissions/financial-aid/jd-financial-aid/jd-scholarships/external-scholarships/",
+    description:
+      "Berkeley Law's financial aid office points law students to outside scholarship databases, including ones that list awards open to students without proof of U.S. citizenship.",
+    evidence: ok("External Scholarships - UC Berkeley Law"),
+  },
+  {
+    organization: "Yale Law School, Financial Aid",
+    organizationType: "university",
+    slug: "yale-law-outside-scholarships",
+    title: "Outside Scholarships (Yale Law School)",
+    resourceType: "university_guide",
+    audience: "students",
+    categories: ["scholarships"],
+    url: "https://law.yale.edu/admissions/cost-financial-aid/financial-aid-forms-resources/outside-scholarships",
+    description:
+      "Yale Law School's short list of outside scholarship search tools that its financial aid office points students to.",
+    evidence: ok("Outside Scholarships | Yale Law School"),
+  },
+  {
+    organization: "NAPABA Law Foundation",
+    organizationType: "nonprofit",
+    slug: "napaba-law-foundation-scholarships",
+    title: "NAPABA Law Foundation Scholarships",
+    resourceType: "nonprofit_program",
+    audience: "students",
+    categories: ["scholarships"],
+    url: "https://www.napabalawfoundation.org/scholarships",
+    description:
+      "Scholarships for law students from the foundation of the National Asian Pacific American Bar Association. The page showed the application as closed when checked; look there for the next cycle.",
+    evidence: ok("Scholarships — NAPABA Law Foundation"),
+  },
+  {
+    organization: "Federal Trade Commission, Consumer Advice",
+    organizationType: "federal_government",
+    slug: "ftc-scholarship-scams",
+    title: "How To Avoid Scholarship and Financial Aid Scams",
+    resourceType: "government_source",
+    audience: "both",
+    categories: ["scholarships", "financial_aid"],
+    url: "https://consumer.ftc.gov/articles/how-avoid-scholarship-and-financial-aid-scams",
+    description:
+      "The FTC's guide to spotting scholarship and financial aid scams: offers that ask for a fee or personal information, pressure-sales seminars, and what to do if you paid a scammer.",
+    evidence: ok("How To Avoid Scholarship and Financial Aid Scams | Consumer Advice"),
   },
 
   // ── Financial aid and loans ─────────────────────────────────────────────
