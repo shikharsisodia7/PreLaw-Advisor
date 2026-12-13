@@ -5,6 +5,7 @@ import { ArrowLink, CTASection, PageMasthead } from "@/components/editorial/layo
 import { DocLayout, DocSection } from "@/components/editorial/doc";
 import { DataFreshness } from "@/components/editorial/data";
 import { ButtonLink } from "@/components/ui/button";
+import { RelatedResources } from "@/components/resources/related-resources";
 
 export const metadata: Metadata = {
   title: "Admissions guide",
@@ -162,6 +163,13 @@ export default function AdmissionsGuidePage() {
           </Link>
           .
         </p>
+
+        <RelatedResources
+          categories={["law_school_admissions", "lsac_cas", "personal_statements", "fee_waivers"]}
+          title="Official admissions resources"
+          limit={6}
+          className="mt-10"
+        />
       </DocLayout>
 
       <CTASection

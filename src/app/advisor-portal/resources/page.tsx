@@ -12,6 +12,7 @@ import { FlashMessage } from "@/components/ui/flash";
 import { EmptyState } from "@/components/ui/states";
 import { ConfirmSubmit } from "@/components/ui/submit";
 import { WorkspaceSection } from "@/components/workspace/page-header";
+import { RelatedResources } from "@/components/resources/related-resources";
 
 export const metadata: Metadata = { title: "Resources" };
 export const dynamic = "force-dynamic";
@@ -81,6 +82,13 @@ export default async function AdvisorResourcesPage({
       <WorkspaceSection id="new" title="New resource">
         <ResourceForm action={onSave} submitLabel="Add resource" />
       </WorkspaceSection>
+
+      <RelatedResources
+        categories={["prelaw_advising", "law_school_admissions", "bar_admission"]}
+        title="From the public Resource Library"
+        limit={6}
+        audience="advisors"
+      />
     </div>
   );
 }

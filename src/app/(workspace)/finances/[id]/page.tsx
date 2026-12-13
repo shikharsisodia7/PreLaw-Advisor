@@ -22,6 +22,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { FlashMessage } from "@/components/ui/flash";
 import { ConfirmSubmit } from "@/components/ui/submit";
 import { WorkspaceHeader, WorkspaceSection } from "@/components/workspace/page-header";
+import { RelatedResources } from "@/components/resources/related-resources";
 
 export const metadata: Metadata = { title: "Cost scenario" };
 export const dynamic = "force-dynamic";
@@ -260,6 +261,11 @@ export default async function ScenarioPage({
           Delete scenario
         </ConfirmSubmit>
       </form>
+
+      <RelatedResources
+        categories={["financial_aid", "scholarships"]}
+        title="Official financial aid resources"
+      />
     </div>
   );
 }

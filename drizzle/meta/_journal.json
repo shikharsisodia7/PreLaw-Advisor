@@ -224,9 +224,16 @@
       "version": "7",
       "when": 1790620025000,
       "tag": "0031_scholarship_finder",
-        "breakpoints": true
-      },
-      {
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1790620026000,
+      "tag": "0032_resource_library",
+      "breakpoints": true
+    },
+    {
       "idx": 35,
       "version": "7",
       "when": 1790620035000,

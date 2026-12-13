@@ -16,6 +16,7 @@ const PROTECTED = [
   "/lsat",
   "/saved-opportunities",
   "/saved-scholarships",
+  "/saved-resources",
   "/finances",
   "/bar-planning",
   "/interviews",

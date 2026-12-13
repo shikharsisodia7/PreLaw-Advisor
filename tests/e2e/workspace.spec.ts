@@ -2,7 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signUp } from "./helpers";
+import { SCHOOL, signInShared, signUp } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -142,7 +142,7 @@ test("the profile keeps majors, areas of interest and career settings apart", as
 });
 
 test("spoofed file types are rejected", async ({ page }) => {
-  await signUp(page, "upload");
+  await signInShared(page, "upload");
   await page.goto("/documents");
   const fake = path.join(os.tmpdir(), `fake-${Date.now()}.pdf`);
   fs.writeFileSync(fake, "MZ this is not a pdf");
@@ -153,9 +153,13 @@ test("spoofed file types are rejected", async ({ page }) => {
 });
 
 test("the advisor answers from cited records about saved schools", async ({ page }) => {
-  await signUp(page, "advisor");
+  // The shared account may already have saved the school in another test.
+  await signInShared(page, "advisor");
   await page.goto(`/schools/${SCHOOL}`);
-  await page.getByRole("button", { name: /^Save Santa Clara/ }).click();
+  const saveOrSaved = page.getByRole("button", { name: /^(Save Santa Clara|Saved)/ }).first();
+  await expect(saveOrSaved).toBeVisible();
+  const save = page.getByRole("button", { name: /^Save Santa Clara/ });
+  if (await save.count()) await save.first().click();
   await expect(page.getByRole("button", { name: /^Saved/ }).first()).toBeVisible();
   await page.goto("/advisor");
   await page.getByRole("checkbox", { name: /Santa Clara/ }).check();

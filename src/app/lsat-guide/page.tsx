@@ -5,6 +5,7 @@ import { CTASection, PageMasthead } from "@/components/editorial/layout";
 import { DocLayout, DocNote, DocSection } from "@/components/editorial/doc";
 import { ButtonLink } from "@/components/ui/button";
 import { DataTable, Td, Th } from "@/components/ui/table";
+import { RelatedResources } from "@/components/resources/related-resources";
 
 export const metadata: Metadata = {
   title: "LSAT guide",
@@ -443,6 +444,13 @@ export default function LsatGuidePage() {
           </Link>
           .
         </p>
+
+        <RelatedResources
+          categories={["lsat", "fee_waivers"]}
+          title="More official LSAT resources"
+          limit={5}
+          className="mt-10"
+        />
       </DocLayout>
 
       <CTASection

@@ -62,6 +62,7 @@ import { CompletionMark, Panel, ProgressBar, type Completion } from "@/component
 import { FlashMessage } from "@/components/ui/flash";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { ConfirmSubmit, SubmitButton } from "@/components/ui/submit";
+import { RelatedResources } from "@/components/resources/related-resources";
 
 export const metadata: Metadata = { title: "Application workspace" };
 export const dynamic = "force-dynamic";
@@ -1085,6 +1086,19 @@ export default async function ApplicationPage({
           </ConfirmSubmit>
         </form>
       </div>
+
+      <RelatedResources
+        categories={[
+          "lsac_cas",
+          "personal_statements",
+          "recommendations",
+          "supplemental_essays",
+          "fee_waivers",
+        ]}
+        title="Official application resources"
+        limit={5}
+        audience="students"
+      />
     </div>
   );
 }

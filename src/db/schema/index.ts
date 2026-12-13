@@ -14,3 +14,4 @@ export * from "./advising";
 export * from "./planning";
 export * from "./activities";
 export * from "./scholarships";
+export * from "./resources";
