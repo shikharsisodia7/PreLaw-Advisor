@@ -85,7 +85,22 @@ test("an applicant can run a full application workflow", async ({ page }) => {
 
   // Cost comparison uses the recorded offer
   await page.goto("/costs");
-  await expect(page.getByRole("table")).toContainText("$25,000");
+  await expect(
+    page.getByRole("table", { name: "Estimated costs at schools that admitted you" }),
+  ).toContainText("$25,000");
+  // The school bills by the credit: no annual figure until the student enters credits per year.
+  const comparison = page.getByRole("table", {
+    name: "Estimated costs at schools that admitted you",
+  });
+  await expect(comparison).toContainText("Not reported");
+  await expect(comparison).toContainText("$2,260 per credit");
+  await page.getByLabel("Credits per year (per-credit schools)").fill("30");
+  await page.getByRole("button", { name: "Update" }).click();
+  await expect(page).toHaveURL(/credits=30/);
+  await expect(comparison).toContainText(
+    "Calculated from your assumption: $2,260 × 30 credits = $67,800, plus $990 published fees",
+  );
+  await expect(comparison).toContainText("$2,260 per credit");
 
   // Private document upload + download
   await page.goto("/documents");
