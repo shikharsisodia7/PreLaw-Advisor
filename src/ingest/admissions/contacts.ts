@@ -13,6 +13,7 @@
  * its title or main heading names financial aid.
  */
 import { registrableDomain, sameSite, type LinkCandidate } from "./discover";
+import { withinSchoolSite } from "../programs/extract";
 
 export const PARSER_VERSION_CONTACTS = "admissions-contacts-v1";
 
@@ -114,7 +115,10 @@ export function findEmails(html: string): EmailCandidate[] {
   while ((m = mailto.exec(body))) {
     const email = normalizeEmail(m[2]);
     if (!email) continue;
-    const before = stripTags(body.slice(Math.max(0, m.index - 600), m.index)).slice(-160);
+    // The slice may start inside a tag; drop that fragment so only words remain.
+    const before = stripTags(
+      body.slice(Math.max(0, m.index - 600), m.index).replace(/^[^<]*>/, ""),
+    ).slice(-160);
     const linkText = stripTags(m[3]!).slice(0, 160);
     const after = stripTags(body.slice(m.index + m[0].length, m.index + m[0].length + 400)).slice(
       0,
@@ -143,6 +147,13 @@ const OTHER_OFFICE_LOCAL =
   /(llm|grad|msl|mjur|jsd|sjd|finaid|financial|registrar|career|alumni|library|records|bursar|housing|marketing|giving|development|webmaster)|(?:^|[._+-])(aid|dean|cso|ocs|it|help|web|news|events?)(?:$|[._+-])/;
 const OTHER_OFFICE_CONTEXT =
   /\b(ll\.?\s?m\.?|master'?s|graduate programs?|undergraduate|financial aid|registrar|career|alumni|library|bursar|student accounts|web ?master)\b/i;
+/** Words that put an address with another program's admissions, whatever its name. */
+const OTHER_PROGRAM_CONTEXT =
+  /\b(ll\.?\s?m\.?|s\.?j\.?d\.?|j\.?s\.?d\.?|mba|non-j\.?d\.?|undergraduate admissions?|graduate (?:&|and) international programs|high school|first-year students?|readmission)\b/i;
+/** An address that names law or the J.D. itself. */
+const LAW_ADDRESS = /law|jd|juris/;
+/** Top-level domains an off-domain admissions address may plausibly use. */
+const COMMON_TLD = /\.(edu|com|org|net|gov|us)$/;
 
 function admissionsWords(c: EmailCandidate): number {
   return (
@@ -175,7 +186,11 @@ function schoolDomain(schoolSite: string): string | null {
  * domain and tied to admissions by its name or the words around it, or else the page must state
  * it as the admissions contact.
  */
-export function assessAdmissionsEmail(c: EmailCandidate, schoolSite: string): EmailVerdict {
+export function assessAdmissionsEmail(
+  c: EmailCandidate,
+  schoolSite: string,
+  pageUrl?: string,
+): EmailVerdict {
   const email = normalizeEmail(c.email);
   if (!email) return { ok: false, email: c.email, reason: "not a valid email address" };
   const [local, domain] = email.split("@") as [string, string];
@@ -186,8 +201,17 @@ export function assessAdmissionsEmail(c: EmailCandidate, schoolSite: string): Em
   const stated = STATED_CONTACT.test(c.context);
   if (!localAdmissions && OTHER_OFFICE_LOCAL.test(local))
     return { ok: false, email, reason: "the address belongs to another office" };
-  if (/llm|grad|msl|mls|jsd|sjd|undergrad/.test(local))
+  if (/llm|grad|msl|mls|jsd|sjd|undergrad|ugrd|mba|gip|-ug\b/.test(local))
     return { ok: false, email, reason: "the address is for another program's admissions" };
+  if (!LAW_ADDRESS.test(email) && OTHER_PROGRAM_CONTEXT.test(c.context))
+    return { ok: false, email, reason: "the page ties the address to another program" };
+  // A university-wide address counts only on the law school's own pages.
+  if (!LAW_ADDRESS.test(email) && pageUrl && !withinSchoolSite(pageUrl, schoolSite))
+    return {
+      ok: false,
+      email,
+      reason: "a university-wide address on a page outside the law school's site",
+    };
   if (!localAdmissions && OTHER_OFFICE_CONTEXT.test(c.context) && !stated)
     return { ok: false, email, reason: "the page ties the address to another office or program" };
   // A named person's address, unless the page says it is how to reach admissions.
@@ -203,7 +227,8 @@ export function assessAdmissionsEmail(c: EmailCandidate, schoolSite: string): Em
     (personal ? 2 : 0);
   if (onDomain && (localAdmissions || contextAdmissions))
     return { ok: true, email, basis: "school_domain", score };
-  if (!onDomain && stated) return { ok: true, email, basis: "stated_admissions_contact", score };
+  if (!onDomain && stated && COMMON_TLD.test(domain))
+    return { ok: true, email, basis: "stated_admissions_contact", score };
   if (onDomain)
     return { ok: false, email, reason: "the page does not identify it as the admissions contact" };
   return {
@@ -232,7 +257,7 @@ export function pickAdmissionsEmail(
     // Only pages on the school's own site are read for an address.
     if (!sameSite(page.url, schoolSite)) continue;
     for (const c of findEmails(page.html)) {
-      const v = assessAdmissionsEmail(c, schoolSite);
+      const v = assessAdmissionsEmail(c, schoolSite, page.url);
       if (!v.ok) continue;
       const score = v.score + (/admission/i.test(page.url) ? 1 : 0);
       if (!best || score > best.score)
@@ -363,8 +388,24 @@ export function assessFinancialAidPage(html: string, url: string, schoolSite: st
   const named = `${title} ${heading ?? ""}`;
   if (!AID_TITLE.test(named))
     return { ok: false, url: valid, reason: "the title and heading do not name financial aid" };
-  if (/undergrad|ll\.?\s?m\b|master/i.test(named))
+  if (
+    /undergrad|ll\.?\s?m\b|master|s\.?j\.?d\b|j\.?s\.?d\b|graduate students|international|business|public policy/i.test(
+      named,
+    )
+  )
     return { ok: false, url: valid, reason: "the page is for another program" };
+  if (heading && /^\W*scholarships?\W*$/i.test(heading))
+    return { ok: false, url: valid, reason: "a scholarships page, not the financial aid page" };
+  // A university-wide aid office counts only when the page names law or the J.D.
+  if (
+    !withinSchoolSite(valid, schoolSite) &&
+    !/\blaw\b|j\.?d\.?\b|juris/i.test(`${named} ${valid}`)
+  )
+    return {
+      ok: false,
+      url: valid,
+      reason: "the university's aid office page, not specific to the law school",
+    };
   return { ok: true, url: valid, title, heading };
 }
 

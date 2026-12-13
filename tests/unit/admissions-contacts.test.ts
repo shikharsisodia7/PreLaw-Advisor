@@ -239,3 +239,94 @@ describe("contactStillOnPage (replaying a decision on another database)", () => 
     expect(contactStillOnPage("websiteUrl", SITE, "", SITE)).toBe(true);
   });
 });
+
+describe("rules found while reviewing the first crawl", () => {
+  const c = (email: string, context: string) =>
+    ({ email, context, linkText: null, via: "mailto" }) as const;
+  const UNI = "https://www.state-u.edu/law/";
+
+  it("refuses a university-wide admissions address on a page outside the law school's site", () => {
+    const v = assessAdmissionsEmail(
+      c("admissions@state-u.edu", "Contact us Office of Admissions Email: admissions@state-u.edu"),
+      UNI,
+      "https://www.state-u.edu/admissions-apply/ready-to-apply",
+    );
+    expect(v).toMatchObject({ ok: false });
+    // The same address on the law school's own pages is the law school's to give.
+    expect(
+      assessAdmissionsEmail(
+        c("admissions@state-u.edu", "Contact the Office of Admissions at admissions@state-u.edu"),
+        UNI,
+        "https://www.state-u.edu/law/admissions/",
+      ).ok,
+    ).toBe(true);
+    // An address that names law is the law school's wherever it is printed.
+    expect(
+      assessAdmissionsEmail(
+        c("lawadmissions@state-u.edu", "Email lawadmissions@state-u.edu"),
+        UNI,
+        "https://www.state-u.edu/visit/",
+      ).ok,
+    ).toBe(true);
+  });
+
+  it("refuses an admissions address the page ties to another program", () => {
+    for (const ctx of [
+      "LLM Instructions SJD Instructions ... please e-mail us at admissions@state-u.edu",
+      "Office of Undergraduate Admissions P.O. Box 1 readmissions@state-u.edu",
+      "The MBA admission team can help! Email us at admission@state-u.edu",
+    ]) {
+      const email = /[a-z]+@state-u\.edu/.exec(ctx)![0];
+      expect(assessAdmissionsEmail(c(email, ctx), UNI).ok, ctx).toBe(false);
+    }
+    expect(assessAdmissionsEmail(c("ugrdadmissions@state-u.edu", "Admissions"), UNI).ok).toBe(
+      false,
+    );
+    expect(assessAdmissionsEmail(c("admissions-ug@state-u.edu", "Admissions"), UNI).ok).toBe(false);
+  });
+
+  it("refuses an off-domain address with an implausible domain (an obfuscated address)", () => {
+    const v = assessAdmissionsEmail(
+      c(
+        "vasb@puneyrfgbaynj.rqh",
+        "please contact the Office of Admission by email, vasb@puneyrfgbaynj.rqh",
+      ),
+      SITE,
+    );
+    expect(v.ok).toBe(false);
+  });
+
+  it("keeps only the law school's own financial aid page", () => {
+    const page = (title: string, h1 = "") => `<title>${title}</title><h1>${h1}</h1>`;
+    // The university's aid office, outside the law school's section and not naming law.
+    expect(
+      assessFinancialAidPage(
+        page("Financial Aid Office | State U", "Financial aid"),
+        "https://www.state-u.edu/financial-aid",
+        UNI,
+      ).ok,
+    ).toBe(false);
+    // A university page that is about law students is kept.
+    expect(
+      assessFinancialAidPage(
+        page("Law Student Cost of Attendance | Financial Aid & Scholarships"),
+        "https://financialaid.state-u.edu/cost_of_attendance_law",
+        UNI,
+      ).ok,
+    ).toBe(true);
+    expect(
+      assessFinancialAidPage(
+        page("J.S.D. Financial Aid - State Law", "J.S.D. Financial Aid"),
+        "https://www.state-u.edu/law/jsd-aid",
+        UNI,
+      ).ok,
+    ).toBe(false);
+    expect(
+      assessFinancialAidPage(
+        page("Scholarships | Financial Aid | State Law", "Scholarships"),
+        "https://www.state-u.edu/law/aid/scholarships",
+        UNI,
+      ).ok,
+    ).toBe(false);
+  });
+});
