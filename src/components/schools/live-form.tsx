@@ -34,7 +34,10 @@ export function LiveForm({ children, ...props }: ComponentProps<"form"> & { chil
 
 /**
  * The filter panel: a sidebar that is always open on wide screens and a collapsible section on
- * narrow ones. Markup is a native <details>, so it works before scripts load.
+ * narrow ones. Markup is a native <details>, so it works before scripts load. The server renders
+ * the narrow-screen state, and CSS (`.filter-shell::details-content`) shows the content on wide
+ * screens before the script opens it, so neither size shifts the results after first paint. In a
+ * browser without that CSS, the closed summary stays clickable until the script opens it.
  */
 export function FilterShell({
   summary,
@@ -58,10 +61,10 @@ export function FilterShell({
   return (
     <details
       ref={ref}
-      open
-      className="group border-border bg-surface rounded-lg border lg:border-0 lg:bg-transparent"
+      open={defaultOpenNarrow}
+      className="filter-shell group border-border bg-surface rounded-lg border lg:border-0 lg:bg-transparent"
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 lg:pointer-events-none lg:px-0 lg:pt-0 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 lg:px-0 lg:pt-0 lg:group-open:pointer-events-none [&::-webkit-details-marker]:hidden">
         {summary}
       </summary>
       {children}
