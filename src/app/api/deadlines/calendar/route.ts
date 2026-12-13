@@ -6,6 +6,7 @@ import { formatDeadlineTime } from "@/lib/deadlines";
 import { buildIcs } from "@/lib/ics";
 import { getSessionUser } from "@/lib/session";
 import { humanize } from "@/lib/status";
+import { savedScholarshipDeadlines } from "@/server/scholarships";
 
 export const runtime = "nodejs";
 
@@ -21,27 +22,46 @@ export async function GET() {
       .where(isNull(userDeadlines.completedAt))
       .orderBy(asc(userDeadlines.dueDate)),
   );
+  const scholarships = await savedScholarshipDeadlines(user.id);
   const ics = buildIcs(
-    rows.map(({ d, school }) => {
-      const time = formatDeadlineTime(d.dueTime, d.timeZone);
-      return {
-        uid: d.id,
-        date: d.dueDate,
-        summary: [school, d.title].filter(Boolean).join(": "),
+    [
+      ...rows.map(({ d, school }) => {
+        const time = formatDeadlineTime(d.dueTime, d.timeZone);
+        return {
+          uid: d.id,
+          date: d.dueDate,
+          summary: [school, d.title].filter(Boolean).join(": "),
+          description: [
+            `Type: ${humanize(d.kind)}`,
+            time
+              ? `Due by ${time}`
+              : "No time published — treat the whole day as the deadline and confirm with the school.",
+            d.source === "official"
+              ? "Imported from the school's verified published deadline."
+              : null,
+            d.notes,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        };
+      }),
+      // Saved outside scholarships the student is still working on (date-only, all-day).
+      ...scholarships.map((x) => ({
+        uid: `scholarship-${x.savedId}`,
+        date: x.date,
+        summary: `Scholarship: ${x.name}`,
         description: [
-          `Type: ${humanize(d.kind)}`,
-          time
-            ? `Due by ${time}`
-            : "No time published — treat the whole day as the deadline and confirm with the school.",
-          d.source === "official"
-            ? "Imported from the school's verified published deadline."
-            : null,
-          d.notes,
+          x.provider,
+          x.basis === "mine"
+            ? "Your own target date."
+            : "The provider's published deadline. Confirm the exact cut-off on the provider's page.",
+          x.deadlineText ? `As printed: ${x.deadlineText}` : null,
+          x.sourceUrl,
         ]
           .filter(Boolean)
           .join("\n"),
-      };
-    }),
+      })),
+    ],
     { calendarName: "PreLaw Advisor deadlines" },
   );
   return new NextResponse(ics, {

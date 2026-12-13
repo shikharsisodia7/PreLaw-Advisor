@@ -15,6 +15,8 @@ import {
 import { requireUser } from "@/lib/session";
 import { humanize } from "@/lib/status";
 import { deleteDeadline, saveDeadline, toggleDeadlineDone } from "@/server/actions/workspace";
+import { SAVED_SCHOLARSHIP_STATUS_LABELS } from "@/lib/scholarships/labels";
+import { savedScholarshipDeadlines, type SavedScholarshipDeadline } from "@/server/scholarships";
 import { backWith, str } from "@/server/forms";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
@@ -59,6 +61,7 @@ type Item = {
   school: string | null;
 };
 type Action = (fd: FormData) => Promise<void>;
+type ScholarshipsByDate = Map<string, SavedScholarshipDeadline[]>;
 
 /** "YYYY-MM" for a year and month, with month overflow carried into the year. */
 function ym(year: number, month: number) {
@@ -246,11 +249,13 @@ function DeadlineTable({
 function MonthCalendar({
   grid,
   byDate,
+  scholarshipsByDate,
   today,
   label,
 }: Readonly<{
   grid: (string | null)[][];
   byDate: Map<string, Item[]>;
+  scholarshipsByDate: ScholarshipsByDate;
   today: string;
   label: string;
 }>) {
@@ -278,6 +283,7 @@ function MonthCalendar({
             <tr key={wi}>
               {week.map((day, di) => {
                 const list = day ? (byDate.get(day) ?? []) : [];
+                const sch = day ? (scholarshipsByDate.get(day) ?? []) : [];
                 return (
                   <td
                     key={di}
@@ -319,6 +325,25 @@ function MonthCalendar({
                             {list.length > 3 ? (
                               <li className="text-fg-muted px-1 text-xs">
                                 +{list.length - 3} more
+                              </li>
+                            ) : null}
+                          </ul>
+                        ) : null}
+                        {sch.length ? (
+                          <ul className="mt-1 space-y-1">
+                            {sch.slice(0, 2).map((x) => (
+                              <li
+                                key={x.savedId}
+                                className="border-info bg-info-soft text-info truncate rounded border-l-[3px] px-1.5 py-0.5 text-xs leading-snug"
+                                title={`Scholarship: ${x.name}`}
+                              >
+                                <span className="sr-only">Scholarship: </span>
+                                {x.name}
+                              </li>
+                            ))}
+                            {sch.length > 2 ? (
+                              <li className="text-fg-muted px-1 text-xs">
+                                +{sch.length - 2} more scholarships
                               </li>
                             ) : null}
                           </ul>
@@ -446,6 +471,69 @@ function DeadlineLists({
   );
 }
 
+function ScholarshipDeadlines({
+  rows,
+  today,
+}: Readonly<{ rows: SavedScholarshipDeadline[]; today: string }>) {
+  if (!rows.length) return null;
+  return (
+    <section aria-labelledby="sch-h" className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="sch-h" className="t-h3">
+          Saved scholarship deadlines
+        </h2>
+        <Link className="link text-sm" href="/saved-scholarships">
+          Manage saved scholarships
+        </Link>
+      </div>
+      <p className="t-meta">
+        From scholarships you saved and are still working on. The date is your own target date when
+        you set one, otherwise the provider&rsquo;s published deadline.
+      </p>
+      <DataTable
+        caption="Saved scholarship deadlines"
+        captionHidden
+        className="rounded-lg border max-sm:[&_table]:min-w-0"
+      >
+        <thead>
+          <tr>
+            <Th>Scholarship</Th>
+            <Th>Date</Th>
+            <Th className="hidden sm:table-cell">Tracking</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((x) => (
+            <tr key={x.savedId}>
+              <Td>
+                <Link className="link font-semibold" href={`/scholarships/${x.slug}`}>
+                  {x.name}
+                </Link>
+                <span className="t-meta block">{x.provider}</span>
+              </Td>
+              <Td className="whitespace-nowrap">
+                <span className="num font-semibold">
+                  {formatDateOnly(x.date, { short: true, withWeekday: true })}
+                </span>
+                <span
+                  className={cn(
+                    "block text-xs",
+                    x.date < today ? "text-danger font-semibold" : "text-fg-muted",
+                  )}
+                >
+                  {relativeLabel(x.date, today)} ·{" "}
+                  {x.basis === "mine" ? "your date" : "provider deadline"}
+                </span>
+              </Td>
+              <Td className="hidden sm:table-cell">{SAVED_SCHOLARSHIP_STATUS_LABELS[x.status]}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
+    </section>
+  );
+}
+
 export default async function DeadlinesPage({
   searchParams,
 }: Readonly<{
@@ -473,6 +561,7 @@ export default async function DeadlinesPage({
       .orderBy(asc(lawSchools.name)),
   }));
 
+  const scholarshipDates = await savedScholarshipDeadlines(user.id);
   const thisMonth = ym(year, month);
   const calHref = (v: string) => `/deadlines?view=calendar&month=${v}`;
   const self = calendar ? calHref(thisMonth) : "/deadlines";
@@ -508,6 +597,11 @@ export default async function DeadlinesPage({
   const grid = monthGrid(year, month);
   const byDate = new Map<string, Item[]>();
   for (const i of items) byDate.set(i.d.dueDate, [...(byDate.get(i.d.dueDate) ?? []), i]);
+  const scholarshipsByDate: ScholarshipsByDate = new Map();
+  for (const x of scholarshipDates)
+    scholarshipsByDate.set(x.date, [...(scholarshipsByDate.get(x.date) ?? []), x]);
+  const scholarshipsInMonth = scholarshipDates.filter((x) => x.date.startsWith(`${thisMonth}-`));
+  const exportable = upcoming.length > 0 || scholarshipDates.some((x) => x.date >= today);
   const inMonth = items.filter((i) => i.d.dueDate.startsWith(`${thisMonth}-`));
   const label = monthName(year, month);
 
@@ -518,7 +612,7 @@ export default async function DeadlinesPage({
         title="Deadlines & calendar"
         description="Dates are calendar days. When a school publishes only a date, no time is shown, so confirm exact cut-off times on the school's own site."
         actions={
-          upcoming.length ? (
+          exportable ? (
             // Plain anchor: a file download, not a client-side navigation.
             <a href="/api/deadlines/calendar" download className={buttonClass("secondary", "md")}>
               <Download className="h-4 w-4" aria-hidden />
@@ -576,7 +670,13 @@ export default async function DeadlinesPage({
           <h2 id="month-h" className="t-h3">
             {label}
           </h2>
-          <MonthCalendar grid={grid} byDate={byDate} today={today} label={label} />
+          <MonthCalendar
+            grid={grid}
+            byDate={byDate}
+            scholarshipsByDate={scholarshipsByDate}
+            today={today}
+            label={label}
+          />
 
           <MonthDeadlines
             inMonth={inMonth}
@@ -585,17 +685,21 @@ export default async function DeadlinesPage({
             onToggle={onToggle}
             onDelete={onDelete}
           />
+          <ScholarshipDeadlines rows={scholarshipsInMonth} today={today} />
         </section>
       ) : (
-        <DeadlineLists
-          items={items}
-          upcoming={upcoming}
-          overdue={overdue}
-          done={done}
-          today={today}
-          onToggle={onToggle}
-          onDelete={onDelete}
-        />
+        <>
+          <DeadlineLists
+            items={items}
+            upcoming={upcoming}
+            overdue={overdue}
+            done={done}
+            today={today}
+            onToggle={onToggle}
+            onDelete={onDelete}
+          />
+          <ScholarshipDeadlines rows={scholarshipDates} today={today} />
+        </>
       )}
 
       <Panel
