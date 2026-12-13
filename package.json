@@ -46,7 +46,8 @@
     "data:careers": "tsx scripts/data/cli.ts careers",
     "data:opportunities": "tsx scripts/data/cli.ts opportunities",
     "data:bar-jurisdictions": "tsx scripts/data/cli.ts bar-jurisdictions",
-    "data:interview-questions": "tsx scripts/data/cli.ts interview-questions"
+    "data:interview-questions": "tsx scripts/data/cli.ts interview-questions",
+    "data:scholarships": "tsx scripts/data/cli.ts scholarships"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1138.0",

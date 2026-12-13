@@ -17,6 +17,7 @@ export type CalendarKind =
   | "letter_target"
   | "follow_up"
   | "opportunity"
+  | "scholarship"
   | "appointment"
   | "lsat";
 
@@ -28,6 +29,11 @@ export const CALENDAR_KINDS: { key: CalendarKind; label: string; description: st
   { key: "letter_target", label: "Letter target", description: "When you need a letter" },
   { key: "follow_up", label: "Follow-up", description: "When to check in with a recommender" },
   { key: "opportunity", label: "Opportunity", description: "Saved opportunities' closing dates" },
+  {
+    key: "scholarship",
+    label: "Scholarship",
+    description: "Saved scholarships: your own date, or the published deadline",
+  },
   { key: "appointment", label: "Appointment", description: "Confirmed advising appointments" },
   { key: "lsat", label: "LSAT", description: "Planned LSAT test dates" },
 ];
@@ -95,6 +101,8 @@ function hrefFor(r: CalendarRow): string {
       return r.ref ? `/recommenders?edit=${r.ref}#edit` : "/recommenders";
     case "opportunity":
       return `/experience/${r.ref}`;
+    case "scholarship":
+      return "/saved-scholarships";
     case "appointment":
       return "/advising/appointments";
     case "lsat":

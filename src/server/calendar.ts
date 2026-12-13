@@ -7,7 +7,8 @@ import { withUserScope } from "@/lib/db/user-scope";
 /**
  * Every dated record in the student's workspace, read under their own RLS scope: deadlines,
  * checklist due dates, seat deposits, recommender target and follow-up dates, saved
- * opportunities' published closing dates, confirmed advising appointments and planned LSAT
+ * opportunities' published closing dates, saved scholarships' dates (the student's own date, else
+ * the provider's fixed deadline, while still interested or preparing), confirmed advising appointments and planned LSAT
  * dates. Nothing is estimated; a record without a date is simply not on the calendar.
  */
 export async function calendarEntriesFor(userId: string): Promise<CalendarEntry[]> {
@@ -64,6 +65,17 @@ export async function calendarEntriesFor(userId: string): Promise<CalendarEntry[
           from saved_opportunities so
           join legal_opportunities o on o.id = so.opportunity_id
          where so.status <> 'not_pursuing' and o.deadline is not null
+        union all
+        select 'scholarship', ss.id::text,
+               coalesce(ss.my_deadline, case when x.deadline_kind = 'fixed' then x.deadline end)::text,
+               x.name, x.provider, x.slug, false, null, null, null, null,
+               case when ss.my_deadline is not null then 'Your date' else 'Published deadline' end,
+               ss.notes, false
+          from saved_scholarships ss
+          join external_scholarships x on x.id = ss.scholarship_id
+         where ss.status in ('interested', 'preparing')
+           and coalesce(ss.my_deadline, case when x.deadline_kind = 'fixed' then x.deadline end)
+               is not null
         union all
         select 'appointment', ap.id::text,
                (ap.scheduled_start at time zone coalesce(ap.time_zone, ${zone}))::date::text,

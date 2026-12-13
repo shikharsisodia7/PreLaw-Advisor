@@ -220,6 +220,13 @@
       "breakpoints": true
     },
     {
+      "idx": 31,
+      "version": "7",
+      "when": 1790620025000,
+      "tag": "0031_scholarship_finder",
+        "breakpoints": true
+      },
+      {
       "idx": 35,
       "version": "7",
       "when": 1790620035000,

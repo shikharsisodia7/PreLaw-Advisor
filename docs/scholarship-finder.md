@@ -1,0 +1,25 @@
+# Scholarship Finder
+
+Outside law-school scholarships (from bar associations, bar foundations, affinity and professional legal organizations, public-interest groups and a few general graduate programs that cover law), each read on the provider's own page.
+
+## Routes
+
+| Route                                             | Who                     | What                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/scholarships`                                   | Public                  | Search, filters (stage, area of law, state, reach, amount range, renewable, sponsor, status, deadline window or date), sort by deadline, name or amount (never "best"), list or table view, shareable URL, pagination, plus the fee-waiver and aid resources (AccessLex, FAFSA, ABA 509). |
+| `/scholarships/[slug]`                            | Public                  | One record: award, eligibility, dates with the derived status, source URL, read and verified dates, reviewer and the verbatim excerpts. Unknown or unlisted slugs return 404.                                                                                                             |
+| `/saved-scholarships`                             | Signed in               | Private list (RLS). Status interested / preparing / submitted / awarded / not awarded, private notes, the student's own date-only deadline, and an award amount and note once awarded.                                                                                                    |
+| `/admin/scholarships`, `/admin/scholarships/[id]` | Admin and data reviewer | Records by view (needs attention, not listed, all), counts, automatic-check results, broken links, check and change history; Confirm, Withdraw, and Verify and list.                                                                                                                      |
+
+Integrations: dated saved deadlines (the student's own date, otherwise the provider's fixed deadline, for items still interested or preparing) appear on `/deadlines` (list and month calendar), in the `.ics` export, and in notifications (`scholarship_deadline` within 14 days, `scholarship_overdue` up to 30 days after). Awards appear on `/costs#outside-awards`. They are recorded on `saved_scholarships` because `user_scholarship_offers` needs a school application, and an outside award belongs to no school.
+
+## Data and review
+
+- `src/ingest/scholarships/seed.ts` is the versioned catalog. Every record has a source URL, verbatim excerpts by field, the day it was read, how it was read (the project crawler with robots.txt respected, or WebFetch when a site refused the crawler) and a review note prefixed `[Claude (AI assistant) - delegated review for the site owner]`. Unknown values are null and render "Not reported".
+- `npm run data:scholarships` validates and loads the seed. It is idempotent: a changed field writes a revision, and a record removed from the seed is reported and kept, never deleted. **Nothing is published automatically.** Records load as `pending_review` and a reviewer lists each one after reading the provider's page. `--publish-reviewed` is the site owner's explicit opt-in to accept the delegated review; it never lists a record marked `hold`. A person's decision (confirm, withdraw, list) is never overridden by a later seed run unless the seed is re-researched on a later day.
+- `npm run data:scholarships -- reverify [--slug s] [--limit N]` re-fetches each source page (and a separate application page) politely and checks that every stored excerpt is still present. It records `confirmed`, `changed`, `not_found`, `blocked` or `fetch_failed` (a near-empty, script-rendered page). It flags changed and missing pages, broken application links, and three failures in a row. It never changes verification or availability.
+- `npm run data:scholarships -- expire` flags listed records whose fixed deadline passed, plus undated "accepting/upcoming" claims older than 60 days, so the next cycle can be researched.
+
+## Status
+
+Status is derived on every read, in TypeScript (`src/lib/scholarships/status.ts`) and in SQL (`scholarshipStatusSql`). An integration test keeps the two in step. A fixed deadline before today is always "Closed for this cycle"; an opening date after today is "Upcoming". A future deadline shows "Accepting applications" only when the window has opened or the page said so. An undated recorded claim counts only within 60 days of verification, and otherwise shows "Check with the provider". Deadlines are date-only strings and never go through `Date`.

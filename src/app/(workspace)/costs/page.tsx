@@ -6,6 +6,7 @@ import { withUserScope } from "@/lib/db/user-scope";
 import { estimateCost } from "@/lib/costs";
 import { requireUser } from "@/lib/session";
 import { latestCosts } from "@/server/costs";
+import { awardedScholarships } from "@/server/scholarships";
 import { fmt } from "@/components/data/value";
 import { ProvenanceBadge, ProvenanceLegend } from "@/components/finance/provenance";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
@@ -87,6 +88,8 @@ export default async function CostsPage({
           ),
       )
     : [];
+  const outsideAwards = await awardedScholarships(user.id);
+  const outsideTotal = outsideAwards.reduce((sum, a) => sum + (a.amount ?? 0), 0);
   const costs = await latestCosts([
     ...new Set([...admitted.map((a) => a.lawSchoolId), ...allApps.map((a) => a.lawSchoolId)]),
   ]);
@@ -300,6 +303,67 @@ export default async function CostsPage({
           </Link>
           .
         </p>
+      </Panel>
+
+      <Panel
+        id="outside-awards"
+        title="Outside scholarships you won"
+        description="Awards you marked as won in Saved scholarships. They are not added to the comparison above, because the terms (one-time, per year, paid to the school) vary by provider. Add them to a cost scenario as grants if they apply."
+        action={{ href: "/saved-scholarships", label: "Saved scholarships" }}
+      >
+        {outsideAwards.length ? (
+          <table className="w-full text-sm">
+            <caption className="sr-only">Outside scholarships you recorded as awarded</caption>
+            <thead>
+              <tr>
+                <Th>Scholarship</Th>
+                <Th className="text-right">Amount you recorded</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {outsideAwards.map((a) => (
+                <tr key={a.id}>
+                  <Td>
+                    {a.slug ? (
+                      <Link className="link font-semibold" href={`/scholarships/${a.slug}`}>
+                        {a.name}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold">Scholarship no longer listed</span>
+                    )}
+                    {a.provider ? <span className="t-meta block">{a.provider}</span> : null}
+                    {a.note ? <span className="t-meta block">{a.note}</span> : null}
+                  </Td>
+                  <TdNum>
+                    {a.amount === null ? (
+                      <span className="text-fg-muted">Not entered</span>
+                    ) : (
+                      fmt.usd(a.amount)
+                    )}
+                  </TdNum>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <Th scope="row">Total entered</Th>
+                <TdNum className="font-bold">{fmt.usd(outsideTotal)}</TdNum>
+              </tr>
+            </tfoot>
+          </table>
+        ) : (
+          <p className="text-fg-muted text-sm">
+            None recorded. When you win an outside scholarship, mark it Awarded in{" "}
+            <Link href="/saved-scholarships" className="link">
+              Saved scholarships
+            </Link>{" "}
+            and enter the amount. Find scholarships in the{" "}
+            <Link href="/scholarships" className="link">
+              Scholarship Finder
+            </Link>
+            .
+          </p>
+        )}
       </Panel>
 
       <Panel

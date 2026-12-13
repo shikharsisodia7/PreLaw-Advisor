@@ -153,6 +153,22 @@ export async function allNotificationsFor(userId: string, today: string): Promis
          where so.status <> 'not_pursuing'
            and o.deadline between ${today}::date and ${horizon}::date
         union all
+        select case when sd.date < ${today}::date then 'scholarship_overdue'
+                    else 'scholarship_deadline' end,
+               sd.id::text, sd.date::text, sd.title, sd.basis, sd.slug
+          from (
+            select ss.id,
+                   coalesce(ss.my_deadline,
+                            case when es.deadline_kind = 'fixed' then es.deadline end) as date,
+                   coalesce(es.name, 'Saved scholarship') as title,
+                   case when ss.my_deadline is not null then 'mine' else 'provider' end as basis,
+                   es.slug
+              from saved_scholarships ss
+              left join external_scholarships es on es.id = ss.scholarship_id
+             where ss.status in ('interested', 'preparing')
+          ) sd
+         where sd.date between ${since}::date and ${horizon}::date
+        union all
         select 'status_change', h.id::text, (h.changed_at at time zone 'UTC')::date::text,
                s.name, h.to_status::text, h.application_id::text
           from application_status_history h

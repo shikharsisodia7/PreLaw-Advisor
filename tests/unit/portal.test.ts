@@ -247,13 +247,42 @@ const nrow = (kind: NotificationKind, date: string, extra: Partial<NotificationR
     ...extra,
   }) as NotificationRow;
 
+describe("calendar: saved scholarships", () => {
+  it("lists a saved scholarship as its own kind linking to the tracker", () => {
+    const [e] = buildEntries([
+      row({ kind: "scholarship", id: "s1", date: "2027-02-01", title: "Bar Foundation Award" }),
+    ]);
+    expect(e).toMatchObject({
+      kind: "scholarship",
+      href: "/saved-scholarships",
+      date: "2027-02-01",
+      title: "Bar Foundation Award",
+    });
+  });
+});
+
 describe("notifications", () => {
   const today = "2026-12-10";
 
   it("every kind belongs to exactly one category", () => {
     const kinds = NOTIFICATION_CATEGORIES.flatMap((c) => c.kinds);
     expect(new Set(kinds).size).toBe(kinds.length);
-    expect(kinds).toHaveLength(12);
+    expect(kinds).toHaveLength(14);
+  });
+
+  it("words saved-scholarship dates by whose date it is", () => {
+    const mine = toNotification(
+      nrow("scholarship_deadline", "2026-12-20", { detail: "mine" }),
+      today,
+    );
+    expect(mine).toMatchObject({ href: "/saved-scholarships", urgent: false });
+    expect(mine.detail).toMatch(/Your target date/);
+    const late = toNotification(
+      nrow("scholarship_overdue", "2026-12-01", { detail: "provider" }),
+      today,
+    );
+    expect(late.urgent).toBe(true);
+    expect(late.detail).toMatch(/published deadline has passed/);
   });
 
   it("marks reminders urgent only when their date has passed", () => {
