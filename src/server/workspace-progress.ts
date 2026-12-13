@@ -33,6 +33,7 @@ export async function workspaceProgress(userId: string): Promise<SidebarState> {
         journal: number;
         study_sessions: number;
         saved_opps: number;
+        saved_resources: number;
         scenarios: number;
         activities: number;
       }>(
@@ -53,6 +54,7 @@ export async function workspaceProgress(userId: string): Promise<SidebarState> {
           (select count(*)::int from lsat_journal_entries) as journal,
           (select count(*)::int from lsat_study_sessions) as study_sessions,
           (select count(*)::int from saved_opportunities) as saved_opps,
+          (select count(*)::int from saved_resources) as saved_resources,
           (select count(*)::int from financial_scenarios) as scenarios,
           (select count(*)::int from applicant_activities) as activities`,
       )
@@ -80,6 +82,7 @@ export async function workspaceProgress(userId: string): Promise<SidebarState> {
       "/lsat/journal": c.journal,
       "/lsat/study": c.study_sessions,
       "/saved-opportunities": c.saved_opps,
+      "/saved-resources": c.saved_resources,
       "/finances": c.scenarios,
       "/activities": c.activities,
     },
