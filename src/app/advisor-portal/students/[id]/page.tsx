@@ -479,6 +479,20 @@ export default async function AdvisorStudentPage({
             Read only: you cannot change this student&rsquo;s records. You see only what they chose
             to share, and anything they revoke disappears from this page at once.
           </p>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+            <Link
+              className="link"
+              href={`/advisor-portal/students/${encodeURIComponent(studentId)}/print`}
+            >
+              Printable advising summary
+            </Link>
+            <Link
+              className="link"
+              href={`/advisor-portal/students/${encodeURIComponent(studentId)}/readiness`}
+            >
+              Application readiness report
+            </Link>
+          </p>
         </PortalHeaderCard>
       </div>
       <FlashMessage sp={sp} />
@@ -540,8 +554,14 @@ export default async function AdvisorStudentPage({
           <Panel
             id="progress"
             title="Progress counts"
-            description="Counts only."
-            action={shareBadge("progress")}
+            description={
+              !sinceOf("progress") && sinceOf("applications")
+                ? "Counts only. Included because the student shares their applications."
+                : "Counts only."
+            }
+            action={shareBadge(
+              !sinceOf("progress") && sinceOf("applications") ? "applications" : "progress",
+            )}
           >
             {s.progress ? (
               <DefinitionList

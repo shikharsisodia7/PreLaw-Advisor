@@ -541,6 +541,7 @@
   body > footer,
   nav[aria-label="Portal sections"],
   nav[aria-label="Workspace"],
+  nav[aria-label="Advisor Portal"],
   .no-print {
     display: none !important;
   }
