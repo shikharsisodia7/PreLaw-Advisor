@@ -3,12 +3,13 @@ import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { currentCycle } from "@/lib/cycles";
 import { formatDateOnly } from "@/lib/deadlines";
+import { accreditationExplanation, deadlineAbsenceText } from "@/lib/coverage-text";
 import { SCALES } from "@/lib/positioning";
 import type { ReactNode } from "react";
 import { loadIdentity, sourcesFor, type School } from "@/server/school";
 import { PercentileBar } from "@/components/data/percentile-bar";
 import { Sparkline, type Point } from "@/components/data/sparkline";
-import { SourceCitation } from "@/components/data/source";
+import { SourceCitation, safeExternalUrl } from "@/components/data/source";
 import { Missing } from "@/components/data/value";
 import { accreditationText } from "@/components/schools/accreditation-badge";
 import { KeyValue, Note, SectionHeading, type TabProps } from "./shared";
@@ -162,6 +163,17 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
       where d.law_school_id = ${school.id} and c.label = ${cycle.label} and d.verification_status = 'verified' order by d.deadline_date`)
   ).rows;
   const dlSources = await sourcesFor(deadlines.map((d) => d.snapshot_id));
+  // Why no deadline is shown, when none is: rolling admission, not admitting, unread page…
+  const deadlineState = deadlines.length
+    ? undefined
+    : (
+        await getDb().execute<{ state: string }>(sql`
+          select s.state from school_coverage_states s join admissions_cycles c on c.id = s.cycle_id
+          where s.law_school_id = ${school.id} and c.label = ${cycle.label} and s.dimension = 'applicationDeadline'
+          limit 1`)
+      ).rows[0]?.state;
+  const statusNote = accreditationExplanation(school.accreditationStatus);
+  const admissionsPage = safeExternalUrl(school.admissionsUrl);
   const identitySource = school.identitySnapshotId
     ? identity.sources.get(school.identitySnapshotId)
     : null;
@@ -272,6 +284,7 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
                   </>
                 ),
               },
+              ...(statusNote ? [{ k: "What this status means", v: statusNote }] : []),
               { k: "Approved since", v: school.approvalYear ?? <Missing /> },
               {
                 k: "Institution type",
@@ -282,6 +295,22 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
                 v: addressValue(school),
               },
               { k: "Phone", v: school.phone ?? <Missing /> },
+              {
+                k: "Admissions page",
+                v: admissionsPage ? (
+                  <a
+                    className="link"
+                    href={admissionsPage}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Official admissions page
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                ) : (
+                  <Missing />
+                ),
+              },
               {
                 k: "Part-time J.D.",
                 v: partTimeValue(school.offersPartTime),
@@ -322,8 +351,7 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
             </ul>
           ) : (
             <p className="border-border-strong text-fg-muted border-l-2 pl-3 text-sm">
-              No {cycle.label} deadlines have been verified yet from the school&rsquo;s official
-              site. Check the{" "}
+              {deadlineAbsenceText(deadlineState, cycle.label)} See the{" "}
               <Link className="link" href={`/schools/${school.slug}?tab=requirements`}>
                 Requirements
               </Link>{" "}

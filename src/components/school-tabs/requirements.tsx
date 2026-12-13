@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db/client";
 import { currentCycle, cycleForAba509Report, parseCycleLabel } from "@/lib/cycles";
 import { formatDateOnly, formatDeadlineTime } from "@/lib/deadlines";
 import { humanize } from "@/lib/status";
+import { deadlineAbsenceText } from "@/lib/coverage-text";
 import { loadRequirements, sourcesFor, withVerification } from "@/server/school";
 import { SourceCitation, safeExternalUrl } from "@/components/data/source";
 import { Missing } from "@/components/data/value";
@@ -322,25 +323,6 @@ function recommendationSummary(r: {
   if (min) return `${min} required.`;
   if (max) return `Up to ${max} accepted; the required number is not stated.`;
   return "Not stated.";
-}
-
-function deadlineAbsenceText(s: string | undefined, cycleLabel: string): string {
-  switch (s) {
-    case "verified_rolling_no_fixed_deadline":
-      return `Rolling admission: the school's own pages for ${cycleLabel} describe rolling review and publish no fixed deadline. Applying earlier is generally safer; confirm on the school's site.`;
-    case "verified_not_published":
-      return `The school's own pages do not publish a ${cycleLabel} application deadline.`;
-    case "verified_not_applicable":
-      return `No ${cycleLabel} application deadline applies (for example, the school is not admitting a new class).`;
-    case "pending_review":
-      return `A ${cycleLabel} deadline was read from the school's site and is waiting for a reviewer. It is not shown until verified.`;
-    case "retrieval_blocked":
-      return `PreLaw Advisor could not read the school's admissions pages automatically, so no ${cycleLabel} deadline is shown. Check the school's website.`;
-    case "parse_failed":
-      return `The school's admissions pages were read, but no ${cycleLabel} deadline could be confirmed. Check the school's website.`;
-    default:
-      return `No verified ${cycleLabel} deadline yet. Check the school's website.`;
-  }
 }
 
 /**
