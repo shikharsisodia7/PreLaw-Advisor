@@ -157,13 +157,19 @@ export async function refreshAreaMappingStates(ctx: RunContext) {
     verified_links: number;
     pending_links: number;
     pending_programs: number;
+    program_state: string | null;
+    program_reason: string | null;
   }>(sql`
     select s.id,
       (select count(*)::int from programs p where p.law_school_id = s.id and p.verification_status = 'verified' and p.status = 'active') as verified_programs,
       (select count(*)::int from program_practice_area_links l where l.law_school_id = s.id and l.verification_status = 'verified') as verified_links,
       (select count(*)::int from candidate_changes c where c.law_school_id = s.id and c.entity_table = 'program_practice_area_links' and c.status = 'pending') as pending_links,
-      (select count(*)::int from candidate_changes c where c.law_school_id = s.id and c.entity_table = 'programs' and c.status = 'pending') as pending_programs
-    from law_schools s where s.directory_status = 'active'`);
+      (select count(*)::int from candidate_changes c where c.law_school_id = s.id and c.entity_table = 'programs' and c.status = 'pending') as pending_programs,
+      cs.state as program_state, cs.reason as program_reason
+    from law_schools s
+    left join school_coverage_states cs on cs.law_school_id = s.id
+      and cs.dimension = 'programOfferings' and cs.cycle_id is null
+    where s.directory_status = 'active'`);
   for (const r of rows.rows) {
     if (r.pending_links > 0 || r.pending_programs > 0) {
       await setCoverageState(ctx, {
@@ -186,8 +192,15 @@ export async function refreshAreaMappingStates(ctx: RunContext) {
         state: "verified_not_published",
         reason: `The school's ${r.verified_programs} verified program(s) name no area of law in the catalog.`,
       });
+    } else if (r.program_state === "retrieval_blocked" || r.program_state === "parse_failed") {
+      // With no verified programs the mapping cannot be assessed. It carries the reason the
+      // programs could not be read, and stays unresolved: a blocked site is not evidence.
+      await setCoverageState(ctx, {
+        lawSchoolId: r.id,
+        dimension: "practiceAreaMapping",
+        state: r.program_state,
+        reason: `No verified programs to link to areas of law. ${r.program_reason ?? ""}`.trim(),
+      });
     }
-    // With no verified programs the mapping cannot be assessed; the programOfferings state
-    // already explains why, so no mapping state is written.
   }
 }
