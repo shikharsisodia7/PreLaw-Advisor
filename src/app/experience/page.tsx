@@ -694,15 +694,17 @@ function ExperienceFilters({
           </FilterGroup>
 
           <FilterGroup legend="Pay">
-            {PAY_FILTERS.map((p) => (
-              <Checkbox
-                key={p}
-                name="pay"
-                value={p}
-                defaultChecked={f.pay.includes(p)}
-                label={PAY_FILTER_LABELS[p]}
-              />
-            ))}
+            <div className="grid gap-2">
+              {PAY_FILTERS.map((p) => (
+                <Checkbox
+                  key={p}
+                  name="pay"
+                  value={p}
+                  defaultChecked={f.pay.includes(p)}
+                  label={PAY_FILTER_LABELS[p]}
+                />
+              ))}
+            </div>
             <p className="text-fg-muted text-xs">
               &ldquo;Pay not stated&rdquo; means the official page does not say. It is not the same
               as unpaid.
