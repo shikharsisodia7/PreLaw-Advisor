@@ -3,6 +3,8 @@ import {
   BAR_JURISDICTIONS,
   findJurisdiction,
   ncbeJurisdictionUrl,
+  NEXTGEN_WAVES,
+  nextgenTiming,
   validateBarCatalog,
 } from "@/lib/bar/catalog";
 
@@ -73,5 +75,24 @@ describe("bar jurisdiction catalog", () => {
     expect(problems.some((p) => p.includes("duplicate"))).toBe(true);
     expect(problems.some((p) => p.includes("50–150"))).toBe(true);
     expect(problems.some((p) => p.includes("https"))).toBe(true);
+  });
+});
+
+describe("NextGen timing: current rule or announced change", () => {
+  it("separates first administrations already past from announced future ones", () => {
+    expect(nextgenTiming("July 2026", "2026-12-12")).toBe("passed");
+    expect(nextgenTiming("July 2027", "2026-12-12")).toBe("announced");
+    expect(nextgenTiming("February 2028", "2026-12-12")).toBe("announced");
+    expect(nextgenTiming("July 2026", "2026-07-15")).toBe("this_month");
+    expect(nextgenTiming("July 2026", "2026-06-30")).toBe("announced");
+    expect(nextgenTiming("July 2026", "2026-08-01")).toBe("passed");
+  });
+  it("returns nothing for missing or unrecognized labels", () => {
+    expect(nextgenTiming(null, "2026-12-12")).toBeNull();
+    expect(nextgenTiming("TBA", "2026-12-12")).toBeNull();
+    expect(nextgenTiming("Julyish 2026", "2026-12-12")).toBeNull();
+  });
+  it("understands every wave the catalog uses", () => {
+    for (const w of NEXTGEN_WAVES) expect(nextgenTiming(w, "2026-01-01")).not.toBeNull();
   });
 });

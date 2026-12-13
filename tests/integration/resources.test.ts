@@ -215,6 +215,17 @@ describe("Resource Library queries", () => {
       .where(eq(libraryResources.id, id));
   });
 
+  it("narrows related resources to a kind of publisher (career pages' professional groups)", async () => {
+    const orgs = await Q.relatedResources(["legal_careers"], {
+      limit: 12,
+      organizationTypes: ["professional_association"],
+    });
+    expect(orgs.length).toBeGreaterThan(0);
+    expect(orgs.every((r) => r.organizationType === "professional_association")).toBe(true);
+    const any = await Q.relatedResources(["legal_careers"], { limit: 12 });
+    expect(any.some((r) => r.organizationType !== "professional_association")).toBe(true);
+  });
+
   it("hides retired resources from the public queries", async () => {
     const id = await idOf("ets-toefl");
     session.current = admin;

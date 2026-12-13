@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { tieredStandardMaxYears, FSA_URLS } from "@/lib/finance/federal";
-import { COST_KEYS, COST_LABELS, evaluateScenario } from "@/lib/finance/math";
+import { COST_KEYS, COST_LABELS, evaluateScenario, missingCostLines } from "@/lib/finance/math";
 import { toScenarioInput } from "@/lib/finance/scenario";
+import { DEFAULT_TIME_ZONE, todayIn } from "@/lib/deadlines";
 import { requireUser } from "@/lib/session";
 import { deleteScenario } from "@/server/actions/finance";
 import { getScenario, latestConditionalStats } from "@/server/finance";
 import { backWith, str } from "@/server/forms";
+import { listSavedScholarships } from "@/server/scholarships";
 import { fmt } from "@/components/data/value";
 import {
   AssumptionsList,
@@ -15,9 +17,11 @@ import {
   ConditionalScholarshipPanel,
   EstimateDisclaimer,
   FederalLoanNotice,
+  MissingCostLines,
 } from "@/components/finance/notices";
 import { ResultSummary, YearTable } from "@/components/finance/summary";
 import { ProvenanceBadge, ProvenanceLegend } from "@/components/finance/provenance";
+import { TrackedScholarships } from "@/components/finance/tracked-scholarships";
 import { ButtonLink } from "@/components/ui/button";
 import { FlashMessage } from "@/components/ui/flash";
 import { ConfirmSubmit } from "@/components/ui/submit";
@@ -47,7 +51,10 @@ export default async function ScenarioPage({
   const s = await getScenario(user.id, id);
   if (!s) notFound();
   const r = evaluateScenario(toScenarioInput(s));
-  const stats = s.lawSchoolId ? await latestConditionalStats(s.lawSchoolId) : null;
+  const [stats, tracked] = await Promise.all([
+    s.lawSchoolId ? latestConditionalStats(s.lawSchoolId) : null,
+    listSavedScholarships(user.id, todayIn(DEFAULT_TIME_ZONE)),
+  ]);
   const input = toScenarioInput(s);
   const money = (n: number) =>
     n ? fmt.usd(n) : <span className="text-fg-muted italic">Not entered</span>;
@@ -94,6 +101,7 @@ export default async function ScenarioPage({
         action={<ProvenanceBadge kind="estimate" />}
       >
         <div className="space-y-5">
+          <MissingCostLines missing={missingCostLines(input.costs)} />
           <ResultSummary r={r} years={s.years} />
           <CapFlagsAlert flags={r.flags} />
         </div>
@@ -245,6 +253,14 @@ export default async function ScenarioPage({
           </div>
         </dl>
         {s.notes ? <p className="mt-4 text-sm whitespace-pre-line">{s.notes}</p> : null}
+      </WorkspaceSection>
+
+      <WorkspaceSection
+        id="outside-scholarships"
+        title="Outside scholarships you are tracking"
+        action={<ProvenanceBadge kind="assumption">Your tracking</ProvenanceBadge>}
+      >
+        <TrackedScholarships rows={tracked} />
       </WorkspaceSection>
 
       <WorkspaceSection id="assumptions" title="Assumptions">

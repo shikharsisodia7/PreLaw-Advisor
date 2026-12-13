@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   compareScenarios,
+  COST_LABELS,
   evaluateScenario,
   MAX_COMPARE,
+  missingCostLines,
   parseCompareIds,
 } from "@/lib/finance/math";
 import { toScenarioInput } from "@/lib/finance/scenario";
@@ -149,6 +151,23 @@ export default async function ComparePage({
                       {s.schoolName ?? "No school"} · {s.years}
                     </TdNum>
                   ))}
+                </tr>
+                <tr>
+                  <RowHead label="Cost lines not entered" kind="assumption" />
+                  {results.map(({ s }) => {
+                    const missing = missingCostLines(toScenarioInput(s).costs);
+                    return (
+                      <TdNum key={s.id}>
+                        {missing.length ? (
+                          <span className={missing.includes("tuition") ? "text-warning" : ""}>
+                            {missing.map((k) => COST_LABELS[k]).join(", ")}
+                          </span>
+                        ) : (
+                          "None"
+                        )}
+                      </TdNum>
+                    );
+                  })}
                 </tr>
                 {metrics.map((m) => (
                   <tr key={m.key}>

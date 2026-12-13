@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { aba509Basics } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
+import { testLabel } from "@/lib/lsat/official";
 import { currentCycle, cycleForAba509Report, parseCycleLabel } from "@/lib/cycles";
 import { formatDateOnly, formatDeadlineTime } from "@/lib/deadlines";
 import { humanize } from "@/lib/status";
@@ -122,7 +123,7 @@ function AdmissionTests({ tests }: Readonly<{ tests: Requirements["tests"] }>) {
         {tests.map((t) => (
           <li key={t.id}>
             <Badge tone={t.accepted ? "success" : "neutral"}>
-              {t.test.toUpperCase().replace("_", "-")}: {t.accepted ? "accepted" : "not accepted"}
+              {testLabel(t.test)}: {t.accepted ? "accepted" : "not accepted"}
             </Badge>
           </li>
         ))}

@@ -241,30 +241,38 @@ export async function prefillFromSchool(
     .where(eq(lawSchools.id, schoolId))
     .limit(1);
   if (!school) return null;
-  const [t] = await db
+  // The latest year with ANY verified full-time tuition row. A school that now bills by the
+  // credit must not be prefilled with an annual figure from an older report.
+  const ftRows = await db
     .select()
     .from(tuitionCosts)
     .where(
       and(
         eq(tuitionCosts.lawSchoolId, schoolId),
         eq(tuitionCosts.track, "full_time"),
-        eq(tuitionCosts.residency, residency),
-        eq(tuitionCosts.basis, "annual"),
         eq(tuitionCosts.verificationStatus, "verified"),
       ),
     )
-    .orderBy(desc(tuitionCosts.academicYear))
-    .limit(1);
+    .orderBy(desc(tuitionCosts.academicYear));
+  const latestYear = ftRows[0]?.academicYear ?? null;
+  const ofYear = ftRows.filter((r) => r.academicYear === latestYear);
+  const t = ofYear.find((r) => r.residency === residency && r.basis === "annual");
+  const perCredit = !t && ofYear.some((r) => r.basis === "per_credit");
   const values: Prefill["values"] = {};
   const notes: string[] = [];
   const missing: string[] = [];
-  let academicYear = t?.academicYear ?? null;
+  let academicYear = latestYear;
   if (!academicYear) {
     // No tuition row: still look for the latest verified cost-of-attendance year.
     academicYear = await latestCostOfAttendanceYear(db, schoolId);
   }
   if (t?.tuition !== null && t?.tuition !== undefined) values.tuitionAnnual = Number(t.tuition);
-  else missing.push(`Tuition (full-time, ${residency})`);
+  else
+    missing.push(
+      perCredit
+        ? `Tuition (full-time, ${residency}): billed per credit in ${latestYear}, so no annual figure`
+        : `Tuition (full-time, ${residency})`,
+    );
   if (t?.fees !== null && t?.fees !== undefined) values.feesAnnual = Number(t.fees);
   else missing.push("Fees");
 

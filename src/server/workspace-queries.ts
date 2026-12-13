@@ -20,6 +20,7 @@ import {
 } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
+import { nextScheduledOfficialLsat } from "@/lib/lsat/official";
 import { checklistProgress, PREPARING_STATUSES, type ChecklistStatus } from "@/lib/status";
 
 export async function listApplications(userId: string) {
@@ -224,11 +225,11 @@ export async function dashboardExtras(userId: string, today: string) {
       (r) => r.attemptKind === "official" && r.attemptStatus === "completed" && !r.isPlanned,
     );
     const practice = lsat.filter((r) => r.attemptKind !== "official" && r.score !== null);
-    const planned =
-      lsat
-        .filter((r) => r.isPlanned && r.testDate && r.testDate >= today)
-        .map((r) => r.testDate!)
-        .sort()[0] ?? null;
+    // Official registrations only: a scheduled practice test is not "the next LSAT".
+    const planned = nextScheduledOfficialLsat(
+      lsat.map((r) => ({ ...r, test: "lsat", lsatScore: r.score })),
+      today,
+    );
     const [target] = await tx
       .select({ score: lsatTargets.targetScore, date: lsatTargets.targetTestDate })
       .from(lsatTargets)

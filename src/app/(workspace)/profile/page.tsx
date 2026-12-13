@@ -15,6 +15,7 @@ import { getDb } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
 import { currentCycle } from "@/lib/cycles";
 import { formatDateOnly } from "@/lib/deadlines";
+import { isAdmissionsTest, testLabel } from "@/lib/lsat/official";
 import { REGIONS, STATES } from "@/lib/geo";
 import { requireUser } from "@/lib/session";
 import { CAREER_SETTINGS, FORMAT_PREFERENCES } from "@/lib/taxonomy/career-settings";
@@ -175,7 +176,6 @@ function scoreText(s: TestScore) {
     return s.attemptStatus === "cancelled" ? "score cancelled" : s.attemptStatus;
   }
   if (s.test === "lsat") return s.lsatScore ?? "—";
-  if (s.test === "mpre") return s.mpreScore ?? "—";
   const verbal = s.greVerbal ?? "—";
   const quant = s.greQuant ?? "—";
   const writing = s.greWriting ?? "—";
@@ -426,15 +426,18 @@ export default async function ProfilePage({
   const chosen = new Set(interests);
   const chosenAreas = areas.filter((a) => chosen.has(a.id));
 
-  const officialScores = scores.filter((s) => s.attemptKind === "official");
-  const otherLsat = scores.length - officialScores.length;
+  // The MPRE shares the scores table but is a bar-admission exam, not an admissions test.
+  const admissionsScores = scores.filter((s) => isAdmissionsTest(s.test));
+  const mpreCount = scores.length - admissionsScores.length;
+  const officialScores = admissionsScores.filter((s) => s.attemptKind === "official");
+  const otherLsat = admissionsScores.length - officialScores.length;
   const has = (arr: string[] | undefined, v: string) => (arr ?? []).includes(v);
   const major = (kind: MajorKind, position: number) =>
     majors.find((m) => m.kind === kind && m.position === position);
 
   const sections = profileSections(
     profile,
-    scores,
+    admissionsScores,
     officialScores,
     majors.length,
     interests.length,
@@ -676,6 +679,15 @@ export default async function ProfilePage({
               and not listed here.
             </p>
           ) : null}
+          {mpreCount ? (
+            <p className="text-fg-muted mb-3 text-sm">
+              {mpreCount} MPRE {mpreCount === 1 ? "attempt is" : "attempts are"} kept in{" "}
+              <Link href="/bar-planning" className="link">
+                Bar planning
+              </Link>
+              . The MPRE is part of bar admission, not a law school admissions test.
+            </p>
+          ) : null}
           {officialScores.length ? (
             <ul className="divide-border border-border mb-5 divide-y rounded-lg border">
               {officialScores.map((s) => (
@@ -684,7 +696,7 @@ export default async function ProfilePage({
                   className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
                 >
                   <span>
-                    <strong className="font-semibold">{s.test.toUpperCase()}</strong>{" "}
+                    <strong className="font-semibold">{testLabel(s.test)}</strong>{" "}
                     <span className="num">{scoreText(s)}</span>
                     {s.testDate ? (
                       <span className="text-fg-muted">
@@ -698,7 +710,7 @@ export default async function ProfilePage({
                     form={`del-score-${s.id}`}
                     formNoValidate
                     className="text-fg-muted hover:text-danger hover:bg-danger-soft rounded p-1.5"
-                    aria-label={`Remove ${s.test.toUpperCase()} score`}
+                    aria-label={`Remove ${testLabel(s.test)} score`}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden />
                   </button>

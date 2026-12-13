@@ -373,7 +373,7 @@ function LsatPanel({
                 ),
             },
             {
-              label: "Next planned test",
+              label: "Next official test",
               value: x.lsat.plannedDate ? (
                 formatDateOnly(x.lsat.plannedDate, { short: true })
               ) : (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { estimateCost } from "@/lib/costs";
+import { estimateCost, tuitionFor, type TuitionRates } from "@/lib/costs";
 import { Field, Input, Select } from "@/components/ui/form";
 import { ProvenanceBadge, type Provenance } from "@/components/finance/provenance";
 
@@ -9,10 +9,7 @@ type SchoolCost = {
   id: string;
   name: string;
   academicYear: string | null;
-  resident: number | null;
-  residentFees: number | null;
-  nonresident: number | null;
-  nonresidentFees: number | null;
+  rates: TuitionRates;
   living: number | null;
 };
 
@@ -57,8 +54,7 @@ export function CostCalculator({ schools }: Readonly<{ schools: SchoolCost[] }>)
   function pick(id: string, residency: "resident" | "nonresident") {
     const s = schools.find((x) => x.id === id);
     if (!s) return;
-    const t = residency === "resident" ? s.resident : (s.nonresident ?? s.resident);
-    const f = residency === "resident" ? s.residentFees : (s.nonresidentFees ?? s.residentFees);
+    const { tuition: t, fees: f, basis } = tuitionFor(s.rates, residency);
     setTuition(t !== null ? String(t) : "");
     setFees(f !== null ? String(f) : "");
     setLiving(s.living !== null ? String(s.living) : "");
@@ -67,7 +63,9 @@ export function CostCalculator({ schools }: Readonly<{ schools: SchoolCost[] }>)
       f: f !== null ? "published" : null,
       l: s.living !== null ? "published" : null,
     });
-    const tuitionKind = residency === "resident" ? "in-state" : "out-of-state";
+    let tuitionKind = residency === "resident" ? "in-state" : "out-of-state";
+    if (basis === "single_rate") tuitionKind = "one published rate for all students";
+    if (basis === "not_reported") tuitionKind = `no ${tuitionKind} annual tuition reported`;
     setSource(
       s.academicYear
         ? `${s.name}, ${s.academicYear} figures reported in the ABA Standard 509 disclosure (${tuitionKind} tuition, off-campus living). Blank lines were not reported.`

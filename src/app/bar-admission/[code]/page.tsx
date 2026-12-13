@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formatDateOnly } from "@/lib/deadlines";
-import { KIND_LABELS, MPRE_LABELS, NCBE_URLS, ncbeJurisdictionUrl } from "@/lib/bar/catalog";
+import { DEFAULT_TIME_ZONE, formatDateOnly, todayIn } from "@/lib/deadlines";
+import {
+  KIND_LABELS,
+  MPRE_LABELS,
+  NCBE_URLS,
+  NEXTGEN_TIMING_LABELS,
+  ncbeJurisdictionUrl,
+  nextgenTiming,
+} from "@/lib/bar/catalog";
+import { RelatedResources } from "@/components/resources/related-resources";
 import { getJurisdiction } from "@/server/bar";
 import { PageMasthead } from "@/components/editorial/layout";
 import { KeyFacts } from "@/components/explore/explore";
@@ -34,6 +42,8 @@ const CHECK_TOPICS = [
   "Which bar exam is given on which date, its components and the passing score",
   "Whether and for how long an MPRE score is accepted after you take it",
   "Score transfer, admission on motion and any jurisdiction-specific course or exam",
+  "Eligibility for applicants whose law degree is from outside the United States (foreign-trained lawyers)",
+  "Which exam applies on your test date while the jurisdiction moves to the NextGen bar exam",
 ];
 
 export default async function JurisdictionPage({
@@ -48,9 +58,12 @@ export default async function JurisdictionPage({
 
   const mpreMin =
     j.mpreMinimumScore ?? (j.mpreRequired === "no" ? "Not applicable" : "Not verified");
-  const nextgen =
-    j.nextgenFirst ??
-    (j.nextgenStatus === "not_adopted" ? "Not adopted (per NCBE map)" : "Not verified / TBA");
+  const timing = nextgenTiming(j.nextgenFirst, todayIn(DEFAULT_TIME_ZONE));
+  const nextgen = j.nextgenFirst
+    ? `${j.nextgenFirst}${timing ? ` (${NEXTGEN_TIMING_LABELS[timing].toLowerCase()})` : ""}`
+    : j.nextgenStatus === "not_adopted"
+      ? "Not adopted (per NCBE map)"
+      : "Not verified / TBA";
 
   return (
     <div className="bg-band pb-20">
@@ -149,6 +162,18 @@ export default async function JurisdictionPage({
                   ) : (
                     <span className="text-fg-muted italic">Not verified / TBA</span>
                   ))}
+                {timing === "announced" ? (
+                  <span className="t-meta block">
+                    An announced future change: until then, the jurisdiction&rsquo;s current exam
+                    applies.
+                  </span>
+                ) : null}
+                {timing === "passed" || timing === "this_month" ? (
+                  <span className="t-meta block">
+                    {NEXTGEN_TIMING_LABELS[timing]}. Confirm with the admitting authority which exam
+                    it gives now.
+                  </span>
+                ) : null}
               </dd>
             </div>
           </dl>
@@ -192,6 +217,16 @@ export default async function JurisdictionPage({
             </Link>
           </div>
         </Panel>
+      </div>
+      <div className="page-x space-y-4 pt-6">
+        <p className="t-meta">
+          General information summarized from official sources, not legal advice about your own
+          eligibility. Only {authority} can decide whether you qualify.
+        </p>
+        <RelatedResources
+          categories={["bar_admission", "character_fitness"]}
+          title="Official bar admission resources"
+        />
       </div>
     </div>
   );

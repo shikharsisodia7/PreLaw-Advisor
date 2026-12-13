@@ -258,6 +258,45 @@ describe("prefill from a school's verified figures", () => {
   });
 });
 
+describe("prefill when a school moved to per-credit billing", () => {
+  it("does not reuse an older annual figure", async () => {
+    const other = await createSchool();
+    await getDb()
+      .insert(tuitionCosts)
+      .values([
+        {
+          lawSchoolId: other.id,
+          reportYear: 2017,
+          academicYear: "2017-2018",
+          track: "full_time",
+          residency: "resident",
+          basis: "annual",
+          tuition: 48000,
+          fees: 500,
+          verificationStatus: "verified",
+        },
+        {
+          lawSchoolId: other.id,
+          reportYear: 2025,
+          academicYear: "2025-2026",
+          track: "full_time",
+          residency: "resident",
+          basis: "per_credit",
+          tuition: 2260,
+          fees: 990,
+          verificationStatus: "verified",
+        },
+      ]);
+    const p = await prefillFromSchool(other.id, "resident", "off");
+    expect(p!.academicYear).toBe("2025-2026");
+    expect(p!.values.tuitionAnnual).toBeUndefined();
+    expect(p!.missing[0]).toMatch(/billed per credit in 2025-2026/);
+    const { latestCosts } = await import("@/server/costs");
+    const c = (await latestCosts([other.id])).get(other.id)!;
+    expect(c).toMatchObject({ academic_year: "2025-2026", ft_res: null, per_credit: true });
+  });
+});
+
 describe("publishing jobs", () => {
   it("publish bar jurisdictions idempotently", async () => {
     const first = await runJob("bar_jurisdictions");

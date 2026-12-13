@@ -5,7 +5,7 @@ import {
   markerPercent,
   positionAgainst,
 } from "@/lib/positioning";
-import { estimateCost, netTuition } from "@/lib/costs";
+import { estimateCost, netTuition, tuitionFor } from "@/lib/costs";
 import {
   daysUntil,
   formatDateOnly,
@@ -81,6 +81,65 @@ describe("cost arithmetic", () => {
       RangeError,
     );
     expect(netTuition(60000, 2000, 30000)).toBe(32000);
+  });
+  it("rounds each line to whole dollars and handles a zero-cost line", () => {
+    const e = estimateCost({ tuition: 1000.4, fees: 0, livingExpenses: 0.6, years: 1 });
+    expect(e.lines.map((l) => l.amount)).toEqual([1000, 0, 1]);
+    expect(e.annualGross).toBe(1001);
+    expect(e.complete).toBe(true);
+    expect(() => estimateCost({ tuition: 1, fees: 0, livingExpenses: 0, years: 0 })).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      estimateCost({ tuition: 1, fees: 0, livingExpenses: 0, annualScholarship: -5 }),
+    ).toThrow(RangeError);
+  });
+});
+
+describe("tuition for a residency", () => {
+  const rates = {
+    resident: 13770,
+    residentFees: 500,
+    nonresident: null,
+    nonresidentFees: null,
+    institutionType: "public" as const,
+  };
+  it("never fills a public school's missing out-of-state rate from its in-state rate", () => {
+    // UALR's 2025-26 report: resident annual tuition, nonresidents billed per credit only.
+    expect(tuitionFor(rates, "nonresident")).toEqual({
+      tuition: null,
+      fees: null,
+      basis: "not_reported",
+    });
+    expect(tuitionFor({ ...rates, institutionType: null }, "nonresident").basis).toBe(
+      "not_reported",
+    );
+    expect(tuitionFor(rates, "resident")).toEqual({
+      tuition: 13770,
+      fees: 500,
+      basis: "resident",
+    });
+  });
+  it("uses a private school's single published rate for both, labelled as such", () => {
+    expect(tuitionFor({ ...rates, institutionType: "private" }, "nonresident")).toEqual({
+      tuition: 13770,
+      fees: 500,
+      basis: "single_rate",
+    });
+  });
+  it("prefers the published out-of-state rate and reports a school with nothing", () => {
+    expect(
+      tuitionFor({ ...rates, nonresident: 30000, nonresidentFees: 600 }, "nonresident"),
+    ).toEqual({ tuition: 30000, fees: 600, basis: "nonresident" });
+    const none = {
+      resident: null,
+      residentFees: null,
+      nonresident: null,
+      nonresidentFees: null,
+      institutionType: "private" as const,
+    };
+    expect(tuitionFor(none, "resident").basis).toBe("not_reported");
+    expect(tuitionFor(none, "nonresident").basis).toBe("not_reported");
   });
 });
 

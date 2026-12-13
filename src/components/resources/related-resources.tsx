@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { categoryHref } from "@/lib/resources/filters";
-import { CATEGORY_LABELS, type ResourceCategory } from "@/lib/resources/labels";
+import {
+  CATEGORY_LABELS,
+  type OrganizationType,
+  type ResourceCategory,
+} from "@/lib/resources/labels";
 import { relatedResources } from "@/server/resources";
 import { ExternalResourceLink } from "./resource-row";
 
@@ -14,6 +18,8 @@ export async function RelatedResources({
   title = "Official resources",
   limit = 4,
   audience,
+  organizationTypes,
+  description,
   className,
   headingLevel = 2,
 }: Readonly<{
@@ -21,12 +27,15 @@ export async function RelatedResources({
   title?: string;
   limit?: number;
   audience?: "students" | "advisors";
+  organizationTypes?: readonly OrganizationType[];
+  /** Replaces the first sentence of the standard note. */
+  description?: string;
   className?: string;
   headingLevel?: 2 | 3;
 }>) {
   let rows: Awaited<ReturnType<typeof relatedResources>> = [];
   try {
-    rows = await relatedResources(categories, { limit, audience });
+    rows = await relatedResources(categories, { limit, audience, organizationTypes });
   } catch (err) {
     // Contextual extras must never take the page down with them.
     console.error("related resources unavailable", (err as Error)?.message);
@@ -42,8 +51,8 @@ export async function RelatedResources({
     >
       <H className="t-h3">{title}</H>
       <p className="t-meta mt-1">
-        External pages from the organizations that publish them. PreLaw Advisor is not affiliated
-        with them; confirm dates, fees and rules on each page.
+        {description ?? "External pages from the organizations that publish them."} PreLaw Advisor
+        is not affiliated with them; confirm dates, fees and rules on each page.
       </p>
       <ul className="divide-border mt-2 divide-y">
         {rows.map((r) => (
