@@ -1,9 +1,10 @@
 import { requireAdminPage } from "@/lib/session";
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { authUser, ingestionJobRequests, lawSchools } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { humanize } from "@/lib/status";
+import { STALE_AFTER_HOURS } from "@/ingest/job-queue";
 import { cancelDataJob } from "@/server/actions/jobs";
 import { JOB_LABELS, JobRequestForm } from "@/components/admin/job-request-form";
 import { Badge } from "@/components/ui/badge";
@@ -42,12 +43,25 @@ export default async function JobsPage({
     .leftJoin(authUser, eq(authUser.id, ingestionJobRequests.requestedBy))
     .orderBy(desc(ingestionJobRequests.createdAt))
     .limit(100);
+  const [q] = (
+    await getDb().execute<{
+      last_picked_up: string | null;
+      oldest_queued: string | null;
+      queued: number;
+      running: number;
+    }>(sql`
+      select (select max(started_at) from ingestion_job_requests)::text as last_picked_up,
+             (select min(created_at) from ingestion_job_requests where status = 'queued')::text as oldest_queued,
+             (select count(*)::int from ingestion_job_requests where status = 'queued') as queued,
+             (select count(*)::int from ingestion_job_requests where status = 'running') as running`)
+  ).rows;
+  const stamp = (v: string | null | undefined) => (v ? v.slice(0, 16) : null);
   return (
     <div className="space-y-10">
       <AdminHeader
         section="Pipeline"
         title="Data jobs"
-        description="Queue a data job, optionally for one school. Ingestion never runs inside a web request, and crawled findings still go to the review queue."
+        description="Queue a data job, optionally for one school. A queued job is a request: ingestion never runs inside a web request, and crawled findings still go to the review queue."
       />
       <FlashMessage sp={sp} />
       <WorkspaceSection
@@ -55,12 +69,40 @@ export default async function JobsPage({
         title="Request a data job"
         description={
           <>
-            A queued job runs on a trusted machine with <code>npm run data:queue</code> (for
-            production, <code>PRELAW_ENV_FILE=.env.neon-prod npm run data:queue</code>). Nothing is
+            Queued jobs are run by the scheduled GitHub workflow <strong>Data jobs</strong> (every
+            six hours) once the site owner has set the repository secret{" "}
+            <code>PRELAW_DATABASE_URL</code>, or by an operator with <code>npm run data:queue</code>{" "}
+            on a trusted machine. Until one of those runs, a request stays queued. Nothing is
             published by the job alone.
           </>
         }
       >
+        <dl className="mb-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-fg-muted">Last request picked up by a runner</dt>
+            <dd className="num font-semibold">{stamp(q?.last_picked_up) ?? "Never"}</dd>
+          </div>
+          <div>
+            <dt className="text-fg-muted">Waiting</dt>
+            <dd className="num font-semibold">
+              {q?.queued ?? 0}
+              {q?.oldest_queued ? (
+                <span className="text-fg-muted font-normal">
+                  {" "}
+                  (oldest since {stamp(q.oldest_queued)})
+                </span>
+              ) : null}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-fg-muted">Running now</dt>
+            <dd className="num font-semibold">{q?.running ?? 0}</dd>
+          </div>
+        </dl>
+        <p className="text-fg-muted mb-4 text-xs">
+          A request still running after {STALE_AFTER_HOURS} hours is marked failed the next time the
+          runner starts, with the reason on the request.
+        </p>
         <div className="bg-surface-muted border-border rounded-lg border px-4 py-4 sm:px-5">
           <JobRequestForm returnTo="/admin/jobs" />
         </div>

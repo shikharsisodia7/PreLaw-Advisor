@@ -128,7 +128,7 @@ export default async function SchoolHealth({
       <Panel
         id="rerun"
         title="Re-run a data job for this school"
-        description="Queued here, run on a trusted machine with npm run data:queue. Findings from school sites still go to review."
+        description="Queued here as a request; the scheduled Data jobs workflow or an operator runs it with npm run data:queue. Findings from school sites still go to review."
       >
         <JobRequestForm school={slug} returnTo={`/admin/health/${slug}`} />
       </Panel>

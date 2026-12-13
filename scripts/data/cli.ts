@@ -37,7 +37,6 @@
  * summarised at the end.
  */
 import fs from "node:fs";
-import { sql } from "drizzle-orm";
 import { loadEnv } from "../lib/load-env";
 
 loadEnv();
@@ -90,76 +89,44 @@ async function main() {
 
 /**
  * Runs data jobs an administrator requested from the console (`ingestion_job_requests`), oldest
- * first. Web requests only queue work; this trusted CLI does it.
+ * first. Web requests only queue work; this trusted CLI does it (scheduled by
+ * `.github/workflows/data-jobs.yml`). Claiming, stale recovery, argument filtering and outcome
+ * recording live in `src/ingest/job-queue.ts`.
  */
 async function drainQueue(args: Args) {
   const { getDb } = await import("@/lib/db/client");
-  const { ingestionJobRequests, lawSchools } = await import("@/db/schema");
-  const { eq } = await import("drizzle-orm");
-  const db = getDb();
+  const { drainJobQueue } = await import("@/ingest/job-queue");
   const max = Number(args.flags.max ?? 10);
-  for (let i = 0; i < max; i++) {
-    // Claim one request atomically so two workers never run the same job.
-    const claimed = await db.execute<{ id: string }>(sql`
-      update ingestion_job_requests set status = 'running', started_at = now()
-      where id = (select id from ingestion_job_requests where status = 'queued'
-                  order by created_at limit 1 for update skip locked)
-      returning id`);
-    const id = claimed.rows[0]?.id;
-    if (!id) {
-      console.info(i === 0 ? "No queued data jobs." : `Queue empty after ${i} job(s).`);
-      return;
-    }
-    const [req] = await db
-      .select({ r: ingestionJobRequests, slug: lawSchools.slug })
-      .from(ingestionJobRequests)
-      .leftJoin(lawSchools, eq(lawSchools.id, ingestionJobRequests.lawSchoolId))
-      .where(eq(ingestionJobRequests.id, id));
-    const r = req!.r;
-    const flags: Args["flags"] = { ...r.args };
-    if (req!.slug) flags.school = req!.slug;
-    const forSchool = req!.slug ? ` for ${req!.slug}` : "";
-    console.info(`▷ queued request ${id}: ${r.job}${forSchool}`);
-    await runQueuedRequest(id, r.job, flags);
-  }
+  const res = await drainJobQueue(getDb(), {
+    max: Number.isFinite(max) ? max : 10,
+    log: (line) => console.info(line),
+    execute: async (job, flags) => {
+      const runIds: string[] = [];
+      let failed = false;
+      try {
+        await exec(
+          job,
+          { _: [job], flags },
+          {
+            onRun: (id) => runIds.push(id),
+            onStatus: (status) => {
+              if (status === "failed") failed = true;
+            },
+          },
+        );
+      } catch (err) {
+        // Keep the run ids so the request links to the run that failed.
+        throw Object.assign(err instanceof Error ? err : new Error(String(err)), { runIds });
+      }
+      return { runIds, failed };
+    },
+  });
+  if (res.processed.some((p) => p.status === "failed")) process.exitCode = 1;
 }
 
-/** Run one claimed request and record how it ended on the request row. */
-async function runQueuedRequest(id: string, job: string, flags: Args["flags"]) {
-  const { getDb } = await import("@/lib/db/client");
-  const { ingestionJobRequests, ingestionRuns } = await import("@/db/schema");
-  const { desc, eq, gte } = await import("drizzle-orm");
-  const db = getDb();
-  const startedAt = new Date();
-  try {
-    await exec(job, { _: [job], flags });
-    const [run] = await db
-      .select({ id: ingestionRuns.id, status: ingestionRuns.status })
-      .from(ingestionRuns)
-      .where(gte(ingestionRuns.startedAt, startedAt))
-      .orderBy(desc(ingestionRuns.startedAt))
-      .limit(1);
-    await db
-      .update(ingestionJobRequests)
-      .set({
-        status: run?.status === "failed" ? "failed" : "succeeded",
-        runId: run?.id ?? null,
-        finishedAt: new Date(),
-      })
-      .where(eq(ingestionJobRequests.id, id));
-  } catch (err) {
-    await db
-      .update(ingestionJobRequests)
-      .set({
-        status: "failed",
-        error: (err instanceof Error ? err.message : String(err)).slice(0, 2000),
-        finishedAt: new Date(),
-      })
-      .where(eq(ingestionJobRequests.id, id));
-  }
-}
+type ExecHooks = { onRun?: (runId: string) => void; onStatus?: (status: string) => void };
 
-async function exec(cmd: string | undefined, args: Args) {
+async function exec(cmd: string | undefined, args: Args, hooks: ExecHooks = {}) {
   const { getDb } = await import("@/lib/db/client");
   const { startRun, finishRun } = await import("@/ingest/store");
   const db = getDb();
@@ -174,10 +141,12 @@ async function exec(cmd: string | undefined, args: Args) {
     fn: (ctx: Awaited<ReturnType<typeof startRun>>) => Promise<T>,
   ) => {
     const ctx = await startRun(db, job, { ...args.flags, argv: args._ }, { dryRun });
+    hooks.onRun?.(ctx.runId);
     console.info(`▶ ${job}${dryRun ? " (dry run)" : ""} — run ${ctx.runId}`);
     try {
       const summary = await fn(ctx);
       const status = await finishRun(ctx, summary as Record<string, unknown>);
+      hooks.onStatus?.(status);
       const c = ctx.counters;
       console.info(
         `✔ ${job} ${status}: seen ${c.seen}, inserted ${c.inserted}, updated ${c.updated}, unchanged ${c.unchanged}, candidate changes ${c.candidates}, errors ${c.errors}`,
@@ -186,6 +155,7 @@ async function exec(cmd: string | undefined, args: Args) {
       return summary;
     } catch (err) {
       await finishRun(ctx, { fatal: err instanceof Error ? err.message : String(err) }, true);
+      hooks.onStatus?.("failed");
       throw err;
     }
   };
