@@ -358,3 +358,25 @@ describe("directory pages", () => {
     expect(pick?.email).toBe("admissions@law.state-u.edu");
   });
 });
+
+describe("addresses that are not the office's", () => {
+  const c = (email: string, context: string) =>
+    ({ email, context, linkText: null, via: "text", lead: context }) as const;
+  it("refuses an address built from a person's name printed beside it", () => {
+    for (const [email, ctx] of [
+      ["lpartridge@state-u.edu", "Admissions Information Leigh Partridge"],
+      [
+        "bogerb@state-u.edu",
+        "Meet the Admissions Team Breana Boger Director of Law Admissions Email:",
+      ],
+      ["armstron@state-u.edu", "Office of Admissions: Kim Armstrong"],
+    ] as const)
+      expect(assessAdmissionsEmail(c(email, ctx), "https://state-u.edu/").ok, email).toBe(false);
+  });
+
+  it("reads the address a link shows, not a different one it sends to", () => {
+    const html = `Contact the Office of Admissions at
+      <a href="mailto:admissions@state-u.edu">law-admissions@state-u.edu</a>.`;
+    expect(findEmails(html).map((e) => e.email)).toEqual(["law-admissions@state-u.edu"]);
+  });
+});

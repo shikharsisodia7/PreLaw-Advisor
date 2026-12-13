@@ -122,6 +122,10 @@ export function findEmails(html: string): EmailCandidate[] {
       body.slice(Math.max(0, m.index - 600), m.index).replace(/^[^<]*>/, ""),
     ).slice(-160);
     const linkText = stripTags(m[3]!).slice(0, 160);
+    // A link that shows one address and sends to another: the page shows the visible one, which
+    // the text scan below reads.
+    const shown = normalizeEmail(linkText);
+    if (shown && shown !== email) continue;
     const after = stripTags(body.slice(m.index + m[0].length, m.index + m[0].length + 400)).slice(
       0,
       120,
@@ -158,7 +162,7 @@ const STATED_CONTACT =
   /(admissions?\s+(office|team|staff|contact|e-?mail|inquir\w*|questions?)|office\s+of\s+(j\.?d\.?\s+)?admissions?|contact\s+(the\s+|our\s+)?(office\s+of\s+)?(j\.?d\.?\s+)?admissions?|e-?mail\s+(the\s+|our\s+)?(j\.?d\.?\s+)?admissions?|admissions?\s*(e-?mail\s*)?:)/i;
 /** Another office or program. */
 const OTHER_OFFICE_LOCAL =
-  /(llm|grad|msl|mjur|jsd|sjd|finaid|financial|registrar|career|alumni|library|records|bursar|housing|marketing|giving|development|webmaster)|(?:^|[._+-])(aid|dean|cso|ocs|it|help|web|news|events?|exams?|support|personnel|budget)(?:$|[._+-])/;
+  /(llm|grad|msl|mjur|jsd|sjd|finaid|financial|registrar|career|alumni|library|records|bursar|housing|marketing|giving|development|webmaster|academic|affairs|transcript|tuition)|(?:^|[._+-])(aid|dean|cso|ocs|it|help|web|news|events?|exams?|support|personnel|budget)(?:$|[._+-])/;
 const OTHER_OFFICE_CONTEXT =
   /\b(ll\.?\s?m\.?|master'?s|graduate programs?|undergraduate|financial aid|registrar|career|alumni|library|bursar|student accounts|web ?master)\b/i;
 /** Words that put an address with another program's admissions, whatever its name. */
@@ -168,6 +172,31 @@ const OTHER_PROGRAM_CONTEXT =
 const LAW_ADDRESS = /law|jd|juris/;
 /** Top-level domains an off-domain admissions address may plausibly use. */
 const COMMON_TLD = /\.(edu|com|org|net|gov|us)$/;
+
+/**
+ * Whether the local part is built from a name printed near it ("Leigh Partridge" →
+ * lpartridge, partridgel, leighp, leigh.partridge).
+ */
+function namesPerson(local: string, context: string): boolean {
+  const plain = local.replace(/[._-]/g, "").replace(/\d+$/, "");
+  for (const m of context.matchAll(/\b([A-Z][a-z]+)\s+(?:[A-Z]\.\s+)?([A-Z][a-z'-]+)\b/g)) {
+    const first = m[1]!.toLowerCase();
+    const last = m[2]!.toLowerCase().replace(/['-]/g, "");
+    if (last.length < 3) continue;
+    const forms = [
+      first[0] + last,
+      last + first[0],
+      first + last,
+      first + last[0],
+      last,
+      last.slice(0, 8),
+      `${first}${last}`.slice(0, 8),
+    ];
+    if (forms.includes(plain) || (plain.length >= 5 && plain === (first[0] + last).slice(0, 8)))
+      return true;
+  }
+  return false;
+}
 
 /** Whether the nearest program named before an address is another program, not the J.D. */
 function otherProgramLabel(lead: string): boolean {
@@ -244,10 +273,10 @@ export function assessAdmissionsEmail(
     };
   if (!localAdmissions && OTHER_OFFICE_CONTEXT.test(c.context) && !stated)
     return { ok: false, email, reason: "the page ties the address to another office or program" };
-  // A named person's address, unless the page says it is how to reach admissions.
-  const personal = !localAdmissions && /^[a-z]+[._-][a-z]+\d*$/.test(local);
-  if (personal && !stated)
-    return { ok: false, email, reason: "a person's address, not the office's" };
+  // A named person's address is not the office's, even when the page gives it for admissions.
+  const personal =
+    !localAdmissions && (/^[a-z]+[._-][a-z]+\d*$/.test(local) || namesPerson(local, c.context));
+  if (personal) return { ok: false, email, reason: "a person's address, not the office's" };
   const score =
     (localAdmissions ? 3 : 0) +
     (stated ? 2 : 0) +
