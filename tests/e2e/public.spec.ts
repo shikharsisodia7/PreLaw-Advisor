@@ -182,3 +182,29 @@ test("security headers are present", async ({ request }) => {
   expect(res.headers()["x-content-type-options"]).toBe("nosniff");
   expect(res.headers()["x-powered-by"]).toBeUndefined();
 });
+
+test("a career page lists its own professional organizations, alphabetically and dated", async ({
+  page,
+}) => {
+  await page.goto("/careers/immigration-attorney");
+  const panel = page.locator("#organizations");
+  await expect(panel.getByRole("heading", { name: "Professional organizations" })).toBeVisible();
+  const aila = panel.getByRole("link", { name: /American Immigration Lawyers Association/ });
+  await expect(aila).toHaveAttribute("href", "https://www.aila.org/");
+  await expect(aila).toHaveAttribute("rel", /noopener/);
+  await expect(panel.getByRole("columnheader", { name: "Site read on" })).toBeAttached();
+  await expect(
+    panel.getByText("Listed alphabetically, not ranked.", { exact: false }),
+  ).toBeVisible();
+  const names = await panel.locator("tbody tr td:first-child").allTextContents();
+  expect(names.length).toBeGreaterThan(0);
+  expect([...names].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }))).toEqual(
+    names,
+  );
+
+  // A career with no organizations of its own keeps the general Resource Library list.
+  await page.goto("/careers/antitrust-attorney");
+  await expect(
+    page.locator("#organizations").getByText(/serve law students and lawyers generally/),
+  ).toBeVisible();
+});

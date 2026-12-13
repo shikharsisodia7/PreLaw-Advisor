@@ -396,6 +396,39 @@
       "termsNote": null,
       "verificationFrequencyDays": 30,
       "checked": "2026-12-12: HTTP 200, title \"Internships - U.S. Senator Marsha Blackburn of Tennessee\"; page says applications are welcome at any time with priority dates. robots.txt allowed the path."
+    },
+    {
+      "organization": "Office of U.S. Senator Thom Tillis",
+      "name": "Internships",
+      "url": "https://www.tillis.senate.gov/internships",
+      "sourceType": "legislature",
+      "authorityLevel": 1,
+      "automatedAccess": "allowed",
+      "termsNote": null,
+      "verificationFrequencyDays": 30,
+      "checked": "2026-12-12: HTTP 200, title \"Internships - Thom Tillis, U.S. Senator for North Carolina\"; page lists DC and state office internships with recurring session deadlines (Summer: February 1). robots.txt allowed the path."
+    },
+    {
+      "organization": "Office of U.S. Senator Mazie Hirono",
+      "name": "Internships",
+      "url": "https://www.hirono.senate.gov/services/students/internships",
+      "sourceType": "legislature",
+      "authorityLevel": 1,
+      "automatedAccess": "allowed",
+      "termsNote": null,
+      "verificationFrequencyDays": 30,
+      "checked": "2026-12-12: HTTP 200, title \"Internships | Senator Mazie Hirono\"; page describes legislative internships for undergraduates and recent graduates, paid for eligible interns, with recurring semester deadlines. robots.txt allowed the path."
+    },
+    {
+      "organization": "Office of U.S. Senator Tim Kaine",
+      "name": "Internships & Page Programs",
+      "url": "https://www.kaine.senate.gov/services/internships",
+      "sourceType": "legislature",
+      "authorityLevel": 1,
+      "automatedAccess": "allowed",
+      "termsNote": null,
+      "verificationFrequencyDays": 30,
+      "checked": "2026-12-12: HTTP 200, title \"Internships & Page Programs | U.S. Senator Tim Kaine\"; page links Spring 2027 applications for the DC, Richmond and Fredericksburg offices. robots.txt allowed the path."
     }
   ],
   "listings": [
@@ -1767,6 +1800,117 @@
       },
       "reviewNote": "Rolling applications with recurring priority dates and no named cycle, so availability unknown. The page mentions college coursework but does not state eligibility, so undergraduate eligibility is unclear.",
       "practiceAreas": []
+    },
+    {
+      "organization": "Office of U.S. Senator Thom Tillis",
+      "title": "Senate Office Internship",
+      "description": "Interns in Senator Tillis's Washington, D.C. office answer constituent calls, draft correspondence, give Capitol tours, write memos, research issues and attend committee hearings; state office interns help with casework and outreach in North Carolina. Sessions run in two summer blocks and in the fall.",
+      "category": "congressional_internship",
+      "employerType": "legislature",
+      "city": "Washington",
+      "state": "DC",
+      "country": "US",
+      "workMode": "in_person",
+      "compensation": "not_published",
+      "compensationText": null,
+      "terms": ["summer", "fall"],
+      "commitment": "unknown",
+      "eligibilityText": "Preference will be given to North Carolina students who have completed at least their sophomore year of college.",
+      "classYears": ["junior", "senior"],
+      "undergradEligible": "yes",
+      "majorRequirements": null,
+      "experienceRequirements": null,
+      "deadlineKind": "not_published",
+      "deadline": null,
+      "deadlineText": "Summer I Session (May - July): Deadline February 1 Summer II Session (July - August): Deadline February 1 Fall Session (September - December): Deadline June 15",
+      "cycle": null,
+      "recurrence": "recurring",
+      "availability": "unknown",
+      "applicationUrl": null,
+      "sourceUrl": "https://www.tillis.senate.gov/internships",
+      "evidenceExcerpt": "Preference will be given to North Carolina students who have completed at least their sophomore year of college.",
+      "readOn": "2026-12-12",
+      "fetch": {
+        "httpStatus": 200,
+        "finalUrl": "https://www.tillis.senate.gov/internships",
+        "retrievedAt": "2026-12-13T05:21:21.178Z"
+      },
+      "reviewNote": "Page lists recurring session deadlines without a year and does not say applications are open now, so the deadline is recorded as wording only and availability is unknown. Class years reflect the stated preference for students past their sophomore year.",
+      "practiceAreas": []
+    },
+    {
+      "organization": "Office of U.S. Senator Mazie Hirono",
+      "title": "Legislative Internship",
+      "description": "Legislative interns in Senator Hirono's office see how a Senate office runs, work with constituents and help with research on public policy: processing mail, drafting constituent letters, writing memos for staff and attending policy panels. Internships run in spring, summer and fall semesters.",
+      "category": "congressional_internship",
+      "employerType": "legislature",
+      "city": "Washington",
+      "state": "DC",
+      "country": "US",
+      "workMode": "unknown",
+      "compensation": "varies",
+      "compensationText": "My office may provide paid internships for eligible interns. Eligibility is determined by a factor of items, including number of hours worked and whether a college credit is being obtained.",
+      "terms": ["spring", "summer", "fall"],
+      "commitment": "unknown",
+      "eligibilityText": "This is a paid* opportunity designed for the professional development of recent graduates of and students currently enrolled in an undergraduate degree program.",
+      "classYears": ["recent_graduate"],
+      "undergradEligible": "yes",
+      "majorRequirements": null,
+      "experienceRequirements": null,
+      "deadlineKind": "not_published",
+      "deadline": null,
+      "deadlineText": "Spring Semester (January - May) Application Deadline: October 18, 5:00 pm Summer Semester (May - August) Application Deadline: February 27, 5:00 pm Fall Semester (September - December) Application Deadline: July 5, 5:00 pm",
+      "cycle": null,
+      "recurrence": "recurring",
+      "availability": "unknown",
+      "applicationUrl": null,
+      "sourceUrl": "https://www.hirono.senate.gov/services/students/internships",
+      "evidenceExcerpt": "This is a paid* opportunity designed for the professional development of recent graduates of and students currently enrolled in an undergraduate degree program.",
+      "readOn": "2026-12-12",
+      "fetch": {
+        "httpStatus": 200,
+        "finalUrl": "https://www.hirono.senate.gov/services/students/internships",
+        "retrievedAt": "2026-12-13T05:21:38.610Z"
+      },
+      "reviewNote": "Page gives recurring semester deadlines without a year (Hawaii time) and does not say which cycle is open, so availability is unknown. Pay depends on eligibility, so compensation is recorded as varies. The page links a D.C. office application; the work location is not otherwise stated.",
+      "practiceAreas": []
+    },
+    {
+      "organization": "Office of U.S. Senator Tim Kaine",
+      "title": "Senate Office Internship (Spring 2027)",
+      "description": "Full- and part-time interns in Senator Kaine's Washington, D.C. office research legislative issues, attend committee hearings, give Capitol tours and support staff. Interns in his Virginia offices help with research, projects, events and constituent correspondence. Virginia residents and students at Virginia colleges get preference.",
+      "category": "congressional_internship",
+      "employerType": "legislature",
+      "city": "Washington",
+      "state": "DC",
+      "country": "US",
+      "workMode": "in_person",
+      "compensation": "not_published",
+      "compensationText": null,
+      "terms": ["spring", "summer", "fall", "winter"],
+      "commitment": "varies",
+      "eligibilityText": "The summer session is reserved for rising seniors in college due to the large number of applications we receive during that time of the year. The fall/winter and spring sessions are open to students at any point in their college careers.",
+      "classYears": [],
+      "undergradEligible": "yes",
+      "majorRequirements": null,
+      "experienceRequirements": null,
+      "deadlineKind": "not_published",
+      "deadline": null,
+      "deadlineText": null,
+      "cycle": "Spring 2027",
+      "recurrence": "recurring",
+      "availability": "accepting",
+      "applicationUrl": null,
+      "sourceUrl": "https://www.kaine.senate.gov/services/internships",
+      "evidenceExcerpt": "The fall/winter and spring sessions are open to students at any point in their college careers.",
+      "readOn": "2026-12-12",
+      "fetch": {
+        "httpStatus": 200,
+        "finalUrl": "https://www.kaine.senate.gov/services/internships",
+        "retrievedAt": "2026-12-13T05:21:05.157Z"
+      },
+      "reviewNote": "Page links applications for Spring 2027 internships in the D.C., Richmond and Fredericksburg offices, so the Spring 2027 cycle is accepting. No deadline is published.",
+      "practiceAreas": []
     }
   ],
   "skipped": [
@@ -1969,6 +2113,51 @@
       "organization": "National Archives and Records Administration",
       "url": "https://www.archives.gov/careers/internship-opportunities",
       "reason": "Archival rather than legal work, eligibility and location not stated (Summer 2027 applications open March 2027); not listed"
+    },
+    {
+      "organization": "Office of U.S. Senator Elizabeth Warren",
+      "url": "https://www.warren.senate.gov/services/internships/",
+      "reason": "Fall 2026 closed and the Spring 2027 deadline (October 29, 2026) has passed; no later cycle is stated."
+    },
+    {
+      "organization": "Office of U.S. Senator Amy Klobuchar",
+      "url": "https://www.klobuchar.senate.gov/public/index.cfm/internships",
+      "reason": "HTTP 404 (also /student-opportunities)."
+    },
+    {
+      "organization": "Office of U.S. Senator John Cornyn",
+      "url": "https://www.cornyn.senate.gov/services/internships/",
+      "reason": "HTTP 404 (also /internships/)."
+    },
+    {
+      "organization": "Office of U.S. Senator Ted Cruz",
+      "url": "https://www.cruz.senate.gov/services/internships",
+      "reason": "HTTP 404."
+    },
+    {
+      "organization": "Office of U.S. Senator Ron Wyden",
+      "url": "https://www.wyden.senate.gov/services/internships",
+      "reason": "HTTP 404."
+    },
+    {
+      "organization": "Office of U.S. Senator Lindsey Graham",
+      "url": "https://www.lgraham.senate.gov/public/index.cfm/internships",
+      "reason": "HTTP 403 to the project crawler."
+    },
+    {
+      "organization": "Executive Office for United States Attorneys",
+      "url": "https://www.justice.gov/usao/career-center/student-intern-opportunities",
+      "reason": "Page says no student intern opportunities exist beyond USAJOBS at this time."
+    },
+    {
+      "organization": "U.S. District Court for the Northern District of New York",
+      "url": "https://www.nynd.uscourts.gov/employment",
+      "reason": "Employment page lists only a judge's clerk and intern hiring instructions from 2023; no undergraduate program."
+    },
+    {
+      "organization": "U.S. District Court for the Eastern District of Louisiana",
+      "url": "https://www.laed.uscourts.gov/employment",
+      "reason": "Employment page lists no current intern posting."
     }
   ]
 }

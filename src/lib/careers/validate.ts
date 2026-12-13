@@ -101,6 +101,29 @@ function checkWording(c: CareerSeed, p: Report): void {
   if (BANNED.test(text)) p(`uses banned wording (${BANNED.exec(text)![0]})`);
 }
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Professional organizations: 1–4, each an https page that was read on a stated date. */
+function checkOrganizations(c: CareerSeed, p: Report): void {
+  const orgs = c.organizations;
+  if (!orgs) return;
+  if (orgs.length < 1 || orgs.length > 4) p("needs 1 to 4 professional organizations");
+  const urls = new Set<string>();
+  for (const o of orgs) {
+    const id = o.name || "(no name)";
+    if (!o.name.trim()) p("organization without a name");
+    if (!/^https:\/\/[^/\s]+\.[^/\s]+/.test(o.url)) p(`${id}: URL must be an https address`);
+    if (urls.has(o.url)) p(`${id}: duplicate organization URL`);
+    urls.add(o.url);
+    if (!o.focus.trim() || o.focus.length > 160) p(`${id}: focus must be 1–160 characters`);
+    if (BANNED.test(o.focus) || /\b(leading|premier)\b/i.test(o.focus))
+      p(`${id}: focus uses ranking wording`);
+    if (!DATE_ONLY.test(o.readOn) || Number.isNaN(Date.parse(o.readOn)))
+      p(`${id}: readOn must be a date (YYYY-MM-DD)`);
+    if (!o.pageTitle.trim()) p(`${id}: page title missing`);
+  }
+}
+
 function checkNames(c: CareerSeed, p: Report, names: Map<string, string>): void {
   for (const label of [c.title, ...(c.aliases ?? [])]) {
     const key = normalizeSearch(label);
@@ -132,6 +155,7 @@ export function validateCareerCatalog(
     checkPathwayConsistency(c, p);
     checkReferences(c, p, slugs, areaSlugs);
     checkWording(c, p);
+    checkOrganizations(c, p);
     checkNames(c, p, names);
   }
   return problems;

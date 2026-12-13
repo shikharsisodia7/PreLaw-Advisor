@@ -5,6 +5,24 @@ import type { CareerSeed } from "../types";
 export const BUSINESS_CAREERS: CareerSeed[] = [
   attorney({
     slug: "corporate-associate",
+    organizations: [
+      {
+        name: "Society for Corporate Governance",
+        url: "https://www.societycorpgov.org/home",
+        focus:
+          "Corporate secretaries, in-house lawyers and governance professionals at public and private companies.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - Society for Corporate Governance",
+      },
+      {
+        name: "International Bar Association (IBA)",
+        url: "https://www.ibanet.org/",
+        focus:
+          "Lawyers, bar associations and law societies worldwide, with committees by practice area.",
+        readOn: "2026-12-12",
+        pageTitle: "International Bar Association | IBA",
+      },
+    ],
     title: "Corporate associate",
     family: "business",
     aliases: [
@@ -61,6 +79,24 @@ export const BUSINESS_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "mergers-acquisitions-attorney",
+    organizations: [
+      {
+        name: "Association for Corporate Growth (ACG)",
+        url: "https://www.acg.org/",
+        focus:
+          "Dealmakers in middle-market mergers and acquisitions, including the lawyers who advise them.",
+        readOn: "2026-12-12",
+        pageTitle: "ACG Global | Association for Corporate Growth",
+      },
+      {
+        name: "International Bar Association (IBA)",
+        url: "https://www.ibanet.org/",
+        focus:
+          "Lawyers, bar associations and law societies worldwide, with committees by practice area.",
+        readOn: "2026-12-12",
+        pageTitle: "International Bar Association | IBA",
+      },
+    ],
     title: "Mergers and acquisitions attorney",
     family: "business",
     aliases: ["M&A lawyer", "M&A attorney", "Deal lawyer"],
@@ -105,6 +141,16 @@ export const BUSINESS_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "securities-attorney",
+    organizations: [
+      {
+        name: "Society for Corporate Governance",
+        url: "https://www.societycorpgov.org/home",
+        focus:
+          "Corporate secretaries, in-house lawyers and governance professionals at public and private companies.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - Society for Corporate Governance",
+      },
+    ],
     title: "Securities attorney",
     family: "business",
     aliases: ["Capital markets lawyer", "Securities lawyer", "Securities regulation attorney"],
@@ -144,6 +190,16 @@ export const BUSINESS_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "banking-finance-attorney",
+    organizations: [
+      {
+        name: "American College of Consumer Financial Services Lawyers",
+        url: "https://accfsl.org/",
+        focus:
+          "Lawyers, regulators and academics in consumer financial services law; membership is by election.",
+        readOn: "2026-12-12",
+        pageTitle: "American College of Consumer Financial Services Lawyers - ACCFSL",
+      },
+    ],
     title: "Banking and finance attorney",
     family: "business",
     aliases: ["Finance lawyer", "Banking lawyer", "Lending attorney"],
@@ -184,6 +240,24 @@ export const BUSINESS_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "venture-private-equity-counsel",
+    organizations: [
+      {
+        name: "National Venture Capital Association (NVCA)",
+        url: "https://nvca.org/",
+        focus:
+          "Venture capital firms and the lawyers and advisers who work with them; publishes model deal documents.",
+        readOn: "2026-12-12",
+        pageTitle: "National Venture Capital Association - NVCA",
+      },
+      {
+        name: "Association for Corporate Growth (ACG)",
+        url: "https://www.acg.org/",
+        focus:
+          "Dealmakers in middle-market mergers and acquisitions, including the lawyers who advise them.",
+        readOn: "2026-12-12",
+        pageTitle: "ACG Global | Association for Corporate Growth",
+      },
+    ],
     title: "Venture capital and private equity counsel",
     family: "business",
     aliases: [
@@ -232,6 +306,31 @@ export const BUSINESS_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "commercial-litigator",
+    organizations: [
+      {
+        name: "DRI",
+        url: "https://www.dri.org/",
+        focus:
+          "Civil defense lawyers and in-house counsel who defend businesses and individuals in litigation.",
+        readOn: "2026-12-12",
+        pageTitle: "DRI | Association of Lawyers Defending Business",
+      },
+      {
+        name: "Federation of Defense & Corporate Counsel (FDCC)",
+        url: "https://www.thefederation.org/",
+        focus: "Civil defense lawyers, insurance counsel and corporate counsel.",
+        readOn: "2026-12-12",
+        pageTitle: "Home",
+      },
+      {
+        name: "Federal Bar Association (FBA)",
+        url: "https://www.fedbar.org/",
+        focus:
+          "Lawyers and judges who practise in or before the federal courts and federal agencies.",
+        readOn: "2026-12-12",
+        pageTitle: "Federal Bar Association – Serving the Federal Legal Community",
+      },
+    ],
     title: "Commercial litigator",
     family: "business",
     aliases: ["Business litigator", "Commercial litigation attorney"],
@@ -318,6 +417,24 @@ export const BUSINESS_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "bankruptcy-restructuring-attorney",
+    organizations: [
+      {
+        name: "American Bankruptcy Institute (ABI)",
+        url: "https://www.abi.org/",
+        focus:
+          "Bankruptcy and insolvency professionals: lawyers, judges, accountants, lenders and turnaround advisers.",
+        readOn: "2026-12-12",
+        pageTitle: "American Bankruptcy Institute | ABI",
+      },
+      {
+        name: "Turnaround Management Association (TMA)",
+        url: "https://www.turnaround.org/",
+        focus:
+          "Restructuring professionals, including lawyers, advisers and lenders who work with distressed companies.",
+        readOn: "2026-12-12",
+        pageTitle: "Homepage - TMA",
+      },
+    ],
     title: "Bankruptcy and restructuring attorney",
     family: "business",
     aliases: [
@@ -363,6 +480,23 @@ export const BUSINESS_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "international-business-attorney",
+    organizations: [
+      {
+        name: "International Bar Association (IBA)",
+        url: "https://www.ibanet.org/",
+        focus:
+          "Lawyers, bar associations and law societies worldwide, with committees by practice area.",
+        readOn: "2026-12-12",
+        pageTitle: "International Bar Association | IBA",
+      },
+      {
+        name: "American Society of International Law (ASIL)",
+        url: "https://asil.org/",
+        focus: "Lawyers, scholars and students who work on international law.",
+        readOn: "2026-12-12",
+        pageTitle: "ASIL",
+      },
+    ],
     title: "International business attorney",
     family: "business",
     aliases: ["Cross-border transactions lawyer", "International transactions attorney"],
@@ -406,6 +540,24 @@ export const BUSINESS_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "in-house-counsel",
+    organizations: [
+      {
+        name: "Society for Corporate Governance",
+        url: "https://www.societycorpgov.org/home",
+        focus:
+          "Corporate secretaries, in-house lawyers and governance professionals at public and private companies.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - Society for Corporate Governance",
+      },
+      {
+        name: "CLOC (Corporate Legal Operations Consortium)",
+        url: "https://cloc.org/",
+        focus:
+          "Legal operations professionals who run the business side of legal departments and firms.",
+        readOn: "2026-12-12",
+        pageTitle: "The Leading Peer-Driven Community for Legal Operations",
+      },
+    ],
     title: "In-house counsel",
     family: "business",
     aliases: ["Corporate counsel", "General counsel", "Legal counsel"],
@@ -452,6 +604,23 @@ export const BUSINESS_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "tax-attorney",
+    organizations: [
+      {
+        name: "American College of Tax Counsel",
+        url: "https://www.actconline.org/",
+        focus: "Experienced tax lawyers; membership is by nomination.",
+        readOn: "2026-12-12",
+        pageTitle: "American College Of Tax Counsel",
+      },
+      {
+        name: "American College of Trust and Estate Counsel (ACTEC)",
+        url: "https://www.actec.org/",
+        focus:
+          "Experienced lawyers in wills, trusts, estate planning and related tax law; membership is by election.",
+        readOn: "2026-12-12",
+        pageTitle: "ACTEC | The American College of Trust and Estate Counsel",
+      },
+    ],
     title: "Tax attorney",
     family: "business",
     aliases: ["Tax lawyer", "Tax counsel"],

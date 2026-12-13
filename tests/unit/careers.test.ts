@@ -17,6 +17,7 @@ import {
 import { CAREER_SOURCES } from "@/lib/careers/sources";
 import type { CareerSeed } from "@/lib/careers/types";
 import { validateCareerCatalog } from "@/lib/careers/validate";
+import { sortedOrganizations } from "@/lib/careers/organizations";
 import { CAREER_SETTING_KEYS } from "@/lib/taxonomy/career-settings";
 import { PRACTICE_AREAS, resolveArea, validateCatalog } from "@/lib/taxonomy/practice-areas";
 
@@ -304,5 +305,61 @@ describe("labor figure formatting", () => {
         outlook_period: "2025–35",
       }),
     ).toBe("Average (3% to 4%), 2025–35");
+  });
+});
+
+describe("professional organizations per career", () => {
+  it("lists 1–4 read, dated organizations for most careers and passes validation", () => {
+    expect(validateCareerCatalog()).toEqual([]);
+    const withOrgs = LEGAL_CAREERS.filter((c) => c.organizations?.length);
+    expect(withOrgs.length).toBeGreaterThanOrEqual(75);
+    for (const c of withOrgs)
+      for (const o of c.organizations!) {
+        expect(o.url, `${c.slug} ${o.name}`).toMatch(/^https:\/\//);
+        expect(o.readOn, `${c.slug} ${o.name}`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(o.pageTitle.trim(), `${c.slug} ${o.name}`).not.toBe("");
+        expect(o.focus, `${c.slug} ${o.name}`).not.toMatch(
+          /\b(best|top|ranked|leading|premier)\b/i,
+        );
+      }
+    expect(findCareer("immigration-attorney")!.organizations!.map((o) => o.url)).toContain(
+      "https://www.aila.org/",
+    );
+  });
+
+  it("rejects organizations without a dated, https source or with ranking wording", () => {
+    const base = findCareer("paralegal")!;
+    const org = base.organizations![0]!;
+    const problems = validateCareerCatalog([
+      {
+        ...base,
+        organizations: [
+          { ...org, url: "http://insecure.example.org/" },
+          { ...org, url: "https://a.example.org/", readOn: "12/12/2026" },
+          { ...org, url: "https://b.example.org/", focus: "The best association for paralegals." },
+          { ...org, url: "https://c.example.org/", pageTitle: " " },
+          { ...org, url: "https://c.example.org/" },
+        ],
+      },
+    ]).join("\n");
+    expect(problems).toMatch(/1 to 4 professional organizations/);
+    expect(problems).toMatch(/https address/);
+    expect(problems).toMatch(/readOn must be a date/);
+    expect(problems).toMatch(/ranking wording/);
+    expect(problems).toMatch(/page title missing/);
+    expect(problems).toMatch(/duplicate organization URL/);
+    expect(validateCareerCatalog([{ ...base, organizations: [] }]).join()).toMatch(/1 to 4/);
+  });
+
+  it("orders organizations alphabetically, never by preference", () => {
+    const o = { url: "https://x.example.org/", focus: "x", readOn: "2026-12-12", pageTitle: "x" };
+    expect(
+      sortedOrganizations([
+        { ...o, name: "national Association" },
+        { ...o, name: "American Academy" },
+        { ...o, name: "Maritime Law Association" },
+      ]).map((x) => x.name),
+    ).toEqual(["American Academy", "Maritime Law Association", "national Association"]);
+    expect(sortedOrganizations(undefined)).toEqual([]);
   });
 });

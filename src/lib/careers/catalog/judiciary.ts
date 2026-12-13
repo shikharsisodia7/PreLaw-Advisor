@@ -11,6 +11,16 @@ import type { CareerSeed } from "../types";
 export const JUDICIARY_CAREERS: CareerSeed[] = [
   {
     slug: "judicial-law-clerk",
+    organizations: [
+      {
+        name: "Federal Bar Association (FBA)",
+        url: "https://www.fedbar.org/",
+        focus:
+          "Lawyers and judges who practise in or before the federal courts and federal agencies.",
+        readOn: "2026-12-12",
+        pageTitle: "Federal Bar Association – Serving the Federal Legal Community",
+      },
+    ],
     title: "Judicial law clerk",
     family: "judiciary",
     pathway: "jd",
@@ -70,6 +80,29 @@ export const JUDICIARY_CAREERS: CareerSeed[] = [
   },
   {
     slug: "judge",
+    organizations: [
+      {
+        name: "American Judges Association",
+        url: "https://www.amjudges.org/",
+        focus: "Judges at all levels, with education programs and the journal Court Review.",
+        readOn: "2026-12-12",
+        pageTitle: "American Judges Association",
+      },
+      {
+        name: "National Association of Women Judges (NAWJ)",
+        url: "https://www.nawj.org/",
+        focus: "Judges and affiliated legal professionals across state and federal courts.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - National Association of Women Judges",
+      },
+      {
+        name: "National Council of Juvenile and Family Court Judges (NCJFCJ)",
+        url: "https://www.ncjfcj.org/",
+        focus: "Judges and professionals in juvenile, family and domestic violence cases.",
+        readOn: "2026-12-12",
+        pageTitle: "The National Council of Juvenile and Family Court Judges",
+      },
+    ],
     title: "Judge",
     family: "judiciary",
     pathway: "jd_or_other",
@@ -117,6 +150,22 @@ export const JUDICIARY_CAREERS: CareerSeed[] = [
   },
   {
     slug: "administrative-law-judge",
+    organizations: [
+      {
+        name: "National Association of Administrative Law Judiciary (NAALJ)",
+        url: "https://www.naalj.org/",
+        focus: "Administrative law judges and hearing officers, mostly in state agencies.",
+        readOn: "2026-12-12",
+        pageTitle: "National Association of Administrative Law Judiciary - Home",
+      },
+      {
+        name: "Federal Administrative Law Judges Conference (FALJC)",
+        url: "https://www.faljc.org/",
+        focus: "Administrative law judges who hear cases for federal agencies.",
+        readOn: "2026-12-12",
+        pageTitle: "FALJC - Federal Administrative Law Judges Conference",
+      },
+    ],
     title: "Administrative law judge",
     family: "judiciary",
     pathway: "jd",
@@ -167,6 +216,15 @@ export const JUDICIARY_CAREERS: CareerSeed[] = [
   },
   {
     slug: "court-administrator",
+    organizations: [
+      {
+        name: "National Association for Court Management (NACM)",
+        url: "https://nacmnet.org/",
+        focus: "Court administrators, clerks and other court management professionals.",
+        readOn: "2026-12-12",
+        pageTitle: "National Association for Court Management – Strengthening Court Professionals",
+      },
+    ],
     title: "Court administrator",
     family: "judiciary",
     pathway: "jd_or_other",
@@ -217,6 +275,22 @@ export const JUDICIARY_CAREERS: CareerSeed[] = [
   },
   {
     slug: "court-clerk",
+    organizations: [
+      {
+        name: "National Association for Court Management (NACM)",
+        url: "https://nacmnet.org/",
+        focus: "Court administrators, clerks and other court management professionals.",
+        readOn: "2026-12-12",
+        pageTitle: "National Association for Court Management – Strengthening Court Professionals",
+      },
+      {
+        name: "International Institute of Municipal Clerks (IIMC)",
+        url: "https://www.iimc.com/",
+        focus: "Municipal clerks, whose work can include local court and records duties.",
+        readOn: "2026-12-12",
+        pageTitle: "IIMC - Official Website | Official Website",
+      },
+    ],
     title: "Court clerk",
     family: "judiciary",
     pathway: "non_jd",

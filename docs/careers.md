@@ -53,6 +53,27 @@ env -u DATABASE_URL npm run data:careers [-- --dry-run]
 - Replaces area links, sources and relationships (stored once with `career_id < related_career_id`).
 - Idempotent: a second run updates in place and changes no counts.
 
+## Professional organizations
+
+Each career may carry `organizations`: 1–4 professional associations whose members do that work
+(`CareerOrganization` in `src/lib/careers/types.ts`: name, https URL, a one-line `focus` in our
+own words, `readOn` date and the page title seen). Every URL was fetched with the project's crawler
+(`scripts/dev/check-urls.ts`, robots.txt respected) on 2026-12-12. `validateCareerCatalog()`
+rejects more than four, non-https or duplicate URLs, a missing page title, a `readOn` that is not
+a date, and ranking words in `focus`.
+
+Coverage: **79 of 84 careers** have entries (139 links to 87 distinct associations). No
+americanbar.org page is used, because the ABA answers the crawler with HTTP 403. The five
+careers without entries are antitrust attorney, agricultural and food attorney, construction
+attorney, election law attorney and dispute resolution case manager: their associations refused
+the crawler (403 or robots.txt) or no fitting association was found. Refused sites included ACC,
+NFPA, NALS, SCCE, HCCA, FDLI, ACREL, COPAA, CLINIC, NAAG, NACBA and the American Agricultural Law
+Association.
+
+`/careers/[slug]` shows them in the "Professional organizations" section as an alphabetical table
+(organization, who it serves, the date the site was read). A career with none keeps the general
+list of professional associations from the Resource Library.
+
 ## Pages
 
 | Route                    | What it shows                                                                                                                                                                                                                                                                                                                                                                    |

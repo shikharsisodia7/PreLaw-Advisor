@@ -5,6 +5,16 @@ import type { CareerSeed } from "../types";
 export const PERSONAL_CAREERS: CareerSeed[] = [
   attorney({
     slug: "family-law-attorney",
+    organizations: [
+      {
+        name: "Association of Family and Conciliation Courts (AFCC)",
+        url: "https://www.afccnet.org/",
+        focus:
+          "Family lawyers, judges, mediators and mental health professionals who work on family disputes.",
+        readOn: "2026-12-12",
+        pageTitle: "Association of Family and Conciliation Courts",
+      },
+    ],
     title: "Family law attorney",
     family: "personal",
     aliases: ["Divorce lawyer", "Family lawyer", "Domestic relations attorney", "Custody attorney"],
@@ -52,6 +62,24 @@ export const PERSONAL_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "estate-planning-attorney",
+    organizations: [
+      {
+        name: "American College of Trust and Estate Counsel (ACTEC)",
+        url: "https://www.actec.org/",
+        focus:
+          "Experienced lawyers in wills, trusts, estate planning and related tax law; membership is by election.",
+        readOn: "2026-12-12",
+        pageTitle: "ACTEC | The American College of Trust and Estate Counsel",
+      },
+      {
+        name: "National Academy of Elder Law Attorneys (NAELA)",
+        url: "https://www.naela.org/",
+        focus:
+          "Attorneys who serve older adults and people with disabilities, including long-term care and planning.",
+        readOn: "2026-12-12",
+        pageTitle: "National Academy of Elder Law Attorneys Home NAELA",
+      },
+    ],
     title: "Estate planning attorney",
     family: "personal",
     aliases: ["Trusts and estates lawyer", "Wills attorney", "Probate attorney", "Estate lawyer"],
@@ -102,6 +130,16 @@ export const PERSONAL_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "elder-law-attorney",
+    organizations: [
+      {
+        name: "National Academy of Elder Law Attorneys (NAELA)",
+        url: "https://www.naela.org/",
+        focus:
+          "Attorneys who serve older adults and people with disabilities, including long-term care and planning.",
+        readOn: "2026-12-12",
+        pageTitle: "National Academy of Elder Law Attorneys Home NAELA",
+      },
+    ],
     title: "Elder law attorney",
     family: "personal",
     aliases: ["Elder lawyer", "Aging law attorney", "Senior law attorney"],
@@ -153,6 +191,16 @@ export const PERSONAL_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "personal-injury-attorney",
+    organizations: [
+      {
+        name: "American Association for Justice (AAJ)",
+        url: "https://www.justice.org/",
+        focus:
+          "Trial lawyers who represent people injured or harmed, mostly plaintiffs in civil cases.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | AAJ",
+      },
+    ],
     title: "Personal injury attorney",
     family: "personal",
     aliases: ["PI lawyer", "Injury lawyer", "Plaintiff's attorney", "Tort lawyer"],
@@ -185,6 +233,16 @@ export const PERSONAL_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "consumer-protection-attorney",
+    organizations: [
+      {
+        name: "National Association of Consumer Advocates (NACA)",
+        url: "https://www.consumeradvocates.org/",
+        focus:
+          "Attorneys and advocates who represent consumers in cases about unfair business practices.",
+        readOn: "2026-12-12",
+        pageTitle: "National Association of Consumer Advocates",
+      },
+    ],
     title: "Consumer protection attorney",
     family: "personal",
     aliases: ["Consumer lawyer", "Consumer rights attorney", "Consumer advocate attorney"],
@@ -237,6 +295,16 @@ export const PERSONAL_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "housing-attorney",
+    organizations: [
+      {
+        name: "National Legal Aid & Defender Association (NLADA)",
+        url: "https://www.nlada.org/",
+        focus:
+          "Civil legal aid programs and public defense providers and the lawyers who work in them.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | National Legal Aid & Defender Association",
+      },
+    ],
     title: "Housing attorney",
     family: "personal",
     aliases: [
@@ -283,6 +351,30 @@ export const PERSONAL_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "education-law-attorney",
+    organizations: [
+      {
+        name: "Education Law Association",
+        url: "https://www.educationlaw.org/",
+        focus: "Lawyers, educators and scholars who work on law affecting schools and colleges.",
+        readOn: "2026-12-12",
+        pageTitle: "Home | Education Law Association",
+      },
+      {
+        name: "National School Boards Association (NSBA)",
+        url: "https://www.nsba.org/home",
+        focus:
+          "School boards; its Council of School Attorneys serves lawyers who represent school districts.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - National School Boards Association",
+      },
+      {
+        name: "National Association of College and University Attorneys (NACUA)",
+        url: "https://www.nacua.org/",
+        focus: "Lawyers who represent colleges and universities.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - National Association of College and University Attorneys",
+      },
+    ],
     title: "Education law attorney",
     family: "personal",
     aliases: ["School law attorney", "Special education attorney", "Higher education counsel"],
@@ -334,6 +426,23 @@ export const PERSONAL_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "employment-labor-attorney",
+    organizations: [
+      {
+        name: "National Employment Lawyers Association (NELA)",
+        url: "https://www.nela.org/",
+        focus: "Lawyers who represent workers in employment, labor and civil rights disputes.",
+        readOn: "2026-12-12",
+        pageTitle: "Home - NELA",
+      },
+      {
+        name: "Labor and Employment Relations Association (LERA)",
+        url: "https://www.leraweb.org/",
+        focus:
+          "Practitioners and scholars in labor and employment relations, including lawyers on both sides.",
+        readOn: "2026-12-12",
+        pageTitle: "Home",
+      },
+    ],
     title: "Employment and labor attorney",
     family: "personal",
     aliases: [
@@ -390,6 +499,16 @@ export const PERSONAL_CAREERS: CareerSeed[] = [
   }),
   attorney({
     slug: "disability-rights-attorney",
+    organizations: [
+      {
+        name: "National Disability Rights Network (NDRN)",
+        url: "https://www.ndrn.org/",
+        focus:
+          "The federally mandated protection and advocacy agencies that represent people with disabilities.",
+        readOn: "2026-12-12",
+        pageTitle: "National Disability Rights Network - P&A - CAP | NDRN",
+      },
+    ],
     title: "Disability rights attorney",
     family: "personal",
     aliases: ["Disability lawyer", "Disability rights advocate", "Accessibility attorney"],

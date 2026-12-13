@@ -294,6 +294,31 @@ describe("curated files", () => {
     }
     expect(curatedDuplicates(all)).toEqual([]);
   });
+
+  it("the civil-rights file holds civil and human rights listings with attributable review notes", () => {
+    const raw = JSON.parse(
+      readFileSync(
+        path.join(process.cwd(), "src/ingest/opportunities/curated/2026-12-civil-rights.json"),
+        "utf8",
+      ),
+    );
+    const { ok, problems } = curatedProblems(raw);
+    expect(problems).toEqual([]);
+    expect(ok!.batch).toBe("2026-12-civil-rights");
+    expect(ok!.listings.length).toBeGreaterThanOrEqual(10);
+    for (const l of ok!.listings) {
+      expect(["civil_rights", "human_rights", "public_interest"], l.title).toContain(l.category);
+      expect(
+        l.reviewNote.startsWith("[Claude (AI assistant) - delegated review for the site owner]"),
+      ).toBe(true);
+      // Pay is recorded only in the page's words.
+      if (l.compensation === "paid" || l.compensation === "stipend")
+        expect(l.compensationText, l.title).toBeTruthy();
+    }
+    // Every organization looked at but not used is recorded with a reason.
+    expect(ok!.skipped.length).toBeGreaterThan(0);
+    for (const s of ok!.skipped) expect(s.reason.length, s.organization).toBeGreaterThan(10);
+  });
 });
 
 describe("application tracking", () => {

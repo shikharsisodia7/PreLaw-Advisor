@@ -46,17 +46,25 @@ The link check writes every result to `library_resource_checks`, an append-only 
 cannot read, and keeps the latest result on the resource. A link that moved or broke is flagged for
 review on `/admin/resources` and is left out of "related resources" until someone fixes it.
 
-## Coverage (2026-12-12)
+## Coverage (2026-12-13)
 
-The catalog holds 188 resources: 164 verified and 24 not machine-verified. In the first full link
-check, 165 links opened, 23 were blocked, and 0 had moved or broken.
+The catalog (seed version `2026-12-12.2`) holds 212 resources: 188 verified and 24 not
+machine-verified. In the link check of 2026-12-13 on the working database, 189 links opened,
+23 were blocked (americanbar.org and other 403s, studentaid.gov and napla.org by robots.txt),
+and 0 had moved or broken.
 
-The thin topics are:
+The topics that were thin now have, counting resources filed primarily under the topic:
 
-- **Interviews:** one resource.
-- **Transfer:** none filed primarily under transfer. The topic is covered through CAS, ABA 509
-  and ABA standards pages.
-- **Fee waivers:** 3 resources.
-- **Scholarships:** 7 resources.
+| Topic        | Before                     | Now | Added from                                                                                                                                    |
+| ------------ | -------------------------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interviews   | 1                          | 7   | Duke pre-law advising; Harvard, University of Chicago, Northwestern, NYU (waitlist) and Wisconsin law schools' own interview pages            |
+| Transfer     | 0 (3 in other sections)    | 7   | Harvard, NYU, Berkeley, UCLA, Duke, University of Chicago and Vanderbilt law schools' transfer pages                                          |
+| Fee waivers  | 2 (3 counting other cards) | 9   | GW, Hunter College and UMass Amherst pre-law pages; UCLA, University of Chicago, Georgetown and KU law schools' own fee waiver policies       |
+| Scholarships | 2 (7 counting other cards) | 6   | Berkeley Law and Yale Law outside-scholarship pages, the NAPABA Law Foundation, and the FTC's guide to scholarship scams (also financial aid) |
 
-Add to them only from official pages.
+Every new page was read with the project's crawler (`scripts/dev/check-urls.ts`, robots.txt
+respected) on 2026-12-12, and every description is new writing. Pages that refused the crawler
+(for example the University of Michigan Law School, Villanova, the University of Hawaiʻi and
+CareerOneStop) were left out rather than listed unverified.
+
+Add to these topics only from official pages.

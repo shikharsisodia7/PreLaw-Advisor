@@ -90,6 +90,23 @@ describe("Resource Library loader", () => {
     expect(second).toMatchObject({ inserted: 0, updated: 0, unchanged: RESOURCE_SEED.length });
   });
 
+  it("stores at least six resources on each formerly thin topic, and a re-run leaves them alone", async () => {
+    await load();
+    const rows = (
+      await getDb().execute<{ topic: string; n: number }>(sql`
+        select c.topic, count(*)::int as n
+        from library_resources r, unnest(r.categories) as c(topic)
+        where c.topic in ('interviews', 'transfer_admissions', 'fee_waivers', 'scholarships')
+          and r.categories[1] = c.topic
+        group by c.topic`)
+    ).rows;
+    const byTopic = Object.fromEntries(rows.map((r) => [r.topic, r.n]));
+    for (const t of ["interviews", "transfer_admissions", "fee_waivers", "scholarships"])
+      expect(byTopic[t] ?? 0, t).toBeGreaterThanOrEqual(6);
+    const again = await load();
+    expect(again).toMatchObject({ inserted: 0, updated: 0, unchanged: RESOURCE_SEED.length });
+  });
+
   it("keeps rows that leave the seed and never un-retires a resource", async () => {
     await getDb()
       .insert(libraryResources)

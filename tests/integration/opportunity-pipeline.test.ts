@@ -298,6 +298,93 @@ async function insertListing(over: Partial<typeof legalOpportunities.$inferInser
   return row!;
 }
 
+describe("committed civil-rights curated file", () => {
+  it("loads as verified, unpublished listings and a second load changes nothing", async () => {
+    const file = path.join(
+      process.cwd(),
+      "src/ingest/opportunities/curated/2026-12-civil-rights.json",
+    );
+    const data = JSON.parse(await fs.readFile(file, "utf8")) as {
+      listings: {
+        organization: string;
+        title: string;
+        sourceUrl: string;
+        evidenceExcerpt: string;
+      }[];
+    };
+    // Serve each official page as the excerpts the reviewer recorded, so no network is used.
+    const pages: Record<string, string> = {};
+    for (const l of data.listings)
+      pages[l.sourceUrl] = `${pages[l.sourceUrl] ?? ""} ${l.evidenceExcerpt}`;
+    const fetcher = fakeFetcher(pages);
+    // The day the pages were read, so a deadline in the file is never "passed" for this test.
+    const readDay = "2026-12-12";
+    const first = await loadCurated(getDb(), {
+      paths: [file],
+      publish: false,
+      actorId: null,
+      today: readDay,
+      fetcher,
+    });
+    expect(first).toMatchObject({ invalidFiles: 0, listings: data.listings.length, published: 0 });
+    expect(first.created + first.alreadyPresent).toBe(data.listings.length);
+    expect(first.sentToReview).toBe(0);
+
+    const rows = await getDb()
+      .select({
+        title: legalOpportunities.title,
+        organization: legalOpportunities.organization,
+        verificationStatus: legalOpportunities.verificationStatus,
+        publicationStatus: legalOpportunities.publicationStatus,
+      })
+      .from(legalOpportunities)
+      .where(
+        inArray(
+          legalOpportunities.organization,
+          data.listings.map((l) => l.organization),
+        ),
+      );
+    for (const l of data.listings) {
+      const r = rows.find((x) => x.title === l.title && x.organization === l.organization);
+      expect(r, l.title).toBeDefined();
+      expect(r!.verificationStatus).toBe("verified");
+      expect(r!.publicationStatus).not.toBe("published");
+    }
+
+    const before = await counts();
+    const again = await loadCurated(getDb(), {
+      paths: [file],
+      publish: false,
+      actorId: null,
+      today: readDay,
+      fetcher,
+    });
+    expect(again).toMatchObject({
+      sourcesAdded: 0,
+      created: 0,
+      published: 0,
+      sentToReview: 0,
+      alreadyPresent: data.listings.length,
+    });
+    expect(await counts()).toEqual(before);
+  });
+});
+
+async function counts() {
+  const q = async (t: string) =>
+    (
+      (await getDb().execute<{ n: number }>(sql.raw(`select count(*)::int as n from ${t}`)))
+        .rows[0] as { n: number }
+    ).n;
+  return {
+    listings: await q("legal_opportunities"),
+    sources: await q("opportunity_sources"),
+    candidates: await q("opportunity_candidates"),
+    actions: await q("opportunity_review_actions"),
+    verifications: await q("opportunity_verifications"),
+  };
+}
+
 describe("listing status: SQL and TypeScript agree", () => {
   it("matches listingStatus for every combination that matters", async () => {
     const stale = new Date(Date.now() - 90 * 86_400_000);
