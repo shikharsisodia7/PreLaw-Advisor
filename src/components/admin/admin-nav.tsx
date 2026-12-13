@@ -10,8 +10,8 @@ export type AdminGroup = { key: string; label: string; links: AdminLink[] };
 
 /**
  * The console's sections, grouped the way an administrator works: review incoming changes, check
- * data health, run the pipeline, review Experience Finder listings, manage advisor roles, and
- * read the audit history. The first link of a group is where its tab leads.
+ * data health, run the pipeline, review Experience Finder listings, manage user and advisor
+ * roles, and read the audit and revision history. The first link of a group is where its tab leads.
  */
 export const ADMIN_GROUPS: AdminGroup[] = [
   {
@@ -34,6 +34,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     links: [
       { href: "/admin/health", label: "Coverage" },
       { href: "/admin/unresolved", label: "Unresolved" },
+      { href: "/admin/problems", label: "Problems" },
       { href: "/admin/crawl", label: "Crawl health" },
     ],
   },
@@ -64,8 +65,22 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     label: "Resource Library",
     links: [{ href: "/admin/resources", label: "Resources & links" }],
   },
-  { key: "advisors", label: "Advisors", links: [{ href: "/admin/advisors", label: "Advisors" }] },
-  { key: "audit", label: "Audit log", links: [{ href: "/admin/audit", label: "Audit log" }] },
+  {
+    key: "people",
+    label: "Users",
+    links: [
+      { href: "/admin/users", label: "Users and roles" },
+      { href: "/admin/advisors", label: "Advisors" },
+    ],
+  },
+  {
+    key: "audit",
+    label: "Audit log",
+    links: [
+      { href: "/admin/audit", label: "Audit log" },
+      { href: "/admin/revisions", label: "Revision history" },
+    ],
+  },
 ];
 
 function active(pathname: string, l: AdminLink) {

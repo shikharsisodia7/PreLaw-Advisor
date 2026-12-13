@@ -50,6 +50,11 @@ describe("admin console role checks", () => {
     expect(pages.length).toBeGreaterThan(15);
   });
 
+  it("covers the problems, revisions, users and unresolved pages", () => {
+    for (const route of ["problems", "revisions", "users", "unresolved"])
+      expect(pages).toContain(path.join("src/app/admin", route, "page.tsx"));
+  });
+
   it("keeps no static page beside the school-slug segment, so no slug can be shadowed", () => {
     // /admin/health/[slug] takes any school slug; a static sibling such as "unresolved" would
     // win over a school with that slug and hide its page.
@@ -86,6 +91,9 @@ describe("admin console role checks", () => {
   });
 
   const routes = walk("src/app/api/admin", /^route\.ts$/);
+  it("covers the export route", () => {
+    expect(routes).toContain(path.join("src/app/api/admin/export/[dataset]", "route.ts"));
+  });
   it.each(routes)("%s checks the admin role in every handler", (file) => {
     const handlers = exportedFunctions(read(file));
     expect(handlers.size).toBeGreaterThan(0);

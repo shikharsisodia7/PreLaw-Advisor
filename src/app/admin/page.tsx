@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable, Td, TdNum, Th } from "@/components/ui/table";
 import { WorkspaceSection } from "@/components/workspace/page-header";
 import { AdminHeader } from "@/components/admin/admin-ui";
+import { problemCounts } from "@/server/admin-problems";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +54,7 @@ function Bar({ value, label }: Readonly<{ value: number; label: string }>) {
 export default async function AdminOverview() {
   await requireAdminPage("/admin");
   const db = getDb();
-  const [coverage, counts, runs, freshness, problems] = await Promise.all([
+  const [coverage, counts, runs, freshness, blocked, problems] = await Promise.all([
     buildCoverageReport(db),
     db.execute<{
       pending: number;
@@ -91,30 +92,15 @@ export default async function AdminOverview() {
         max(started_at)::text as last_any,
         (array_agg(status order by started_at desc))[1]::text as last_status
       from ingestion_runs group by job order by job`),
-    db.execute<{ kind: string; n: number }>(sql`
-      with latest_links as (
-        select id from ingestion_runs where job = 'verify' and params->'argv' ? 'links'
-        order by started_at desc limit 1
-      ), latest as (
-        select distinct on (job) id from ingestion_runs order by job, started_at desc
-      )
-      select 'broken_links' as kind, count(*)::int as n from ingestion_errors
-        where code = 'broken_source_link' and run_id in (select id from latest_links)
-      union all
-      select 'blocked_links', count(*)::int from ingestion_errors
-        where code in ('source_link_blocked','source_link_unreachable') and run_id in (select id from latest_links)
-      union all
-      select 'parse_failures', count(*)::int from ingestion_errors
-        where stage = 'parse' and resolved_at is null and run_id in (select id from latest)
-      union all
-      select 'schema_changed', count(*)::int from ingestion_errors
-        where code = 'schema_changed' and resolved_at is null and run_id in (select id from latest)
-      union all
-      select 'crawl_blocked', count(distinct law_school_id)::int from crawl_targets
-        where consecutive_failures > 0`),
+    db.execute<{ blocked_links: number }>(sql`
+      select count(*)::int as blocked_links from ingestion_errors
+      where code in ('source_link_blocked','source_link_unreachable')
+        and run_id = (select id from ingestion_runs where job = 'verify' and params->'argv' ? 'links'
+          order by started_at desc limit 1)`),
+    problemCounts(db),
   ]);
   const c = counts.rows[0]!;
-  const p = Object.fromEntries(problems.rows.map((r) => [r.kind, r.n]));
+  const blockedLinks = blocked.rows[0]?.blocked_links ?? 0;
   const hasRuns = freshness.rows.length > 0;
   return (
     <div className="space-y-10">
@@ -163,13 +149,34 @@ export default async function AdminOverview() {
         />
         <StatTile
           label="Broken source links"
-          value={p.broken_links ?? 0}
-          sub={`${p.blocked_links ?? 0} could not be checked`}
+          value={
+            <Link
+              href="/admin/problems?kind=broken_link"
+              className="hover:text-primary hover:underline"
+            >
+              {problems.broken_link}
+            </Link>
+          }
+          sub={`${blockedLinks} could not be checked`}
         />
         <StatTile
           label="Parser failures"
-          value={p.parse_failures ?? 0}
-          sub={`${p.schema_changed ?? 0} ABA schema changes`}
+          value={
+            <Link
+              href="/admin/problems?kind=parser_failure"
+              className="hover:text-primary hover:underline"
+            >
+              {problems.parser_failure}
+            </Link>
+          }
+          sub={
+            <Link
+              href="/admin/problems?kind=schema_change"
+              className="hover:text-primary underline"
+            >
+              {problems.schema_change} ABA schema changes
+            </Link>
+          }
         />
         <StatTile label="Stale schools" value={c.stale} sub="from latest verify run" />
       </div>
