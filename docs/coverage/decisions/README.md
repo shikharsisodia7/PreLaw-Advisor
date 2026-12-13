@@ -86,6 +86,64 @@ Deadline states after the pass:
 
 **Requirements:** recommendations 24, essays 13, test policy 5, requirements 4. Most pages that were read mention letters or statements but give no count or requirement, for example "letters of recommendation may be sent ..." or "Who should write my letters?". Those were left unrecorded instead of guessed.
 
+## 2026-12-13-contacts-review.json
+
+**Reviewer:** Claude (AI assistant) - delegated review for the site owner.
+
+**What was done:** the admissions job's contacts stage (`npm run data:admissions -- --contacts-only`) read each school's own admissions and financial aid pages, with robots.txt respected. It proposed an admissions email and a financial aid page for review. Nothing was published by the crawler. Each proposal was then checked against the stored page:
+
+- An email was approved only when the page gives it as the law school's admissions address.
+- An aid page was approved only when it is the law school's own financial aid page.
+
+Each approval note gives the page and the words read. Each rejection note gives the ground.
+
+### Decisions
+
+| Field | Approved | Rejected |
+| --- | ---: | ---: |
+| `law_schools.admissions_email` | 133 | 15 |
+| `law_schools.financial_aid_url` | 117 | 23 |
+| **Total** | **250** | **38** |
+
+Grounds for rejection:
+
+- **Emails:**
+  - a university-wide, undergraduate or readmission address (Drake, Golden Gate, High Point, McGeorge, NCCU, NKU, Regent, Thurgood Marshall, Ohio Northern)
+  - a named person's address (Campbell, Mississippi College, UMKC)
+  - the registrar (William & Mary)
+  - the LL.M./S.J.D. contact (Tulane)
+  - an address the page hides with ROT13 (Charleston)
+- **Aid pages:**
+  - the university's aid office, which does not name the law school (17)
+  - another program's aid page: J.S.D., international applicants, public policy (3)
+  - a summer-only aid page (Suffolk)
+  - a forms list (Seattle)
+  - the admissions index (New Mexico)
+
+### Coverage on the working clone (198 schools)
+
+| Field | Before | After |
+| --- | ---: | ---: |
+| Admissions email | 0 (0%) | 133 (67.2%) |
+| Financial aid page | 0 (0%) | 117 (59.1%) |
+
+95 schools have both, and 43 have neither. The admissions email column is new (migration `0038_admissions_contact`). Contacts are not a coverage dimension, so `COVERAGE.md` does not change.
+
+### Still unresolved, and why
+
+- **The homepage refused the crawler (20).**
+  - HTTP 403: American, Baylor, Buffalo, Denver, Faulkner, Gonzaga, Michigan, North Carolina, Southern, Stetson, UC Davis, Vermont, Virginia, Washington University, West Virginia.
+  - HTTP 404: Texas A&M.
+  - robots.txt refusals: Cleveland State, Creighton, Thurgood Marshall's law section, Washburn.
+  - Appalachian and Utah were read on the first run, and their values are approved. Their robots.txt (fetched again on 2026-12-13) allows the pages read. A later run got HTTP 406 for Appalachian's robots.txt, and the fetcher treats that as a refusal.
+  - None of these refusals was bypassed.
+- **No address on the pages read.** Many schools hide their addresses behind Cloudflare email protection, use a contact form, or list only staff members' own addresses. The parser does not decode hidden addresses, and it refuses personal ones.
+- **Rejected proposals (38)** leave the field empty. Where a page also gave the office's own address and it was not proposed (UMKC gives `law@umkc.edu`), a later run or a manual entry can fill it.
+
+### Replaying this file
+
+Deploy migration `0038_admissions_contact` and the contacts code first. Then follow the steps below with this file in place of the 2026-12-12 one. For `law_schools` contacts, the re-read checks that the address is still on the page, or that the aid page still reads as a financial aid page. A changed page is skipped, not overwritten. Against the clone, `--dry-run --no-refetch` reports `already_published` 250 and `nothing_pending` 38.
+
 ## Replaying against production
 
 Run every command from the repository root. Do a dry run first, read the tally, then run for real.
