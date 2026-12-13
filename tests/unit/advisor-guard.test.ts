@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advisorPrompt, neutralize, reviewAnswer } from "@/lib/advisor/guard";
+import { advisorPrompt, citedIds, neutralize, reviewAnswer } from "@/lib/advisor/guard";
 
 const ids = ["R1", "R2"];
 
@@ -65,6 +65,12 @@ describe("advisor answer review", () => {
   it("rejects citations to records that were not supplied", () => {
     const r = reviewAnswer("Tuition is $70,000 [R7].", ids);
     expect(r).toEqual({ ok: false, reasons: ["cites records that do not exist (R7)"] });
+  });
+
+  it("reads ids inside grouped citations", () => {
+    expect(citedIds("See [R1, R2] and [R3,R4] but not [X1].")).toEqual(["R1", "R2", "R3", "R4"]);
+    const r = reviewAnswer("Tuition and bar passage [R1, R9].", ids);
+    expect(r).toEqual({ ok: false, reasons: ["cites records that do not exist (R9)"] });
   });
 
   it("rejects an answer that repeats its instructions", () => {

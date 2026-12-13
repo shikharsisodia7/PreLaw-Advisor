@@ -1,5 +1,6 @@
 "use client";
 
+import { CITATION } from "@/lib/advisor/guard";
 import { Fragment, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import { askAdvisor, type AdvisorAnswer } from "@/server/actions/advisor";
@@ -45,13 +46,13 @@ function withCitations(
 ) {
   const byId = new Map(records.map((r) => [r.id, r]));
   const out: ReactNode[] = [];
-  const re = /\[(R\d+(?:\s*,\s*R\d+)*)\]/g;
+  const re = new RegExp(CITATION.source, "g");
   let last = 0;
   let m: RegExpExecArray | null;
   let k = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
-    const ids = m[1]!.split(/\s*,\s*/);
+    const ids = m[1]!.split(/,[ \t]*/);
     out.push(
       <span key={`c${k++}`} className="whitespace-nowrap">
         {ids.map((id, i) => {

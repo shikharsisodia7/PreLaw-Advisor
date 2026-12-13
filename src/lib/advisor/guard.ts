@@ -74,6 +74,17 @@ const claims = (text: string, patterns: RegExp[]) =>
 /** Signs the model is echoing its instructions. */
 const LEAK = [/rules you must follow/i, /use only the numbered records provided/i];
 
+/**
+ * A citation: one record id or a comma-separated group, e.g. [R1] or [R1, R2]. Written without
+ * nested optional whitespace so matching stays linear on long answers.
+ */
+export const CITATION = /\[(R\d+(?:,[ \t]*R\d+)*)\]/g;
+
+/** Every record id cited in an answer, including ids inside grouped citations. */
+export function citedIds(answer: string): string[] {
+  return [...answer.matchAll(CITATION)].flatMap((m) => (m[1] ?? "").split(/,[ \t]*/));
+}
+
 export type AnswerReview = { ok: true } | { ok: false; reasons: string[] };
 
 /**
@@ -86,7 +97,7 @@ export function reviewAnswer(answer: string, recordIds: readonly string[]): Answ
   if (claims(answer, VERDICT)) reasons.push("names a best school");
   if (LEAK.some((r) => r.test(answer))) reasons.push("repeats its instructions");
   const known = new Set(recordIds);
-  const cited = [...answer.matchAll(/\[(R\d+)\]/g)].map((m) => m[1] ?? "");
+  const cited = citedIds(answer);
   const unknown = [...new Set(cited.filter((id) => !known.has(id)))];
   if (unknown.length) reasons.push(`cites records that do not exist (${unknown.join(", ")})`);
   return reasons.length ? { ok: false, reasons } : { ok: true };
