@@ -138,5 +138,35 @@
     "file": "src/lib/search-parse.ts",
     "source": "\\b(?:accept(?:s|ing)?\\s+(?:the\\s+)?jd[- ]?next|jd[- ]?next(?:\\s+accepted)?)\\b",
     "flags": ""
+  },
+  {
+    "file": "src/ingest/admissions/contacts.ts",
+    "source": "(admissions?\\s+(office|team|staff|contact|e-?mail|inquir\\w*|questions?)|office\\s+of\\s+(j\\.?d\\.?\\s+)?admissions?|contact\\s+(the\\s+|our\\s+)?(office\\s+of\\s+)?(j\\.?d\\.?\\s+)?admissions?|e-?mail\\s+(the\\s+|our\\s+)?(j\\.?d\\.?\\s+)?admissions?|admissions?\\s*(e-?mail\\s*)?:)",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/admissions/contacts.ts",
+    "source": "(llm|grad|msl|mjur|jsd|sjd|finaid|financial|registrar|career|alumni|library|records|bursar|housing|marketing|giving|development|webmaster|academic|affairs|transcript|tuition)|(?:^|[._+-])(aid|dean|cso|ocs|it|help|web|news|events?|exams?|support|personnel|budget)(?:$|[._+-])",
+    "flags": ""
+  },
+  {
+    "file": "src/ingest/admissions/contacts.ts",
+    "source": "\\b(ll\\.?\\s?m\\.?|master'?s|graduate programs?|undergraduate|financial aid|registrar|career|alumni|library|bursar|student accounts|web ?master)\\b",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/admissions/contacts.ts",
+    "source": "\\b(ll\\.?\\s?m\\.?|s\\.?j\\.?d\\.?|j\\.?s\\.?d\\.?|mba|non-j\\.?d\\.?|undergraduate admissions?|graduate (?:&|and) international programs|high school|first-year students?|readmission|juris master|master of)\\b",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/admissions/contacts.ts",
+    "source": "(financial\\s+aid|tuition\\s*(?:&|and|,)\\s*(?:financial\\s+)?aid|scholarships?\\s*(?:&|and|,)\\s*(?:financial\\s+)?aid|aid\\s*(?:&|and)\\s*scholarships?|cost\\s*(?:&|and)\\s*(?:financial\\s+)?aid|financing\\s+(?:your|a)\\s+(?:legal\\s+|law\\s+)?education)",
+    "flags": "i"
+  },
+  {
+    "file": "src/ingest/admissions/contacts.ts",
+    "source": "(undergrad|ll\\.?m|master|graduate[-\\s]programs?|\\.(?:pdf|docx?)\\b|mailto:|news|event|calendar|alumni|giving|donat|loan[-\\s]repayment|lrap|veteran|staff|faculty|employment|job)",
+    "flags": "i"
   }
 ]

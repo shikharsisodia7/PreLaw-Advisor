@@ -9,6 +9,7 @@ import before from "../fixtures/regex-before.json";
 import { envAssignment } from "../../scripts/lib/load-env";
 import { replaceSeparators, pageAddresses } from "@/ingest/aba/locate";
 import { phoneLineParts, reportTitle, websiteIn } from "@/ingest/aba/parseIdentity";
+import { AID_PAIR, emailsInText } from "@/ingest/admissions/contacts";
 import { REQUIRED_LETTERS, STATEMENT_PAGES } from "@/ingest/admissions/extract";
 import { withoutComment } from "@/ingest/http";
 import { withoutNameNotes } from "@/ingest/jobs/schools";
@@ -22,17 +23,20 @@ import {
   textAfterLabel,
   trimEdgePunctuation,
 } from "@/ingest/programs/extract";
+import { unitDurations } from "@/ingest/bar/requirements-extract";
 import { collapseLineBreaks } from "@/ingest/scholarships/page-text";
 import {
   delimitedSpans,
   findAnchors,
   replaceSpans,
   replaceTags,
+  splitSpaced,
   stripTrailingParenGroup,
   trimChars,
   trimTrailing,
   yearGroup,
 } from "@/lib/linear-text";
+import { withoutPageNote } from "@/server/review-replay";
 
 export type Case = {
   id: string;
@@ -387,6 +391,118 @@ export const CASES: Case[] = [
     scope: "line",
     tokens: [...SPACE, "KEY", "_a1", "1", "=", "value", "#", "x"],
     compare: (old, s) => ({ old: groups(old.exec(s))?.slice(1) ?? null, new: envAssignment(s) }),
+  },
+  {
+    id: "unitDurations",
+    scope: "line",
+    tokens: [...SPACE, "3", "36", "0", "month", "Months", "YEAR", "years", "s", "/", "x", "y"],
+    compare: (old, s) => ({
+      old: [...s.matchAll(old)].map((m) => Number(m[1]) * (/^y/i.test(m[2]!) ? 12 : 1)),
+      new: unitDurations(s),
+    }),
+  },
+  {
+    id: "emailInText",
+    scope: "line",
+    tokens: [
+      ...SPACE,
+      "@",
+      ".",
+      "..",
+      "-",
+      "_",
+      "'",
+      "%",
+      "+",
+      "a",
+      "Law",
+      "admissions",
+      "1",
+      "edu",
+      "COM",
+      "e",
+      "x1",
+      ",",
+      "<",
+      "ſ",
+      "K",
+      "a@b",
+      "@law",
+      ".edu",
+      ".c",
+      "x@y.co",
+      "Admissions@Law.Example.EDU",
+    ],
+    compare: (old, s) => ({
+      old: [...s.matchAll(old)].map((m) => [m.index, m[0]]),
+      new: emailsInText(s).map((m) => [m.index, m.text]),
+    }),
+  },
+  {
+    id: "trailingPunctuation",
+    scope: "line",
+    tokens: [...SPACE, ".", ",", ";", ":", "a@b.edu", "x"],
+    compare: (old, s) => ({ old: replaced(old, s, ""), new: trimTrailing(s, ".,;:") }),
+  },
+  {
+    id: "trailingDigits",
+    scope: "line",
+    tokens: ["1", "0", "99", "a", "smith", "٣", "x"],
+    compare: (old, s) => ({ old: replaced(old, s, ""), new: trimTrailing(s, "0123456789") }),
+  },
+  {
+    id: "aidPair",
+    scope: "line",
+    tokens: [
+      ...SPACE,
+      "-",
+      "_",
+      "&",
+      "and",
+      "an",
+      "tuition",
+      "Tuition",
+      "financial",
+      "aid",
+      "AID",
+      "scholarship",
+      "scholarships",
+      "cost",
+      "/",
+      "x",
+    ],
+    compare: (old, s) => ({ old: old.test(s), new: AID_PAIR.test(s) }),
+  },
+  {
+    id: "pageNote",
+    scope: "line",
+    tokens: [
+      ...SPACE,
+      "—",
+      " — ",
+      "on",
+      "On",
+      "o",
+      "“",
+      "”",
+      "“Admissions”",
+      "(",
+      ")",
+      "(https://x.edu)",
+      "x",
+      " — on “",
+      " on ",
+      "” (",
+      "” (u)",
+      "” (u) ",
+    ],
+    compare: (old, s) => ({ old: replaced(old, s, ""), new: withoutPageNote(s) }),
+  },
+  {
+    id: "spacedDash",
+    scope: "line",
+    tokens: [...SPACE, "—", " — ", "-", "a", "March 1"],
+    compare: (old, s) => ({ old: s.split(old), new: splitSpaced(s, "—") }),
   },
 ];
 

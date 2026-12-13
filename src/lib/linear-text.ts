@@ -23,7 +23,7 @@ export function asciiLower(s: string): string {
 
 /** True when `ch` is a line terminator, the characters `.` does not match. */
 export function isLineTerminator(ch: string | undefined): boolean {
-  return ch === "\n" || ch === "\r" || ch === " " || ch === " ";
+  return ch === "\n" || ch === "\r" || ch === "\u2028" || ch === "\u2029";
 }
 
 /**
@@ -83,11 +83,35 @@ export function trimChars(s: string, chars: string): string {
   return s.slice(start, end);
 }
 
-/** The run of `ch` removed from the end of `s` (`s.replace(/ch+$/, "")`). */
-export function trimTrailing(s: string, ch: string): string {
+/**
+ * The run of characters in `chars` removed from the end of `s`: `s.replace(/[chars]+$/, "")`,
+ * or `s.replace(/ch+$/, "")` for a single character.
+ */
+export function trimTrailing(s: string, chars: string): string {
   let end = s.length;
-  while (end > 0 && s[end - 1] === ch) end--;
+  while (end > 0 && chars.includes(s[end - 1]!)) end--;
   return s.slice(0, end);
+}
+
+/**
+ * `s.split(/\s+X\s+/)` for a single character `x` that is not space: `s` split wherever `x`
+ * has space on both sides, the space going with the separator. A match starts where the space
+ * before an `x` starts (but not before the previous match ended) and ends where the space after
+ * it ends, so each `x` is tried once.
+ */
+export function splitSpaced(s: string, x: string): string[] {
+  const out: string[] = [];
+  let from = 0;
+  for (let k = s.indexOf(x); k >= 0; k = s.indexOf(x, k + 1)) {
+    const start = spaceRunStart(s, k, from);
+    const end = skipSpace(s, k + 1);
+    if (start < k && end > k + 1) {
+      out.push(s.slice(from, start));
+      from = end;
+    }
+  }
+  out.push(s.slice(from));
+  return out;
 }
 
 /** Index of the first character at or after `i` that is not `\s`. */
@@ -115,13 +139,16 @@ export function replaceSpaced(
 ): string {
   let out = "";
   let from = 0;
-  for (let p = from; p < s.length; p++) {
-    if (!firstChars.includes(s[p]!)) continue;
-    const end = matchAt(s, p);
-    if (end < 0) continue;
+  let p = 0;
+  while (p < s.length) {
+    const end = firstChars.includes(s[p]!) ? matchAt(s, p) : -1;
+    if (end < 0) {
+      p++;
+      continue;
+    }
     out += s.slice(from, spaceRunStart(s, p, from)) + replacement;
     from = skipSpace(s, end);
-    p = from - 1;
+    p = from;
   }
   return out + s.slice(from);
 }
@@ -145,55 +172,28 @@ function isWord(ch: string | undefined): boolean {
  * follows, a later value end cannot help, so that `href` fails and the one before it is tried.
  */
 export function findAnchors(html: string, hrefBoundary = false): Anchor[] {
-  const n = html.length;
   // ASCII-only lowercase keeps every index in place (the "i" flag folds ASCII letters only).
   const lower = asciiLower(html);
-  const closes = positions(lower, "</a>");
-  const gts = positions(html, ">");
-  const memo = new Map<number, Anchor | null>();
-  /** The link an `href` at `h` produces, or null. It depends on `h` alone. */
-  const fromHref = (h: number): Anchor | null => {
-    if (memo.has(h)) return memo.get(h)!;
-    let result: Anchor | null = null;
-    let p = skipSpace(html, h + 4);
-    const q = html[p] === "=" ? html[(p = skipSpace(html, p + 1))] : undefined;
-    if (q === '"' || q === "'") {
-      let k = p + 1;
-      while (k < n && html[k] !== q && !isLineTerminator(html[k])) k++;
-      const gt = k < n && html[k] === q ? firstAtOrAfter(gts, k + 1) : -1;
-      const close = gt < 0 ? -1 : firstAtOrAfter(closes, gt + 1);
-      if (close >= 0)
-        result = {
-          index: -1,
-          end: close + 4,
-          href: html.slice(p + 1, k),
-          inner: html.slice(gt + 1, close),
-        };
-    }
-    memo.set(h, result);
-    return result;
+  const scan: AnchorScan = {
+    html,
+    lower,
+    hrefBoundary,
+    closes: positions(lower, "</a>"),
+    gts: positions(html, ">"),
+    memo: new Map(),
   };
   const out: Anchor[] = [];
   let from = 0;
-  while (from < n) {
+  while (from < html.length) {
     const i = lower.indexOf("<a", from);
     if (i < 0) break;
     if (isWord(html[i + 2])) {
       from = i + 1;
       continue;
     }
-    const tagEnd = firstAtOrAfter(gts, i + 2);
+    const tagEnd = firstAtOrAfter(scan.gts, i + 2);
     if (tagEnd < 0) break;
-    let found: Anchor | null = null;
-    for (
-      let h = lower.lastIndexOf("href", tagEnd - 4);
-      h > i + 2;
-      h = lower.lastIndexOf("href", h - 1)
-    ) {
-      if (hrefBoundary && isWord(html[h - 1])) continue;
-      found = fromHref(h);
-      if (found) break;
-    }
+    const found = linkInTag(scan, i, tagEnd);
     if (found) {
       out.push({ ...found, index: i });
       from = found.end;
@@ -203,6 +203,61 @@ export function findAnchors(html: string, hrefBoundary = false): Anchor[] {
     }
   }
   return out;
+}
+
+/** What `findAnchors` reads once per page: the text, and where every `>` and `</a>` is. */
+type AnchorScan = {
+  html: string;
+  lower: string;
+  hrefBoundary: boolean;
+  closes: number[];
+  gts: number[];
+  /** The link each `href` position produced, since it depends on that position alone. */
+  memo: Map<number, Anchor | null>;
+};
+
+/** The link the tag opened at `i` and ending at `tagEnd` produces, trying its last `href` first. */
+function linkInTag(scan: AnchorScan, i: number, tagEnd: number): Anchor | null {
+  for (
+    let h = scan.lower.lastIndexOf("href", tagEnd - 4);
+    h > i + 2;
+    h = scan.lower.lastIndexOf("href", h - 1)
+  ) {
+    if (scan.hrefBoundary && isWord(scan.html[h - 1])) continue;
+    const found = linkFromHref(scan, h);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** The link an `href` at `h` produces, or null. */
+function linkFromHref(scan: AnchorScan, h: number): Anchor | null {
+  if (scan.memo.has(h)) return scan.memo.get(h)!;
+  const result = readHref(scan, h);
+  scan.memo.set(h, result);
+  return result;
+}
+
+/** Reads `href = "value"` at `h`, then the tag's `>` and the link's `</a>`. */
+function readHref(scan: AnchorScan, h: number): Anchor | null {
+  const { html } = scan;
+  let p = skipSpace(html, h + 4);
+  if (html[p] !== "=") return null;
+  p = skipSpace(html, p + 1);
+  const q = html[p];
+  if (q !== '"' && q !== "'") return null;
+  let k = p + 1;
+  while (k < html.length && html[k] !== q && !isLineTerminator(html[k])) k++;
+  if (html[k] !== q) return null;
+  const gt = firstAtOrAfter(scan.gts, k + 1);
+  const close = gt < 0 ? -1 : firstAtOrAfter(scan.closes, gt + 1);
+  if (close < 0) return null;
+  return {
+    index: -1,
+    end: close + 4,
+    href: html.slice(p + 1, k),
+    inner: html.slice(gt + 1, close),
+  };
 }
 
 /** Every index where `needle` occurs in `s`, ascending. */
@@ -228,7 +283,7 @@ function firstAtOrAfter(sorted: number[], p: number): number {
 function hasFourDigits(s: string, from: number, to: number): boolean {
   let run = 0;
   for (let i = from; i < to; i++) {
-    const c = s.charCodeAt(i);
+    const c = s.codePointAt(i)!;
     run = c >= 48 && c <= 57 ? run + 1 : 0;
     if (run >= 4) return true;
   }
@@ -241,12 +296,13 @@ function hasFourDigits(s: string, from: number, to: number): boolean {
  */
 export function yearGroup(s: string): [number, number] | null {
   let close = -1;
-  for (let p = s.indexOf("("); p >= 0; p = s.indexOf("(", p + 1)) {
+  let p = s.indexOf("(");
+  while (p >= 0) {
     if (close < p) close = s.indexOf(")", p + 1);
     if (close < 0) return null;
     if (hasFourDigits(s, p + 1, close)) return [p, close];
     // Every "(" before this ")" sees a part of the same group, which holds no year.
-    p = close;
+    p = s.indexOf("(", close + 1);
   }
   return null;
 }
