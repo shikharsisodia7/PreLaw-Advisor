@@ -1,9 +1,6 @@
 "use server";
 
 import { and, eq, inArray, or, sql } from "drizzle-orm";
-import type { NodePgQueryResultHKT } from "drizzle-orm/node-postgres";
-import type { PgDatabase } from "drizzle-orm/pg-core";
-import type * as schema from "@/db/schema";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
@@ -19,7 +16,7 @@ import {
   savedOpportunities,
   type ReviewAction,
 } from "@/db/schema";
-import { getDb, type Database } from "@/lib/db/client";
+import { getDb, type Database, type Queryable } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
 import { DEFAULT_TIME_ZONE, daysUntil, todayIn } from "@/lib/deadlines";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -56,8 +53,8 @@ import { type ActionResult, fail, ok } from "./result";
  */
 
 type Db = Database;
-/** The database or a transaction on it: both share PgDatabase's query API. */
-type Tx = PgDatabase<NodePgQueryResultHKT, typeof schema>;
+/** The database or a transaction on it. */
+type Tx = Queryable;
 
 const uuid = z.string().uuid();
 const today = () => todayIn(DEFAULT_TIME_ZONE);
