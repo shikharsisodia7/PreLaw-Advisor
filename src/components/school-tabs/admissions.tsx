@@ -1,4 +1,5 @@
 import { SCALES, greComparisonAvailable } from "@/lib/positioning";
+import { DEMOGRAPHIC_GROUP_LABELS } from "@/lib/demographic-groups";
 import { ScrollRegion } from "@/components/ui/table";
 import { DEMOGRAPHICS_MIN_YEAR } from "@/ingest/aba/parse509";
 import { loadAdmissions, pickYear, stat509Years, withVerification } from "@/server/school";
@@ -326,19 +327,7 @@ export async function AdmissionsTab({ school, sp, ctx }: Readonly<TabProps>) {
   );
 }
 
-const GROUP_LABELS: Record<string, string> = {
-  hispanic: "Hispanic of any race",
-  american_indian: "American Indian or Alaska Native",
-  asian: "Asian",
-  black: "Black or African American",
-  native_hawaiian: "Native Hawaiian or Other Pacific Islander",
-  multiracial: "Two or more races",
-  people_of_color: "Total people of color",
-  white: "White",
-  nonresident: "Nonresident",
-  unknown: "Race and ethnicity unknown",
-  total: "All J.D. students",
-};
+const GROUP_LABELS: Record<string, string> = DEMOGRAPHIC_GROUP_LABELS;
 
 function DemographicsTable({
   rows,

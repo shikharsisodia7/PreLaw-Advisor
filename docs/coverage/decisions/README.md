@@ -65,7 +65,7 @@ Deadline states after the pass:
 
 **Deadlines (7)**
 
-- **Faulkner and West Virginia:** the sites answer the crawler with HTTP 403. This is a refusal, so they were not read in a browser.
+- **Faulkner and West Virginia:** the sites answer the crawler with HTTP 403. Both were read in a browser on 2026-12-14 (see the section at the end): West Virginia's deadlines are recorded, and Faulkner admits on a rolling basis with no published deadline.
 - **Inter American:** the site now reads, but its admissions page gives intake terms (August and January) and no date.
 - **Drexel:** the J.D. dates on the how-to-apply page print no year ("March 1", "April 1: we cannot guarantee applications will be read past this date"). The same page also lists a fall 2026 master's deadline, so the recorder refuses to infer the year. A reviewer who confirms the cycle can record them.
 - **Illinois:** the "general timeline" gives "March 15: preferred deadline". The page also links to a fall 2026 schedule, so no year is inferred, and a preferred date is not a deadline in any case.
@@ -73,8 +73,8 @@ Deadline states after the pass:
 
 **Program offerings (21)**
 
-- **Refused with HTTP 403 (13):** American, Baylor, Faulkner, Gonzaga, Southern, Stetson, UC Davis, Michigan, North Carolina, Penn, Virginia, Vermont, West Virginia.
-- **Texas A&M:** `law.tamu.edu` redirects to a host that returns 404 for every path.
+- **Refused with HTTP 403 (13):** American, Baylor, Faulkner, Gonzaga, Southern, Stetson, UC Davis, Michigan, North Carolina, Penn, Virginia, Vermont, West Virginia. 11 were read in a browser on 2026-12-14 (see the section at the end). Virginia showed a bot check and Southern's program page is gone, so those two stay unresolved.
+- **Texas A&M:** the site answers any request that is not from a browser with 404. Read in a browser on 2026-12-14: 13 clinics recorded.
 - **Pages read but no specific program found (7):**
   - BYU: script-built pages, and no listing URL could be found.
   - Jacksonville and Lincoln Memorial: only externship pages and dual-degree marketing pages.
@@ -231,3 +231,59 @@ crawlers. All four were read later that day:
 - Villanova: its certificate chain fails in Node, so it was read in a browser (2 joint degrees).
 - San Diego: the page is built by scripts, so it was read with `--render` (2 deadlines).
 - Kentucky: read in a browser (4 joint degrees).
+
+## Pages that refuse the crawler, read in a browser (2026-12-14)
+
+**Reviewer:** Claude (AI assistant) - delegated review for the site owner.
+
+These sites answer the crawler with HTTP 403. A page a person can open in an ordinary browser is
+public, so each was opened in Chrome and read by hand. Where a site showed a bot check instead of
+the page, it was left alone. Nothing was entered into any form.
+
+**Programs** (`2026-12-14-browser-program-reads.json`, recorded with
+`scripts/admin/program-record.ts`): 78 joint degrees at 11 schools, each with the listing page and
+its own words. Texas A&M's 13 clinics were added the same way from its Legal Clinics page.
+
+| School | Joint degrees | Page read |
+| --- | ---: | --- |
+| American | 5 | Domestic & International Dual Degrees |
+| Baylor | 4 | Degree Programs |
+| Faulkner | 1 | Admissions (Joint J.D./LL.M. in Dispute Resolution) |
+| Gonzaga | 4 | Dual Degrees |
+| Michigan | 10 | Dual Degrees and Certificate Programs |
+| North Carolina | 10 | Dual Degree Programs |
+| Penn | 24 | Joint Degrees & Certificates |
+| Stetson | 5 | Dual/Joint Degrees and Special Programs |
+| UC Davis | 2 | Combined Degrees |
+| Vermont | 12 | Joint Degree and Dual Degrees pages |
+| West Virginia | 1 | Curriculum (J.D./M.S.W.) |
+| Texas A&M | 13 clinics | Legal Clinics |
+
+Not recorded: Virginia (a "Performing security verification" page, not bypassed); Southern (its
+J.D./M.P.A. page now returns "not found", and the only other sources are catalogs from 2020-22);
+Vermont's J.D./Master I & II with Cergy-Pontoise (the page does not say what the master's is);
+international exchange semesters that are not degrees.
+
+**Admissions** (`2026-12-14-browser-admissions-and-links.json`, read with
+`admissions-digest.ts --browser`, which still obeys robots.txt and stops at a challenge page, then
+recorded with `admissions-record.ts`):
+
+- West Virginia: "January 15 — Priority J.D. application deadline" and "May 31 — Final deadline
+  for J.D. applications". The page prints no year. The recorder marks both as inferred: the page
+  is a standing yearly calendar and applications for fall 2027 are open now.
+- Faulkner: "Due to our rolling admissions process ...", and the application pages name no
+  deadline. Recorded as rolling, with the deadline marked not published.
+
+**Area-of-law links:** 25 of 26 keyword matches were approved because each program names the
+area in its own title, for example "Tax Law Certificate" and Tax Law (Kansas 11, Texas A&M 12,
+Thurgood Marshall 1, UF 1). Texas A&M's Tax Dispute Resolution Clinic was not linked to
+Alternative Dispute Resolution: the disputes are tax controversies, not mediation or arbitration.
+
+| Dimension (resolved) | Before | After |
+| --- | ---: | ---: |
+| Current-cycle application deadline | 96.5% | 97.5% |
+| Program offerings | 89.4% | 95.5% |
+| Area-of-law mapping | 89.4% | 95.5% |
+
+Unresolved school/dimension pairs fell from 97 to 71.
+
