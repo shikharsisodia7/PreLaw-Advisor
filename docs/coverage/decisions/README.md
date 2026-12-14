@@ -74,7 +74,7 @@ Deadline states after the pass:
 **Program offerings (21)**
 
 - **Refused with HTTP 403 (13):** American, Baylor, Faulkner, Gonzaga, Southern, Stetson, UC Davis, Michigan, North Carolina, Penn, Virginia, Vermont, West Virginia. 11 were read in a browser on 2026-12-14 (see the section at the end). Virginia showed a bot check and Southern's program page is gone, so those two stay unresolved.
-- **Texas A&M:** `law.tamu.edu` redirects to a host that returns 404 for every path.
+- **Texas A&M:** the site answers any request that is not from a browser with 404. Read in a browser on 2026-12-14: 13 clinics recorded.
 - **Pages read but no specific program found (7):**
   - BYU: script-built pages, and no listing URL could be found.
   - Jacksonville and Lincoln Memorial: only externship pages and dual-degree marketing pages.
@@ -242,7 +242,7 @@ the page, it was left alone. Nothing was entered into any form.
 
 **Programs** (`2026-12-14-browser-program-reads.json`, recorded with
 `scripts/admin/program-record.ts`): 78 joint degrees at 11 schools, each with the listing page and
-its own words.
+its own words. Texas A&M's 13 clinics were added the same way from its Legal Clinics page.
 
 | School | Joint degrees | Page read |
 | --- | ---: | --- |
@@ -257,6 +257,7 @@ its own words.
 | UC Davis | 2 | Combined Degrees |
 | Vermont | 12 | Joint Degree and Dual Degrees pages |
 | West Virginia | 1 | Curriculum (J.D./M.S.W.) |
+| Texas A&M | 13 clinics | Legal Clinics |
 
 Not recorded: Virginia (a "Performing security verification" page, not bypassed); Southern (its
 J.D./M.P.A. page now returns "not found", and the only other sources are catalogs from 2020-22);
@@ -273,15 +274,16 @@ recorded with `admissions-record.ts`):
 - Faulkner: "Due to our rolling admissions process ...", and the application pages name no
   deadline. Recorded as rolling, with the deadline marked not published.
 
-**Area-of-law links:** 13 pending keyword matches (Kansas 11, Thurgood Marshall 1, UF 1) were
-approved because each program names the area in its own title, for example "Tax Law Certificate"
-and Tax Law.
+**Area-of-law links:** 25 of 26 keyword matches were approved because each program names the
+area in its own title, for example "Tax Law Certificate" and Tax Law (Kansas 11, Texas A&M 12,
+Thurgood Marshall 1, UF 1). Texas A&M's Tax Dispute Resolution Clinic was not linked to
+Alternative Dispute Resolution: the disputes are tax controversies, not mediation or arbitration.
 
 | Dimension (resolved) | Before | After |
 | --- | ---: | ---: |
 | Current-cycle application deadline | 96.5% | 97.5% |
-| Program offerings | 89.4% | 94.9% |
-| Area-of-law mapping | 89.4% | 94.9% |
+| Program offerings | 89.4% | 95.5% |
+| Area-of-law mapping | 89.4% | 95.5% |
 
-Unresolved school/dimension pairs fell from 97 to 73.
+Unresolved school/dimension pairs fell from 97 to 71.
 

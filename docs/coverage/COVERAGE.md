@@ -1,6 +1,6 @@
 # Data coverage report
 
-Generated 2026-12-14T08:49:02.340Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
+Generated 2026-12-14T08:55:07.246Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
 
 **Value coverage** is the share of schools with a verified value. **Resolved coverage** adds schools where the absence of a value is itself verified and explained (not applicable, not published, rolling admission). A missing value and a value that does not exist are different things, and only the first is a gap.
 
@@ -27,11 +27,11 @@ Admissions cycle
   Current-cycle recommendation letters                      87.4%   87.9%
 Programs
   J.D. formats (ABA lists)                                  99.0%   99.0%
-  Program offerings (school site)                           94.9%   94.9%
+  Program offerings (school site)                           95.5%   95.5%
 Taxonomy
-  Area-of-law mapping                                       84.3%   94.9%
-Programs: 3115 verified. Areas of law: 86 (41 subareas), 1577 verified school-program links at 167 schools. Majors: CIP 2020, 2648 codes.
-Unresolved school/dimension pairs: 73
+  Area-of-law mapping                                       84.8%   95.5%
+Programs: 3128 verified. Areas of law: 86 (41 subareas), 1589 verified school-program links at 168 schools. Majors: CIP 2020, 2648 codes.
+Unresolved school/dimension pairs: 71
 NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 ```
 
@@ -64,13 +64,13 @@ NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 | Dimension | Value coverage | Resolved coverage | States |
 |---|--:|--:|---|
 | J.D. formats (ABA lists) | 99.0% | 99.0% | verified_present 196, unresolved 2 |
-| Program offerings (school site) | 94.9% | 94.9% | verified_present 188, parse_failed 5, retrieval_blocked 5 |
+| Program offerings (school site) | 95.5% | 95.5% | verified_present 189, parse_failed 5, retrieval_blocked 4 |
 
 ## Taxonomy
 
 | Dimension | Value coverage | Resolved coverage | States |
 |---|--:|--:|---|
-| Area-of-law mapping | 84.3% | 94.9% | verified_present 167, verified_not_published 21, parse_failed 5, retrieval_blocked 5 |
+| Area-of-law mapping | 84.8% | 95.5% | verified_present 168, verified_not_published 21, parse_failed 5, retrieval_blocked 4 |
 
 ## Program types
 
@@ -78,7 +78,7 @@ Verified programs read from schools' own sites. A school with none of a type may
 
 | Program type | Schools | Programs |
 |---|--:|--:|
-| clinic | 159 | 1026 |
+| clinic | 160 | 1039 |
 | center_institute | 128 | 557 |
 | llm | 110 | 234 |
 | joint_degree | 91 | 363 |
@@ -99,14 +99,14 @@ Verified programs read from schools' own sites. A school with none of a type may
 | Areas of law | 86 |
 | of which subareas | 41 |
 | Area aliases | 276 |
-| Verified program ↔ area links | 1577 |
-| Schools with at least one verified link | 167 |
+| Verified program ↔ area links | 1589 |
+| Schools with at least one verified link | 168 |
 | CIP 2020 codes | 2648 |
 | of which six-digit programs | 2143 |
 
 ## Unresolved
 
-73 school/dimension pairs have neither a verified value nor a verified explanation.
+71 school/dimension pairs have neither a verified value nor a verified explanation.
 
 | School | Dimension | State | Reason |
 |---|---|---|---|
@@ -158,8 +158,6 @@ Verified programs read from schools' own sites. A school with none of a type may
 | St. Thomas University College of Law | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | St. Thomas University College of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Texas A&M University School of Law | recommendation letters | Retrieval blocked | The school's site could not be reached. |
-| Texas A&M University School of Law | Program offerings | Retrieval blocked | The school's site could not be reached (http_error: HTTP 404 Not Found). |
-| Texas A&M University School of Law | Area-of-law mapping | Retrieval blocked | No verified programs to link to areas of law. The school's site could not be reached (http_error: HTTP 404 Not Found). |
 | Texas Tech University School of Law | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Texas Tech University School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Touro University Jacob D. Fuchsberg Law Center | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
@@ -299,7 +297,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | Suffolk University Law School | MA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Syracuse University College of Law | NY | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Temple University James E. Beasley School of Law | PA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Texas A&M University School of Law | TX | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | ✓ | B | B |
+| Texas A&M University School of Law | TX | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | ✓ | ✓ | ✓ |
 | Texas Tech University School of Law | TX | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | F | ✓ | ✓ | ✓ |
 | The George Washington University Law School | DC | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | The University of Akron School of Law | OH | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

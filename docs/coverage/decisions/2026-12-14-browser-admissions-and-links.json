@@ -104,6 +104,71 @@
    "id": "63cdea5f-406f-454a-9c4d-ec48dd7ed716",
    "decision": "approve",
    "note": "The verified program \"Innovation & Entrepreneurship Clinic\" names this area of law in its own title, so it is linked to Venture & Startup Law."
+  },
+  {
+   "id": "0221a652-e673-43dc-bd1b-c3be025546de",
+   "decision": "approve",
+   "note": "The verified clinic \"Civil Rights Clinic\" names this area of law in its own title, so it is linked to Civil Rights & Civil Liberties."
+  },
+  {
+   "id": "20601200-674c-4387-940b-a78b54ea4f60",
+   "decision": "approve",
+   "note": "The verified clinic \"Criminal Defense Clinic\" names this area of law in its own title, so it is linked to Criminal Defense."
+  },
+  {
+   "id": "15df055a-81af-4c85-8ead-d7e9f13e3a73",
+   "decision": "approve",
+   "note": "The verified clinic \"Entrepreneurship Law Clinic\" names this area of law in its own title, so it is linked to Venture & Startup Law."
+  },
+  {
+   "id": "7efc88ab-f838-440c-85d0-ac41ab920bcd",
+   "decision": "approve",
+   "note": "The verified clinic \"Environmental & Natural Resources Systems Clinic\" names this area of law in its own title, so it is linked to Natural Resources Law."
+  },
+  {
+   "id": "0270ce55-0899-47dc-8645-23a2320df9d8",
+   "decision": "approve",
+   "note": "The verified clinic \"Family and Veterans Advocacy Clinic\" names this area of law in its own title, so it is linked to Military & Veterans Law."
+  },
+  {
+   "id": "f50d21cb-14f2-44e8-922d-cb23ebed1855",
+   "decision": "approve",
+   "note": "The verified clinic \"Immigrant Rights Clinic\" names this area of law in its own title, so it is linked to Immigration Law."
+  },
+  {
+   "id": "e04b45ca-5dd9-4777-bb69-2c6a152a35ec",
+   "decision": "approve",
+   "note": "The verified clinic \"Innocence Project\" names this area of law in its own title, so it is linked to Post-Conviction & Innocence Work."
+  },
+  {
+   "id": "7ce0a16d-324f-44c7-972e-9778eae78919",
+   "decision": "approve",
+   "note": "The verified clinic \"Medical Legal Partnership\" names this area of law in its own title, so it is linked to Health Law."
+  },
+  {
+   "id": "4595b7a1-fa5d-4dfe-a3d7-6f15b985397d",
+   "decision": "approve",
+   "note": "The verified clinic \"Patent Clinic\" names this area of law in its own title, so it is linked to Patent Law."
+  },
+  {
+   "id": "b1781f91-6d28-4e4a-875d-69b2f675f552",
+   "decision": "approve",
+   "note": "The verified clinic \"Probate & Estate Planning Clinic\" names this area of law in its own title, so it is linked to Trusts & Estates."
+  },
+  {
+   "id": "e9462768-55fa-4c49-8080-dc8791f2150d",
+   "decision": "reject",
+   "note": "\"Dispute resolution\" here means tax controversies with the IRS, not mediation or arbitration, so the clinic is not evidence for Alternative Dispute Resolution."
+  },
+  {
+   "id": "1c480856-ceb2-4b48-91ec-e8195495df96",
+   "decision": "approve",
+   "note": "The verified clinic \"Trademark & Copyright Clinic\" names this area of law in its own title, so it is linked to Trademark Law."
+  },
+  {
+   "id": "e36d6a7d-9776-4366-a3da-455d352f7526",
+   "decision": "approve",
+   "note": "The verified clinic \"Trademark & Copyright Clinic\" names this area of law in its own title, so it is linked to Copyright Law."
   }
  ]
 }

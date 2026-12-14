@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T08:49:02.340Z",
+  "generatedAt": "2026-12-14T08:55:07.246Z",
   "cycle": "2026-2027",
   "latestYears": {
     "aba509": 2025,
@@ -29,8 +29,8 @@
     "essays": 92.9,
     "recommendations": 87.4,
     "jdFormats": 99,
-    "programOfferings": 94.9,
-    "practiceAreaMapping": 84.3
+    "programOfferings": 95.5,
+    "practiceAreaMapping": 84.8
   },
   "resolved": {
     "schoolBasics": 100,
@@ -48,8 +48,8 @@
     "essays": 93.4,
     "recommendations": 87.9,
     "jdFormats": 99,
-    "programOfferings": 94.9,
-    "practiceAreaMapping": 94.9
+    "programOfferings": 95.5,
+    "practiceAreaMapping": 95.5
   },
   "stateCounts": {
     "schoolBasics": {
@@ -123,15 +123,15 @@
       "unresolved": 2
     },
     "programOfferings": {
-      "verified_present": 188,
+      "verified_present": 189,
       "parse_failed": 5,
-      "retrieval_blocked": 5
+      "retrieval_blocked": 4
     },
     "practiceAreaMapping": {
-      "verified_present": 167,
+      "verified_present": 168,
       "verified_not_published": 21,
       "parse_failed": 5,
-      "retrieval_blocked": 5
+      "retrieval_blocked": 4
     }
   },
   "unresolved": [
@@ -187,9 +187,9 @@
       "storedState": "parse_failed",
       "sourceUrl": null,
       "snapshotId": null,
-      "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+      "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
       "determinedBy": "ingestion:practice_areas",
-      "determinedAt": "2026-12-14T08:47:01Z"
+      "determinedAt": "2026-12-14T08:54:16Z"
     },
     {
       "slug": "golden-gate-university-school-of-law",
@@ -223,9 +223,9 @@
       "storedState": "parse_failed",
       "sourceUrl": null,
       "snapshotId": null,
-      "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+      "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
       "determinedBy": "ingestion:practice_areas",
-      "determinedAt": "2026-12-14T08:46:53Z"
+      "determinedAt": "2026-12-14T08:54:08Z"
     },
     {
       "slug": "high-point-university-kenneth-f-kahn-school-of-law",
@@ -329,9 +329,9 @@
       "storedState": "retrieval_blocked",
       "sourceUrl": null,
       "snapshotId": null,
-      "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+      "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
       "determinedBy": "ingestion:practice_areas",
-      "determinedAt": "2026-12-14T08:46:39Z"
+      "determinedAt": "2026-12-14T08:53:55Z"
     },
     {
       "slug": "jacksonville-university-college-of-law",
@@ -357,9 +357,9 @@
       "storedState": "parse_failed",
       "sourceUrl": null,
       "snapshotId": null,
-      "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+      "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
       "determinedBy": "ingestion:practice_areas",
-      "determinedAt": "2026-12-14T08:46:39Z"
+      "determinedAt": "2026-12-14T08:53:55Z"
     },
     {
       "slug": "lincoln-memorial-university-duncan-school-of-law",
@@ -385,9 +385,9 @@
       "storedState": "parse_failed",
       "sourceUrl": null,
       "snapshotId": null,
-      "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+      "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
       "determinedBy": "ingestion:practice_areas",
-      "determinedAt": "2026-12-14T08:46:40Z"
+      "determinedAt": "2026-12-14T08:53:56Z"
     },
     {
       "slug": "michigan-state-university-college-of-law",
@@ -707,9 +707,9 @@
       "storedState": "retrieval_blocked",
       "sourceUrl": null,
       "snapshotId": null,
-      "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+      "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
       "determinedBy": "ingestion:practice_areas",
-      "determinedAt": "2026-12-14T08:46:45Z"
+      "determinedAt": "2026-12-14T08:54:00Z"
     },
     {
       "slug": "st-johns-university-school-of-law",
@@ -794,34 +794,6 @@
       "runId": "5ec1d15a-9c9f-433d-b2bd-c8f2cb16d733",
       "determinedBy": "ingestion:admissions",
       "determinedAt": "2026-12-14T07:03:46Z"
-    },
-    {
-      "slug": "texas-a-and-m-university-school-of-law",
-      "name": "Texas A&M University School of Law",
-      "dimension": "programOfferings",
-      "state": "retrieval_blocked",
-      "reason": "The school's site could not be reached (http_error: HTTP 404 Not Found).",
-      "basis": "stored",
-      "storedState": "retrieval_blocked",
-      "sourceUrl": "https://law.tamu.edu/",
-      "snapshotId": null,
-      "runId": "705ea986-3455-4c3d-abc1-f89d7bf72687",
-      "determinedBy": "ingestion:programs",
-      "determinedAt": "2026-09-29T00:46:22Z"
-    },
-    {
-      "slug": "texas-a-and-m-university-school-of-law",
-      "name": "Texas A&M University School of Law",
-      "dimension": "practiceAreaMapping",
-      "state": "retrieval_blocked",
-      "reason": "No verified programs to link to areas of law. The school's site could not be reached (http_error: HTTP 404 Not Found).",
-      "basis": "stored",
-      "storedState": "retrieval_blocked",
-      "sourceUrl": null,
-      "snapshotId": null,
-      "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
-      "determinedBy": "ingestion:practice_areas",
-      "determinedAt": "2026-12-14T08:46:57Z"
     },
     {
       "slug": "texas-tech-university-school-of-law",
@@ -1029,9 +1001,9 @@
       "storedState": "retrieval_blocked",
       "sourceUrl": null,
       "snapshotId": null,
-      "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+      "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
       "determinedBy": "ingestion:practice_areas",
-      "determinedAt": "2026-12-14T08:47:05Z"
+      "determinedAt": "2026-12-14T08:54:19Z"
     },
     {
       "slug": "university-of-tennessee-winston-college-of-law",
@@ -1071,9 +1043,9 @@
       "storedState": "retrieval_blocked",
       "sourceUrl": null,
       "snapshotId": null,
-      "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+      "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
       "determinedBy": "ingestion:practice_areas",
-      "determinedAt": "2026-12-14T08:46:57Z"
+      "determinedAt": "2026-12-14T08:54:12Z"
     },
     {
       "slug": "university-of-wyoming-college-of-law",
@@ -1141,16 +1113,16 @@
       "storedState": "parse_failed",
       "sourceUrl": null,
       "snapshotId": null,
-      "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+      "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
       "determinedBy": "ingestion:practice_areas",
-      "determinedAt": "2026-12-14T08:47:01Z"
+      "determinedAt": "2026-12-14T08:54:16Z"
     }
   ],
   "programKinds": [
     {
       "kind": "clinic",
-      "schools": 159,
-      "programs": 1026
+      "schools": 160,
+      "programs": 1039
     },
     {
       "kind": "center_institute",
@@ -1217,12 +1189,12 @@
     "practiceAreas": 86,
     "subareas": 41,
     "areaAliases": 276,
-    "verifiedAreaLinks": 1577,
-    "schoolsWithAreaLinks": 167,
+    "verifiedAreaLinks": 1589,
+    "schoolsWithAreaLinks": 168,
     "cipCodes": 2648,
     "cipPrograms": 2143,
     "cipVersion": "2020",
-    "verifiedPrograms": 3115
+    "verifiedPrograms": 3128
   },
   "schools": [
     {
@@ -1303,17 +1275,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.albanylaw.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:09Z"
+          "determinedAt": "2026-12-14T08:53:26Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:37Z"
+          "determinedAt": "2026-12-14T08:53:54Z"
         }
       },
       "schoolBasics": true,
@@ -1412,17 +1384,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.umt.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:33Z"
+          "determinedAt": "2026-12-14T08:53:49Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:56Z"
+          "determinedAt": "2026-12-14T08:54:11Z"
         }
       },
       "schoolBasics": true,
@@ -1521,17 +1493,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.american.edu/wcl/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:30Z"
+          "determinedAt": "2026-12-14T08:53:46Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:46Z"
+          "determinedAt": "2026-12-14T08:54:01Z"
         }
       },
       "schoolBasics": true,
@@ -1630,17 +1602,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.asl.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:10Z"
+          "determinedAt": "2026-12-14T08:53:26Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:05Z"
+          "determinedAt": "2026-12-14T08:54:20Z"
         }
       },
       "schoolBasics": true,
@@ -1739,17 +1711,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.johnmarshall.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:34Z"
+          "determinedAt": "2026-12-14T08:53:50Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:39Z"
+          "determinedAt": "2026-12-14T08:53:55Z"
         }
       },
       "schoolBasics": true,
@@ -1848,17 +1820,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.avemarialaw.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:08Z"
+          "determinedAt": "2026-12-14T08:53:24Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:05Z"
+          "determinedAt": "2026-12-14T08:54:20Z"
         }
       },
       "schoolBasics": true,
@@ -1957,17 +1929,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.barry.edu/en/academics/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:31Z"
+          "determinedAt": "2026-12-14T08:53:47Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:37Z"
+          "determinedAt": "2026-12-14T08:53:53Z"
         }
       },
       "schoolBasics": true,
@@ -2066,17 +2038,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.baylor.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:08Z"
+          "determinedAt": "2026-12-14T08:53:24Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:03Z"
+          "determinedAt": "2026-12-14T08:54:18Z"
         }
       },
       "schoolBasics": true,
@@ -2175,17 +2147,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.belmont.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:31Z"
+          "determinedAt": "2026-12-14T08:53:47Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:36Z"
+          "determinedAt": "2026-12-14T08:53:53Z"
         }
       },
       "schoolBasics": true,
@@ -2284,17 +2256,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://cardozo.yu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:33Z"
+          "determinedAt": "2026-12-14T08:53:49Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:38Z"
+          "determinedAt": "2026-12-14T08:53:54Z"
         }
       },
       "schoolBasics": true,
@@ -2393,17 +2365,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.bc.edu/lawschool",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:32Z"
+          "determinedAt": "2026-12-14T08:53:48Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:55Z"
+          "determinedAt": "2026-12-14T08:54:10Z"
         }
       },
       "schoolBasics": true,
@@ -2502,17 +2474,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.bu.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:30Z"
+          "determinedAt": "2026-12-14T08:53:46Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:36Z"
+          "determinedAt": "2026-12-14T08:53:52Z"
         }
       },
       "schoolBasics": true,
@@ -2611,17 +2583,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.brooklaw.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:30Z"
+          "determinedAt": "2026-12-14T08:53:46Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:36Z"
+          "determinedAt": "2026-12-14T08:53:53Z"
         }
       },
       "schoolBasics": true,
@@ -2720,17 +2692,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.cwsl.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:12Z"
+          "determinedAt": "2026-12-14T08:53:28Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:06Z"
+          "determinedAt": "2026-12-14T08:54:20Z"
         }
       },
       "schoolBasics": true,
@@ -2829,17 +2801,17 @@
           "storedState": "verified_present",
           "sourceUrl": "http://law.campbell.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:23Z"
+          "determinedAt": "2026-12-14T08:53:40Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:49Z"
+          "determinedAt": "2026-12-14T08:54:04Z"
         }
       },
       "schoolBasics": true,
@@ -2938,17 +2910,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.capital.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:11Z"
+          "determinedAt": "2026-12-14T08:53:28Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:41Z"
+          "determinedAt": "2026-12-14T08:53:57Z"
         }
       },
       "schoolBasics": true,
@@ -3047,17 +3019,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://case.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:30Z"
+          "determinedAt": "2026-12-14T08:53:46Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:01Z"
+          "determinedAt": "2026-12-14T08:54:16Z"
         }
       },
       "schoolBasics": true,
@@ -3156,17 +3128,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.memphis.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:32Z"
+          "determinedAt": "2026-12-14T08:53:48Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:43Z"
+          "determinedAt": "2026-12-14T08:53:58Z"
         }
       },
       "schoolBasics": true,
@@ -3265,17 +3237,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.chapman.edu/law/index.aspx",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:34Z"
+          "determinedAt": "2026-12-14T08:53:50Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:38Z"
+          "determinedAt": "2026-12-14T08:54:22Z"
         }
       },
       "schoolBasics": true,
@@ -3374,17 +3346,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.charlestonlaw.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:08Z"
+          "determinedAt": "2026-12-14T08:53:25Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:40Z"
+          "determinedAt": "2026-12-14T08:53:56Z"
         }
       },
       "schoolBasics": true,
@@ -3483,17 +3455,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://kentlaw.iit.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:30Z"
+          "determinedAt": "2026-12-14T08:53:47Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:56Z"
+          "determinedAt": "2026-12-14T08:54:11Z"
         }
       },
       "schoolBasics": true,
@@ -3592,17 +3564,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.cuny.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:29Z"
+          "determinedAt": "2026-12-14T08:53:45Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:04Z"
+          "determinedAt": "2026-12-14T08:54:19Z"
         }
       },
       "schoolBasics": true,
@@ -3701,17 +3673,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.csuohio.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:10Z"
+          "determinedAt": "2026-12-14T08:53:26Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:41Z"
+          "determinedAt": "2026-12-14T08:53:57Z"
         }
       },
       "schoolBasics": true,
@@ -3810,17 +3782,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.uc.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:10Z"
+          "determinedAt": "2026-12-14T08:53:26Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:41Z"
+          "determinedAt": "2026-12-14T08:53:57Z"
         }
       },
       "schoolBasics": true,
@@ -3919,17 +3891,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.columbia.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:12Z"
+          "determinedAt": "2026-12-14T08:53:28Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:02Z"
+          "determinedAt": "2026-12-14T08:54:16Z"
         }
       },
       "schoolBasics": true,
@@ -4028,17 +4000,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:09Z"
+          "determinedAt": "2026-12-14T08:53:25Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:38Z"
+          "determinedAt": "2026-12-14T08:53:54Z"
         }
       },
       "schoolBasics": true,
@@ -4137,17 +4109,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.lawschool.cornell.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:08Z"
+          "determinedAt": "2026-12-14T08:53:25Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:06Z"
+          "determinedAt": "2026-12-14T08:54:21Z"
         }
       },
       "schoolBasics": true,
@@ -4246,17 +4218,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.creighton.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:12Z"
+          "determinedAt": "2026-12-14T08:53:28Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:40Z"
+          "determinedAt": "2026-12-14T08:53:56Z"
         }
       },
       "schoolBasics": true,
@@ -4355,17 +4327,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.depaul.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:10Z"
+          "determinedAt": "2026-12-14T08:53:26Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:38Z"
+          "determinedAt": "2026-12-14T08:53:54Z"
         }
       },
       "schoolBasics": true,
@@ -4464,17 +4436,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.drake.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:14Z"
+          "determinedAt": "2026-12-14T08:53:30Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:42Z"
+          "determinedAt": "2026-12-14T08:53:58Z"
         }
       },
       "schoolBasics": true,
@@ -4581,9 +4553,9 @@
           "storedState": "parse_failed",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:01Z"
+          "determinedAt": "2026-12-14T08:54:16Z"
         }
       },
       "schoolBasics": true,
@@ -4682,17 +4654,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.duke.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:13Z"
+          "determinedAt": "2026-12-14T08:53:29Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:45Z"
+          "determinedAt": "2026-12-14T08:54:01Z"
         }
       },
       "schoolBasics": true,
@@ -4791,17 +4763,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.elon.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:12Z"
+          "determinedAt": "2026-12-14T08:53:28Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:39Z"
+          "determinedAt": "2026-12-14T08:53:55Z"
         }
       },
       "schoolBasics": true,
@@ -4900,17 +4872,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.emory.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:12Z"
+          "determinedAt": "2026-12-14T08:53:29Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:42Z"
+          "determinedAt": "2026-12-14T08:53:57Z"
         }
       },
       "schoolBasics": true,
@@ -5009,17 +4981,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.faulkner.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:24Z"
+          "determinedAt": "2026-12-14T08:53:42Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:59Z"
+          "determinedAt": "2026-12-14T08:54:14Z"
         }
       },
       "schoolBasics": true,
@@ -5118,17 +5090,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.famu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:10Z"
+          "determinedAt": "2026-12-14T08:53:27Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:38Z"
+          "determinedAt": "2026-12-14T08:53:54Z"
         }
       },
       "schoolBasics": true,
@@ -5227,17 +5199,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.fiu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:24Z"
+          "determinedAt": "2026-12-14T08:53:40Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:58Z"
+          "determinedAt": "2026-12-14T08:54:13Z"
         }
       },
       "schoolBasics": true,
@@ -5336,17 +5308,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.fsu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:32Z"
+          "determinedAt": "2026-12-14T08:53:48Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:42Z"
+          "determinedAt": "2026-12-14T08:53:58Z"
         }
       },
       "schoolBasics": true,
@@ -5445,17 +5417,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.fordham.edu/school-of-law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:10Z"
+          "determinedAt": "2026-12-14T08:53:27Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:42Z"
+          "determinedAt": "2026-12-14T08:53:57Z"
         }
       },
       "schoolBasics": true,
@@ -5554,17 +5526,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.gmu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:35Z"
+          "determinedAt": "2026-12-14T08:53:51Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:40Z"
+          "determinedAt": "2026-12-14T08:54:23Z"
         }
       },
       "schoolBasics": true,
@@ -5663,17 +5635,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.georgetown.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:11Z"
+          "determinedAt": "2026-12-14T08:53:27Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:45Z"
+          "determinedAt": "2026-12-14T08:54:00Z"
         }
       },
       "schoolBasics": true,
@@ -5772,17 +5744,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.gsu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:14Z"
+          "determinedAt": "2026-12-14T08:53:30Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:45Z"
+          "determinedAt": "2026-12-14T08:54:01Z"
         }
       },
       "schoolBasics": true,
@@ -5896,9 +5868,9 @@
           "storedState": "parse_failed",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:53Z"
+          "determinedAt": "2026-12-14T08:54:08Z"
         }
       },
       "schoolBasics": true,
@@ -5997,17 +5969,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.gonzaga.edu/school-of-law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:12Z"
+          "determinedAt": "2026-12-14T08:53:28Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:42Z"
+          "determinedAt": "2026-12-14T08:53:57Z"
         }
       },
       "schoolBasics": true,
@@ -6106,17 +6078,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://hls.harvard.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:11Z"
+          "determinedAt": "2026-12-14T08:53:27Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:39Z"
+          "determinedAt": "2026-12-14T08:53:55Z"
         }
       },
       "schoolBasics": true,
@@ -6223,17 +6195,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.highpoint.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:24Z"
+          "determinedAt": "2026-12-14T08:53:40Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:58Z"
+          "determinedAt": "2026-12-14T08:54:13Z"
         }
       },
       "schoolBasics": true,
@@ -6332,17 +6304,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.howard.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:13Z"
+          "determinedAt": "2026-12-14T08:53:30Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:42Z"
+          "determinedAt": "2026-12-14T08:53:58Z"
         }
       },
       "schoolBasics": true,
@@ -6441,17 +6413,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.indiana.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:15Z"
+          "determinedAt": "2026-12-14T08:53:31Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:46Z"
+          "determinedAt": "2026-12-14T08:54:01Z"
         }
       },
       "schoolBasics": true,
@@ -6550,17 +6522,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://derecho.inter.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:24Z"
+          "determinedAt": "2026-12-14T08:53:40Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:55Z"
+          "determinedAt": "2026-12-14T08:54:10Z"
         }
       },
       "schoolBasics": true,
@@ -6667,9 +6639,9 @@
           "storedState": "retrieval_blocked",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:39Z"
+          "determinedAt": "2026-12-14T08:53:55Z"
         }
       },
       "schoolBasics": true,
@@ -6776,9 +6748,9 @@
           "storedState": "parse_failed",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:39Z"
+          "determinedAt": "2026-12-14T08:53:55Z"
         }
       },
       "schoolBasics": true,
@@ -6877,17 +6849,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.lls.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:14Z"
+          "determinedAt": "2026-12-14T08:53:31Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:43Z"
+          "determinedAt": "2026-12-14T08:53:59Z"
         }
       },
       "schoolBasics": true,
@@ -6986,17 +6958,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.lsu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:12Z"
+          "determinedAt": "2026-12-14T08:53:29Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:46Z"
+          "determinedAt": "2026-12-14T08:54:02Z"
         }
       },
       "schoolBasics": true,
@@ -7048,7 +7020,7 @@
         "essays": "Verified against the school's official page.",
         "recommendations": "Verified against the school's official page.",
         "programOfferings": "23 program(s) read from the school's own site and reviewed.",
-        "practiceAreaMapping": "1 proposed area link(s) and 0 program(s) await review."
+        "practiceAreaMapping": "12 verified link(s) between the school's programs and areas of law."
       },
       "evidence": {
         "currentAdmissionsRequirements": {
@@ -7095,17 +7067,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.ufl.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:11Z"
+          "determinedAt": "2026-12-14T08:53:27Z"
         },
         "practiceAreaMapping": {
-          "storedState": "pending_review",
+          "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:46Z"
+          "determinedAt": "2026-12-14T08:54:01Z"
         }
       },
       "schoolBasics": true,
@@ -7204,17 +7176,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.lclark.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:16Z"
+          "determinedAt": "2026-12-14T08:53:32Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:43Z"
+          "determinedAt": "2026-12-14T08:53:58Z"
         }
       },
       "schoolBasics": true,
@@ -7313,17 +7285,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.liberty.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:15Z"
+          "determinedAt": "2026-12-14T08:53:31Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:46Z"
+          "determinedAt": "2026-12-14T08:54:01Z"
         }
       },
       "schoolBasics": true,
@@ -7430,9 +7402,9 @@
           "storedState": "parse_failed",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:40Z"
+          "determinedAt": "2026-12-14T08:53:56Z"
         }
       },
       "schoolBasics": true,
@@ -7531,17 +7503,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.louisville.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:32Z"
+          "determinedAt": "2026-12-14T08:53:48Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:02Z"
+          "determinedAt": "2026-12-14T08:54:17Z"
         }
       },
       "schoolBasics": true,
@@ -7640,17 +7612,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.luc.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:35Z"
+          "determinedAt": "2026-12-14T08:53:51Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:57Z"
+          "determinedAt": "2026-12-14T08:54:23Z"
         }
       },
       "schoolBasics": true,
@@ -7749,17 +7721,17 @@
           "storedState": "verified_present",
           "sourceUrl": "http://law.loyno.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:34Z"
+          "determinedAt": "2026-12-14T08:53:50Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:45Z"
+          "determinedAt": "2026-12-14T08:54:22Z"
         }
       },
       "schoolBasics": true,
@@ -7858,17 +7830,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.marquette.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:25Z"
+          "determinedAt": "2026-12-14T08:53:42Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:58Z"
+          "determinedAt": "2026-12-14T08:54:13Z"
         }
       },
       "schoolBasics": true,
@@ -7967,17 +7939,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.hofstra.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:26Z"
+          "determinedAt": "2026-12-14T08:53:42Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:56Z"
+          "determinedAt": "2026-12-14T08:54:11Z"
         }
       },
       "schoolBasics": true,
@@ -8076,17 +8048,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.pacific.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:30Z"
+          "determinedAt": "2026-12-14T08:53:47Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:01Z"
+          "determinedAt": "2026-12-14T08:54:16Z"
         }
       },
       "schoolBasics": true,
@@ -8185,17 +8157,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.mercer.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:15Z"
+          "determinedAt": "2026-12-14T08:53:31Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:46Z"
+          "determinedAt": "2026-12-14T08:54:01Z"
         }
       },
       "schoolBasics": true,
@@ -8294,17 +8266,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.msu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:24Z"
+          "determinedAt": "2026-12-14T08:53:40Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:55Z"
+          "determinedAt": "2026-12-14T08:54:11Z"
         }
       },
       "schoolBasics": true,
@@ -8403,17 +8375,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.mc.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:17Z"
+          "determinedAt": "2026-12-14T08:53:34Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:41Z"
+          "determinedAt": "2026-12-14T08:53:56Z"
         }
       },
       "schoolBasics": true,
@@ -8512,17 +8484,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://mitchellhamline.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:14Z"
+          "determinedAt": "2026-12-14T08:53:31Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:46Z"
+          "determinedAt": "2026-12-14T08:54:02Z"
         }
       },
       "schoolBasics": true,
@@ -8621,17 +8593,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://moritzlaw.osu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:32Z"
+          "determinedAt": "2026-12-14T08:53:49Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:49Z"
+          "determinedAt": "2026-12-14T08:54:21Z"
         }
       },
       "schoolBasics": true,
@@ -8730,17 +8702,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.nyu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:16Z"
+          "determinedAt": "2026-12-14T08:53:33Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:47Z"
+          "determinedAt": "2026-12-14T08:54:02Z"
         }
       },
       "schoolBasics": true,
@@ -8839,17 +8811,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.nesl.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:15Z"
+          "determinedAt": "2026-12-14T08:53:32Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:47Z"
+          "determinedAt": "2026-12-14T08:54:02Z"
         }
       },
       "schoolBasics": true,
@@ -8948,17 +8920,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.nyls.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:16Z"
+          "determinedAt": "2026-12-14T08:53:32Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:43Z"
+          "determinedAt": "2026-12-14T08:53:59Z"
         }
       },
       "schoolBasics": true,
@@ -9057,17 +9029,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://nccu.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:29Z"
+          "determinedAt": "2026-12-14T08:53:46Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:04Z"
+          "determinedAt": "2026-12-14T08:54:19Z"
         }
       },
       "schoolBasics": true,
@@ -9166,17 +9138,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.northeastern.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:15Z"
+          "determinedAt": "2026-12-14T08:53:31Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:43Z"
+          "determinedAt": "2026-12-14T08:53:59Z"
         }
       },
       "schoolBasics": true,
@@ -9275,17 +9247,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.niu.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:25Z"
+          "determinedAt": "2026-12-14T08:53:41Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:59Z"
+          "determinedAt": "2026-12-14T08:54:14Z"
         }
       },
       "schoolBasics": true,
@@ -9384,17 +9356,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://chaselaw.nku.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:29Z"
+          "determinedAt": "2026-12-14T08:53:45Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:53Z"
+          "determinedAt": "2026-12-14T08:54:08Z"
         }
       },
       "schoolBasics": true,
@@ -9493,17 +9465,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.northwestern.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:34Z"
+          "determinedAt": "2026-12-14T08:53:51Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:44Z"
+          "determinedAt": "2026-12-14T08:54:22Z"
         }
       },
       "schoolBasics": true,
@@ -9602,17 +9574,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.nd.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:17Z"
+          "determinedAt": "2026-12-14T08:53:34Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:50Z"
+          "determinedAt": "2026-12-14T08:54:05Z"
         }
       },
       "schoolBasics": true,
@@ -9711,17 +9683,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.nova.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:33Z"
+          "determinedAt": "2026-12-14T08:53:49Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:59Z"
+          "determinedAt": "2026-12-14T08:54:21Z"
         }
       },
       "schoolBasics": true,
@@ -9820,17 +9792,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.onu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:19Z"
+          "determinedAt": "2026-12-14T08:53:36Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:50Z"
+          "determinedAt": "2026-12-14T08:54:05Z"
         }
       },
       "schoolBasics": true,
@@ -9929,17 +9901,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.okcu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:32Z"
+          "determinedAt": "2026-12-14T08:53:48Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:47Z"
+          "determinedAt": "2026-12-14T08:54:03Z"
         }
       },
       "schoolBasics": true,
@@ -10038,17 +10010,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.pace.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:24Z"
+          "determinedAt": "2026-12-14T08:53:41Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:02Z"
+          "determinedAt": "2026-12-14T08:54:17Z"
         }
       },
       "schoolBasics": true,
@@ -10147,17 +10119,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://dickinsonlaw.psu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:34Z"
+          "determinedAt": "2026-12-14T08:53:51Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:49Z"
+          "determinedAt": "2026-12-14T08:54:22Z"
         }
       },
       "schoolBasics": true,
@@ -10256,17 +10228,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://derecho.pucpr.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:16Z"
+          "determinedAt": "2026-12-14T08:53:32Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:44Z"
+          "determinedAt": "2026-12-14T08:54:00Z"
         }
       },
       "schoolBasics": true,
@@ -10365,17 +10337,17 @@
           "storedState": "verified_present",
           "sourceUrl": "http://law.quinnipiac.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:18Z"
+          "determinedAt": "2026-12-14T08:53:34Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:47Z"
+          "determinedAt": "2026-12-14T08:54:02Z"
         }
       },
       "schoolBasics": true,
@@ -10474,17 +10446,17 @@
           "storedState": "verified_present",
           "sourceUrl": "http://www.regent.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:29Z"
+          "determinedAt": "2026-12-14T08:53:45Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:00Z"
+          "determinedAt": "2026-12-14T08:54:14Z"
         }
       },
       "schoolBasics": true,
@@ -10583,17 +10555,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.pepperdine.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:16Z"
+          "determinedAt": "2026-12-14T08:53:33Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:49Z"
+          "determinedAt": "2026-12-14T08:54:05Z"
         }
       },
       "schoolBasics": true,
@@ -10692,17 +10664,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://mckinneylaw.iu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:35Z"
+          "determinedAt": "2026-12-14T08:53:51Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:40Z"
+          "determinedAt": "2026-12-14T08:54:23Z"
         }
       },
       "schoolBasics": true,
@@ -10801,17 +10773,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.rwu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:18Z"
+          "determinedAt": "2026-12-14T08:53:34Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:44Z"
+          "determinedAt": "2026-12-14T08:53:59Z"
         }
       },
       "schoolBasics": true,
@@ -10910,17 +10882,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.rutgers.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:18Z"
+          "determinedAt": "2026-12-14T08:53:34Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:48Z"
+          "determinedAt": "2026-12-14T08:54:03Z"
         }
       },
       "schoolBasics": true,
@@ -11019,17 +10991,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.smu.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:20Z"
+          "determinedAt": "2026-12-14T08:53:36Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:59Z"
+          "determinedAt": "2026-12-14T08:54:14Z"
         }
       },
       "schoolBasics": true,
@@ -11128,17 +11100,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.slu.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:28Z"
+          "determinedAt": "2026-12-14T08:53:44Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:03Z"
+          "determinedAt": "2026-12-14T08:54:18Z"
         }
       },
       "schoolBasics": true,
@@ -11237,17 +11209,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.samford.edu/cumberlandlaw/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:20Z"
+          "determinedAt": "2026-12-14T08:53:36Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:45Z"
+          "determinedAt": "2026-12-14T08:54:00Z"
         }
       },
       "schoolBasics": true,
@@ -11346,17 +11318,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.asu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:20Z"
+          "determinedAt": "2026-12-14T08:53:36Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:51Z"
+          "determinedAt": "2026-12-14T08:54:06Z"
         }
       },
       "schoolBasics": true,
@@ -11455,17 +11427,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.scu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:27Z"
+          "determinedAt": "2026-12-14T08:53:44Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:52Z"
+          "determinedAt": "2026-12-14T08:54:07Z"
         }
       },
       "schoolBasics": true,
@@ -11564,17 +11536,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.seattleu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:22Z"
+          "determinedAt": "2026-12-14T08:53:38Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:51Z"
+          "determinedAt": "2026-12-14T08:54:06Z"
         }
       },
       "schoolBasics": true,
@@ -11673,17 +11645,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.shu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:19Z"
+          "determinedAt": "2026-12-14T08:53:36Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:51Z"
+          "determinedAt": "2026-12-14T08:54:06Z"
         }
       },
       "schoolBasics": true,
@@ -11782,17 +11754,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.stcl.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:19Z"
+          "determinedAt": "2026-12-14T08:53:35Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:55Z"
+          "determinedAt": "2026-12-14T08:54:10Z"
         }
       },
       "schoolBasics": true,
@@ -11891,17 +11863,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.siu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:28Z"
+          "determinedAt": "2026-12-14T08:53:44Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:52Z"
+          "determinedAt": "2026-12-14T08:54:08Z"
         }
       },
       "schoolBasics": true,
@@ -12008,9 +11980,9 @@
           "storedState": "retrieval_blocked",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:45Z"
+          "determinedAt": "2026-12-14T08:54:00Z"
         }
       },
       "schoolBasics": true,
@@ -12109,17 +12081,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.swlaw.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:20Z"
+          "determinedAt": "2026-12-14T08:53:36Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:51Z"
+          "determinedAt": "2026-12-14T08:54:06Z"
         }
       },
       "schoolBasics": true,
@@ -12218,17 +12190,17 @@
           "storedState": "verified_present",
           "sourceUrl": "http://law.stthomas.edu/index.html",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:26Z"
+          "determinedAt": "2026-12-14T08:53:43Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:52Z"
+          "determinedAt": "2026-12-14T08:54:07Z"
         }
       },
       "schoolBasics": true,
@@ -12327,17 +12299,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.stjohns.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:18Z"
+          "determinedAt": "2026-12-14T08:53:34Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:48Z"
+          "determinedAt": "2026-12-14T08:54:03Z"
         }
       },
       "schoolBasics": true,
@@ -12436,17 +12408,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.stmarytx.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:22Z"
+          "determinedAt": "2026-12-14T08:53:38Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:57Z"
+          "determinedAt": "2026-12-14T08:54:12Z"
         }
       },
       "schoolBasics": true,
@@ -12545,17 +12517,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://stu.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:18Z"
+          "determinedAt": "2026-12-14T08:53:35Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:45Z"
+          "determinedAt": "2026-12-14T08:54:00Z"
         }
       },
       "schoolBasics": true,
@@ -12654,17 +12626,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.stanford.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:19Z"
+          "determinedAt": "2026-12-14T08:53:35Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:02Z"
+          "determinedAt": "2026-12-14T08:54:17Z"
         }
       },
       "schoolBasics": true,
@@ -12763,17 +12735,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.stetson.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:18Z"
+          "determinedAt": "2026-12-14T08:53:35Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:54Z"
+          "determinedAt": "2026-12-14T08:54:10Z"
         }
       },
       "schoolBasics": true,
@@ -12872,17 +12844,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.suffolk.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:19Z"
+          "determinedAt": "2026-12-14T08:53:35Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:51Z"
+          "determinedAt": "2026-12-14T08:54:06Z"
         }
       },
       "schoolBasics": true,
@@ -12981,17 +12953,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.syracuse.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:21Z"
+          "determinedAt": "2026-12-14T08:53:37Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:53Z"
+          "determinedAt": "2026-12-14T08:54:08Z"
         }
       },
       "schoolBasics": true,
@@ -13090,17 +13062,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.temple.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:26Z"
+          "determinedAt": "2026-12-14T08:53:43Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:03Z"
+          "determinedAt": "2026-12-14T08:54:18Z"
         }
       },
       "schoolBasics": true,
@@ -13142,8 +13114,8 @@
         "testPolicy": "verified_present",
         "essays": "verified_present",
         "recommendations": "retrieval_blocked",
-        "programOfferings": "retrieval_blocked",
-        "practiceAreaMapping": "retrieval_blocked"
+        "programOfferings": "verified_present",
+        "practiceAreaMapping": "verified_present"
       },
       "reasons": {
         "currentAdmissionsRequirements": "Verified against the school's official page.",
@@ -13151,8 +13123,8 @@
         "testPolicy": "Verified against the school's official page.",
         "essays": "Verified against the school's official page.",
         "recommendations": "The school's site could not be reached.",
-        "programOfferings": "The school's site could not be reached (http_error: HTTP 404 Not Found).",
-        "practiceAreaMapping": "No verified programs to link to areas of law. The school's site could not be reached (http_error: HTTP 404 Not Found)."
+        "programOfferings": "13 program(s) read from the school's own site and reviewed.",
+        "practiceAreaMapping": "13 proposed area link(s) and 0 program(s) await review."
       },
       "evidence": {
         "currentAdmissionsRequirements": {
@@ -13196,20 +13168,20 @@
           "determinedAt": "2026-12-14T07:03:46Z"
         },
         "programOfferings": {
-          "storedState": "retrieval_blocked",
-          "sourceUrl": "https://law.tamu.edu/",
+          "storedState": "verified_present",
+          "sourceUrl": "https://www.law.tamu.edu/",
           "snapshotId": null,
-          "runId": "705ea986-3455-4c3d-abc1-f89d7bf72687",
-          "determinedBy": "ingestion:programs",
-          "determinedAt": "2026-09-29T00:46:22Z"
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
+          "determinedBy": "ingestion:practice_areas",
+          "determinedAt": "2026-12-14T08:53:37Z"
         },
         "practiceAreaMapping": {
-          "storedState": "retrieval_blocked",
+          "storedState": "pending_review",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:57Z"
+          "determinedAt": "2026-12-14T08:54:14Z"
         }
       },
       "schoolBasics": true,
@@ -13227,8 +13199,8 @@
       "essays": true,
       "recommendations": false,
       "jdFormats": true,
-      "programOfferings": false,
-      "practiceAreaMapping": false
+      "programOfferings": true,
+      "practiceAreaMapping": true
     },
     {
       "slug": "texas-tech-university-school-of-law",
@@ -13308,17 +13280,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.depts.ttu.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:26Z"
+          "determinedAt": "2026-12-14T08:53:43Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:56Z"
+          "determinedAt": "2026-12-14T08:54:11Z"
         }
       },
       "schoolBasics": true,
@@ -13417,17 +13389,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.gwu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:11Z"
+          "determinedAt": "2026-12-14T08:53:27Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:39Z"
+          "determinedAt": "2026-12-14T08:53:55Z"
         }
       },
       "schoolBasics": true,
@@ -13526,17 +13498,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.uakron.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:22Z"
+          "determinedAt": "2026-12-14T08:53:39Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:58Z"
+          "determinedAt": "2026-12-14T08:54:13Z"
         }
       },
       "schoolBasics": true,
@@ -13635,17 +13607,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.ua.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:31Z"
+          "determinedAt": "2026-12-14T08:53:48Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:01Z"
+          "determinedAt": "2026-12-14T08:54:16Z"
         }
       },
       "schoolBasics": true,
@@ -13744,17 +13716,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.uchicago.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:11Z"
+          "determinedAt": "2026-12-14T08:53:28Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:41Z"
+          "determinedAt": "2026-12-14T08:53:57Z"
         }
       },
       "schoolBasics": true,
@@ -13853,17 +13825,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.uiowa.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:13Z"
+          "determinedAt": "2026-12-14T08:53:29Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:43Z"
+          "determinedAt": "2026-12-14T08:53:59Z"
         }
       },
       "schoolBasics": true,
@@ -13962,17 +13934,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.utoledo.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:22Z"
+          "determinedAt": "2026-12-14T08:53:39Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:53Z"
+          "determinedAt": "2026-12-14T08:54:08Z"
         }
       },
       "schoolBasics": true,
@@ -14071,17 +14043,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://utulsa.edu/academics/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:21Z"
+          "determinedAt": "2026-12-14T08:53:37Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:53Z"
+          "determinedAt": "2026-12-14T08:54:08Z"
         }
       },
       "schoolBasics": true,
@@ -14180,17 +14152,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.cooley.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:11Z"
+          "determinedAt": "2026-12-14T08:53:27Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:38Z"
+          "determinedAt": "2026-12-14T08:53:54Z"
         }
       },
       "schoolBasics": true,
@@ -14289,17 +14261,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.duq.edu/academics/colleges-and-schools/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:32Z"
+          "determinedAt": "2026-12-14T08:53:49Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:04Z"
+          "determinedAt": "2026-12-14T08:54:19Z"
         }
       },
       "schoolBasics": true,
@@ -14351,7 +14323,7 @@
         "essays": "Verified against the school's official page.",
         "recommendations": "Verified against the school's official page.",
         "programOfferings": "9 program(s) read from the school's own site and reviewed.",
-        "practiceAreaMapping": "1 proposed area link(s) and 0 program(s) await review."
+        "practiceAreaMapping": "3 verified link(s) between the school's programs and areas of law."
       },
       "evidence": {
         "currentAdmissionsRequirements": {
@@ -14398,17 +14370,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://tsu.edu/academics/colleges-and-schools/tsulaw/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:27Z"
+          "determinedAt": "2026-12-14T08:53:43Z"
         },
         "practiceAreaMapping": {
-          "storedState": "pending_review",
+          "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:04Z"
+          "determinedAt": "2026-12-14T08:54:18Z"
         }
       },
       "schoolBasics": true,
@@ -14507,17 +14479,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.tourolaw.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:21Z"
+          "determinedAt": "2026-12-14T08:53:37Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:48Z"
+          "determinedAt": "2026-12-14T08:54:04Z"
         }
       },
       "schoolBasics": true,
@@ -14616,17 +14588,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.tulane.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:27Z"
+          "determinedAt": "2026-12-14T08:53:43Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:58Z"
+          "determinedAt": "2026-12-14T08:54:13Z"
         }
       },
       "schoolBasics": true,
@@ -14725,17 +14697,17 @@
           "storedState": "verified_present",
           "sourceUrl": "http://ualr.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:23Z"
+          "determinedAt": "2026-12-14T08:53:40Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:52Z"
+          "determinedAt": "2026-12-14T08:54:07Z"
         }
       },
       "schoolBasics": true,
@@ -14834,17 +14806,17 @@
           "storedState": "verified_present",
           "sourceUrl": "http://www.law.ucla.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:09Z"
+          "determinedAt": "2026-12-14T08:53:26Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:37Z"
+          "determinedAt": "2026-12-14T08:53:53Z"
         }
       },
       "schoolBasics": true,
@@ -14943,17 +14915,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.buffalo.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:08Z"
+          "determinedAt": "2026-12-14T08:53:24Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:37Z"
+          "determinedAt": "2026-12-14T08:53:54Z"
         }
       },
       "schoolBasics": true,
@@ -15052,17 +15024,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.arizona.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:29Z"
+          "determinedAt": "2026-12-14T08:53:46Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:55Z"
+          "determinedAt": "2026-12-14T08:54:10Z"
         }
       },
       "schoolBasics": true,
@@ -15161,17 +15133,17 @@
           "storedState": "verified_present",
           "sourceUrl": "http://law.uark.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:09Z"
+          "determinedAt": "2026-12-14T08:53:25Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:37Z"
+          "determinedAt": "2026-12-14T08:53:53Z"
         }
       },
       "schoolBasics": true,
@@ -15270,17 +15242,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.ubalt.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:09Z"
+          "determinedAt": "2026-12-14T08:53:25Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:37Z"
+          "determinedAt": "2026-12-14T08:53:53Z"
         }
       },
       "schoolBasics": true,
@@ -15379,17 +15351,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.uclawsf.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:34Z"
+          "determinedAt": "2026-12-14T08:53:50Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:41Z"
+          "determinedAt": "2026-12-14T08:53:56Z"
         }
       },
       "schoolBasics": true,
@@ -15488,17 +15460,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.berkeley.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:23Z"
+          "determinedAt": "2026-12-14T08:53:39Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:54Z"
+          "determinedAt": "2026-12-14T08:54:09Z"
         }
       },
       "schoolBasics": true,
@@ -15597,17 +15569,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.ucdavis.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:08Z"
+          "determinedAt": "2026-12-14T08:53:24Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:40Z"
+          "determinedAt": "2026-12-14T08:53:56Z"
         }
       },
       "schoolBasics": true,
@@ -15706,17 +15678,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.uci.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:09Z"
+          "determinedAt": "2026-12-14T08:53:25Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:37Z"
+          "determinedAt": "2026-12-14T08:53:53Z"
         }
       },
       "schoolBasics": true,
@@ -15815,17 +15787,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.colorado.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:25Z"
+          "determinedAt": "2026-12-14T08:53:41Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:58Z"
+          "determinedAt": "2026-12-14T08:54:13Z"
         }
       },
       "schoolBasics": true,
@@ -15924,17 +15896,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.uconn.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:27Z"
+          "determinedAt": "2026-12-14T08:53:44Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:04Z"
+          "determinedAt": "2026-12-14T08:54:18Z"
         }
       },
       "schoolBasics": true,
@@ -16033,17 +16005,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.udayton.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:25Z"
+          "determinedAt": "2026-12-14T08:53:41Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:52Z"
+          "determinedAt": "2026-12-14T08:54:07Z"
         }
       },
       "schoolBasics": true,
@@ -16142,17 +16114,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.du.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:26Z"
+          "determinedAt": "2026-12-14T08:53:42Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:00Z"
+          "determinedAt": "2026-12-14T08:54:15Z"
         }
       },
       "schoolBasics": true,
@@ -16251,17 +16223,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.udmercy.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:25Z"
+          "determinedAt": "2026-12-14T08:53:41Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:52Z"
+          "determinedAt": "2026-12-14T08:54:07Z"
         }
       },
       "schoolBasics": true,
@@ -16360,17 +16332,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.uga.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:25Z"
+          "determinedAt": "2026-12-14T08:53:41Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:02Z"
+          "determinedAt": "2026-12-14T08:54:17Z"
         }
       },
       "schoolBasics": true,
@@ -16469,17 +16441,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.uh.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:28Z"
+          "determinedAt": "2026-12-14T08:53:44Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:00Z"
+          "determinedAt": "2026-12-14T08:54:15Z"
         }
       },
       "schoolBasics": true,
@@ -16578,17 +16550,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.uidaho.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:31Z"
+          "determinedAt": "2026-12-14T08:53:47Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:57Z"
+          "determinedAt": "2026-12-14T08:54:12Z"
         }
       },
       "schoolBasics": true,
@@ -16687,17 +16659,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.uic.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:09Z"
+          "determinedAt": "2026-12-14T08:53:25Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:05Z"
+          "determinedAt": "2026-12-14T08:54:20Z"
         }
       },
       "schoolBasics": true,
@@ -16796,17 +16768,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.illinois.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:28Z"
+          "determinedAt": "2026-12-14T08:53:44Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:57Z"
+          "determinedAt": "2026-12-14T08:54:12Z"
         }
       },
       "schoolBasics": true,
@@ -16858,7 +16830,7 @@
         "essays": "Verified against the school's official page.",
         "recommendations": "Verified against the school's official page.",
         "programOfferings": "28 program(s) read from the school's own site and reviewed.",
-        "practiceAreaMapping": "11 proposed area link(s) and 0 program(s) await review."
+        "practiceAreaMapping": "11 verified link(s) between the school's programs and areas of law."
       },
       "evidence": {
         "currentAdmissionsRequirements": {
@@ -16905,17 +16877,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.ku.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:13Z"
+          "determinedAt": "2026-12-14T08:53:29Z"
         },
         "practiceAreaMapping": {
-          "storedState": "pending_review",
+          "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:50Z"
+          "determinedAt": "2026-12-14T08:54:05Z"
         }
       },
       "schoolBasics": true,
@@ -17014,17 +16986,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.uky.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:33Z"
+          "determinedAt": "2026-12-14T08:53:49Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:03Z"
+          "determinedAt": "2026-12-14T08:54:21Z"
         }
       },
       "schoolBasics": true,
@@ -17123,17 +17095,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://mainelaw.maine.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:14Z"
+          "determinedAt": "2026-12-14T08:53:30Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:05Z"
+          "determinedAt": "2026-12-14T08:54:20Z"
         }
       },
       "schoolBasics": true,
@@ -17232,17 +17204,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.umaryland.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:13Z"
+          "determinedAt": "2026-12-14T08:53:29Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:42Z"
+          "determinedAt": "2026-12-14T08:53:58Z"
         }
       },
       "schoolBasics": true,
@@ -17341,17 +17313,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.umassd.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:35Z"
+          "determinedAt": "2026-12-14T08:53:52Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:55Z"
+          "determinedAt": "2026-12-14T08:54:23Z"
         }
       },
       "schoolBasics": true,
@@ -17450,17 +17422,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.miami.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:17Z"
+          "determinedAt": "2026-12-14T08:53:33Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:49Z"
+          "determinedAt": "2026-12-14T08:54:04Z"
         }
       },
       "schoolBasics": true,
@@ -17559,17 +17531,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://michigan.law.umich.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:14Z"
+          "determinedAt": "2026-12-14T08:53:30Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:50Z"
+          "determinedAt": "2026-12-14T08:54:05Z"
         }
       },
       "schoolBasics": true,
@@ -17668,17 +17640,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.umn.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:15Z"
+          "determinedAt": "2026-12-14T08:53:32Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:47Z"
+          "determinedAt": "2026-12-14T08:54:02Z"
         }
       },
       "schoolBasics": true,
@@ -17777,17 +17749,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.olemiss.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:17Z"
+          "determinedAt": "2026-12-14T08:53:33Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:49Z"
+          "determinedAt": "2026-12-14T08:54:04Z"
         }
       },
       "schoolBasics": true,
@@ -17886,17 +17858,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.umkc.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:16Z"
+          "determinedAt": "2026-12-14T08:53:32Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:43Z"
+          "determinedAt": "2026-12-14T08:53:59Z"
         }
       },
       "schoolBasics": true,
@@ -17995,17 +17967,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.missouri.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:29Z"
+          "determinedAt": "2026-12-14T08:53:45Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:56Z"
+          "determinedAt": "2026-12-14T08:54:11Z"
         }
       },
       "schoolBasics": true,
@@ -18104,17 +18076,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.unl.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:15Z"
+          "determinedAt": "2026-12-14T08:53:31Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:53Z"
+          "determinedAt": "2026-12-14T08:54:08Z"
         }
       },
       "schoolBasics": true,
@@ -18213,17 +18185,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.unh.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:35Z"
+          "determinedAt": "2026-12-14T08:53:51Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:00Z"
+          "determinedAt": "2026-12-14T08:54:22Z"
         }
       },
       "schoolBasics": true,
@@ -18322,17 +18294,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://lawschool.unm.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:26Z"
+          "determinedAt": "2026-12-14T08:53:42Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:58Z"
+          "determinedAt": "2026-12-14T08:54:13Z"
         }
       },
       "schoolBasics": true,
@@ -18431,17 +18403,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.unc.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:14Z"
+          "determinedAt": "2026-12-14T08:53:30Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:55Z"
+          "determinedAt": "2026-12-14T08:54:10Z"
         }
       },
       "schoolBasics": true,
@@ -18540,17 +18512,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.und.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:27Z"
+          "determinedAt": "2026-12-14T08:53:43Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:52Z"
+          "determinedAt": "2026-12-14T08:54:07Z"
         }
       },
       "schoolBasics": true,
@@ -18649,17 +18621,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.untdallas.edu/lawschool/index.php",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:35Z"
+          "determinedAt": "2026-12-14T08:53:52Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:39Z"
+          "determinedAt": "2026-12-14T08:54:23Z"
         }
       },
       "schoolBasics": true,
@@ -18758,17 +18730,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.ou.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:17Z"
+          "determinedAt": "2026-12-14T08:53:33Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:44Z"
+          "determinedAt": "2026-12-14T08:53:59Z"
         }
       },
       "schoolBasics": true,
@@ -18867,17 +18839,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.uoregon.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:17Z"
+          "determinedAt": "2026-12-14T08:53:33Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:48Z"
+          "determinedAt": "2026-12-14T08:54:03Z"
         }
       },
       "schoolBasics": true,
@@ -18976,17 +18948,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.upenn.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:25Z"
+          "determinedAt": "2026-12-14T08:53:41Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:03Z"
+          "determinedAt": "2026-12-14T08:54:18Z"
         }
       },
       "schoolBasics": true,
@@ -19085,17 +19057,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.pitt.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:20Z"
+          "determinedAt": "2026-12-14T08:53:36Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:48Z"
+          "determinedAt": "2026-12-14T08:54:03Z"
         }
       },
       "schoolBasics": true,
@@ -19194,17 +19166,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://derecho.uprrp.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:29Z"
+          "determinedAt": "2026-12-14T08:53:46Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:56Z"
+          "determinedAt": "2026-12-14T08:54:11Z"
         }
       },
       "schoolBasics": true,
@@ -19303,17 +19275,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.richmond.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:17Z"
+          "determinedAt": "2026-12-14T08:53:33Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:50Z"
+          "determinedAt": "2026-12-14T08:54:05Z"
         }
       },
       "schoolBasics": true,
@@ -19412,17 +19384,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.sandiego.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:18Z"
+          "determinedAt": "2026-12-14T08:53:34Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:51Z"
+          "determinedAt": "2026-12-14T08:54:06Z"
         }
       },
       "schoolBasics": true,
@@ -19521,17 +19493,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://usfca.edu/law",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:19Z"
+          "determinedAt": "2026-12-14T08:53:35Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:44Z"
+          "determinedAt": "2026-12-14T08:54:00Z"
         }
       },
       "schoolBasics": true,
@@ -19630,17 +19602,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://sc.edu/study/colleges_schools/law/index.php",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:33Z"
+          "determinedAt": "2026-12-14T08:53:50Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:03Z"
+          "determinedAt": "2026-12-14T08:54:22Z"
         }
       },
       "schoolBasics": true,
@@ -19747,9 +19719,9 @@
           "storedState": "retrieval_blocked",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:05Z"
+          "determinedAt": "2026-12-14T08:54:19Z"
         }
       },
       "schoolBasics": true,
@@ -19848,17 +19820,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://gould.usc.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:31Z"
+          "determinedAt": "2026-12-14T08:53:47Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:04Z"
+          "determinedAt": "2026-12-14T08:54:19Z"
         }
       },
       "schoolBasics": true,
@@ -19957,17 +19929,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://winston.utk.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:36Z"
+          "determinedAt": "2026-12-14T08:53:52Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:44Z"
+          "determinedAt": "2026-12-14T08:54:24Z"
         }
       },
       "schoolBasics": true,
@@ -20066,17 +20038,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.utexas.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:21Z"
+          "determinedAt": "2026-12-14T08:53:37Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:02Z"
+          "determinedAt": "2026-12-14T08:54:17Z"
         }
       },
       "schoolBasics": true,
@@ -20175,17 +20147,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.utah.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:35Z"
+          "determinedAt": "2026-12-14T08:53:51Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:01Z"
+          "determinedAt": "2026-12-14T08:54:23Z"
         }
       },
       "schoolBasics": true,
@@ -20292,9 +20264,9 @@
           "storedState": "retrieval_blocked",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:57Z"
+          "determinedAt": "2026-12-14T08:54:12Z"
         }
       },
       "schoolBasics": true,
@@ -20393,17 +20365,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.uw.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:21Z"
+          "determinedAt": "2026-12-14T08:53:38Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:51Z"
+          "determinedAt": "2026-12-14T08:54:07Z"
         }
       },
       "schoolBasics": true,
@@ -20502,17 +20474,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.wisc.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:28Z"
+          "determinedAt": "2026-12-14T08:53:45Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:01Z"
+          "determinedAt": "2026-12-14T08:54:15Z"
         }
       },
       "schoolBasics": true,
@@ -20611,17 +20583,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.uwyo.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:23Z"
+          "determinedAt": "2026-12-14T08:53:39Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:54Z"
+          "determinedAt": "2026-12-14T08:54:09Z"
         }
       },
       "schoolBasics": true,
@@ -20720,17 +20692,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.udc.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:31Z"
+          "determinedAt": "2026-12-14T08:53:47Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:05Z"
+          "determinedAt": "2026-12-14T08:54:19Z"
         }
       },
       "schoolBasics": true,
@@ -20829,17 +20801,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.vanderbilt.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:21Z"
+          "determinedAt": "2026-12-14T08:53:38Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:48Z"
+          "determinedAt": "2026-12-14T08:54:04Z"
         }
       },
       "schoolBasics": true,
@@ -20938,17 +20910,17 @@
           "storedState": "verified_present",
           "sourceUrl": "http://vermontlaw.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:26Z"
+          "determinedAt": "2026-12-14T08:53:42Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:05Z"
+          "determinedAt": "2026-12-14T08:54:20Z"
         }
       },
       "schoolBasics": true,
@@ -21047,17 +21019,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.villanova.edu/university/law.html",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:36Z"
+          "determinedAt": "2026-12-14T08:53:52Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:59Z"
+          "determinedAt": "2026-12-14T08:54:24Z"
         }
       },
       "schoolBasics": true,
@@ -21156,17 +21128,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.wfu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:28Z"
+          "determinedAt": "2026-12-14T08:53:45Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:00Z"
+          "determinedAt": "2026-12-14T08:54:15Z"
         }
       },
       "schoolBasics": true,
@@ -21265,17 +21237,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.washburnlaw.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:20Z"
+          "determinedAt": "2026-12-14T08:53:37Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:40Z"
+          "determinedAt": "2026-12-14T08:53:56Z"
         }
       },
       "schoolBasics": true,
@@ -21374,17 +21346,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.washu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:28Z"
+          "determinedAt": "2026-12-14T08:53:44Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:00Z"
+          "determinedAt": "2026-12-14T08:54:15Z"
         }
       },
       "schoolBasics": true,
@@ -21483,17 +21455,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.wlu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:33Z"
+          "determinedAt": "2026-12-14T08:53:49Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:03Z"
+          "determinedAt": "2026-12-14T08:54:21Z"
         }
       },
       "schoolBasics": true,
@@ -21592,17 +21564,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.wayne.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:22Z"
+          "determinedAt": "2026-12-14T08:53:38Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:59Z"
+          "determinedAt": "2026-12-14T08:54:14Z"
         }
       },
       "schoolBasics": true,
@@ -21701,17 +21673,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.law.wvu.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:20Z"
+          "determinedAt": "2026-12-14T08:53:37Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_not_published",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:54Z"
+          "determinedAt": "2026-12-14T08:54:09Z"
         }
       },
       "schoolBasics": true,
@@ -21810,17 +21782,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://wne.edu/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:22Z"
+          "determinedAt": "2026-12-14T08:53:38Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:48Z"
+          "determinedAt": "2026-12-14T08:54:03Z"
         }
       },
       "schoolBasics": true,
@@ -21919,17 +21891,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://www.wsulaw.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:22Z"
+          "determinedAt": "2026-12-14T08:53:39Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:54Z"
+          "determinedAt": "2026-12-14T08:54:09Z"
         }
       },
       "schoolBasics": true,
@@ -22028,17 +22000,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://commonwealthlaw.widener.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:27Z"
+          "determinedAt": "2026-12-14T08:53:43Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:00Z"
+          "determinedAt": "2026-12-14T08:54:15Z"
         }
       },
       "schoolBasics": true,
@@ -22137,17 +22109,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://delawarelaw.widener.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:33Z"
+          "determinedAt": "2026-12-14T08:53:50Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:54Z"
+          "determinedAt": "2026-12-14T08:54:09Z"
         }
       },
       "schoolBasics": true,
@@ -22246,17 +22218,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://willamette.edu/academics/law/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:23Z"
+          "determinedAt": "2026-12-14T08:53:39Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:54Z"
+          "determinedAt": "2026-12-14T08:54:09Z"
         }
       },
       "schoolBasics": true,
@@ -22355,17 +22327,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.wm.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:24Z"
+          "determinedAt": "2026-12-14T08:53:40Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:57Z"
+          "determinedAt": "2026-12-14T08:54:12Z"
         }
       },
       "schoolBasics": true,
@@ -22464,17 +22436,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.unlv.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:36Z"
+          "determinedAt": "2026-12-14T08:53:52Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:47Z"
+          "determinedAt": "2026-12-14T08:54:24Z"
         }
       },
       "schoolBasics": true,
@@ -22573,17 +22545,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.hawaii.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:13Z"
+          "determinedAt": "2026-12-14T08:53:30Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:50Z"
+          "determinedAt": "2026-12-14T08:54:05Z"
         }
       },
       "schoolBasics": true,
@@ -22693,9 +22665,9 @@
           "storedState": "parse_failed",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:47:01Z"
+          "determinedAt": "2026-12-14T08:54:16Z"
         }
       },
       "schoolBasics": true,
@@ -22794,17 +22766,17 @@
           "storedState": "verified_present",
           "sourceUrl": "https://law.yale.edu/",
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:23Z"
+          "determinedAt": "2026-12-14T08:53:39Z"
         },
         "practiceAreaMapping": {
           "storedState": "verified_present",
           "sourceUrl": null,
           "snapshotId": null,
-          "runId": "97efa062-1afa-4449-a0d5-e9dc21c36f3d",
+          "runId": "c711e875-4d81-49ef-a3ab-fd6ce1d8fa85",
           "determinedBy": "ingestion:practice_areas",
-          "determinedAt": "2026-12-14T08:46:49Z"
+          "determinedAt": "2026-12-14T08:54:04Z"
         }
       },
       "schoolBasics": true,
@@ -22827,5 +22799,5 @@
     }
   ],
   "complete": false,
-  "summaryText": "PreLaw Advisor data coverage — 2026-12-14 (cycle 2026-2027)\nActive schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)\nLatest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026\n                                                           value  resolved\nABA quantitative data\n  School basics (name, city, state, website)               100.0%  100.0%\n  Current ABA accreditation status                         100.0%  100.0%\n  Current Standard 509 admissions statistics                99.0%  100.0%\n  Historical 509 (≥ 2 report years)                         99.0%  100.0%\n  Latest employment outcomes                                98.5%  100.0%\n  Latest bar-passage outcomes                               98.5%  100.0%\n  Current tuition / cost data                               99.0%  100.0%\n  Current J.D. enrollment by race, ethnicity and gender     99.0%  100.0%\n  Identity + latest facts traceable to verified sources     99.0%  100.0%\nAdmissions cycle\n  Current-cycle admissions requirements                     97.5%   98.0%\n  Current-cycle application deadline                        82.3%   97.5%\n  Current-cycle testing policy                              97.0%   97.5%\n  Current-cycle essays and statements                       92.9%   93.4%\n  Current-cycle recommendation letters                      87.4%   87.9%\nPrograms\n  J.D. formats (ABA lists)                                  99.0%   99.0%\n  Program offerings (school site)                           94.9%   94.9%\nTaxonomy\n  Area-of-law mapping                                       84.3%   94.9%\nPrograms: 3115 verified. Areas of law: 86 (41 subareas), 1577 verified school-program links at 167 schools. Majors: CIP 2020, 2648 codes.\nUnresolved school/dimension pairs: 73\nNOT complete: at least one dimension is resolved for fewer than 99% of schools."
+  "summaryText": "PreLaw Advisor data coverage — 2026-12-14 (cycle 2026-2027)\nActive schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)\nLatest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026\n                                                           value  resolved\nABA quantitative data\n  School basics (name, city, state, website)               100.0%  100.0%\n  Current ABA accreditation status                         100.0%  100.0%\n  Current Standard 509 admissions statistics                99.0%  100.0%\n  Historical 509 (≥ 2 report years)                         99.0%  100.0%\n  Latest employment outcomes                                98.5%  100.0%\n  Latest bar-passage outcomes                               98.5%  100.0%\n  Current tuition / cost data                               99.0%  100.0%\n  Current J.D. enrollment by race, ethnicity and gender     99.0%  100.0%\n  Identity + latest facts traceable to verified sources     99.0%  100.0%\nAdmissions cycle\n  Current-cycle admissions requirements                     97.5%   98.0%\n  Current-cycle application deadline                        82.3%   97.5%\n  Current-cycle testing policy                              97.0%   97.5%\n  Current-cycle essays and statements                       92.9%   93.4%\n  Current-cycle recommendation letters                      87.4%   87.9%\nPrograms\n  J.D. formats (ABA lists)                                  99.0%   99.0%\n  Program offerings (school site)                           95.5%   95.5%\nTaxonomy\n  Area-of-law mapping                                       84.8%   95.5%\nPrograms: 3128 verified. Areas of law: 86 (41 subareas), 1589 verified school-program links at 168 schools. Majors: CIP 2020, 2648 codes.\nUnresolved school/dimension pairs: 71\nNOT complete: at least one dimension is resolved for fewer than 99% of schools."
 }
