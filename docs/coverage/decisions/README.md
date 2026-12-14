@@ -206,3 +206,23 @@ Both files were replayed against production after migrations 0031–0039 and the
 | `2026-12-13-contacts-review.json`  | 250 (133 admissions emails, 117 aid pages)    | 38 rejections with nothing pending                                                        |
 
 The first contacts run proposed every value but approved none, and wrote nothing public. `pendingFor` dropped `id` from the stored key, so it never matched a field keyed by the school's own id. That is fixed and covered by `tests/integration/review-replay.test.ts`. The 49 changed pages need a fresh read, not another replay.
+
+## Fresh reads and the first refresh queue (2026-12-14)
+
+These were decided directly on production with `npm run admin:review -- apply`, so there is no
+replay file. Each decision carries its reason in `candidate_changes.review_note`.
+
+| Queue                                     | Approved | Rejected | Notes                                                                                                                                                                                                                       |
+| ----------------------------------------- | -------: | -------: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First weekly refresh (admissions)         |       56 |      421 | Most rejections are wrong pages (undergraduate, LL.M., transfer, named pathways), removals with no grounds, navigation labels filed as policies and non-deadline dates. 11 approvals repeated a record under another label. |
+| The 49 changed pages, re-crawled          |       41 |       33 | Kansas, Mercer, SMU and Thurgood Marshall. 8 approvals repeated a program already listed under other wording.                                                                                                              |
+| School contacts the replay had left       |        4 |        6 | Rejected: named staff members' own addresses, a summer-only aid page, a forms page and a university-wide inbox.                                                                                                             |
+
+The 19 repeats were removed the same day. Their approvals are marked `superseded` with the reason,
+and each removal is in `admin_audit_log` (`remove_duplicate_record`). The crawler now reuses an
+existing deadline's label and an essay's title (`tests/integration/admissions-dedupe.test.ts`), and
+`scripts/admin/review-export.ts` lists each school's programs above its queue and files rewordings
+of them as duplicates.
+
+Of the 49 changed pages, UF, Villanova and San Diego (its 3 deadlines) now disallow crawlers in
+robots.txt, and Kentucky's page no longer links its joint degrees. Those stay unapplied.
