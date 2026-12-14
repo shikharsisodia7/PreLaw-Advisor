@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Figtree } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ThemeSync } from "@/components/layout/theme-toggle";
@@ -63,6 +64,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </main>
         <SiteFooter />
         <ThemeSync />
+        {/* Anonymous real-user page-speed scores on Vercel's free tier: collection pauses, and
+            nothing is billed, past 10,000 events in 30 days. Described at /privacy#analytics. */}
+        <SpeedInsights />
       </body>
     </html>
   );

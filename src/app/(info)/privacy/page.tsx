@@ -51,6 +51,13 @@ export default function PrivacyPage() {
             PreLaw Advisor does not use third-party analytics or advertising trackers. Your essays,
             documents, scores and application records are never sent to analytics services.
           </p>
+          <p>
+            To check that pages load quickly for real visitors, the site uses Vercel Speed Insights,
+            from the company that hosts it. For each page view it records load and response times
+            with the page&rsquo;s address, browser, device type, operating system, network speed and
+            country. The measurements are anonymous: they are not tied to you, your account or your
+            IP address, and cannot be joined into a record of the pages you visited.
+          </p>
         </DocSection>
         <DocSection id="ai-advisor" title="The AI advisor">
           <p>
