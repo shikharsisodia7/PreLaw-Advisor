@@ -6,6 +6,7 @@ import { currentCycle } from "@/lib/cycles";
 import { statesInRegion } from "@/lib/geo";
 import type { DirectoryFilters } from "@/lib/search-parse";
 import { normalizeDegreePairing, PROGRAM_TYPE_KEYS } from "@/lib/taxonomy/program-types";
+import { isShareGroup, SHARE_GROUP_LABELS, type ShareGroup } from "@/lib/demographic-groups";
 
 export const PAGE_SIZE = 24;
 
@@ -63,11 +64,13 @@ export type ExploreFilters = DirectoryFilters & {
   transfersInMin?: number;
   transfersInMax?: number;
   /**
-   * J.D. students counted as people of color (the ABA's printed subtotal) as a percent of all
-   * J.D. students, latest verified 509 report. PreLaw Advisor's arithmetic, as on the school page.
+   * The chosen group's share of all J.D. students in the school's latest verified 509 enrollment
+   * report. PreLaw Advisor's arithmetic (group ÷ all J.D. students), as on the school page. Set
+   * only together with a range; a range without a group means people of color.
    */
-  pocPctMin?: number;
-  pocPctMax?: number;
+  demoGroup?: ShareGroup;
+  demoPctMin?: number;
+  demoPctMax?: number;
   /** A verified regular or final deadline for the current cycle on or after this date (YYYY-MM-DD). */
   deadlineFrom?: string;
   /** Treat `q` as words to match, not as a sentence to read into filters (`nl=0`). */
@@ -115,8 +118,8 @@ const RANGES: [keyof ExploreFilters, number, number][] = [
   ["facultyMax", 0, 1000],
   ["transfersInMin", 0, 1000],
   ["transfersInMax", 0, 1000],
-  ["pocPctMin", 0, 100],
-  ["pocPctMax", 0, 100],
+  ["demoPctMin", 0, 100],
+  ["demoPctMax", 0, 100],
   ["feeMax", 0, 1000],
 ];
 
@@ -167,6 +170,24 @@ function applyRangeParams(f: ExploreFilters, one: (k: string) => string | undefi
   }
 }
 
+/**
+ * The share filter needs a group and a range. A range alone means people of color, and the
+ * older `pocPctMin`/`pocPctMax` links still work. A group with no range filters nothing and
+ * is dropped.
+ */
+function applyDemographicParams(f: ExploreFilters, one: (k: string) => string | undefined): void {
+  if (f.demoPctMin === undefined && f.demoPctMax === undefined) {
+    const legacy: ExploreFilters = {};
+    const oldKeys: Record<string, string> = { demoPctMin: "pocPctMin", demoPctMax: "pocPctMax" };
+    applyRangeParams(legacy, (k) => (k in oldKeys ? one(oldKeys[k]!) : undefined));
+    if (legacy.demoPctMin !== undefined) f.demoPctMin = legacy.demoPctMin;
+    if (legacy.demoPctMax !== undefined) f.demoPctMax = legacy.demoPctMax;
+  }
+  if (f.demoPctMin === undefined && f.demoPctMax === undefined) return;
+  const group = one("demoGroup");
+  f.demoGroup = isShareGroup(group) ? group : "people_of_color";
+}
+
 function applyProgramParams(f: ExploreFilters, one: (k: string) => string | undefined): void {
   const program = one("program")?.slice(0, 60).trim();
   if (program) f.program = program;
@@ -195,6 +216,7 @@ export function filtersFromParams(sp: Record<string, string | string[] | undefin
   if (states.length) f.states = states.slice(0, 10);
   applySchoolParams(f, one);
   applyRangeParams(f, one);
+  applyDemographicParams(f, one);
   applyProgramParams(f, one);
   // With text to match, results default to relevance; otherwise to name order.
   const sortRaw = one("sort") ?? (f.q ? "relevance" : "name");
@@ -224,11 +246,40 @@ export function filtersToParams(
 }
 
 /**
- * Beside each directory row: the latest verified total J.D. enrollment (`en`), full-time faculty
- * (`fac`), transfers in (`tr`) and the people-of-color share of J.D. students (`poc`), each from
- * its own latest verified ABA 509 report. A report with no value leaves the column null.
+ * The chosen group's share of all J.D. students in the school's latest verified 509 enrollment
+ * report (`demo.share_pct`). The report year is fixed by the all-students row, so a group missing
+ * from that report is unknown rather than read from an older one. Women come from the gender
+ * column of the all-students row; every other group from its own row.
  */
-const FROM = sql`school_directory d LEFT JOIN LATERAL (
+export function demographicShareJoin(group: ShareGroup): SQL {
+  const share =
+    group === "women"
+      ? sql`round(100.0 * al.women / nullif(al.total, 0), 1)`
+      : sql`round(100.0 * g.total / nullif(al.total, 0), 1)`;
+  const groupRow =
+    group === "women"
+      ? sql``
+      : sql`LEFT JOIN enrollment_demographics g ON g.law_school_id = al.law_school_id
+    AND g.report_year = al.report_year AND g."group" = ${group} AND g.verification_status = 'verified'`;
+  return sql`LEFT JOIN LATERAL (
+  SELECT ${share} AS share_pct, al.report_year AS share_year
+  FROM enrollment_demographics al ${groupRow}
+  WHERE al.law_school_id = d.id AND al."group" = 'total' AND al.verification_status = 'verified'
+  ORDER BY al.report_year DESC LIMIT 1) demo ON true`;
+}
+
+/**
+ * Beside each directory row: the latest verified total J.D. enrollment (`en`), full-time faculty
+ * (`fac`) and transfers in (`tr`), each from its own latest verified ABA 509 report, and, when
+ * the share filter is set, the chosen group's share (`demo`). A report with no value leaves the
+ * column null.
+ */
+export function fromFor(f: ExploreFilters): SQL {
+  const demo =
+    f.demoPctMin !== undefined || f.demoPctMax !== undefined
+      ? demographicShareJoin(f.demoGroup ?? "people_of_color")
+      : sql``;
+  return sql`school_directory d LEFT JOIN LATERAL (
   SELECT e.total_jd, e.report_year AS enrollment_year FROM enrollment_statistics e
   WHERE e.law_school_id = d.id AND e.verification_status = 'verified'
   ORDER BY e.report_year DESC LIMIT 1) en ON true
@@ -240,13 +291,8 @@ const FROM = sql`school_directory d LEFT JOIN LATERAL (
   SELECT t.transfers_in FROM transfer_statistics t
   WHERE t.law_school_id = d.id AND t.verification_status = 'verified'
   ORDER BY t.report_year DESC LIMIT 1) tr ON true
-  LEFT JOIN LATERAL (
-  SELECT round(100.0 * pc.total / nullif(al.total, 0), 1) AS poc_pct
-  FROM enrollment_demographics pc JOIN enrollment_demographics al
-    ON al.law_school_id = pc.law_school_id AND al.report_year = pc.report_year AND al."group" = 'total'
-    AND al.verification_status = 'verified'
-  WHERE pc.law_school_id = d.id AND pc."group" = 'people_of_color' AND pc.verification_status = 'verified'
-  ORDER BY pc.report_year DESC LIMIT 1) poc ON true`;
+  ${demo}`;
+}
 
 function textClauses(f: ExploreFilters, w: SQL[]): void {
   if (f.q) {
@@ -331,8 +377,8 @@ function studentBodyClauses(f: ExploreFilters, w: SQL[]): void {
   if (f.facultyMax !== undefined) w.push(sql`fac.full_time_faculty <= ${f.facultyMax}`);
   if (f.transfersInMin !== undefined) w.push(sql`tr.transfers_in >= ${f.transfersInMin}`);
   if (f.transfersInMax !== undefined) w.push(sql`tr.transfers_in <= ${f.transfersInMax}`);
-  if (f.pocPctMin !== undefined) w.push(sql`poc.poc_pct >= ${f.pocPctMin}`);
-  if (f.pocPctMax !== undefined) w.push(sql`poc.poc_pct <= ${f.pocPctMax}`);
+  if (f.demoPctMin !== undefined) w.push(sql`demo.share_pct >= ${f.demoPctMin}`);
+  if (f.demoPctMax !== undefined) w.push(sql`demo.share_pct <= ${f.demoPctMax}`);
 }
 
 function programClauses(f: ExploreFilters, w: SQL[]): void {
@@ -361,7 +407,7 @@ function programClauses(f: ExploreFilters, w: SQL[]): void {
   }
 }
 
-function whereClauses(f: ExploreFilters): SQL[] {
+export function whereClauses(f: ExploreFilters): SQL[] {
   const w: SQL[] = [sql`d.directory_status = 'active'`];
   const cycle = currentCycle().label;
   textClauses(f, w);
@@ -436,6 +482,7 @@ export async function searchDirectory(f: ExploreFilters, sort: SortKey, page: nu
   const where = sql.join(whereClauses(f), sql` AND `);
   const order = orderFor(f, sort);
   const offset = (page - 1) * PAGE_SIZE;
+  const from = fromFor(f);
   const [rows, count] = await Promise.all([
     db.execute<DirectoryRow>(sql`
       SELECT d.id, d.slug, d.name, d.city, d.state, d.institution_type, d.accreditation_status, d.offers_part_time, d.offers_distance_jd,
@@ -443,8 +490,8 @@ export async function searchDirectory(f: ExploreFilters, sort: SortKey, page: nu
         d.gpa_25, d.gpa_50, d.gpa_75, d.gre_enrollees, d.tuition_year, d.ft_resident_tuition, d.ft_nonresident_tuition, d.ft_resident_per_credit,
         d.receiving_grants_pct, d.first_time_pass_pct, d.bar_year, d.bar_class, d.bar_req_ft_lt_pct, d.employment_class,
         en.total_jd, en.enrollment_year
-      FROM ${FROM} WHERE ${where} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${offset}`),
-    db.execute<{ n: string }>(sql`SELECT count(*)::text AS n FROM ${FROM} WHERE ${where}`),
+      FROM ${from} WHERE ${where} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${offset}`),
+    db.execute<{ n: string }>(sql`SELECT count(*)::text AS n FROM ${from} WHERE ${where}`),
   ]);
   return { rows: rows.rows, total: Number(count.rows[0]?.n ?? 0) };
 }
@@ -457,7 +504,7 @@ export async function searchDirectory(f: ExploreFilters, sort: SortKey, page: nu
 type UnknownSpec = {
   keys: (keyof ExploreFilters)[];
   /** "no reported median LSAT": completes "N schools with …". */
-  label: string;
+  label: string | ((f: ExploreFilters) => string);
   missing: (cycle: string, f: ExploreFilters) => SQL;
   detail?: { label: readonly [string, string]; where: (cycle: string) => SQL };
 };
@@ -598,9 +645,10 @@ const UNKNOWN_SPECS: UnknownSpec[] = [
     missing: () => sql`tr.transfers_in IS NULL`,
   },
   {
-    keys: ["pocPctMin", "pocPctMax"],
-    label: "no reported J.D. enrollment by race and ethnicity",
-    missing: () => sql`poc.poc_pct IS NULL`,
+    keys: ["demoPctMin", "demoPctMax", "demoGroup"],
+    label: (f) =>
+      `no reported J.D. enrollment figure for the chosen group (${SHARE_GROUP_LABELS[f.demoGroup ?? "people_of_color"]})`,
+    missing: () => sql`demo.share_pct IS NULL`,
   },
   {
     keys: ["barPassMin"],
@@ -647,12 +695,12 @@ export async function directoryUnknownExclusions(f: ExploreFilters): Promise<Unk
         ? sql`count(*) FILTER (WHERE ${spec.detail.where(cycle)})::int`
         : sql`0`;
       const r = await db.execute<{ n: number; detail: number }>(
-        sql`SELECT count(*)::int AS n, ${detail} AS detail FROM ${FROM} WHERE ${where}`,
+        sql`SELECT count(*)::int AS n, ${detail} AS detail FROM ${fromFor(f)} WHERE ${where}`,
       );
       const row = r.rows[0] ?? { n: 0, detail: 0 };
       return {
         keys: spec.keys,
-        label: spec.label,
+        label: typeof spec.label === "function" ? spec.label(f) : spec.label,
         count: Number(row.n),
         ...(spec.detail && Number(row.detail) > 0
           ? { detail: { label: spec.detail.label, count: Number(row.detail) } }
@@ -667,9 +715,50 @@ export async function directoryUnknownExclusions(f: ExploreFilters): Promise<Unk
 export async function directoryStateCounts(f: ExploreFilters) {
   const where = sql.join(whereClauses(f), sql` AND `);
   const r = await getDb().execute<{ state: string; schools: number }>(sql`
-    SELECT d.state, count(*)::int AS schools FROM ${FROM}
+    SELECT d.state, count(*)::int AS schools FROM ${fromFor(f)}
     WHERE ${where} AND d.state IS NOT NULL GROUP BY d.state ORDER BY d.state`);
   return r.rows;
+}
+
+/** How many active schools have a value in their latest verified 509 report, and its year(s). */
+export type ReportCoverage = { schools: number; yearMin: number | null; yearMax: number | null };
+
+/**
+ * Coverage for one 509 dataset: each active school's latest verified report, counted when the
+ * value is present. Table and column names are fixed strings, never user input.
+ */
+async function latestReportCoverage(
+  table: "faculty_statistics" | "transfer_statistics" | "enrollment_demographics",
+  column: "full_time_faculty" | "transfers_in" | "total",
+  extra = sql``,
+): Promise<ReportCoverage> {
+  const r = await getDb().execute<{
+    schools: number;
+    year_min: number | null;
+    year_max: number | null;
+  }>(sql`
+    SELECT count(*)::int AS schools, min(report_year)::int AS year_min, max(report_year)::int AS year_max
+    FROM (SELECT DISTINCT ON (x.law_school_id) x.report_year, x.${sql.raw(column)} AS v
+      FROM ${sql.raw(table)} x JOIN school_directory sd ON sd.id = x.law_school_id
+      WHERE sd.directory_status = 'active' AND x.verification_status = 'verified' ${extra}
+      ORDER BY x.law_school_id, x.report_year DESC) latest
+    WHERE v IS NOT NULL`);
+  const row = r.rows[0];
+  return {
+    schools: Number(row?.schools ?? 0),
+    yearMin: row?.year_min ?? null,
+    yearMax: row?.year_max ?? null,
+  };
+}
+
+/** Which 509 report years the faculty, transfer and enrollment-share filters read. */
+export async function studentBodyCoverage() {
+  const [faculty, transfers, demographics] = await Promise.all([
+    latestReportCoverage("faculty_statistics", "full_time_faculty"),
+    latestReportCoverage("transfer_statistics", "transfers_in"),
+    latestReportCoverage("enrollment_demographics", "total", sql`AND x."group" = 'total'`),
+  ]);
+  return { faculty, transfers, demographics };
 }
 
 /** Facet counts shown next to filters so users see how much verified data each covers. */
@@ -737,6 +826,7 @@ export async function directoryFacets() {
   const states = await db.execute<{ state: string; n: string }>(
     sql`SELECT state, count(*)::text AS n FROM law_schools WHERE directory_status = 'active' AND state IS NOT NULL GROUP BY state ORDER BY state`,
   );
+  const studentBody = await studentBodyCoverage();
   return {
     total: Number(x.total),
     partTime: Number(x.part_time),
@@ -755,5 +845,6 @@ export async function directoryFacets() {
     areaNames: areas.rows,
     kinds: kinds.rows,
     pairings: pairings.rows,
+    studentBody,
   };
 }
