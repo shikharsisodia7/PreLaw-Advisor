@@ -65,6 +65,29 @@ if (table === "program_practice_area_links") {
     `${p.get(r.key.programId ?? "")?.kind ?? "?"}|${p.get(r.key.programId ?? "")?.name ?? "?"} => ${a.get(r.key.practiceAreaId ?? "") ?? "?"}`;
 }
 
+/**
+ * Programs the school already lists, by kind. A crawl words names differently from one page to
+ * the next ("Asylum & Human Rights Clinic", "Corporate Counsel Externship Program"), so a
+ * candidate whose name matches a listed one apart from punctuation, "&"/"and" and the word
+ * "program" is filed as a duplicate, and the reviewer sees the rest of the list beside the queue.
+ */
+const listed = new Map<string, { kind: string; name: string }[]>();
+const sameProgram = (s: string) =>
+  norm(s)
+    .replace(/\bprograms?\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+if (table === "programs") {
+  const existing = await getDb().execute<{ slug: string; kind: string; name: string }>(
+    sql`select s.slug, p.kind, p.name from programs p join law_schools s on s.id = p.law_school_id
+      where s.slug in (select distinct s2.slug from candidate_changes c
+        join law_schools s2 on s2.id = c.law_school_id
+        where c.status = 'pending' and c.entity_table = 'programs')
+      order by p.kind, p.name`,
+  );
+  for (const e of existing.rows) listed.set(e.slug, [...(listed.get(e.slug) ?? []), e]);
+}
+
 const index: { n: number; id: string }[] = [];
 const duplicates: { id: string; of: string }[] = [];
 const lines: string[] = [];
@@ -79,10 +102,20 @@ for (const r of rows) {
     duplicates.push({ id: r.id, of: first });
     continue;
   }
+  const already = (listed.get(r.slug) ?? []).find(
+    (e) => e.kind === r.key.kind && sameProgram(e.name) === sameProgram(r.key.name ?? ""),
+  );
+  if (already) {
+    duplicates.push({ id: r.id, of: already.name });
+    continue;
+  }
   seen.set(k, text.split("|").slice(1).join("|"));
   if (r.slug !== school) {
     school = r.slug;
     lines.push(`## ${school}`);
+    const have = listed.get(school);
+    if (have?.length)
+      lines.push(`   already listed: ${have.map((e) => `${e.kind}: ${e.name}`).join("; ")}`);
   }
   n++;
   index.push({ n, id: r.id });
