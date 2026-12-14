@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   index,
   integer,
   pgTable,
@@ -172,6 +173,11 @@ export const advisingAppointments = pgTable(
     topic: text("topic").notNull(),
     studentNote: text("student_note"),
     preferredTimes: text("preferred_times"),
+    /**
+     * The day the student asked for (drizzle/0041_portal_gaps.sql). A request, not a booking:
+     * the calendar shows it as unconfirmed until the advisor confirms a time. Date-only.
+     */
+    preferredDate: date("preferred_date"),
     mode: text("mode").$type<AppointmentMode>().notNull().default("video"),
     status: text("status").$type<AppointmentStatus>().notNull().default("requested"),
     scheduledStart: ts("scheduled_start"),

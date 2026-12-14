@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DEFAULT_TIME_ZONE } from "@/lib/deadlines";
+import { DEFAULT_TIME_ZONE, formatDateOnly } from "@/lib/deadlines";
 import {
   APPOINTMENT_MODES,
   APPOINTMENT_MODE_KEYS,
@@ -95,6 +95,7 @@ function AppointmentSummary({
         {studentName} · prefers {labelOf(APPOINTMENT_MODES, a.mode)} · requested{" "}
         {formatDayInZone(a.createdAt, z.zone)}
       </p>
+      {a.preferredDate ? <p>Preferred day: {formatDateOnly(a.preferredDate)}</p> : null}
       {a.preferredTimes ? (
         <p>
           Preferred times

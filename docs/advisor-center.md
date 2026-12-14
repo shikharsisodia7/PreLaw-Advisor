@@ -186,6 +186,13 @@ label. The confirm form defaults to the stored zone. Rows created before `0025` 
 they render in `NEXT_PUBLIC_DEFAULT_TIME_ZONE`, marked "site default", and the page says so
 (`appointmentZone()`).
 
+A student may also give a preferred day (`advising_appointments.preferred_date`, `0041`). It is
+date-only and must be today or later in the student's zone. While the request is unconfirmed, the
+student's calendar shows it on that day as an "Unconfirmed appointment" with no time, and the
+calendar export writes it as an all-day `STATUS:TENTATIVE` event that says it is not a booking.
+Once the advisor confirms, the timed appointment replaces it (same event UID). The advisor sees
+the preferred day with the request; the day is kept after confirmation as a record of the ask.
+
 ## Reports and small-cell suppression
 
 - **Cohort report** (every advisor): distinct-student counts computed only from rows the advisor

@@ -90,6 +90,7 @@ function dueLabelClass(u: ReturnType<typeof urgency>): string {
 /** Chip style for one entry in a calendar cell. */
 function calendarItemClass(e: CalendarEntry, today: string): string {
   if (e.done) return "border-border-strong bg-surface-muted text-fg-muted line-through";
+  if (e.tentative) return "border-border-strong bg-surface text-fg-muted border-dashed";
   if (e.date < today) return "border-danger bg-danger-soft text-danger";
   return e.kind === "deadline" || e.kind === "deposit"
     ? "border-primary bg-primary-soft text-primary-strong"
@@ -476,7 +477,8 @@ function DeadlineLists({
       </h2>
       <p className="text-fg-muted text-[0.9375rem]">
         Checklist due dates, letters, deposits, saved opportunities, appointments and planned LSAT
-        dates from your own records. Edit each one where it lives.
+        dates from your own records. An unconfirmed appointment is a request on the day you asked
+        for; it is not booked until your advisor confirms a time. Edit each one where it lives.
       </p>
       <OtherDates caption="Other upcoming dates" items={others} today={today} />
     </section>

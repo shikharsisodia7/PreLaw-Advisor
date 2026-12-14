@@ -3,7 +3,9 @@
  * deadline) in one list. Pure functions only; src/server/calendar.ts reads the rows under RLS.
  *
  * Dates are calendar days (YYYY-MM-DD) and are compared as text, never parsed through Date.
- * Appointments are the only timed entries: they keep their stored instant and zone.
+ * Appointments are the only timed entries: they keep their stored instant and zone. An appointment
+ * the advisor has not confirmed yet is its own kind ("Unconfirmed appointment") on the day the
+ * student asked for, with no time, so it is never mistaken for a booking.
  */
 import { formatTimeInZone } from "@/lib/advising/time";
 import { formatDeadlineTime } from "@/lib/deadlines";
@@ -19,6 +21,7 @@ export type CalendarKind =
   | "opportunity"
   | "scholarship"
   | "appointment"
+  | "appointment_request"
   | "lsat";
 
 /** Display order and wording for each kind; the label is always shown as text. */
@@ -35,6 +38,12 @@ export const CALENDAR_KINDS: { key: CalendarKind; label: string; description: st
     description: "Saved scholarships: your own date, or the published deadline",
   },
   { key: "appointment", label: "Appointment", description: "Confirmed advising appointments" },
+  {
+    key: "appointment_request",
+    label: "Unconfirmed appointment",
+    description:
+      "Appointment requests on the day you asked for; not booked until your advisor confirms",
+  },
   { key: "lsat", label: "LSAT", description: "Planned official LSAT test dates" },
 ];
 
@@ -68,6 +77,8 @@ export type CalendarEntry = {
   notes: string | null;
   /** Copied from a school's verified published deadline. */
   official: boolean;
+  /** Not confirmed yet (an appointment request): exported as a tentative event. */
+  tentative: boolean;
 };
 
 /** A row as read by src/server/calendar.ts. */
@@ -104,6 +115,7 @@ function hrefFor(r: CalendarRow): string {
     case "scholarship":
       return "/saved-scholarships";
     case "appointment":
+    case "appointment_request":
       return "/advising/appointments";
     case "lsat":
       return "/lsat/scores";
@@ -122,6 +134,7 @@ function titleFor(r: CalendarRow): string {
 }
 
 function timeLabelFor(r: CalendarRow): string | null {
+  if (r.kind === "appointment_request") return "No time confirmed";
   if (r.kind === "appointment") {
     if (!r.start_at || !r.time_zone) return null;
     const start = formatTimeInZone(r.start_at, r.time_zone);
@@ -132,7 +145,9 @@ function timeLabelFor(r: CalendarRow): string | null {
 
 export function rowToEntry(r: CalendarRow): CalendarEntry {
   return {
-    key: `${r.kind}-${r.id}`,
+    // A request keeps its appointment's key, so re-importing after confirmation replaces the
+    // tentative event instead of adding a second one.
+    key: `${r.kind === "appointment_request" ? "appointment" : r.kind}-${r.id}`,
     kind: r.kind,
     date: r.date,
     title: titleFor(r),
@@ -146,6 +161,7 @@ export function rowToEntry(r: CalendarRow): CalendarEntry {
     note: r.note,
     notes: r.notes,
     official: r.official,
+    tentative: r.kind === "appointment_request",
   };
 }
 
@@ -241,8 +257,11 @@ export function toIcsEvents(list: CalendarEntry[], siteUrl?: string): IcsEvent[]
       const lines = [
         e.kind === "deadline" && e.note ? `Type: ${humanize(e.note)}` : null,
         e.kind === "task" && e.note ? `Items: ${e.note}` : null,
-        e.timeLabel && !e.start ? `Due by ${e.timeLabel}` : null,
+        e.timeLabel && !e.start && !e.tentative ? `Due by ${e.timeLabel}` : null,
         e.official ? "Imported from the school's verified published deadline." : null,
+        e.tentative
+          ? "Not confirmed. You asked for this day; your advisor has not set a time, so this is not a booking yet."
+          : null,
         !e.start && !e.timeLabel && (e.kind === "deadline" || e.kind === "opportunity")
           ? "No time published — treat the whole day as the deadline and confirm with the source."
           : null,
@@ -256,6 +275,7 @@ export function toIcsEvents(list: CalendarEntry[], siteUrl?: string): IcsEvent[]
         description: lines.filter(Boolean).join("\n") || null,
         start: e.start,
         end: e.end,
+        tentative: e.tentative,
       };
     });
 }

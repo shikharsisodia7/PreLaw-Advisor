@@ -361,6 +361,8 @@ export default async function ApplicationPage({
       depositPaidOn: str(fd, "depositPaidOn"),
       secondDepositDeadline: str(fd, "secondDepositDeadline"),
       secondDepositAmount: str(fd, "secondDepositAmount"),
+      secondDepositPaid: bool(fd, "secondDepositPaid"),
+      secondDepositPaidOn: str(fd, "secondDepositPaidOn"),
       withdrawalDate: str(fd, "withdrawalDate"),
       notes: str(fd, "decisionNotes"),
     });
@@ -936,6 +938,21 @@ export default async function ApplicationPage({
                   name="depositPaidOn"
                   type="date"
                   defaultValue={d?.depositPaidOn ?? ""}
+                />
+              </Field>
+            </div>
+            <Checkbox
+              name="secondDepositPaid"
+              label="2nd deposit paid"
+              defaultChecked={d?.secondDepositPaid ?? false}
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="2nd paid on" htmlFor="secondDepositPaidOn">
+                <Input
+                  id="secondDepositPaidOn"
+                  name="secondDepositPaidOn"
+                  type="date"
+                  defaultValue={d?.secondDepositPaidOn ?? ""}
                 />
               </Field>
               <Field label="Withdrew on" htmlFor="withdrawalDate">

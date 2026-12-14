@@ -499,6 +499,9 @@ export const admissionsDecisions = pgTable(
       scale: 2,
       mode: "number",
     }),
+    /** drizzle/0041_portal_gaps.sql: the second deposit's paid flag, like the first. */
+    secondDepositPaid: boolean("second_deposit_paid").notNull().default(false),
+    secondDepositPaidOn: date("second_deposit_paid_on"),
     withdrawalDate: date("withdrawal_date"),
     notes: text("notes"),
     ...timestamps(),

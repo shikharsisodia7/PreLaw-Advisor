@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 /**
  * GET /api/deadlines/calendar — the signed-in student's open calendar entries as one .ics file
  * (deadlines, checklist due dates, deposits, recommender dates, saved opportunities, confirmed
- * appointments, planned LSAT dates). A one-time copy for any calendar app; nothing is synced.
+ * appointments, appointment requests as tentative events, planned LSAT dates). A one-time copy for any calendar app; nothing is synced.
  */
 export async function GET() {
   const user = await getSessionUser();

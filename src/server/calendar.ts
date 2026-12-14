@@ -8,8 +8,9 @@ import { withUserScope } from "@/lib/db/user-scope";
  * Every dated record in the student's workspace, read under their own RLS scope: deadlines,
  * checklist due dates, seat deposits, recommender target and follow-up dates, saved
  * opportunities' published closing dates, saved scholarships' dates (the student's own date, else
- * the provider's fixed deadline, while still interested or preparing), confirmed advising appointments and planned LSAT
- * dates. Nothing is estimated; a record without a date is simply not on the calendar.
+ * the provider's fixed deadline, while still interested or preparing), confirmed advising
+ * appointments, appointment requests on the day the student asked for (labelled unconfirmed) and
+ * planned LSAT dates. Nothing is estimated; a record without a date is simply not on the calendar.
  */
 export async function calendarEntriesFor(userId: string): Promise<CalendarEntry[]> {
   const zone = DEFAULT_TIME_ZONE;
@@ -42,7 +43,8 @@ export async function calendarEntriesFor(userId: string): Promise<CalendarEntry[
          where dd.deposit_deadline is not null and dd.outcome = 'admitted'
         union all
         select 'deposit', dd.id::text || '-2', dd.second_deposit_deadline::text,
-               'Second seat deposit', s.name, a.id::text, a.status in ('withdrawn', 'rejected'),
+               'Second seat deposit', s.name, a.id::text,
+               dd.second_deposit_paid or a.status in ('withdrawn', 'rejected'),
                null, null, null, null, null, null, false
           from admissions_decisions dd
           join applications a on a.id = dd.application_id
@@ -96,6 +98,15 @@ export async function calendarEntriesFor(userId: string): Promise<CalendarEntry[
          where ap.student_id = app_current_user_id()
            and ap.status in ('confirmed', 'completed')
            and ap.scheduled_start is not null
+        union all
+        select 'appointment_request', ap.id::text, ap.preferred_date::text, ap.topic,
+               p.display_name, null, false, null, null, null, null, ap.mode,
+               'Preferred times: ' || ap.preferred_times, false
+          from advising_appointments ap
+          left join advisor_profiles p on p.user_id = ap.advisor_id
+         where ap.student_id = app_current_user_id()
+           and ap.status = 'requested'
+           and ap.preferred_date is not null
         union all
         select 'lsat', t.id::text, t.test_date::text, 'Planned LSAT', null, null, false, null,
                null, null, null, null, t.notes, false
