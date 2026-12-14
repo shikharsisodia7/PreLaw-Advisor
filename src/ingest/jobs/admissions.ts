@@ -710,6 +710,66 @@ function deadlineConfidence(inferred: boolean, confidence: number, mentionsCycle
   return confidence + (mentionsCycle ? 0.1 : 0);
 }
 
+/**
+ * The label an existing deadline of this kind already uses for this date. A page that words the
+ * same deadline differently ("Priority deadline", "Priority application deadline") has to update
+ * that record, not put a second copy beside it.
+ */
+async function existingDeadlineLabel(
+  ctx: RunContext,
+  k: { lawSchoolId: string; cycleId: string; kind: DeadlineFinding["kind"]; date: string },
+): Promise<string | null> {
+  const [row] = await ctx.db
+    .select({ label: applicationDeadlines.label })
+    .from(applicationDeadlines)
+    .where(
+      and(
+        eq(applicationDeadlines.lawSchoolId, k.lawSchoolId),
+        eq(applicationDeadlines.cycleId, k.cycleId),
+        eq(applicationDeadlines.track, "full_time"),
+        eq(applicationDeadlines.kind, k.kind),
+        eq(applicationDeadlines.deadlineDate, k.date),
+      ),
+    )
+    .orderBy(applicationDeadlines.createdAt)
+    .limit(1);
+  return row?.label ?? null;
+}
+
+type EssayKind = (typeof essayPrompts.$inferSelect)["kind"];
+
+const ESSAY_TITLES = {
+  addendum: "Addendum",
+  why_school: "Why this school",
+  diversity: "Perspective or background statement",
+  supplemental: "Supplemental essay",
+  optional: "Optional statement",
+} as const;
+
+/**
+ * The title to propose an essay under. If the school has one essay of this kind, use its title so
+ * the crawl updates that record instead of adding a near-copy. If it has several and none uses the
+ * generic title, return null: the crawl cannot tell which one the page means.
+ */
+async function essayTitleFor(
+  ctx: RunContext,
+  k: { lawSchoolId: string; cycleId: string; kind: EssayKind },
+  generic: string,
+): Promise<string | null> {
+  const rows = await ctx.db
+    .select({ title: essayPrompts.title })
+    .from(essayPrompts)
+    .where(
+      and(
+        eq(essayPrompts.lawSchoolId, k.lawSchoolId),
+        eq(essayPrompts.cycleId, k.cycleId),
+        eq(essayPrompts.kind, k.kind),
+      ),
+    );
+  if (rows.length === 0 || rows.some((r) => r.title === generic)) return generic;
+  return rows.length === 1 ? rows[0]!.title : null;
+}
+
 async function proposeDeadlines(ctx: RunContext, p: Proposal): Promise<number> {
   const { base, lawSchoolId, cycleId, pages, cycle } = p;
   let n = 0;
@@ -722,11 +782,14 @@ async function proposeDeadlines(ctx: RunContext, p: Proposal): Promise<number> {
       const k = `${d.value.kind}:${date}`;
       if (seenDeadlines.has(k)) continue;
       seenDeadlines.add(k);
+      const label =
+        (await existingDeadlineLabel(ctx, { lawSchoolId, cycleId, kind: d.value.kind, date })) ??
+        d.value.label;
       await applyRecord(ctx, {
         ...base,
         table: applicationDeadlines,
         tableName: "application_deadlines",
-        key: { lawSchoolId, cycleId, track: "full_time", kind: d.value.kind, label: d.value.label },
+        key: { lawSchoolId, cycleId, track: "full_time", kind: d.value.kind, label },
         values: {
           deadlineDate: date,
           deadlineTime: null,
@@ -760,13 +823,8 @@ async function proposeEssays(ctx: RunContext, p: Proposal): Promise<number> {
       const kind = essayKind(t);
       if (essaysSeen.has(kind)) continue;
       essaysSeen.add(kind);
-      const title = {
-        addendum: "Addendum",
-        why_school: "Why this school",
-        diversity: "Perspective or background statement",
-        supplemental: "Supplemental essay",
-        optional: "Optional statement",
-      }[kind];
+      const title = await essayTitleFor(ctx, { lawSchoolId, cycleId, kind }, ESSAY_TITLES[kind]);
+      if (!title) continue;
       await applyRecord(ctx, {
         ...base,
         table: essayPrompts,
@@ -850,12 +908,19 @@ async function proposePersonalStatement(ctx: RunContext, p: Proposal): Promise<n
   const { base, lawSchoolId, cycleId, pages } = p;
   let n = 0;
   const ps = best(pages, (f) => f.personalStatementPages);
-  if (ps) {
+  const title = ps
+    ? await essayTitleFor(
+        ctx,
+        { lawSchoolId, cycleId, kind: "personal_statement" },
+        "Personal statement",
+      )
+    : null;
+  if (ps && title) {
     await applyRecord(ctx, {
       ...base,
       table: essayPrompts,
       tableName: "essay_prompts",
-      key: { lawSchoolId, cycleId, kind: "personal_statement", title: "Personal statement" },
+      key: { lawSchoolId, cycleId, kind: "personal_statement", title },
       values: {
         requirement: "required",
         promptText: null,
@@ -874,7 +939,7 @@ async function proposePersonalStatement(ctx: RunContext, p: Proposal): Promise<n
   return n;
 }
 
-async function proposeFromPages(
+export async function proposeFromPages(
   ctx: RunContext,
   lawSchoolId: string,
   cycleId: string,
