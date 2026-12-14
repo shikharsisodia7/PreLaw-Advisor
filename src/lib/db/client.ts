@@ -2,6 +2,7 @@ import { drizzle, type NodePgDatabase, type NodePgQueryResultHKT } from "drizzle
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import pg from "pg";
 import * as schema from "@/db/schema";
+import { withExplicitSslMode } from "./ssl";
 
 export type Database = NodePgDatabase<typeof schema>;
 /** The database or a transaction on it: both share this query API. */
@@ -18,7 +19,7 @@ function createPool(): pg.Pool {
   }
   const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
   return new pg.Pool({
-    connectionString,
+    connectionString: withExplicitSslMode(connectionString),
     max: Number(process.env.DATABASE_POOL_MAX || (process.env.VERCEL ? 3 : 10)),
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 15_000,
