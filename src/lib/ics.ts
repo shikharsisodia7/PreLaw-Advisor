@@ -17,6 +17,8 @@ export type IcsEvent = {
   start?: string | null;
   /** End instant for a timed event; omitted when unknown (never invented). */
   end?: string | null;
+  /** Not confirmed yet: written as STATUS:TENTATIVE. */
+  tentative?: boolean;
 };
 
 export function escapeIcsText(s: string): string {
@@ -99,6 +101,7 @@ export function buildIcs(events: IcsEvent[], opts: { calendarName: string; now?:
       ...eventTimes(e),
       `SUMMARY:${escapeIcsText(e.summary)}`,
       ...(e.description ? [`DESCRIPTION:${escapeIcsText(e.description)}`] : []),
+      ...(e.tentative ? ["STATUS:TENTATIVE"] : []),
       e.start ? "TRANSP:OPAQUE" : "TRANSP:TRANSPARENT",
       "END:VEVENT",
     );

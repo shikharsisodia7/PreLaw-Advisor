@@ -22,9 +22,15 @@ function day(days: number): string {
 
 const FOLLOW_UP = day(3);
 const DEPOSIT = day(5);
+const SECOND_DEPOSIT = day(9);
 const FEE = "85";
 
 const owned: { app?: string; essay?: string; email?: string } = {};
+
+/** The calendar export with folded lines joined, so long summaries can be matched. */
+async function calendarText(page: Page): Promise<string> {
+  return (await (await page.request.get("/api/deadlines/calendar")).text()).replaceAll("\r\n ", "");
+}
 
 async function expectFlash(page: Page, text: string | RegExp) {
   await expect(page.getByText(text).first()).toBeVisible();
@@ -47,6 +53,18 @@ test("a student builds a complete application record that persists", async ({ pa
     "Practice immigration law in California.",
   );
   await expect(page.getByText("Foothill College", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Transcript status for Foothill College")).toHaveValue("requested");
+
+  // Edit the institution after adding it; the transcript status is kept.
+  await page.getByText("Edit details", { exact: false }).first().click();
+  const edit = page.locator("#institutions details form");
+  await edit.getByLabel("Location").fill("Los Altos Hills, CA");
+  await edit.getByLabel("Started").fill("2019-09-01");
+  await edit.getByLabel("Ended").fill("2020-06-15");
+  await edit.getByRole("button", { name: /Save changes/ }).click();
+  await expectFlash(page, "Institution updated.");
+  await page.reload();
+  await expect(page.locator("#institutions")).toContainText("Los Altos Hills, CA");
   await expect(page.getByLabel("Transcript status for Foothill College")).toHaveValue("requested");
 
   // Save the school and open an application for it.
@@ -77,8 +95,21 @@ test("a student builds a complete application record that persists", async ({ pa
   // Decision with a seat deposit date, and a scholarship offer.
   await page.getByLabel("Outcome").selectOption("admitted");
   await page.locator("#depositDeadline").fill(DEPOSIT);
+  await page.locator("#secondDepositDeadline").fill(SECOND_DEPOSIT);
   await page.getByRole("button", { name: "Save decision" }).click();
   await expectFlash(page, "Decision saved.");
+  // The second deposit has its own paid flag; once paid it leaves the calendar export.
+  expect(await calendarText(page)).toContain("Second seat deposit");
+  await page.getByRole("checkbox", { name: "2nd deposit paid" }).check();
+  await page.locator("#secondDepositPaidOn").fill(day(0));
+  // The flash from the first save is still on screen, so wait for this save's request.
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST"),
+    page.getByRole("button", { name: "Save decision" }).click(),
+  ]);
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "2nd deposit paid" })).toBeChecked();
+  expect(await calendarText(page)).not.toContain("Second seat deposit");
   await page.getByLabel("Per year ($)").fill("30000");
   await page.getByRole("button", { name: "Add offer" }).click();
   await expectFlash(page, "Scholarship offer recorded.");

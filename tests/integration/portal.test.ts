@@ -33,10 +33,12 @@ vi.mock("@/lib/session", () => ({
   requireUser: async () => session.current,
 }));
 
-const { chooseEnrollment, clearEnrollment } = await import("@/server/actions/applications");
+const { chooseEnrollment, clearEnrollment, saveDecision } =
+  await import("@/server/actions/applications");
+const { requestAppointment } = await import("@/server/actions/advising");
 const { setLetterSchoolStatus } = await import("@/server/actions/workspace");
 const { saveNotificationPreferences } = await import("@/server/actions/notifications");
-const { addInstitution, setTranscriptStatus, deleteInstitution } =
+const { addInstitution, setTranscriptStatus, deleteInstitution, updateInstitution } =
   await import("@/server/actions/institutions");
 const { updateDocument } = await import("@/server/actions/documents");
 const { allNotificationsFor, notificationsFor } = await import("@/server/notifications");
@@ -54,6 +56,7 @@ let recA: string;
 let essayA: string;
 let docA: string;
 let schoolSlug: string;
+let cycleIdA: string;
 
 const as = (u: U | null) => {
   session.current = u;
@@ -84,6 +87,7 @@ beforeAll(async () => {
       )
     ).rows[0]!.id;
 
+  cycleIdA = cycleId;
   await withUserScope(A.id, async (tx) => {
     const [a1] = await tx
       .insert(applications)
@@ -463,5 +467,218 @@ describe("saved school changes", () => {
     const changes = n.filter((x) => x.kind === "school_data_change");
     expect(changes.some((x) => x.detail.startsWith("Deadlines"))).toBe(true);
     expect(changes.some((x) => x.detail.startsWith("Tuition"))).toBe(false);
+  });
+});
+
+describe("editing an institution", () => {
+  it("lets the owner change the details and keeps the transcript status", async () => {
+    as(A);
+    expect(
+      (
+        await addInstitution({
+          name: "Foothil College",
+          location: "Los Altos",
+          transcriptStatus: "requested",
+        })
+      ).ok,
+    ).toBe(true);
+    const [row] = await withUserScope(A.id, (tx) => tx.select().from(applicantInstitutions));
+    const res = await updateInstitution({
+      id: row!.id,
+      name: "Foothill College",
+      location: "",
+      degree: "Transfer credit",
+      startDate: "2019-09-01",
+      endDate: "2020-06-15",
+      notes: "Summer courses only",
+    });
+    expect(res.ok).toBe(true);
+    const [after] = await withUserScope(A.id, (tx) =>
+      tx.select().from(applicantInstitutions).where(eq(applicantInstitutions.id, row!.id)),
+    );
+    expect(after).toMatchObject({
+      name: "Foothill College",
+      location: null,
+      degree: "Transfer credit",
+      startDate: "2019-09-01",
+      endDate: "2020-06-15",
+      notes: "Summer courses only",
+      transcriptStatus: "requested",
+    });
+    expect(
+      (
+        await updateInstitution({
+          id: row!.id,
+          name: "Foothill College",
+          startDate: "2021-01-01",
+          endDate: "2020-01-01",
+        })
+      ).ok,
+    ).toBe(false);
+    expect((await updateInstitution({ id: row!.id, name: "  " })).ok).toBe(false);
+  });
+
+  it("another student or a signed-out visitor cannot change it", async () => {
+    const [row] = await withUserScope(A.id, (tx) => tx.select().from(applicantInstitutions));
+    as(B);
+    const res = await updateInstitution({ id: row!.id, name: "Hijacked" });
+    expect(res).toMatchObject({ ok: false, code: "not_found" });
+    as(null);
+    expect((await updateInstitution({ id: row!.id, name: "Hijacked" })).ok).toBe(false);
+    const [after] = await withUserScope(A.id, (tx) =>
+      tx.select().from(applicantInstitutions).where(eq(applicantInstitutions.id, row!.id)),
+    );
+    expect(after!.name).toBe("Foothill College");
+    as(A);
+    await deleteInstitution(row!.id);
+  });
+});
+
+describe("unconfirmed appointments on the calendar", () => {
+  const DAY = "2099-03-02";
+
+  it("stores the day asked for and refuses a past or impossible day", async () => {
+    as(A);
+    const base = { advisorId: advisor.id, topic: "Waitlist letter", mode: "video" as const };
+    expect((await requestAppointment({ ...base, preferredDate: "2020-01-01" })).ok).toBe(false);
+    expect((await requestAppointment({ ...base, preferredDate: "2099-02-30" })).ok).toBe(false);
+    expect(
+      (
+        await requestAppointment({
+          ...base,
+          preferredDate: DAY,
+          preferredTimes: "Mornings",
+          timeZone: "America/New_York",
+        })
+      ).ok,
+    ).toBe(true);
+    expect((await requestAppointment({ ...base, topic: "No day given" })).ok).toBe(true);
+    const rows = await withUserScope(A.id, (tx) =>
+      tx.select().from(advisingAppointments).where(eq(advisingAppointments.status, "requested")),
+    );
+    expect(rows.find((r) => r.topic === "Waitlist letter")!.preferredDate).toBe(DAY);
+    expect(rows.find((r) => r.topic === "No day given")!.preferredDate).toBeNull();
+  });
+
+  it("lists a dated request as unconfirmed with no time, and only for its student", async () => {
+    const entries = await calendarEntriesFor(A.id);
+    const req = entries.filter((e) => e.kind === "appointment_request");
+    expect(req).toHaveLength(1);
+    expect(req[0]).toMatchObject({
+      date: DAY,
+      title: "Waitlist letter",
+      detail: "Advisor Kim",
+      timeLabel: "No time confirmed",
+      start: null,
+      tentative: true,
+      notes: "Preferred times: Mornings",
+    });
+    // The confirmed appointment from the fixtures is still a timed, confirmed entry.
+    expect(entries.find((e) => e.kind === "appointment")!.tentative).toBe(false);
+    expect(await calendarEntriesFor(B.id)).toHaveLength(0);
+  });
+
+  it("leaves the calendar once the advisor confirms a time", async () => {
+    const [row] = await withUserScope(A.id, (tx) =>
+      tx
+        .select()
+        .from(advisingAppointments)
+        .where(eq(advisingAppointments.topic, "Waitlist letter")),
+    );
+    await getDb()
+      .update(advisingAppointments)
+      .set({
+        status: "confirmed",
+        scheduledStart: new Date("2099-03-02T15:00:00Z"),
+        timeZone: "America/New_York",
+      })
+      .where(eq(advisingAppointments.id, row!.id));
+    const entries = await calendarEntriesFor(A.id);
+    expect(entries.some((e) => e.kind === "appointment_request")).toBe(false);
+    const confirmed = entries.find((e) => e.key === `appointment-${row!.id}`)!;
+    expect(confirmed).toMatchObject({ kind: "appointment", date: DAY, tentative: false });
+  });
+
+  it("a student cannot request one with an advisor they are not connected with", async () => {
+    as(B);
+    const res = await requestAppointment({
+      advisorId: advisor.id,
+      topic: "Not mine",
+      mode: "video",
+      preferredDate: DAY,
+    });
+    expect(res.ok).toBe(false);
+    expect(await calendarEntriesFor(B.id)).toHaveLength(0);
+  });
+});
+
+describe("second deposit paid", () => {
+  it("records the second deposit as paid and takes it off the calendar and reminders", async () => {
+    const school = await createSchool();
+    const appId = await withUserScope(A.id, async (tx) => {
+      const [a] = await tx
+        .insert(applications)
+        .values({ userId: A.id, lawSchoolId: school.id, cycleId: cycleIdA, status: "admitted" })
+        .returning();
+      return a!.id;
+    });
+    as(A);
+    const decision = {
+      applicationId: appId,
+      outcome: "admitted" as const,
+      depositDeadline: "2026-12-11",
+      depositPaid: true,
+      depositPaidOn: "2026-12-10",
+      secondDepositDeadline: "2026-12-20",
+      secondDepositAmount: "500",
+    };
+    expect((await saveDecision(decision)).ok).toBe(true);
+    const second = async () =>
+      (await calendarEntriesFor(A.id)).find(
+        (e) => e.kind === "deposit" && e.title === "Second seat deposit" && e.href.includes(appId),
+      )!;
+    const secondReminder = async () =>
+      (await allNotificationsFor(A.id, TODAY)).some(
+        (n) => n.kind === "deposit_deadline" && n.date === "2026-12-20",
+      );
+    expect((await second()).done).toBe(false);
+    expect(await secondReminder()).toBe(true);
+
+    expect(
+      (
+        await saveDecision({
+          ...decision,
+          secondDepositPaid: true,
+          secondDepositPaidOn: "2026-12-12",
+        })
+      ).ok,
+    ).toBe(true);
+    const [stored] = await withUserScope(A.id, (tx) =>
+      tx.select().from(admissionsDecisions).where(eq(admissionsDecisions.applicationId, appId)),
+    );
+    expect(stored).toMatchObject({
+      depositPaid: true,
+      secondDepositPaid: true,
+      secondDepositPaidOn: "2026-12-12",
+    });
+    expect((await second()).done).toBe(true);
+    expect(await secondReminder()).toBe(false);
+    // Unchecking reopens the date.
+    expect((await saveDecision({ ...decision, secondDepositPaid: false })).ok).toBe(true);
+    expect((await second()).done).toBe(false);
+  });
+
+  it("another student cannot mark it paid", async () => {
+    as(B);
+    const [d] = await withUserScope(A.id, (tx) =>
+      tx.select().from(admissionsDecisions).where(eq(admissionsDecisions.secondDepositPaid, false)),
+    );
+    const res = await saveDecision({
+      applicationId: d!.applicationId,
+      outcome: "admitted",
+      depositPaid: true,
+      secondDepositPaid: true,
+    });
+    expect(res.ok).toBe(false);
   });
 });

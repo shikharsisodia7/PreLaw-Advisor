@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
-import { DEFAULT_TIME_ZONE } from "@/lib/deadlines";
+import { DEFAULT_TIME_ZONE, formatDateOnly } from "@/lib/deadlines";
 import {
   APPOINTMENT_MODES,
   APPOINTMENT_MODE_KEYS,
@@ -39,6 +39,7 @@ async function onRequest(fd: FormData) {
     topic: str(fd, "topic"),
     mode: str(fd, "mode") as (typeof APPOINTMENT_MODE_KEYS)[number],
     preferredTimes: str(fd, "preferredTimes"),
+    preferredDate: str(fd, "preferredDate"),
     timeZone: str(fd, "timeZone") as TimeZoneId,
     note: str(fd, "note"),
   });
@@ -105,6 +106,13 @@ export default async function StudentAppointmentsPage({
                 maxLength={200}
                 placeholder="For example: personal statement review"
               />
+            </Field>
+            <Field
+              label="Preferred day (optional)"
+              htmlFor="preferredDate"
+              hint="Shown on your calendar as an unconfirmed appointment until your advisor confirms a time."
+            >
+              <Input id="preferredDate" name="preferredDate" type="date" />
             </Field>
             <Field
               label="Times that work for you"
@@ -185,6 +193,12 @@ export default async function StudentAppointmentsPage({
                     {a.location ? (
                       <p>
                         <span className="font-medium">Where:</span> {a.location}
+                      </p>
+                    ) : null}
+                    {a.preferredDate ? (
+                      <p className="text-fg-muted">
+                        Day you asked for: {formatDateOnly(a.preferredDate)}
+                        {a.status === "requested" ? " (not confirmed)" : ""}
                       </p>
                     ) : null}
                     {a.preferredTimes ? (

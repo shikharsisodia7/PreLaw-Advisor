@@ -133,7 +133,7 @@ export async function allNotificationsFor(userId: string, today: string): Promis
           from admissions_decisions dd
           join applications a on a.id = dd.application_id
           join law_schools s on s.id = a.law_school_id
-         where dd.outcome = 'admitted' and dd.deposit_paid
+         where dd.outcome = 'admitted' and dd.deposit_paid and not dd.second_deposit_paid
            and a.status not in ('withdrawn', 'rejected')
            and dd.second_deposit_deadline between ${today}::date and ${horizon}::date
         union all

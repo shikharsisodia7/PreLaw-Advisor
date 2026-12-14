@@ -26,6 +26,7 @@ import {
   addInstitution,
   deleteInstitution,
   setTranscriptStatus,
+  updateInstitution,
 } from "@/server/actions/institutions";
 import { TRANSCRIPT_LABELS, TRANSCRIPT_STATUSES } from "@/lib/status";
 import { monthYear } from "@/lib/activities/categories";
@@ -260,6 +261,23 @@ async function onAddInstitution(fd: FormData) {
   );
 }
 
+async function onUpdateInstitution(fd: FormData) {
+  "use server";
+  backWith(
+    "/profile#institutions",
+    await updateInstitution({
+      id: str(fd, "id"),
+      name: str(fd, "instName"),
+      location: str(fd, "instLocation"),
+      degree: str(fd, "instDegree"),
+      startDate: str(fd, "instStart"),
+      endDate: str(fd, "instEnd"),
+      notes: str(fd, "instNotes"),
+    }),
+    "Institution updated.",
+  );
+}
+
 async function onTranscript(fd: FormData) {
   "use server";
   backWith(
@@ -286,6 +304,65 @@ function institutionDates(i: Institution): string {
   return start || end || "Dates not entered";
 }
 
+/** The edit form for one listed institution; the transcript status keeps its own control. */
+function EditInstitution({ i }: Readonly<{ i: Institution }>) {
+  const f = (name: string) => `inst-${i.id}-${name}`;
+  return (
+    <details className="basis-full">
+      <summary className="text-primary cursor-pointer text-sm font-semibold">
+        Edit details<span className="sr-only"> for {i.name}</span>
+      </summary>
+      <form
+        action={onUpdateInstitution}
+        className="bg-surface-muted mt-3 grid gap-x-5 gap-y-4 rounded-md px-4 py-4 sm:grid-cols-2"
+      >
+        <input type="hidden" name="id" value={i.id} />
+        <Field label="Institution" htmlFor={f("name")} required>
+          <Input
+            id={f("name")}
+            name="instName"
+            required
+            maxLength={200}
+            autoComplete="off"
+            defaultValue={i.name}
+          />
+        </Field>
+        <Field label="Location" htmlFor={f("location")}>
+          <Input
+            id={f("location")}
+            name="instLocation"
+            maxLength={200}
+            defaultValue={i.location ?? ""}
+          />
+        </Field>
+        <Field label="Degree or credit" htmlFor={f("degree")} hint="e.g. B.A., transfer credit">
+          <Input id={f("degree")} name="instDegree" maxLength={200} defaultValue={i.degree ?? ""} />
+        </Field>
+        <Field label="Started" htmlFor={f("start")}>
+          <Input id={f("start")} name="instStart" type="date" defaultValue={i.startDate ?? ""} />
+        </Field>
+        <Field label="Ended" htmlFor={f("end")} hint="Leave empty if you still attend">
+          <Input id={f("end")} name="instEnd" type="date" defaultValue={i.endDate ?? ""} />
+        </Field>
+        <Field label="Notes" htmlFor={f("notes")} className="sm:col-span-2">
+          <Textarea
+            id={f("notes")}
+            name="instNotes"
+            maxLength={2000}
+            rows={2}
+            defaultValue={i.notes ?? ""}
+          />
+        </Field>
+        <div className="sm:col-span-2">
+          <SubmitButton variant="secondary">
+            Save changes<span className="sr-only"> to {i.name}</span>
+          </SubmitButton>
+        </div>
+      </form>
+    </details>
+  );
+}
+
 /** Every college attended, each with the transcript status the student records for LSAC CAS. */
 function InstitutionsSection({ rows }: Readonly<{ rows: Institution[] }>) {
   return (
@@ -304,6 +381,9 @@ function InstitutionsSection({ rows }: Readonly<{ rows: Institution[] }>) {
                 <p className="t-meta">
                   {[i.degree, i.location, institutionDates(i)].filter(Boolean).join(" · ")}
                 </p>
+                {i.notes ? (
+                  <p className="text-fg-muted mt-1 text-sm whitespace-pre-line">{i.notes}</p>
+                ) : null}
               </div>
               <form action={onTranscript} className="flex items-center gap-2">
                 <input type="hidden" name="id" value={i.id} />
@@ -336,6 +416,7 @@ function InstitutionsSection({ rows }: Readonly<{ rows: Institution[] }>) {
                   <Trash2 className="h-4 w-4" aria-hidden />
                 </button>
               </form>
+              <EditInstitution i={i} />
             </li>
           ))}
         </ul>

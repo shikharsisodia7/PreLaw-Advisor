@@ -3,6 +3,7 @@ import {
   buildEntries,
   entriesInMonth,
   groupTasks,
+  kindLabel,
   toIcsEvents,
   upcomingEntries,
   type CalendarRow,
@@ -231,6 +232,72 @@ describe("calendar entries", () => {
     expect(entriesInMonth(list, "2027-01")).toHaveLength(3);
     expect(entriesInMonth(list, "2027-02")).toHaveLength(0);
     expect(upcomingEntries(list, "2027-01-10", "2027-01-31").map((e) => e.kind)).toEqual(["lsat"]);
+  });
+});
+
+describe("calendar: unconfirmed appointments", () => {
+  const now = new Date("2026-12-10T08:30:00Z");
+  const entries = buildEntries([
+    row({
+      kind: "appointment_request",
+      id: "ap2",
+      date: "2026-12-18",
+      title: "Personal statement review",
+      detail: "Advisor Kim",
+      note: "video",
+      notes: "Preferred times: afternoons",
+    }),
+    row({
+      kind: "appointment",
+      id: "ap1",
+      date: "2026-12-14",
+      title: "Statement review",
+      detail: "Advisor Kim",
+      time_zone: "America/Los_Angeles",
+      start_at: "2026-12-14T23:00:00Z",
+      end_at: "2026-12-14T23:30:00Z",
+    }),
+  ]);
+  const req = entries.find((e) => e.kind === "appointment_request")!;
+  const events = parseIcs(buildIcs(toIcsEvents(entries), { calendarName: "c", now })).filter(
+    (c) => c.name === "VEVENT",
+  );
+
+  it("shows a request on the day asked for, labelled unconfirmed and with no time", () => {
+    expect(req).toMatchObject({
+      key: "appointment-ap2",
+      date: "2026-12-18",
+      title: "Personal statement review",
+      href: "/advising/appointments",
+      timeLabel: "No time confirmed",
+      start: null,
+      end: null,
+      tentative: true,
+      done: false,
+    });
+    expect(kindLabel(req.kind)).toBe("Unconfirmed appointment");
+    expect(entries.find((e) => e.kind === "appointment")!.tentative).toBe(false);
+  });
+
+  it("exports a request as a tentative all-day event that says it is not booked", () => {
+    const ev = events.find((e) => prop(e, "UID")!.value === "appointment-ap2@prelaw-advisor")!;
+    expect(prop(ev, "STATUS")!.value).toBe("TENTATIVE");
+    expect(prop(ev, "DTSTART")).toMatchObject({ params: ";VALUE=DATE", value: "20261218" });
+    expect(prop(ev, "TRANSP")!.value).toBe("TRANSPARENT");
+    expect(unescape(prop(ev, "SUMMARY")!.value)).toBe(
+      "Unconfirmed appointment: Advisor Kim · Personal statement review",
+    );
+    const desc = unescape(prop(ev, "DESCRIPTION")!.value);
+    expect(desc).toContain("Not confirmed.");
+    expect(desc).toContain("not a booking");
+    expect(desc).toContain("Preferred times: afternoons");
+    expect(desc).not.toContain("Due by");
+  });
+
+  it("leaves confirmed appointments without a tentative status", () => {
+    const ev = events.find((e) => prop(e, "UID")!.value === "appointment-ap1@prelaw-advisor")!;
+    expect(prop(ev, "STATUS")).toBeUndefined();
+    expect(prop(ev, "DTSTART")!.value).toBe("20261214T230000Z");
   });
 });
 

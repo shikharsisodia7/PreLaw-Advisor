@@ -52,6 +52,8 @@ import {
 } from "@/lib/advising/rules";
 import { type GrantKey, diffGrants } from "@/lib/advising/scopes";
 import { TIME_ZONE_IDS, zonedLocalToUtc } from "@/lib/advising/time";
+import { DEFAULT_TIME_ZONE, todayIn } from "@/lib/deadlines";
+import { isIsoDate } from "@/lib/lsat/dates";
 import { type ActionResult, fail, ok } from "./result";
 
 /*
@@ -566,6 +568,16 @@ const apptRequestSchema = z.object({
   topic: reqText(1, 200),
   mode: z.enum(APPOINTMENT_MODE_KEYS),
   preferredTimes: optText(500),
+  /**
+   * The day the student asks for (drizzle/0041), date-only. Shown on their calendar as an
+   * unconfirmed appointment until the advisor confirms a time.
+   */
+  preferredDate: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((s) => s?.trim() || null)
+    .refine((s) => s === null || isIsoDate(s), "Choose a valid date"),
   /** The zone the student's preferred times are in (drizzle/0025). */
   timeZone: z.enum(TIME_ZONE_IDS).optional().nullable(),
   note: optText(2000),
@@ -579,6 +591,9 @@ export async function requestAppointment(
   if (!u) return signedOut();
   const p = apptRequestSchema.safeParse(input);
   if (!p.success) return invalid(p.error);
+  // Date-only comparison in the student's zone; never through UTC.
+  if (p.data.preferredDate && p.data.preferredDate < todayIn(p.data.timeZone ?? DEFAULT_TIME_ZONE))
+    return fail("Choose today or a later day.", "invalid");
   const res = await withUserScope(u.id, async (tx) => {
     if (!(await isActiveWith(tx, u.id, p.data.advisorId)))
       return fail(
@@ -591,6 +606,7 @@ export async function requestAppointment(
       topic: p.data.topic,
       mode: p.data.mode,
       preferredTimes: p.data.preferredTimes,
+      preferredDate: p.data.preferredDate,
       timeZone: p.data.timeZone ?? null,
       studentNote: p.data.note,
       status: "requested",

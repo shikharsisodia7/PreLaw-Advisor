@@ -317,6 +317,8 @@ const decisionSchema = z.object({
   depositPaidOn: isoDate,
   secondDepositDeadline: isoDate,
   secondDepositAmount: money,
+  secondDepositPaid: z.boolean().default(false),
+  secondDepositPaidOn: isoDate,
   withdrawalDate: isoDate,
   notes: optText(5000),
 });
@@ -352,6 +354,8 @@ export async function saveDecision(input: z.input<typeof decisionSchema>): Promi
       depositPaidOn: d.depositPaidOn ?? null,
       secondDepositDeadline: d.secondDepositDeadline ?? null,
       secondDepositAmount: d.secondDepositAmount,
+      secondDepositPaid: d.secondDepositPaid,
+      secondDepositPaidOn: d.secondDepositPaidOn ?? null,
       withdrawalDate: d.withdrawalDate ?? null,
       notes: d.notes,
       updatedAt: new Date(),
