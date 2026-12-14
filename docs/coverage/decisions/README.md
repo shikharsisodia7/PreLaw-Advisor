@@ -224,5 +224,10 @@ existing deadline's label and an essay's title (`tests/integration/admissions-de
 `scripts/admin/review-export.ts` lists each school's programs above its queue and files rewordings
 of them as duplicates.
 
-Of the 49 changed pages, UF, Villanova and San Diego (its 3 deadlines) now disallow crawlers in
-robots.txt, and Kentucky's page no longer links its joint degrees. Those stay unapplied.
+Of the 49 changed pages, UF, Villanova and San Diego (its 3 deadlines) at first looked blocked by
+robots.txt, and Kentucky's page no longer linked its joint degrees. None of the three blocks
+crawlers. All four were read later that day:
+- UF: re-crawled, 7 approved.
+- Villanova: its certificate chain fails in Node, so it was read in a browser (2 joint degrees).
+- San Diego: the page is built by scripts, so it was read with `--render` (2 deadlines).
+- Kentucky: read in a browser (4 joint degrees).

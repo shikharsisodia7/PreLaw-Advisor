@@ -302,7 +302,12 @@ describe("the versioned seed", () => {
 
   it("holds every record read only through a summarizing tool with weak evidence", () => {
     const held = SCHOLARSHIP_SEED.filter((x) => x.hold).map((x) => x.slug);
-    expect(held).toContain("cobell-graduate-scholarship");
+    // HNBA answers the crawler and a browser with a bot challenge, so WebFetch is its only read.
+    expect(held).toContain("hnba-via-fund-law-student-scholarships");
+    // Cobell was held for the same reason until it was read in a browser on 2026-12-14.
+    const cobell = SCHOLARSHIP_SEED.find((x) => x.slug === "cobell-graduate-scholarship")!;
+    expect(cobell.fetchMethod).toBe("manual");
+    expect(cobell.hold).toBeUndefined();
   });
 
   it("rejects a dollar amount with no amount excerpt", () => {

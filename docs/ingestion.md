@@ -92,6 +92,7 @@ A reviewer's state is never overwritten by ingestion, except by `verified_presen
 - Times out and retries transient failures with exponential backoff. It never retries 4xx except 429, waits at least `Retry-After`, and gives up when asked to wait over a minute.
 - Honors robots.txt `Crawl-delay` (capped at 30 s).
 - Checks `robots.txt` for every crawled URL. Disallowed URLs are recorded as `robots_disallowed` and skipped.
+- If `robots.txt` cannot be read (HTTP 5xx, a timeout, or a TLS failure such as `SELF_SIGNED_CERT_IN_CHAIN`), every URL on that host is refused for the run. It is still recorded as `robots_disallowed`, but the message reads "Not fetched: robots.txt could not be fetched (…)", so the log does not claim the site refused us. Check the site's robots.txt in a browser before calling it blocked.
 - Checks content type and size before reading a body.
 - A failed fetch is returned as a typed failure and recorded as an error. It is **never** treated as evidence that data does not exist.
 - Raw responses are stored in `source_snapshots` with a SHA-256 hash. Unchanged content is detected by hash.
@@ -122,6 +123,13 @@ The ABA usually publishes 509 data in December, employment in spring, and bar pa
 ## Reviewer reading (admissions)
 
 The automatic admissions job proposes candidates; a reviewer reading closes what it cannot parse. See "Reading current-cycle admissions by hand" in `admin.md`. `refreshProgramStates` in `practice-area-links.ts` sets the program-offerings coverage state from the reviewed program rows.
+
+A page built by scripts (its text arrives as a JavaScript data blob) gives the plain crawler no
+sentences. `admissions-digest.ts --render` reads it in installed Chrome, and robots.txt still
+decides. Programs that a person reads on a page the crawler cannot use are recorded with
+`scripts/admin/program-record.ts <programs.json> --reviewer "…"`. Each one goes through the review
+queue and is approved in the reviewer's name, with the page's own words in the note. A program the
+school already lists under the same name is skipped.
 
 ## World schools (`src/ingest/jobs/world-schools.ts`)
 
