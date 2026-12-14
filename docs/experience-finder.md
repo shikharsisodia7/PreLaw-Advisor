@@ -246,11 +246,11 @@ or organization + title + cycle) are skipped.
 
 | File                                 | Listings | Sources | Skipped (with reason) |
 | ------------------------------------ | -------- | ------- | --------------------- |
-| `2026-12-civil-rights.json` (new)    | 14       | 14      | 40                    |
+| `2026-12-civil-rights.json` (new)    | 40 (+26) | 40      | 80                    |
 | `2026-12-federal.json`               | 40 (+3)  | 39      | 49                    |
-| `2026-12-legal-aid.json`             | 31       | 29      | 59                    |
+| `2026-12-legal-aid.json`             | 41 (+10) | 39      | 75                    |
 | `2026-12-pipeline.json`              | 40 (+4)  | 37      | 49                    |
-| `2026-12-policy-research.json`       | 33       | 32      | 35                    |
+| `2026-12-policy-research.json`       | 42 (+9)  | 41      | 48                    |
 | `2026-12-prosecutors-defenders.json` | 41 (+3)  | 39      | 75                    |
 | `2026-12-state-government.json`      | 46       | 31      | 28                    |
 
@@ -266,10 +266,10 @@ students; Lambda Legal and MALDEF listed no undergraduate internship; Earthjusti
 undergraduate roles in February and gives no location; the Brennan Center was already in the
 policy-research file. Each is in the file's `skipped` list.
 
-The legal-aid and policy-research files were not topped up in this pass (the review session
-ran out of time), and the civil-rights file stops at 14 of a possible 40; about a dozen
-organizations whose careers pages named no undergraduate internship are recorded as leads in
-its `skipped` list.
+On 2026-12-14 the three thin files were topped up from the organizations' own pages, read with
+the crawler and robots.txt honored: civil rights 14 → 40, legal aid 31 → 41, policy research
+33 → 42. Organizations that refused the crawler, posted only a PDF, or named no undergraduate
+role are in each file's `skipped` list with the reason.
 
 The files were loaded into the working database with `npm run data:opportunities -- curated`
 (no `--publish`) on 2026-12-13: 245 listings created as verified and in review, 220 sources
