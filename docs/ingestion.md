@@ -193,9 +193,33 @@ Nothing is published by the schedule: crawled requirements and changed values be
 changes in the review queue, and link problems become data-health issues. The ABA Council list
 (`data:schools`) is not scheduled because that page sits behind a bot challenge; run it by hand.
 
-The workflow does nothing until the site owner adds the repository secret `PRELAW_DATABASE_URL`
-(the production database URL, ideally a role limited to the ingestion tables). Each run then
-writes to that database, so add the secret only once you want the schedule live.
+The workflow does nothing until the site owner adds the repository secret `PRELAW_DATABASE_URL`.
+Each run then writes to that database, so add the secret only once you want the schedule live.
+
+**Use the limited role, not the owner.** Migration 0040 creates `prelaw_ingest`. It can read and
+write the public data tables and views (schools, admissions facts, programs, opportunities,
+scholarships, resources, sources, snapshots, the review queue, run logs), and it can add to the
+admin audit log. It cannot read accounts, sessions, roles or anything a student or advisor saved,
+and it cannot change the schema. Create a login for CI as a member of it, then build the secret
+from that login on the direct (unpooled) host:
+
+```sql
+CREATE ROLE prelaw_refresh LOGIN PASSWORD '<long random password>' IN ROLE prelaw_ingest;
+```
+
+```text
+postgresql://prelaw_refresh:<password>@<unpooled host>/<database>?sslmode=require
+```
+
+These jobs were run under this role against a copy of the data: admissions, programs, area links,
+verify, coverage, links, the queue and opportunity re-verification. The ABA dataset jobs write
+the same public tables through `applyRecord`. Jobs that touch private
+data (`data:majors`, which re-matches applicants' majors, and curated opportunity loads with
+`--actor`, which look up the administrator) need the owner connection. Run those by hand.
+
+A migration that adds a public table must also
+`GRANT SELECT, INSERT, UPDATE, DELETE ON <table> TO prelaw_ingest`; `tests/integration/ingest-role.test.ts`
+fails until it does.
 
 ## Admin-requested jobs (`npm run data:queue`)
 
