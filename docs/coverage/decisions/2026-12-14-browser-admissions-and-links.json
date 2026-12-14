@@ -1,0 +1,109 @@
+{
+ "admissions": {
+  "west-virginia-university-college-of-law": {
+   "deadlines": [
+    [
+     "priority",
+     "Priority J.D. application deadline",
+     "2027-01-15",
+     "P2.3",
+     {
+      "inferredYear": true,
+      "binding": null
+     }
+    ],
+    [
+     "final",
+     "Final deadline for J.D. applications",
+     "2027-05-31",
+     "P2.7",
+     {
+      "inferredYear": true,
+      "binding": null
+     }
+    ]
+   ]
+  },
+  "faulkner-university-thomas-goode-jones-school-of-law": {
+   "req": {
+    "rolling": [
+     true,
+     "P1.12"
+    ]
+   },
+   "notPublished": {
+    "applicationDeadline": [
+     "P1",
+     "Admission is rolling, and the application pages name no deadline."
+    ]
+   }
+  }
+ },
+ "areaLinks": [
+  {
+   "id": "777af6db-3e96-4556-ad04-f2ed6fb3cbdf",
+   "decision": "approve",
+   "note": "The verified program \"Institute for International and Immigration Law\" names this area of law in its own title, so it is linked to Immigration Law."
+  },
+  {
+   "id": "92cb3605-73ce-443f-a3c4-aacdc622429c",
+   "decision": "approve",
+   "note": "The verified program \"Polsinelli Transactional Law Center\" names this area of law in its own title, so it is linked to Business & Corporate Law."
+  },
+  {
+   "id": "b11b948d-b2ab-4bde-84f6-650ebb50147d",
+   "decision": "approve",
+   "note": "The verified program \"Tribal Law & Government Center\" names this area of law in its own title, so it is linked to Native American & Tribal Law."
+  },
+  {
+   "id": "755c2e9c-2c35-490f-ba9a-f6f2d91c32ec",
+   "decision": "approve",
+   "note": "The verified program \"Business & Commercial Law Certificate\" names this area of law in its own title, so it is linked to Commercial Law."
+  },
+  {
+   "id": "ed2c7efc-72e7-433f-ae03-6c25adb10a9c",
+   "decision": "approve",
+   "note": "The verified program \"International Trade & Finance Certificate\" names this area of law in its own title, so it is linked to International Business & Trade Law."
+  },
+  {
+   "id": "a4917c51-4eb1-4354-b8dc-7564ccce48fc",
+   "decision": "approve",
+   "note": "The verified program \"Tax Law Certificate\" names this area of law in its own title, so it is linked to Tax Law."
+  },
+  {
+   "id": "cf3c993e-d55a-41ae-b731-71c74937c01c",
+   "decision": "approve",
+   "note": "The verified program \"Legal Aid Clinic\" names this area of law in its own title, so it is linked to Legal Aid & Poverty Law."
+  },
+  {
+   "id": "0594c7b4-e400-428f-8002-de5066801cbc",
+   "decision": "approve",
+   "note": "The verified program \"Veterans Legal Support Clinic\" names this area of law in its own title, so it is linked to Military & Veterans Law."
+  },
+  {
+   "id": "03e1b4c9-33ae-4dfc-8f90-6f878685a0fc",
+   "decision": "approve",
+   "note": "The verified program \"Criminal Prosecution Field Placement\" names this area of law in its own title, so it is linked to Criminal Prosecution."
+  },
+  {
+   "id": "7aac4b0d-5e65-4e33-9dfe-0a02dd39e547",
+   "decision": "approve",
+   "note": "The verified program \"Elder Law Field Placement\" names this area of law in its own title, so it is linked to Elder Law."
+  },
+  {
+   "id": "353dcaed-3506-446c-b563-e62e53e1fae4",
+   "decision": "approve",
+   "note": "The verified program \"Medical-Legal Partnership Field Placement\" names this area of law in its own title, so it is linked to Health Law."
+  },
+  {
+   "id": "bc95371a-c15e-46c9-b352-37f4127aece4",
+   "decision": "approve",
+   "note": "The verified program \"Public Defense Field Placement\" names this area of law in its own title, so it is linked to Criminal Defense."
+  },
+  {
+   "id": "63cdea5f-406f-454a-9c4d-ec48dd7ed716",
+   "decision": "approve",
+   "note": "The verified program \"Innovation & Entrepreneurship Clinic\" names this area of law in its own title, so it is linked to Venture & Startup Law."
+  }
+ ]
+}
