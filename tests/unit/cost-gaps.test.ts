@@ -95,25 +95,31 @@ describe("faculty, transfer and people-of-color filters", () => {
       facultyMax: "80",
       transfersInMin: "5",
       transfersInMax: "50",
-      pocPctMin: "25",
-      pocPctMax: "60",
+      demoPctMin: "25",
+      demoPctMax: "60",
     });
     expect(filters).toMatchObject({
       facultyMin: 40,
       facultyMax: 80,
       transfersInMin: 5,
       transfersInMax: 50,
-      pocPctMin: 25,
-      pocPctMax: 60,
+      demoGroup: "people_of_color",
+      demoPctMin: 25,
+      demoPctMax: 60,
     });
     const back = new URLSearchParams(filtersToParams(filters));
-    expect(back.get("pocPctMin")).toBe("25");
+    expect(back.get("demoPctMin")).toBe("25");
     expect(back.get("facultyMax")).toBe("80");
-    expect(filtersFromParams({ pocPctMin: "101" }).filters.pocPctMin).toBeUndefined();
+    expect(filtersFromParams({ demoPctMin: "101" }).filters.demoPctMin).toBeUndefined();
     expect(filtersFromParams({ facultyMin: "-1" }).filters.facultyMin).toBeUndefined();
   });
 
   it("counts each range as one applied filter", () => {
-    expect(appliedIn({ facultyMin: 10, facultyMax: 90, pocPctMin: 20 }, "enrollment")).toBe(2);
+    expect(
+      appliedIn(
+        { facultyMin: 10, facultyMax: 90, demoGroup: "women", demoPctMin: 20 },
+        "enrollment",
+      ),
+    ).toBe(2);
   });
 });
