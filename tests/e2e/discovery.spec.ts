@@ -33,6 +33,33 @@ test("deadline, test and fee filters are offered with the cycle they cover", asy
   await expect(page.getByRole("link", { name: /No application fee/ })).toBeVisible();
 });
 
+test("faculty, transfer and enrollment-share filters name the report year they read", async ({
+  page,
+}) => {
+  await page.goto("/schools?facultyMin=1&transfersInMin=0&demoGroup=women&demoPctMin=1");
+  const chips = page.getByRole("group", { name: "Applied filters" });
+  await expect(chips.getByRole("link", { name: /Full-time faculty ≥ 1/ })).toBeVisible();
+  await expect(chips.getByRole("link", { name: /Transfers in ≥ 0/ })).toBeVisible();
+  const share = chips.getByRole("link", { name: /Women % of J\.D\. students ≥ 1/ });
+  await expect(share).toBeVisible();
+  await expect(page.getByTestId("student-body-years")).toContainText(
+    /ABA Standard 509 report: transfers in, \d{4}(–\d{4})? \(\d+ schools?\); enrollment by group, \d{4}/,
+  );
+  await expect(page.getByTestId("student-body-years")).toContainText(/full-time faculty, \d{4}/);
+  await expect(page.locator("#f-demoGroup")).toHaveValue("women");
+
+  // Removing the share chip removes the group with it.
+  await share.click();
+  await expect(page).not.toHaveURL(/demoGroup|demoPctMin/);
+  await expect(page).toHaveURL(/facultyMin=1/);
+
+  // An older people-of-color link still applies.
+  await page.goto("/schools?pocPctMin=10");
+  await expect(
+    page.getByRole("link", { name: /People of color % of J\.D\. students ≥ 10/ }),
+  ).toBeVisible();
+});
+
 test("comparing a teach-out school explains absence instead of failing", async ({ page }) => {
   await page.goto("/schools?status=aba_teach_out");
   const link = page.locator("table tbody tr th a").first();

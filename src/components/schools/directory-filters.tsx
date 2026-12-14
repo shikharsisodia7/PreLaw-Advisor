@@ -2,7 +2,8 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { REGIONS, stateName } from "@/lib/geo";
 import { formatDateOnly } from "@/lib/deadlines";
-import type { directoryFacets, ExploreFilters } from "@/server/directory";
+import { SHARE_GROUP_LABELS, SHARE_GROUPS } from "@/lib/demographic-groups";
+import type { directoryFacets, ExploreFilters, ReportCoverage } from "@/server/directory";
 import { filtersToParams } from "@/server/directory";
 import { Checkbox } from "@/components/ui/form";
 import { accreditationText } from "@/components/schools/accreditation-badge";
@@ -35,7 +36,7 @@ export const FILTER_GROUPS = {
     ["classMin", "classMax"],
     ["jdMin", "jdMax"],
     ["transfersInMin", "transfersInMax"],
-    ["pocPctMin", "pocPctMax"],
+    ["demoPctMin", "demoPctMax"],
     ["facultyMin", "facultyMax"],
   ],
   cost: [["tuitionMin", "tuitionMax"], ["grantsPctMin"]],
@@ -300,12 +301,26 @@ export function FilterPanel({
             step="1"
             placeholder={["0", "100"]}
           />
+          <div>
+            <FilterLabel htmlFor="f-demoGroup">Group&rsquo;s share of J.D. students</FilterLabel>
+            <Select
+              id="f-demoGroup"
+              name="demoGroup"
+              defaultValue={filters.demoGroup ?? "people_of_color"}
+            >
+              {SHARE_GROUPS.map((g) => (
+                <option key={g} value={g}>
+                  {SHARE_GROUP_LABELS[g]}
+                </option>
+              ))}
+            </Select>
+          </div>
           <Range
-            legend="J.D. students who are people of color (%)"
-            minName="pocPctMin"
-            maxName="pocPctMax"
-            min={filters.pocPctMin}
-            max={filters.pocPctMax}
+            legend="Share of J.D. students (%)"
+            minName="demoPctMin"
+            maxName="demoPctMax"
+            min={filters.demoPctMin}
+            max={filters.demoPctMax}
             step="1"
             placeholder={["0", "100"]}
           />
@@ -318,9 +333,13 @@ export function FilterPanel({
             step="1"
             placeholder={["20", "150"]}
           />
+          <p className="t-meta" data-testid="student-body-years">
+            {studentBodyYearsText(facets.studentBody)}
+          </p>
           <p className="t-meta">
-            From each school&rsquo;s latest ABA 509 disclosure. People of color is the ABA&rsquo;s
-            own subtotal; the share of all J.D. students is PreLaw Advisor&rsquo;s arithmetic.
+            Group names are the ABA&rsquo;s own; people of color is its printed subtotal. The share
+            is PreLaw Advisor&rsquo;s arithmetic (group ÷ all J.D. students), as on each school
+            page. It describes who is enrolled, not who is admitted.
           </p>
         </FilterSection>
 
@@ -501,6 +520,31 @@ function Minimum({
   );
 }
 
+/** "2025" or "2023–2025": the latest report years a filter reads, across schools. */
+export function reportYearsText(c: ReportCoverage): string | null {
+  if (c.yearMax === null || c.schools === 0) return null;
+  return c.yearMin === null || c.yearMin === c.yearMax
+    ? String(c.yearMax)
+    : `${c.yearMin}–${c.yearMax}`;
+}
+
+function coveragePart(name: string, c: ReportCoverage): string {
+  const years = reportYearsText(c);
+  if (!years) return `${name}, not yet loaded`;
+  return `${name}, ${years} (${c.schools.toLocaleString("en-US")} ${c.schools === 1 ? "school" : "schools"})`;
+}
+
+/** Which ABA 509 report each student-body filter reads, and how many schools report it. */
+export function studentBodyYearsText(c: Facets["studentBody"]): string {
+  return `Each school’s latest ABA Standard 509 report: ${[
+    coveragePart("transfers in", c.transfers),
+    coveragePart("enrollment by group", c.demographics),
+    coveragePart("full-time faculty", c.faculty),
+  ].join(
+    "; ",
+  )}. A school with no value in its latest report is left out and counted, never read as zero.`;
+}
+
 type Chip = { label: string; drop: Key[] };
 
 function activeFiltersText(active: number): string {
@@ -564,11 +608,11 @@ function rangeLabel(name: string, lo: number | undefined, hi: number | undefined
 /** Numeric range and minimum chips, in display order. */
 function rangeChips(f: ExploreFilters): Chip[] {
   const chips: Chip[] = [];
-  const range = (name: string, keys: [Key, Key]) => {
+  const range = (name: string, keys: [Key, Key], also: Key[] = []) => {
     const lo = f[keys[0]] as number | undefined;
     const hi = f[keys[1]] as number | undefined;
     if (lo === undefined && hi === undefined) return;
-    chips.push({ label: rangeLabel(name, lo, hi), drop: keys });
+    chips.push({ label: rangeLabel(name, lo, hi), drop: [...keys, ...also] });
   };
   range("LSAT", ["lsatMin", "lsatMax"]);
   range("GPA", ["gpaMin", "gpaMax"]);
@@ -577,7 +621,12 @@ function rangeChips(f: ExploreFilters): Chip[] {
   range("Class size", ["classMin", "classMax"]);
   range("J.D. enrollment", ["jdMin", "jdMax"]);
   range("Transfers in", ["transfersInMin", "transfersInMax"]);
-  range("People of color %", ["pocPctMin", "pocPctMax"]);
+  if (f.demoGroup)
+    range(
+      `${SHARE_GROUP_LABELS[f.demoGroup]} % of J.D. students`,
+      ["demoPctMin", "demoPctMax"],
+      ["demoGroup"],
+    );
   range("Full-time faculty", ["facultyMin", "facultyMax"]);
   if (f.barPassMin !== undefined)
     chips.push({ label: `Bar pass ≥ ${f.barPassMin}%`, drop: ["barPassMin"] });
