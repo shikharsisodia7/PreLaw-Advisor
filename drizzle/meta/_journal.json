@@ -274,6 +274,13 @@
       "when": 1790620039000,
       "tag": "0039_advisor_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1790620040000,
+      "tag": "0040_ingest_role",
+      "breakpoints": true
     }
   ]
 }

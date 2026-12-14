@@ -47,6 +47,7 @@ An established university **application portal** (Common App's UX patterns, orig
 
 ## Gotchas
 
+- A migration that adds a public data table must `GRANT SELECT, INSERT, UPDATE, DELETE ON <table> TO prelaw_ingest` (the role the scheduled jobs use; see `docs/ingestion.md#scheduled-refresh`). Private tables get row security and no grant.
 - The migrator runs pending migrations in one transaction, so a migration cannot use an enum value it adds. `programs.kind` is text with a foreign key for that reason.
 - The area matcher skips wording that review found too general (`TOO_GENERAL` in `area-match.ts`). Add to that list rather than approving weak links.
 
