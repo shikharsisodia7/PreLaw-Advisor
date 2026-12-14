@@ -170,7 +170,13 @@ async function throttleHost(host: string, minIntervalMs: number): Promise<void> 
 
 // ── robots.txt ──────────────────────────────────────────────────────────────
 
-export type RobotsRules = { allow: string[]; disallow: string[]; crawlDelayMs: number | null };
+export type RobotsRules = {
+  allow: string[];
+  disallow: string[];
+  crawlDelayMs: number | null;
+  /** Set when robots.txt could not be read and everything is refused for this run. */
+  unreadable?: string;
+};
 
 type RobotsGroup = { agents: string[]; allow: string[]; disallow: string[]; delay: number | null };
 
@@ -258,6 +264,14 @@ export function isPathAllowed(rules: RobotsRules, pathWithQuery: string): boolea
   return best ? best.allow : true;
 }
 
+const refuseAll: RobotsRules = { allow: [], disallow: ["/"], crawlDelayMs: null };
+
+/** The most specific code a failed fetch carries, such as SELF_SIGNED_CERT_IN_CHAIN. */
+function fetchErrorCode(err: unknown): string {
+  const e = err as { name?: string; cause?: { code?: string } };
+  return e?.cause?.code ?? e?.name ?? "network error";
+}
+
 async function getRobots(origin: string): Promise<RobotsRules> {
   let p = robotsCache.get(origin);
   if (!p) {
@@ -268,11 +282,15 @@ async function getRobots(origin: string): Promise<RobotsRules> {
           signal: AbortSignal.timeout(10_000),
         });
         // 4xx → no restrictions (RFC 9309); 5xx/network → be conservative for this run.
-        if (res.status >= 500) return { allow: [], disallow: ["/"], crawlDelayMs: null };
+        if (res.status >= 500)
+          return { ...refuseAll, unreadable: `robots.txt answered HTTP ${res.status}` };
         if (!res.ok) return { allow: [], disallow: [], crawlDelayMs: null };
         return parseRobots(await res.text());
-      } catch {
-        return { allow: [], disallow: ["/"], crawlDelayMs: null };
+      } catch (err) {
+        return {
+          ...refuseAll,
+          unreadable: `robots.txt could not be fetched (${fetchErrorCode(err)})`,
+        };
       }
     })();
     robotsCache.set(origin, p);
@@ -304,7 +322,8 @@ async function robotsGate(
       url,
       status: null,
       code: "robots_disallowed",
-      message: "Disallowed by robots.txt",
+      // A robots.txt that could not be read refuses everything, but it is not the site's rule.
+      message: rules.unreadable ? `Not fetched: ${rules.unreadable}` : "Disallowed by robots.txt",
     };
   }
   if (rules.crawlDelayMs) return Math.max(minHostIntervalMs, Math.min(rules.crawlDelayMs, 30_000));
