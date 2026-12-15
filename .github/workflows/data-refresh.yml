@@ -10,8 +10,9 @@ name: Data refresh
 
 on:
   schedule:
-    # Mondays 14:00 UTC (6–7 a.m. Pacific), outside most schools' business hours.
-    - cron: "0 14 * * 1"
+    # Mondays 14:17 UTC (6–7 a.m. Pacific), outside most schools' business hours. Not on the hour:
+    # GitHub may drop scheduled runs queued at the top of the hour, when its load is highest.
+    - cron: "17 14 * * 1"
   workflow_dispatch:
     inputs:
       annual:

@@ -72,6 +72,7 @@ if (table === "program_practice_area_links") {
  * "program" is filed as a duplicate, and the reviewer sees the rest of the list beside the queue.
  */
 const listed = new Map<string, { kind: string; name: string }[]>();
+const listedLabel = (e: { kind: string; name: string }) => `${e.kind}: ${e.name}`;
 const sameProgram = (s: string) =>
   norm(s)
     .replace(/\bprograms?\b/g, " ")
@@ -114,8 +115,7 @@ for (const r of rows) {
     school = r.slug;
     lines.push(`## ${school}`);
     const have = listed.get(school);
-    if (have?.length)
-      lines.push(`   already listed: ${have.map((e) => `${e.kind}: ${e.name}`).join("; ")}`);
+    if (have?.length) lines.push(`   already listed: ${have.map(listedLabel).join("; ")}`);
   }
   n++;
   index.push({ n, id: r.id });
