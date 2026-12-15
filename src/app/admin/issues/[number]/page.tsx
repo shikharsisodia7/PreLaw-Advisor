@@ -77,7 +77,7 @@ function reportFacts(
     [
       "School",
       row.slug ? (
-        <span className="flex flex-wrap gap-x-4">
+        <span className="flex flex-wrap gap-x-4 gap-y-1">
           <Link className="link" href={`/schools/${row.slug}`}>
             {row.school}
           </Link>
@@ -99,7 +99,7 @@ function reportFacts(
       ? [
           [
             "Experience Finder listing",
-            <span key="opp" className="flex flex-wrap gap-x-4">
+            <span key="opp" className="flex flex-wrap gap-x-4 gap-y-1">
               <Link className="link" href={`/admin/opportunities/${opp.id}`}>
                 {opp.organization}: {opp.title}
               </Link>

@@ -117,7 +117,11 @@ export default async function SnapshotPage({
           .join(", ") || "none"}
       </p>
       <h2 className="t-h3 border-border border-b pb-2.5">Content preview</h2>
-      <pre className="border-border bg-surface-muted relative max-h-[60vh] overflow-auto rounded-lg border p-4 text-xs whitespace-pre-wrap">
+      <pre
+        tabIndex={0}
+        aria-label="Content preview"
+        className="border-border bg-surface-muted focus-visible:ring-primary relative max-h-[60vh] overflow-auto rounded-lg border p-4 text-xs whitespace-pre-wrap focus-visible:ring-2 focus-visible:outline-none"
+      >
         {preview}
       </pre>
     </div>
