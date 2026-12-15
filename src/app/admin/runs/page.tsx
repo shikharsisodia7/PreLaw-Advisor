@@ -116,7 +116,11 @@ export default async function RunsPage({
                 <summary className="text-primary cursor-pointer font-semibold">
                   Summary &amp; parameters
                 </summary>
-                <pre className="bg-surface-muted relative mt-2 max-h-72 overflow-auto rounded-md p-2 text-xs">
+                <pre
+                  tabIndex={0}
+                  aria-label="Summary and parameters"
+                  className="bg-surface-muted focus-visible:ring-primary relative mt-2 max-h-72 overflow-auto rounded-md p-2 text-xs focus-visible:ring-2 focus-visible:outline-none"
+                >
                   {JSON.stringify({ params: selected.params, summary: selected.summary }, null, 2)}
                 </pre>
               </details>

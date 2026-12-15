@@ -262,16 +262,24 @@ export default async function ChangesPage({
                     ))}
                   </ul>
                 ) : null}
-                <div className="mt-3 grid gap-3 md:grid-cols-2">
+                <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div>
                     <p className="text-fg-muted text-xs font-semibold">Current value</p>
-                    <pre className="bg-danger-soft/60 relative mt-1 max-h-48 overflow-auto rounded-lg p-2 text-xs whitespace-pre-wrap">
+                    <pre
+                      tabIndex={0}
+                      aria-label="Current value"
+                      className="bg-danger-soft/60 focus-visible:ring-primary relative mt-1 max-h-48 overflow-auto rounded-lg p-2 text-xs break-words whitespace-pre-wrap focus-visible:ring-2 focus-visible:outline-none"
+                    >
                       {show(c.oldValue)}
                     </pre>
                   </div>
                   <div>
                     <p className="text-fg-muted text-xs font-semibold">Proposed value</p>
-                    <pre className="bg-success-soft/60 relative mt-1 max-h-48 overflow-auto rounded-lg p-2 text-xs whitespace-pre-wrap">
+                    <pre
+                      tabIndex={0}
+                      aria-label="Proposed value"
+                      className="bg-success-soft/60 focus-visible:ring-primary relative mt-1 max-h-48 overflow-auto rounded-lg p-2 text-xs break-words whitespace-pre-wrap focus-visible:ring-2 focus-visible:outline-none"
+                    >
                       {show(c.newValue)}
                     </pre>
                   </div>
