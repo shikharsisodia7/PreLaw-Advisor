@@ -287,3 +287,18 @@ Alternative Dispute Resolution: the disputes are tax controversies, not mediatio
 
 Unresolved school/dimension pairs fell from 97 to 71.
 
+## Weekly review (2026-12-15)
+
+`2026-12-15-weekly-review.json` holds the decisions on the queue from the refresh started by hand
+on 2026-12-15 (GitHub skipped the scheduled one). 139 pending: 17 approved, 122 rejected.
+
+| Group                                                       | Decision | Count |
+| ----------------------------------------------------------- | -------- | ----: |
+| Clears a published value because one page was silent        | Reject   |    92 |
+| Wrong kind of date (opening, LSAT, decisions, materials)    | Reject   |    12 |
+| Other applicant group, other program or earlier cycle       | Reject   |    10 |
+| Contradicts the quote, mislabels the date, or weaker source | Reject   |     7 |
+| A staff member's own email as the admissions contact        | Reject   |     1 |
+| Deadline, deposit or year note stated for the current cycle | Approve  |     9 |
+| Better source page for the same value                       | Approve  |     6 |
+| Financial aid page on the school's own domain               | Approve  |     2 |

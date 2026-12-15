@@ -1,11 +1,11 @@
 # Data coverage report
 
-Generated 2026-12-14T08:55:07.246Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
+Generated 2026-12-15T01:35:57.575Z for application cycle **2026-2027**. Produced by `npm run data:coverage`.
 
 **Value coverage** is the share of schools with a verified value. **Resolved coverage** adds schools where the absence of a value is itself verified and explained (not applicable, not published, rolling admission). A missing value and a value that does not exist are different things, and only the first is a gap.
 
 ```
-PreLaw Advisor data coverage — 2026-12-14 (cycle 2026-2027)
+PreLaw Advisor data coverage — 2026-12-15 (cycle 2026-2027)
 Active schools: 198 (aba_approved: 194, aba_teach_out: 1, aba_provisional: 3)
 Latest verified years: 509 2025, employment 2025, bar 2026, tuition 2025-2026
                                                            value  resolved
@@ -56,7 +56,7 @@ NOT complete: at least one dimension is resolved for fewer than 99% of schools.
 | Current-cycle admissions requirements | 97.5% | 98.0% | verified_present 193, parse_failed 3, verified_not_applicable 1, retrieval_blocked 1 |
 | Current-cycle application deadline | 82.3% | 97.5% | verified_present 163, verified_rolling_no_fixed_deadline 26, parse_failed 4, verified_not_published 3, verified_not_applicable 1, retrieval_blocked 1 |
 | Current-cycle testing policy | 97.0% | 97.5% | verified_present 192, parse_failed 4, verified_not_applicable 1, retrieval_blocked 1 |
-| Current-cycle essays and statements | 92.9% | 93.4% | verified_present 184, parse_failed 9, retrieval_blocked 4, verified_not_applicable 1 |
+| Current-cycle essays and statements | 92.9% | 93.4% | verified_present 184, parse_failed 10, retrieval_blocked 3, verified_not_applicable 1 |
 | Current-cycle recommendation letters | 87.4% | 87.9% | verified_present 173, parse_failed 19, retrieval_blocked 5, verified_not_applicable 1 |
 
 ## Programs
@@ -141,8 +141,8 @@ Verified programs read from schools' own sites. A school with none of a type may
 | Oklahoma City University School of Law | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Oklahoma City University School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Penn State Dickinson Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| Pontifical Catholic University of Puerto Rico | essays and statements | Retrieval blocked | The school's site could not be reached. |
-| Pontifical Catholic University of Puerto Rico | recommendation letters | Retrieval blocked | The school's site could not be reached. |
+| Pontifical Catholic University of Puerto Rico | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
+| Pontifical Catholic University of Puerto Rico | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Regent University School of Law | application deadline | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Regent University School of Law | testing policy | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Regent University School of Law | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
@@ -162,7 +162,7 @@ Verified programs read from schools' own sites. A school with none of a type may
 | Texas Tech University School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Touro University Jacob D. Fuchsberg Law Center | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | Tulane University School of Law | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
-| University at Buffalo School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
+| University at Buffalo School of Law | recommendation letters | Retrieval blocked | The school's site refused automated retrieval. |
 | University of Georgia School of Law | admissions requirements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | University of Georgia School of Law | essays and statements | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
 | University of Georgia School of Law | recommendation letters | Could not be read | Official admissions pages were retrieved, but this item could not be read from them. |
@@ -270,7 +270,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | Oklahoma City University School of Law | OK | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | F | F | ✓ | ✓ | ✓ |
 | Pace University - Elisabeth Haub School of Law | NY | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Penn State Dickinson Law | PA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | F | ✓ | ✓ | ✓ |
-| Pontifical Catholic University of Puerto Rico | PR | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | B | ✓ | ✓ | NP |
+| Pontifical Catholic University of Puerto Rico | PR | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | F | ✓ | ✓ | NP |
 | Quinnipiac University School of Law | CT | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Regent University School of Law | VA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | F | F | F | ✓ | ✓ | ✓ |
 | Rick J. Caruso School of Law | CA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -313,7 +313,7 @@ Key: ✓ verified · NP not published by the school · NA not applicable · R ro
 | Tulane University School of Law | LA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | ✓ | ✓ |
 | UALR William H. Bowen School of Law | AR | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | UCLA School of Law | CA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| University at Buffalo School of Law | NY | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | F | ✓ | ✓ | ✓ |
+| University at Buffalo School of Law | NY | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | B | ✓ | ✓ | ✓ |
 | University of Arizona James E. Rogers College of Law | AZ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | University of Arkansas School of Law | AR | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | University of Baltimore School of Law | MD | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | R | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

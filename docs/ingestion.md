@@ -191,8 +191,10 @@ requirements and deadlines). Only HTTP 404/410 counts as broken (`broken_source_
 
 ## Scheduled refresh
 
-`.github/workflows/data-refresh.yml` runs every Monday at 14:00 UTC and on demand (Actions → Data
-refresh → Run workflow). It runs the current-cycle admissions crawl, re-verifies published
+`.github/workflows/data-refresh.yml` runs every Monday at 14:17 UTC and on demand (Actions → Data
+refresh → Run workflow). GitHub runs schedules on a best-effort basis and sometimes skips one; on
+2026-12-14 it skipped the Monday run and three of the six-hourly job runs. If the Actions tab shows
+no run for a Monday, start one by hand. It runs the current-cycle admissions crawl, re-verifies published
 opportunities, checks official links, then runs `data:verify` and the coverage report, which is
 kept as a workflow artifact for 90 days. The annual ABA datasets (509, employment, bar passage)
 run only when "annual" is ticked on a manual run.
