@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /*
@@ -45,13 +44,6 @@ export function Band({
   );
 }
 
-export function Eyebrow({
-  children,
-  className,
-}: Readonly<{ children: ReactNode; className?: string }>) {
-  return <p className={cn("t-eyebrow text-primary", className)}>{children}</p>;
-}
-
 /** Breadcrumb trail. The last item is the current page and is not a link. */
 export function Breadcrumbs({ items }: Readonly<{ items: { href?: string; label: string }[] }>) {
   return (
@@ -76,29 +68,29 @@ export function Breadcrumbs({ items }: Readonly<{ items: { href?: string; label:
   );
 }
 
-const MASTHEAD: Record<"red" | "slate" | "sand", { band: string; eyebrow: string; lead: string }> =
-  {
-    red: { band: "field-hero masthead", eyebrow: "text-field-accent", lead: "text-white/95" },
-    slate: { band: "field-slate", eyebrow: "text-slate-accent", lead: "text-white/90" },
-    sand: { band: "field-sand", eyebrow: "text-primary", lead: "text-fg" },
-  };
+const MASTHEAD: Record<"red" | "slate" | "sand", { band: string; lead: string }> = {
+  red: { band: "field-hero masthead", lead: "text-white/95" },
+  slate: { band: "field-slate", lead: "text-white/90" },
+  sand: { band: "field-sand", lead: "text-fg" },
+};
 
 /**
  * The opening of a research page: a colored band (as portals open each section with its own
- * color), carrying breadcrumbs, eyebrow, title, a lead paragraph and optional actions. Red opens
+ * color), carrying breadcrumbs, title, an optional line naming the kind of record, a lead paragraph and optional actions. Red opens
  * the guides about law and applying, slate the directory pages, and sand the preparation pages.
  */
 export function PageMasthead({
-  eyebrow,
   title,
+  meta,
   lead,
   breadcrumbs,
   actions,
   aside,
   tone = "red",
 }: Readonly<{
-  eyebrow?: ReactNode;
   title: ReactNode;
+  /** A plain line under the title naming what kind of record this is (a place, a type). */
+  meta?: ReactNode;
   lead?: ReactNode;
   breadcrumbs?: { href?: string; label: string }[];
   actions?: ReactNode;
@@ -118,8 +110,8 @@ export function PageMasthead({
           )}
         >
           <div className="min-w-0">
-            {eyebrow ? <p className={cn("t-eyebrow", t.eyebrow)}>{eyebrow}</p> : null}
-            <h1 className={cn("t-h1", !!eyebrow && "mt-3")}>{title}</h1>
+            <h1 className="t-h1">{title}</h1>
+            {meta ? <p className={cn("mt-2 text-[1.0625rem] font-semibold", t.lead)}>{meta}</p> : null}
             {lead ? (
               <p className={cn("mt-4 max-w-3xl text-[1.0625rem] leading-relaxed", t.lead)}>
                 {lead}
@@ -134,16 +126,14 @@ export function PageMasthead({
   );
 }
 
-/** Section heading block: optional eyebrow, bold heading, supporting line. */
+/** Section heading block: bold heading and an optional supporting line. */
 export function SectionIntro({
-  eyebrow,
   title,
   children,
   id,
   action,
   className,
 }: Readonly<{
-  eyebrow?: ReactNode;
   title: ReactNode;
   children?: ReactNode;
   id?: string;
@@ -153,8 +143,7 @@ export function SectionIntro({
   return (
     <div className={cn("flex flex-wrap items-end justify-between gap-x-8 gap-y-4", className)}>
       <div className="max-w-3xl min-w-0">
-        {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        <h2 id={id} className={cn("t-h2", !!eyebrow && "mt-3")}>
+        <h2 id={id} className="t-h2">
           {title}
         </h2>
         {children ? <div className="text-fg-muted mt-4 text-lg">{children}</div> : null}
@@ -164,7 +153,10 @@ export function SectionIntro({
   );
 }
 
-/** A text link with an arrow, used for "read on" actions in editorial sections. */
+/**
+ * A "read on" text link in editorial sections. It is underlined rather than given an arrow: the
+ * words say where it goes, and an arrow on every link only adds noise.
+ */
 export function ArrowLink({
   href,
   children,
@@ -180,16 +172,12 @@ export function ArrowLink({
     <Link
       href={href}
       className={cn(
-        "group inline-flex items-center gap-1.5 text-[0.9375rem] font-bold underline-offset-4 hover:underline",
+        "decoration-1 inline-flex items-center text-[0.9375rem] font-bold underline underline-offset-4 hover:decoration-2",
         invert ? "text-white" : "text-primary hover:text-primary-strong",
         className,
       )}
     >
       {children}
-      <ArrowRight
-        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-        aria-hidden
-      />
     </Link>
   );
 }

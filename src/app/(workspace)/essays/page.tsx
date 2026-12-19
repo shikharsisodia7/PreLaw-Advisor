@@ -104,7 +104,6 @@ export default async function EssaysPage({
   return (
     <div className="space-y-7">
       <WorkspaceHeader
-        section="My Applications"
         title="Essays & statements"
         description="Draft once, reuse everywhere. Every save keeps a version you can return to. PreLaw Advisor never submits anything to a school."
       />

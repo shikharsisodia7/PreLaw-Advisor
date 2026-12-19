@@ -69,8 +69,8 @@ export default async function EssayPrintPage({
       {version ? (
         <article className="border-border bg-surface print-plain mx-auto max-w-[46rem] rounded-lg border px-8 py-10 sm:px-12">
           <header className="border-border-strong border-b pb-3">
-            <p className="t-eyebrow text-fg-muted text-[0.6875rem]">{kind}</p>
-            <h1 className="mt-1 text-[1.5rem] font-bold tracking-tight">{essay.title}</h1>
+            <h1 className="text-[1.5rem] font-bold tracking-tight">{essay.title}</h1>
+            <p className="text-fg-muted mt-0.5 text-sm font-semibold">{kind}</p>
             <p className="t-meta mt-1">
               Version {version.versionNumber} of {data.versionCount}, saved{" "}
               {formatDayInZone(version.createdAt, DEFAULT_TIME_ZONE)} ·{" "}

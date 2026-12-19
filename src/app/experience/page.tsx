@@ -223,7 +223,6 @@ export default async function ExperiencePage({ searchParams }: Readonly<{ search
       <PageMasthead
         tone="sand"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Experience Finder" }]}
-        eyebrow="Prepare"
         title="Experience Finder"
         lead="Internships, court and government programs, and other legal experiences open to undergraduates. A listing appears here only after a person has read the organization's own application page and checked the details."
         actions={
@@ -315,7 +314,7 @@ export default async function ExperiencePage({ searchParams }: Readonly<{ search
             pages={pages}
             href={(p) => withView(filtersToQuery(f, { page: p }))}
           />
-          <p className="t-meta border-border-strong mt-8 max-w-2xl border-l-2 pl-3">
+          <p className="t-meta mt-8 max-w-2xl">
             Availability changes often. &ldquo;Accepting applications&rdquo; is shown only when a
             reviewer confirmed an open application period on the official page within that
             source&rsquo;s check window; otherwise you will see the date it was last verified.

@@ -58,7 +58,6 @@ export default async function EditScenarioPage({
   return (
     <div className="space-y-8">
       <WorkspaceHeader
-        section="Financial planning"
         title={`Edit: ${s.name}`}
         actions={
           <Link href={`/finances/${s.id}`} className="link text-sm">

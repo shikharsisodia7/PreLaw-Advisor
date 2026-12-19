@@ -233,7 +233,6 @@ export default async function IssueDetailPage({
   return (
     <div className="space-y-6">
       <AdminHeader
-        section={`Review · Issue report #${r.number}`}
         title={`#${r.number} ${r.title ?? ISSUE_CATEGORY_LABELS[r.category]}`}
         back={{ href: "/admin/issues", label: "All reports" }}
         actions={

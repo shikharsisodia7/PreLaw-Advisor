@@ -63,7 +63,6 @@ export default async function HealthPage({
   return (
     <div className="space-y-10">
       <AdminHeader
-        section="Data health"
         title="Coverage"
         description="Per-school coverage by dataset. Value coverage counts schools with a verified value; resolved coverage also counts schools where the absence of a value is verified and explained."
       />
@@ -102,7 +101,7 @@ export default async function HealthPage({
                   <th
                     scope="colgroup"
                     colSpan={4}
-                    className="t-eyebrow text-fg-muted px-3 pt-3 pb-2 text-left text-[0.6875rem]"
+                    className="t-label text-fg-muted px-3 pt-3 pb-2 text-left"
                   >
                     {g.label}
                   </th>

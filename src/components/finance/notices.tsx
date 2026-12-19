@@ -15,7 +15,7 @@ const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 /** The plain-language disclaimer shown on every financial planning page. */
 export function EstimateDisclaimer() {
   return (
-    <p className="border-border bg-band-warm border-l-4 px-4 py-3 text-sm">
+    <p className="border-border bg-band-warm rounded-md border px-4 py-3 text-sm">
       These are estimates built from the numbers you enter. They are not guaranteed costs, aid
       offers or loan terms, and PreLaw Advisor does not give financial advice. Confirm figures with
       each school&rsquo;s financial aid office and{" "}
@@ -207,7 +207,7 @@ export function MissingCostLines({ missing }: Readonly<{ missing: readonly CostK
   if (!missing.length) return null;
   const labels = missing.map((k) => COST_LABELS[k]);
   return (
-    <p role="note" className="border-warning bg-warning-soft border-l-4 px-4 py-3 text-sm">
+    <p role="note" className="border-warning/40 bg-warning-soft rounded-md border px-4 py-3 text-sm">
       {missing.includes("tuition") ? (
         <>
           <strong className="font-semibold">Tuition is not entered.</strong> Every total below

@@ -22,7 +22,6 @@ export default async function AdvisorPage() {
   return (
     <div className="space-y-6">
       <WorkspaceHeader
-        section="Advising"
         title="AI advisor"
         description={
           <>

@@ -5,7 +5,6 @@ export default function Loading() {
     <div className="pb-24">
       <div className="field-hero masthead">
         <div className="page-x pt-7 pb-12">
-          <p className="t-eyebrow text-field-accent">Pay for law school</p>
           <h1 className="t-h1 mt-3">Scholarship Finder</h1>
           <div className="bg-surface mt-8 h-14 max-w-4xl rounded-full" aria-hidden />
         </div>

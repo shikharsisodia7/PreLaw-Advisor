@@ -44,7 +44,6 @@ export default async function RunsPage({
   return (
     <div>
       <AdminHeader
-        section="Pipeline"
         title="Ingestion runs"
         description="The 50 most recent runs with their counts, parameters and errors. Choose a run to see its details."
       />

@@ -41,7 +41,6 @@ export default async function OpportunitySourcesPage({
     <div className="space-y-10">
       <header>
         <AdminHeader
-          section="Experience Finder"
           title="Opportunity source registry"
           description={
             <>

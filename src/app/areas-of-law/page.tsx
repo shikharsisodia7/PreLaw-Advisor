@@ -43,7 +43,6 @@ export default async function AreasPage({ searchParams }: Readonly<{ searchParam
     <div>
       <PageMasthead
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Areas of law" }]}
-        eyebrow="Explore"
         title="Areas of law"
         lead={`Lawyers do very different work depending on their field. This guide describes ${counts.areas} areas of legal practice in plain language, how they relate to one another, and the programs law schools publish in each.`}
         aside={
@@ -61,7 +60,7 @@ export default async function AreasPage({ searchParams }: Readonly<{ searchParam
         filtersLabel="About this guide"
         filters={
           <div className="border-border bg-surface rounded-lg border p-4 lg:border-0 lg:bg-transparent lg:p-0">
-            <p className="t-eyebrow text-fg border-rule border-b pb-2">About this guide</p>
+            <p className="t-label text-fg border-rule border-b pb-2">About this guide</p>
             <div className="text-fg-muted mt-3 space-y-3 text-sm">
               <p>
                 Practice areas overlap and no list is complete. These are fields of practice, not
@@ -74,7 +73,7 @@ export default async function AreasPage({ searchParams }: Readonly<{ searchParam
             </div>
             {!q && letters.length > 6 ? (
               <nav aria-label="Jump to a letter" className="mt-6 hidden lg:block">
-                <p className="t-eyebrow text-fg border-rule border-b pb-2">Jump to</p>
+                <p className="t-label text-fg border-rule border-b pb-2">Jump to</p>
                 <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-lg font-bold">
                   {letters.map((l) => (
                     <li key={l}>

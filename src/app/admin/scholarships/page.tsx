@@ -65,7 +65,6 @@ export default async function ScholarshipAdminPage({
   return (
     <div className="space-y-7">
       <AdminHeader
-        section="Scholarship Finder"
         title="Scholarship records"
         description="Outside scholarships from the versioned seed (src/ingest/scholarships/seed.ts). Automatic checks and the expiry job only flag records; a reviewer confirms, withdraws or lists them. Run `npm run data:scholarships -- reverify` to re-fetch every page and `-- expire` to flag passed deadlines."
       />

@@ -1,25 +1,26 @@
 import type { ReactNode } from "react";
 
 /**
- * The opening of a signed-in workspace page: section eyebrow, title, one-line purpose and
+ * The opening of a signed-in workspace page: title, optional kind of record, one-line purpose and
  * optional actions. Every workspace page uses it so the hierarchy is the same everywhere.
  */
 export function WorkspaceHeader({
-  section,
   title,
+  meta,
   description,
   actions,
 }: Readonly<{
-  section: string;
   title: ReactNode;
+  /** A plain line under the title naming what kind of record this is. */
+  meta?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
 }>) {
   return (
     <header className="border-border flex flex-wrap items-end justify-between gap-4 border-b pb-5">
       <div className="min-w-0">
-        <p className="t-eyebrow text-primary text-[0.6875rem]">{section}</p>
-        <h1 className="t-h2 mt-1.5">{title}</h1>
+        <h1 className="t-h2">{title}</h1>
+        {meta ? <p className="text-fg-muted mt-1 text-[0.9375rem] font-semibold">{meta}</p> : null}
         {description ? (
           <p className="text-fg-muted mt-2 max-w-3xl text-[0.9375rem]">{description}</p>
         ) : null}

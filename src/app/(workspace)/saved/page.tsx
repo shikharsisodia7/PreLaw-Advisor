@@ -83,7 +83,6 @@ export default async function SavedPage({
   return (
     <div className="space-y-7">
       <WorkspaceHeader
-        section="My Schools"
         title="Saved schools"
         description="Organize the schools you are researching. Status changes are kept as history, and notes are private to you."
         actions={

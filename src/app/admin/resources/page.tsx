@@ -66,7 +66,6 @@ export default async function AdminResourcesPage({
   return (
     <div className="space-y-6">
       <AdminHeader
-        section="Resource Library"
         title="Resources and links"
         description="Every resource in the public library with its latest link check and verification. Moved and broken links are listed first. Nothing is removed automatically: retire a resource to hide it, and its record, bookmarks and check history are kept."
       />

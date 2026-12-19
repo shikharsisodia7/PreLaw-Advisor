@@ -101,7 +101,6 @@ export default async function AreaPage({ params }: Readonly<{ params: Params }>)
           ...(parent ? [{ href: `/areas-of-law/${parent.slug}`, label: parent.name }] : []),
           { label: area.name },
         ]}
-        eyebrow={parent ? `Part of ${parent.name}` : "Area of law"}
         title={area.name}
         lead={area.short_description}
         actions={

@@ -28,7 +28,7 @@ export function OnThisPage({
   if (!items.length) return null;
   return (
     <nav aria-label={title} className={className}>
-      <p className="t-eyebrow text-fg">{title}</p>
+      <p className="t-label text-fg">{title}</p>
       <ul className="mt-3">
         {items.map((it) => (
           <li key={it.id}>
@@ -59,7 +59,7 @@ export function SectionNav({
 }>) {
   return (
     <nav aria-label={label ?? title} className={className}>
-      <p className="t-eyebrow text-fg">{title}</p>
+      <p className="t-label text-fg">{title}</p>
       <ul className="mt-3">
         {links.map((l) => {
           const active = l.href === current;
@@ -193,7 +193,7 @@ export function DocNote({
   return (
     <div
       className={cn(
-        "border-primary bg-surface-muted mb-10 border-l-4 px-5 py-4 text-[0.9375rem] leading-relaxed",
+        "border-border bg-surface-muted mb-10 rounded-md border px-5 py-4 text-[0.9375rem] leading-relaxed",
         className,
       )}
     >

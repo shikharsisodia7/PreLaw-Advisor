@@ -12,7 +12,7 @@ import { WORKSPACE_GROUPS } from "@/components/layout/nav-data";
 import { ButtonLink } from "@/components/ui/button";
 import { LsatHistogram } from "@/components/data/lsat-histogram";
 import { ArrowLink } from "@/components/editorial/layout";
-import { EditorialRow, HeadingRule } from "@/components/home/editorial";
+import { EditorialRow } from "@/components/home/editorial";
 import { Faq } from "@/components/home/faq";
 import { JourneyPanel, type JourneyStage } from "@/components/home/journey-panel";
 import heroPhoto from "@/assets/photos/hero-campus-walk.jpg";
@@ -293,7 +293,6 @@ export default async function HomePage() {
             id="find-h"
             image={libraryPhoto}
             alt="Students working at long tables in a large library reading room"
-            eyebrow="Finding the right law school"
             title="Every school, read from its own records"
             ratio="aspect-[4/3] lg:aspect-[5/4]"
           >
@@ -328,19 +327,13 @@ export default async function HomePage() {
                 </button>
               </div>
             </form>
-            {facts ? (
-              <dl className="border-border grid grid-cols-3 gap-4 border-t pt-5">
-                {[
-                  [n(facts.schools), "ABA-approved schools"],
-                  [n(facts.clinics), "verified clinics"],
-                  [n(facts.jointDegrees), "joint degrees"],
-                ].map(([v, k]) => (
-                  <div key={k} className="min-w-0">
-                    <dd className="num text-[1.75rem] leading-none font-extrabold">{v}</dd>
-                    <dt className="text-fg-muted mt-1.5 text-sm">{k}</dt>
-                  </div>
-                ))}
-              </dl>
+            {facts && n(facts.schools) && n(facts.clinics) && n(facts.jointDegrees) ? (
+              <p className="border-border border-t pt-5 text-[0.9375rem]">
+                The directory covers <strong className="num">{n(facts.schools)}</strong>{" "}
+                ABA-approved schools, with <strong className="num">{n(facts.clinics)}</strong>{" "}
+                verified clinics and <strong className="num">{n(facts.jointDegrees)}</strong> joint
+                degrees.
+              </p>
             ) : null}
             <div className="flex flex-wrap gap-x-6 gap-y-2 pt-1">
               <ArrowLink href="/schools?view=map">See schools on a map</ArrowLink>
@@ -357,7 +350,6 @@ export default async function HomePage() {
             id="explore-h"
             image={justicePhoto}
             alt="A bronze statue of Justice holding scales"
-            eyebrow="Exploring the legal profession"
             title="Law is many professions"
             reverse
             ratio="aspect-[4/3]"
@@ -400,11 +392,9 @@ export default async function HomePage() {
         <div className="page-x py-20 sm:py-24">
           <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <div className="min-w-0">
-              <p className="t-eyebrow text-primary">Understanding admissions</p>
               <h2 id="admit-h" className="t-h1 mt-3">
                 What a law school reads
               </h2>
-              <HeadingRule />
               <p className="text-fg-muted mt-6 text-[1.0625rem] leading-relaxed">
                 An application brings together an admission test, your academic record, a personal
                 statement, letters of recommendation, a résumé and answers about character and
@@ -441,7 +431,6 @@ export default async function HomePage() {
             </div>
             <div className="min-w-0 lg:pt-2">
               <div className="border-border bg-surface-muted border p-6 sm:p-8">
-                <p className="t-eyebrow text-primary">Preparing academically</p>
                 <h3 className="t-h2 mt-3">How median LSAT scores are spread across schools</h3>
                 <p className="text-fg-muted mt-3">
                   Each bar counts schools whose admitted class had a median LSAT in that range. It
@@ -467,7 +456,6 @@ export default async function HomePage() {
             id="exp-h"
             image={laptopPhoto}
             alt="A group of students looking at a laptop together and smiling"
-            eyebrow="Finding legal experience"
             title="Experience you can verify"
             ratio="aspect-[3/2]"
             position="center 40%"
@@ -495,11 +483,9 @@ export default async function HomePage() {
         <div className="page-x py-20 sm:py-24">
           <div className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <div className="min-w-0">
-              <p className="t-eyebrow text-primary">Paying for law school</p>
               <h2 id="pay-h" className="t-h1 mt-3">
                 Know the cost before you commit
               </h2>
-              <HeadingRule />
               <div className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2">
                 <div className="border-fg min-w-0 border-t-2 pt-5">
                   <h3 className="t-h3">Published costs and outcomes</h3>
@@ -564,7 +550,6 @@ export default async function HomePage() {
             id="apps-h"
             image={studyPhoto}
             alt="Four students working together at a table with laptops and coffee"
-            eyebrow="Managing applications"
             title="One record for every application"
             ratio="aspect-[4/3]"
           >
@@ -610,7 +595,6 @@ export default async function HomePage() {
             />
           </div>
           <div className="min-w-0">
-            <p className="t-eyebrow text-slate-accent">Working with a pre-law advisor</p>
             <h2 id="adv-h" className="t-h1 mt-3">
               Your advisor sees what you choose to share
             </h2>
@@ -647,7 +631,6 @@ export default async function HomePage() {
       <section aria-labelledby="soon-h" className="bg-bg">
         <div className="page-x grid gap-x-16 gap-y-14 py-20 sm:py-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <div className="min-w-0">
-            <p className="t-eyebrow text-primary">Deadlines</p>
             <h2 id="soon-h" className="t-h1 mt-3">
               Coming up in the {cycle.label} cycle
             </h2>
@@ -702,7 +685,6 @@ export default async function HomePage() {
           </div>
 
           <div className="min-w-0">
-            <p className="t-eyebrow text-primary">Understanding the data</p>
             <h2 className="t-h2 mt-3">Official records, with their sources</h2>
             <dl className="mt-6 space-y-5">
               {[
@@ -733,7 +715,7 @@ export default async function HomePage() {
                   ["Bar passage", years.ybar ? `${years.ybar}` : null, "latest report"],
                 ].map(([k, v, note]) => (
                   <div key={k} className="min-w-0">
-                    <dt className="t-eyebrow text-fg-muted">{k}</dt>
+                    <dt className="t-label text-fg-muted">{k}</dt>
                     <dd className="num mt-1 text-lg font-bold">{v ?? "Not available"}</dd>
                     <dd className="t-meta">{note}</dd>
                   </div>
@@ -754,7 +736,6 @@ export default async function HomePage() {
             <h2 id="faq-h" className="t-h1">
               Frequently asked questions
             </h2>
-            <HeadingRule />
             <p className="text-fg-muted mt-6">
               Something else?{" "}
               <Link href="/about" className="link">
@@ -796,7 +777,6 @@ export default async function HomePage() {
                 <h3 className="text-[1.75rem] leading-tight font-bold tracking-[-0.015em]">
                   {b.title}
                 </h3>
-                <HeadingRule className="mt-5" />
                 <p className="text-fg-muted mt-5 leading-relaxed">{b.body}</p>
                 <ButtonLink href={b.href} className="mt-7" variant="primary">
                   {b.cta}

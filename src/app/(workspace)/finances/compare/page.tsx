@@ -59,7 +59,6 @@ export default async function ComparePage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Financial planning"
         title="Compare scenarios"
         description="Side-by-side estimates from your own inputs. Nothing here ranks the options or picks one."
         actions={

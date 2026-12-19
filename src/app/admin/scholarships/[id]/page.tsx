@@ -156,7 +156,7 @@ function Evidence({ d }: Readonly<{ d: Detail }>) {
     <dl className="space-y-3 text-sm">
       {ev.map(([k, v]) => (
         <div key={k}>
-          <dt className="t-eyebrow text-fg-muted">{k}</dt>
+          <dt className="t-label text-fg-muted">{k}</dt>
           <dd>
             <blockquote className="border-border border-l-2 pl-3">{v as string}</blockquote>
           </dd>
@@ -248,7 +248,6 @@ export default async function ScholarshipAdminDetail({
       <FlashMessage sp={sp} />
       <header className="space-y-3">
         <AdminHeader
-          section="Scholarship Finder · Record"
           title={d.name}
           description={d.provider}
           back={{ href: BASE, label: "Scholarship records" }}

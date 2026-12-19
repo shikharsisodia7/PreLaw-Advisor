@@ -43,7 +43,6 @@ export default async function SavedResourcesPage({
   return (
     <div className="space-y-7">
       <WorkspaceHeader
-        section="Preparation"
         title="Saved resources"
         description="Private to you. Official pages you bookmarked from the Resource Library, with your own notes."
         actions={

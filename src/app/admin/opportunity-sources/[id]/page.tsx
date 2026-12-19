@@ -59,7 +59,6 @@ export default async function SourceEditPage({
     <div className="max-w-4xl space-y-8">
       <header>
         <AdminHeader
-          section="Experience Finder · Source"
           title={s.organization}
           description={s.name}
           back={{ href: "/admin/opportunity-sources", label: "All sources" }}

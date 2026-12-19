@@ -144,8 +144,8 @@ export default async function ScholarshipPage({
           { href: "/scholarships", label: "Scholarship Finder" },
           { label: s.name },
         ]}
-        eyebrow={SPONSOR_TYPE_LABELS[s.sponsorType]}
         title={s.name}
+        meta={SPONSOR_TYPE_LABELS[s.sponsorType]}
         lead={s.provider}
         aside={
           <KeyFacts
@@ -245,7 +245,7 @@ export default async function ScholarshipPage({
             </dl>
             {evidence.length ? (
               <div className="mt-4">
-                <h3 className="t-eyebrow text-fg-muted">Words on the provider&rsquo;s page</h3>
+                <h3 className="t-label text-fg-muted">Words on the provider&rsquo;s page</h3>
                 <ul className="mt-2 space-y-3">
                   {evidence.map(([k, v]) => (
                     <li key={k}>
@@ -272,14 +272,14 @@ export default async function ScholarshipPage({
           aria-label="Status and actions"
         >
           <div className="border-border bg-surface rounded-lg border p-5">
-            <h2 className="t-eyebrow text-fg-muted">Status</h2>
+            <h2 className="t-label text-fg-muted">Status</h2>
             <div className="mt-2">
               <StatusBadge status={s.status} />
             </div>
             <p className="text-fg-muted mt-2 text-sm">{statusExplanation(s, status)}</p>
           </div>
           <div className="border-border bg-surface rounded-lg border p-5">
-            <h2 className="t-eyebrow text-fg-muted">Your list</h2>
+            <h2 className="t-label text-fg-muted">Your list</h2>
             <YourList signedIn={!!user} saved={saved} path={path} onSave={onSave} />
           </div>
           <p className="text-sm">
@@ -303,7 +303,7 @@ function ClosedBanner({
   return (
     <section
       aria-labelledby="closed-h"
-      className="border-warning/40 bg-warning-soft rounded-md border-l-4 px-4 py-3"
+      className="border-warning/40 bg-warning-soft rounded-md border px-4 py-3"
     >
       <h2 id="closed-h" className="text-base font-bold">
         {STATUS_LABELS[status]}

@@ -59,7 +59,7 @@ export function Stat({
 }>) {
   return (
     <div className={cn("min-w-0", className)}>
-      <dt className="text-fg-muted text-xs font-semibold tracking-wide uppercase">{label}</dt>
+      <dt className="t-label text-fg-muted">{label}</dt>
       <dd className="num mt-0.5 text-2xl leading-tight font-bold">{value}</dd>
       {sub ? <dd className="text-fg-muted text-xs">{sub}</dd> : null}
     </div>
@@ -156,7 +156,7 @@ export function NoQuestionTextNote({ className }: Readonly<{ className?: string 
   return (
     <p
       className={cn(
-        "border-warning/40 bg-warning-soft text-fg rounded-md border-l-4 px-4 py-3 text-sm",
+        "border-warning/40 bg-warning-soft text-fg rounded-md border px-4 py-3 text-sm",
         className,
       )}
     >
@@ -169,7 +169,7 @@ export function NoQuestionTextNote({ className }: Readonly<{ className?: string 
 
 export function DescriptiveNote({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <p className="border-slate bg-slate-soft text-fg rounded-r-md border-l-4 px-4 py-3 text-sm">
+    <p className="border-slate/40 bg-slate-soft text-fg rounded-md border px-4 py-3 text-sm">
       {children}
     </p>
   );

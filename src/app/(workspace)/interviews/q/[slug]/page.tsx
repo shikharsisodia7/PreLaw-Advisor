@@ -36,7 +36,7 @@ export default async function QuestionPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section={`Interview preparation · ${CATEGORY_LABELS[q.category]}`}
+        meta={CATEGORY_LABELS[q.category]}
         title={q.prompt}
         description="A general practice prompt written by PreLaw Advisor. It is not attributed to any school."
         actions={

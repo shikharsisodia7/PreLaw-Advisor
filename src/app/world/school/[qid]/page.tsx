@@ -112,8 +112,8 @@ export default async function WorldSchoolPage({
           { href: `/world/${countrySlug(school.country_name)}`, label: school.country_name },
           { label: school.name },
         ]}
-        eyebrow={place}
         title={school.name}
+        meta={place}
         actions={
           <>
             {website ? (

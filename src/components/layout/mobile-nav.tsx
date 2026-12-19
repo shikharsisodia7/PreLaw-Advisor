@@ -90,7 +90,7 @@ export function MobileNav({
           <nav aria-label="Mobile">
             {signedIn ? (
               <section aria-labelledby="m-workspace" className="mt-6">
-                <h2 id="m-workspace" className="t-eyebrow text-primary">
+                <h2 id="m-workspace" className="t-label text-primary">
                   My workspace
                 </h2>
                 <ul className="mt-1">
@@ -104,7 +104,7 @@ export function MobileNav({
             </ul>
             {[...groups, ...audiences].map((g) => (
               <section key={g.key} aria-labelledby={`m-${g.key}`} className="mt-6">
-                <h2 id={`m-${g.key}`} className="t-eyebrow text-primary">
+                <h2 id={`m-${g.key}`} className="t-label text-primary">
                   {g.label}
                 </h2>
                 <ul className="mt-1">{g.links.map(link)}</ul>

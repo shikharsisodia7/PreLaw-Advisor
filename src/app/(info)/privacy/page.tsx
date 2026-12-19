@@ -22,7 +22,6 @@ export default function PrivacyPage() {
           { href: "/about", label: "About" },
           { label: "Privacy" },
         ]}
-        eyebrow="About"
         title="Privacy"
       />
       <DocLayout

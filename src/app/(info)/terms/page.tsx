@@ -14,7 +14,6 @@ export default function TermsPage() {
           { href: "/about", label: "About" },
           { label: "Terms of use" },
         ]}
-        eyebrow="About"
         title="Terms of use"
       />
       <DocLayout

@@ -66,7 +66,6 @@ export default async function ScenarioPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Financial planning"
         title={s.name}
         description={
           <>

@@ -358,7 +358,6 @@ export default async function StudyPage({ searchParams }: Readonly<{ searchParam
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="LSAT Center"
         title="Study plan"
         description="Plan sessions, record what you did and keep an honest record of your routine."
         actions={<ButtonLink href="#add-session">Add a session</ButtonLink>}
@@ -574,7 +573,7 @@ function WeekGrid({
             {items.length ? (
               <ul className="mt-1.5 space-y-1">
                 {items.map((s) => (
-                  <li key={s.id} className="border-border rounded-sm border-l-2 pl-1.5 text-xs">
+                  <li key={s.id} className="text-xs">
                     <span
                       className={cn("font-medium", s.status === "rescheduled" && "line-through")}
                     >

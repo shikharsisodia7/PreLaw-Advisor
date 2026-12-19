@@ -49,7 +49,7 @@ export function ApplicationTab({ school, ctx, signedIn }: Readonly<TabProps>) {
                   href={`/applications/${a.id}`}
                   className="text-primary font-medium hover:underline"
                 >
-                  Open workspace →
+                  Open workspace
                 </Link>
               </li>
             ))}

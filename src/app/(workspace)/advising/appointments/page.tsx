@@ -71,7 +71,6 @@ export default async function StudentAppointmentsPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Advising"
         title="Appointments"
         description="Request a meeting with an advisor you are connected with. Your advisor confirms a time and place."
       />

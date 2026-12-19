@@ -101,7 +101,6 @@ export default async function StudentEventsPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Advising"
         title="Events"
         description="Workshops, information sessions and other events from advisors: open events, and events your own advisors hold for their students."
       />

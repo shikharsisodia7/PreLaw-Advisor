@@ -24,7 +24,6 @@ export function ExploreBand({
     <header className="field-hero masthead">
       <div className="page-x pt-6 pb-10 sm:pt-7 sm:pb-12">
         <Breadcrumbs items={[{ href: "/", label: "Home" }, { label: "Law schools" }]} />
-        <p className="t-eyebrow text-field-accent mt-5">Explore</p>
         <h1 className="t-h1 mt-3">{title}</h1>
         <p className="mt-3 max-w-3xl text-[1.0625rem] leading-relaxed text-white/95">{lead}</p>
         <form method="get" action="/schools" role="search" className="mt-7 max-w-4xl">

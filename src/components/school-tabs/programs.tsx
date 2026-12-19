@@ -79,7 +79,7 @@ function ProgramCategoryBlock({
         <h3 className="t-h3">{PROGRAM_CATEGORIES[cat].name}</h3>
         <p className="text-fg-muted mt-2 text-sm">{PROGRAM_CATEGORIES[cat].description}</p>
         {cat === "post_jd" || cat === "non_jd_masters" ? (
-          <p className="t-meta border-border-strong mt-3 border-l-2 pl-3">
+          <p className="t-meta mt-3">
             These are not J.D. programs. The ABA Council approves a school&rsquo;s J.D. program; it
             does not approve or accredit these degrees.
           </p>
@@ -91,7 +91,7 @@ function ProgramCategoryBlock({
           return (
             <div key={k}>
               {kinds.length > 1 ? (
-                <h4 className="t-eyebrow text-fg-muted mb-2">
+                <h4 className="t-label text-fg-muted mb-2">
                   {programType(k)?.pluralName ?? k} <span className="num">({items.length})</span>
                 </h4>
               ) : null}

@@ -13,7 +13,6 @@ export function PortalHeader({
 }>) {
   return (
     <WorkspaceHeader
-      section="Advisor Portal"
       title={title}
       description={description}
       actions={actions}
@@ -26,12 +25,10 @@ export function PortalHeader({
  * a student's record): a white header panel with a red top edge, as on the student dashboard.
  */
 export function PortalHeaderCard({
-  eyebrow = "Advisor Portal",
   title,
   children,
   aside,
 }: Readonly<{
-  eyebrow?: string;
   title: ReactNode;
   children?: ReactNode;
   aside?: ReactNode;
@@ -45,8 +42,7 @@ export function PortalHeaderCard({
       }
     >
       <div className="min-w-0">
-        <p className="t-eyebrow text-primary">{eyebrow}</p>
-        <h1 className="t-h2 mt-2 break-words">{title}</h1>
+        <h1 className="t-h2 break-words">{title}</h1>
         {children ? (
           <div className="text-fg-muted mt-2 max-w-3xl text-[0.9375rem]">{children}</div>
         ) : null}

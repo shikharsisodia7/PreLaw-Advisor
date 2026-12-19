@@ -58,7 +58,6 @@ export default async function SavedScholarshipsPage({
   return (
     <div className="space-y-7">
       <WorkspaceHeader
-        section="Finances"
         title="Saved scholarships"
         description="Private to you. Track each outside scholarship from interest to decision, set your own target date, and record what you win. Dated deadlines appear on your deadlines calendar and in notifications."
         actions={
@@ -147,24 +146,24 @@ function SavedItem({ r, today }: Readonly<{ r: SavedScholarshipRow; today: strin
         {s ? (
           <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
             <div>
-              <dt className="t-eyebrow text-fg-muted">Amount</dt>
+              <dt className="t-label text-fg-muted">Amount</dt>
               <dd>{amountLabel(s)}</dd>
             </div>
             <div>
-              <dt className="t-eyebrow text-fg-muted">Provider deadline</dt>
+              <dt className="t-label text-fg-muted">Provider deadline</dt>
               <dd>
                 <ScholarshipDeadline s={s} withCycle />
               </dd>
             </div>
             <div>
-              <dt className="t-eyebrow text-fg-muted">Status</dt>
+              <dt className="t-label text-fg-muted">Status</dt>
               <dd>
                 <StatusBadge status={s.status} />
               </dd>
             </div>
             {r.myDeadline ? (
               <div>
-                <dt className="t-eyebrow text-fg-muted">My deadline</dt>
+                <dt className="t-label text-fg-muted">My deadline</dt>
                 <dd>
                   {formatDateOnly(r.myDeadline)}{" "}
                   <span className="t-meta">({relativeLabel(r.myDeadline, today)})</span>

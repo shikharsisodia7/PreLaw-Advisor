@@ -78,7 +78,6 @@ export default async function IssuesPage({
   return (
     <div className="space-y-6">
       <AdminHeader
-        section="Review"
         title="Issue reports and feedback"
         description={
           <>

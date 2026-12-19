@@ -165,7 +165,7 @@ export default async function EssayPage({
           <span className="text-fg">{essay.title}</span>
         </nav>
         <WorkspaceHeader
-          section={essay.isMaster ? `Master · ${kindLabel}` : kindLabel}
+          meta={essay.isMaster ? `Master · ${kindLabel}` : kindLabel}
           title={essay.title}
           actions={
             data.versions.length ? (
@@ -190,9 +190,9 @@ export default async function EssayPage({
       {essay.promptText ? (
         <section
           aria-labelledby="prompt-h"
-          className="border-primary bg-surface-muted rounded-r-lg border-l-4 px-5 py-4"
+          className="border-border bg-surface-muted rounded-lg border px-5 py-4"
         >
-          <h2 id="prompt-h" className="t-eyebrow text-fg-muted text-[0.6875rem]">
+          <h2 id="prompt-h" className="t-label text-fg-muted">
             Prompt
           </h2>
           <p className="mt-2 text-[0.9375rem] whitespace-pre-line">{essay.promptText}</p>

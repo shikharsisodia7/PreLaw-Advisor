@@ -37,7 +37,7 @@ reflect only what the student entered.
   masthead and section bands), `footer` / `footer-strip`, `hero-scrim` (keeps hero text at AA over
   any photo). Never hard-code a color in a component; dark mode is defined on the same tokens.
 - Type: one family (Figtree) at weights 400–800. Headings are bold sans: `t-h1` (page titles on
-  bands), `t-h2` (workspace page titles), `t-h3`, `t-eyebrow` (uppercase labels), `t-meta`.
+  bands), `t-h2` (workspace page titles), `t-h3`, `t-label` (field and group labels, sentence case), `t-meta`.
   `font-serif` now resolves to the same sans; do not add serif faces.
 - Shape: pill buttons (`rounded-full`), 6px controls, 8px panels and tables, 1px borders.
   No gradients, no glass, no large radii, no decorative icons, no emoji.
@@ -53,7 +53,9 @@ reflect only what the student entered.
 - Layout: `WorkspaceHeader` + `WorkspaceSection` on workspace pages; `Panel` for grouped
   content on dashboards and records; `DataTable`/`Th`/`Td`/`TdNum` for anything tabular;
   `FactList` for label/value pairs; `EmptyState` for empty lists (say what to do next).
-- Public pages: `PageMasthead` (red band), `Band`, `SectionIntro`, `ArrowLink`, `Prose`.
+- Public pages: `PageMasthead` (red band; `meta` is a plain line under the title for the kind of
+  record, such as a city or a sponsor type), `Band`, `SectionIntro`, `ArrowLink` (an underlined
+  text link, no arrow), `Prose`.
 
 ## Photographs
 
@@ -63,6 +65,21 @@ images that imply a particular school endorses the site, and no unlicensed image
 always sits on `hero-scrim` and was checked for AA contrast in light and dark modes.
 
 ## Rules of thumb
+
+Template habits to leave out. These make a page read as generated rather than designed, and the
+2026-12 cleanup removed them:
+
+- No kicker or eyebrow label above a heading. The heading says what the section is. When the
+  label carried a fact (a city, a record type, the application cycle), it goes under the title as
+  a plain line instead.
+- No spaced-out capitals for labels or navigation. Labels are sentence case at 13px or larger.
+  Calendar day names and the printed résumé keep capitals because that is their convention.
+- No colored bar down one side of a box. A note that needs a box gets a full border and a tint;
+  a note that doesn't needs no box. Left rules stay only for quotations from a source and the
+  on-this-page rail.
+- No arrow on routine links. Arrows mark a change from one value to another ("Draft → Submitted").
+- No decorative short rules under headings, and no "big number, small label" stat strips. A count
+  goes in a sentence.
 
 - Tables and structured lists before cards. A panel holds one subject.
 - Every link and button leads somewhere real; no placeholders.

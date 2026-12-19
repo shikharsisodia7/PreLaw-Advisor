@@ -66,7 +66,6 @@ export default async function SourcesPage({
   return (
     <div className="space-y-10">
       <AdminHeader
-        section="Pipeline"
         title="Sources"
         description="Registered data sources and the snapshots stored from them (hash, size, retrieval time)."
       />

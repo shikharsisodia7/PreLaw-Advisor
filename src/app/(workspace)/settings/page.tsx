@@ -14,7 +14,6 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-7">
       <WorkspaceHeader
-        section="Account"
         title="Account settings"
         description={
           <>

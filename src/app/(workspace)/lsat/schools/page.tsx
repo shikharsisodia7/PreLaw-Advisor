@@ -57,12 +57,11 @@ export default async function LsatSchoolsPage() {
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="LSAT Center"
         title="Your LSAT and your saved schools"
         description="Your official LSAT beside each saved school's published 25th percentile, median and 75th percentile LSAT."
       />
 
-      <p className="border-primary bg-primary-soft text-fg rounded-r-md border-l-4 px-5 py-4 text-[0.9375rem]">
+      <p className="border-primary/30 bg-primary-soft text-fg rounded-md border px-5 py-4 text-[0.9375rem]">
         <strong className="font-semibold">Descriptive, not a prediction.</strong> Published
         percentiles describe the LSAT scores of a past entering class. They are not cutoffs, and
         where your score falls says nothing about your chance of admission. Only official, completed

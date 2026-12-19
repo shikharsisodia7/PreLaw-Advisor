@@ -24,7 +24,6 @@ export default function ForInstitutionsPage() {
       <PageMasthead
         tone="slate"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "For law schools & institutions" }]}
-        eyebrow="For law schools & institutions"
         title="Official records, kept current and correctable"
         lead="Every figure about a law school comes from an official source and names it. Here is how the data is gathered, how to correct it, and how student information is protected."
         actions={

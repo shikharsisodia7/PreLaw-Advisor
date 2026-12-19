@@ -27,7 +27,6 @@ export default async function CustomAnswerPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Interview preparation · Your own question"
         title={a.customQuestion ?? "Interview answer"}
         actions={
           <Link href={a.questionId ? "/interviews" : "/interviews#custom"} className="link text-sm">

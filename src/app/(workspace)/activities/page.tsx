@@ -77,7 +77,6 @@ export default async function ActivitiesPage({
   return (
     <div className="space-y-6">
       <WorkspaceHeader
-        section="Preparation"
         title="Activities & experience"
         description="Internships, jobs, research, leadership and service, in one place. Use it to plan your résumé and your application's experience sections. Private to you."
         actions={

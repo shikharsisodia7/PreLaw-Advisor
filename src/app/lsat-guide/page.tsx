@@ -131,7 +131,6 @@ export default function LsatGuidePage() {
       <PageMasthead
         tone="sand"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "LSAT guide" }]}
-        eyebrow="Resources"
         title="The LSAT, from LSAC's own pages"
         lead="How the test is built today, what changes in August 2027, how scores and retakes work, and where to confirm each point. Every statement links to the LSAC page it comes from."
       />

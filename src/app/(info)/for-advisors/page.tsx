@@ -34,7 +34,6 @@ export default function ForAdvisorsPage() {
       <PageMasthead
         tone="slate"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "For pre-law advisors" }]}
-        eyebrow="For pre-law advisors"
         title="Advise the students who choose to share with you"
         lead="Students connect with you and decide, one item at a time, what you can see. You keep notes, schedule appointments and print readiness summaries for what they have shared, and nothing more."
         actions={

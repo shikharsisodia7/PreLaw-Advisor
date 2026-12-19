@@ -114,7 +114,6 @@ export default async function UnresolvedPage({
   return (
     <div className="space-y-10">
       <AdminHeader
-        section="Data health"
         title="Unresolved data"
         description="Each school and data category with neither a verified value nor a verified explanation, and exactly why. A blocked or unreadable page is not evidence that the information does not exist."
         back={{ href: "/admin/health", label: "Coverage" }}

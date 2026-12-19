@@ -96,7 +96,6 @@ export default async function ReportPage() {
       <style>{PRINT_CSS}</style>
       <div className="no-print">
         <WorkspaceHeader
-          section="LSAT Center"
           title="History report"
           description="A print-friendly record of everything you entered. Use your browser's print dialog to print it or save it as a PDF."
           actions={
@@ -115,7 +114,6 @@ export default async function ReportPage() {
         className="bg-surface border-border space-y-8 rounded-lg border p-6 print:border-0 print:p-0"
       >
         <header className="border-rule border-b-2 pb-4">
-          <p className="t-eyebrow text-fg-muted">PreLaw Advisor · LSAT history</p>
           <h2 className="t-h2 mt-1">{user.name}</h2>
           <p className="text-fg-muted mt-1 text-sm">Prepared {shortDate(today)}</p>
           <p className="mt-3 text-sm">

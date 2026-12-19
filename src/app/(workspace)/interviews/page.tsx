@@ -114,7 +114,6 @@ export default async function InterviewsPage({
   return (
     <div className="space-y-9">
       <WorkspaceHeader
-        section="My Applications"
         title="Interview preparation"
         description="Practice prompts written by PreLaw Advisor, grouped by theme. They are general practice and are not questions any particular school is known to ask."
         actions={

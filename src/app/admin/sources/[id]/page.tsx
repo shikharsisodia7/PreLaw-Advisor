@@ -60,7 +60,6 @@ export default async function SnapshotPage({
   return (
     <div className="space-y-5">
       <AdminHeader
-        section="Pipeline · Snapshot"
         title={s.title}
         description="A stored copy of an official source, as retrieved. Records cite it as their evidence."
         back={{ href: "/admin/sources", label: "Sources" }}

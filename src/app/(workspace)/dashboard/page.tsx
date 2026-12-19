@@ -600,7 +600,7 @@ function StepsPanel({
         <ol className="divide-border divide-y">
           {nextItem ? (
             <li className="px-5 py-3.5 sm:px-6">
-              <span className="t-eyebrow text-fg-muted text-[0.6875rem]">Next checklist item</span>
+              <span className="t-label text-fg-muted">Next checklist item</span>
               <Link
                 href={`/applications/${nextItem.applicationId}#checklist`}
                 className="hover:text-primary mt-1 block font-semibold hover:underline"
@@ -824,10 +824,12 @@ export default async function DashboardPage() {
         className="bg-surface border-border border-t-primary grid gap-6 rounded-lg border border-t-4 px-5 py-6 sm:px-7 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center"
       >
         <div className="min-w-0">
-          <p className="t-eyebrow text-primary">{cycle.replace("-", "–")} application cycle</p>
-          <h1 id="welcome-h" className="t-h2 mt-2">
+          <h1 id="welcome-h" className="t-h2">
             {firstName ? `Welcome back, ${firstName}` : "Your dashboard"}
           </h1>
+          <p className="text-fg-muted mt-1 text-[0.9375rem] font-semibold">
+            {cycle.replace("-", "–")} application cycle
+          </p>
           <ul className="text-fg-muted mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.9375rem]">
             <li>
               {profile?.graduationYear

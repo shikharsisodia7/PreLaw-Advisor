@@ -131,7 +131,6 @@ export default async function NotificationsPage({
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <header className="bg-surface border-border border-t-primary rounded-lg border border-t-4 px-5 py-6 sm:px-7">
-        <p className="t-eyebrow text-primary text-[0.6875rem]">Dashboard</p>
         <h1 className="t-h2 mt-1.5">Notifications</h1>
         <p className="text-fg-muted mt-2 max-w-2xl text-[0.9375rem]">
           Drawn from your own checklists, deadlines, decisions, recommenders, saved opportunities

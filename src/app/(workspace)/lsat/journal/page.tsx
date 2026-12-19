@@ -200,15 +200,15 @@ function JournalEntryItem({
           </div>
           <dl className="contents text-sm">
             <div className="min-w-0">
-              <dt className="t-eyebrow text-fg-muted text-[0.625rem]">Question type</dt>
+              <dt className="t-label text-fg-muted">Question type</dt>
               <dd className="mt-0.5">{categoryLabel(e.questionCategory)}</dd>
             </div>
             <div className="min-w-0">
-              <dt className="t-eyebrow text-fg-muted text-[0.625rem]">Reason</dt>
+              <dt className="t-label text-fg-muted">Reason</dt>
               <dd className="mt-0.5">{mistakeLabel(e.mistakeType)}</dd>
             </div>
             <div className="min-w-0">
-              <dt className="t-eyebrow text-fg-muted text-[0.625rem]">Review status</dt>
+              <dt className="t-label text-fg-muted">Review status</dt>
               <dd className="mt-1 flex flex-wrap gap-1.5">
                 <ReviewBadge reviewed={e.reviewed} isDue={!!isDue} />
                 {e.reviewOn && !e.reviewed ? (
@@ -508,7 +508,6 @@ export default async function JournalPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="LSAT Center"
         title="Wrong-answer journal"
         description="Log the questions you missed in your own words, spot patterns and schedule a second look."
         actions={<ButtonLink href="#add">Add an entry</ButtonLink>}

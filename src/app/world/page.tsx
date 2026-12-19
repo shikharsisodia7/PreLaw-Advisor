@@ -37,7 +37,6 @@ export default async function WorldPage({
       <PageMasthead
         tone="slate"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "World" }]}
-        eyebrow="Explore"
         title="Law schools around the world"
         lead="Legal education is organized differently in every country. Some award the J.D., some an LL.B. straight from school, some a master's. This directory lists law schools worldwide, states where each entry comes from, and shows admissions facts only where the school's own page states them."
         aside={

@@ -101,7 +101,6 @@ export default async function CrawlHealthPage() {
   return (
     <div className="space-y-10">
       <AdminHeader
-        section="Data health"
         title="Crawl health"
         description="Sites that refused or failed retrieval, pages that could not be read, and published records not seen on a school's site for a long time."
       />

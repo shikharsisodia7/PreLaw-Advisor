@@ -64,13 +64,12 @@ export default async function GreHistoryPage() {
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="LSAT Center"
         title="GRE history"
         description="Your official GRE scores as you entered them: Verbal Reasoning, Quantitative Reasoning and Analytical Writing. Nothing is imported from ETS."
         actions={<ButtonLink href="/profile#testing">Add a GRE score</ButtonLink>}
       />
 
-      <p className="border-primary bg-primary-soft text-fg rounded-r-md border-l-4 px-5 py-4 text-[0.9375rem]">
+      <p className="border-primary/30 bg-primary-soft text-fg rounded-md border px-5 py-4 text-[0.9375rem]">
         <strong className="font-semibold">The GRE is its own test.</strong> PreLaw Advisor never
         converts a GRE score to an LSAT score, never mixes the two in a chart, and never estimates a
         chance of admission. Where a school published GRE percentiles, your score is placed among

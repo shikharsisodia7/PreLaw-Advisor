@@ -313,13 +313,13 @@
   line-height: 1.3;
   letter-spacing: -0.006em;
 }
-@utility t-eyebrow {
+/* Field and group labels: sentence case at reading size. No spaced-out capitals, and never a
+   kicker above a heading; the heading says what the section is. */
+@utility t-label {
   font-family: var(--font-sans);
   font-weight: 700;
-  font-size: 0.75rem;
-  line-height: 1.2;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  line-height: 1.3;
 }
 @utility t-lead {
   font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);

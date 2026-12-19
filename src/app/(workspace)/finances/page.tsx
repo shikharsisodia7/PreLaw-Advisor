@@ -35,7 +35,6 @@ export default async function FinancesPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Finances"
         title="Financial planning"
         description="Build cost scenarios from your own numbers or a school's published figures, see an estimate of borrowing and repayment, and compare up to four side by side."
         actions={<ButtonLink href="/finances/new">New scenario</ButtonLink>}

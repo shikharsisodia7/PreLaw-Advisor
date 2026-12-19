@@ -91,7 +91,6 @@ export default function AdmissionsGuidePage() {
     <div>
       <PageMasthead
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Admissions guide" }]}
-        eyebrow="Resources"
         title="How a law school application is put together"
         lead="The parts of an application are much the same everywhere. The details, the limits and the dates differ at every school, and they change each year."
       />

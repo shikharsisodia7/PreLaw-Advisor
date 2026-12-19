@@ -185,7 +185,7 @@ function ApplicationList({
   if (!state.applications.length) return null;
   return (
     <div className="border-border mt-5 border-t pt-4">
-      <h3 className="t-eyebrow text-fg-muted px-3 text-[0.6875rem]">Schools you are applying to</h3>
+      <h3 className="t-label text-fg-muted px-3">Schools you are applying to</h3>
       <ul className="mt-2 space-y-0.5">
         {state.applications.map((a) => {
           const href = `/applications/${a.id}`;
@@ -304,7 +304,7 @@ function SectionSidebar({
           className="border-border bg-surface flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-left"
         >
           <span className="min-w-0">
-            <span className="t-eyebrow text-fg-muted block text-[0.6875rem]">{group.label}</span>
+            <span className="t-label text-fg-muted block">{group.label}</span>
             <span className="block truncate font-semibold">
               {current ? current.label : "Pages in this section"}
             </span>

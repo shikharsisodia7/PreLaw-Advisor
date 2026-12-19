@@ -78,7 +78,6 @@ export default async function UsersPage({
   return (
     <div className="space-y-5">
       <AdminHeader
-        section="Users"
         title="Users and roles"
         description="Search accounts by email or name and grant or revoke the administrator and data-reviewer roles. Every change is recorded in the audit log. You cannot revoke your own administrator role."
       />

@@ -151,7 +151,6 @@ export default async function CareerPage({ params }: Readonly<{ params: Params }
           { href: "/careers", label: "Legal careers" },
           { label: c.title },
         ]}
-        eyebrow={familyLabel(c.family)}
         title={c.title}
         lead={c.short_description}
         actions={
@@ -215,7 +214,7 @@ export default async function CareerPage({ params }: Readonly<{ params: Params }
             <Sub id="day" title="An example day">
               {c.example_day ? (
                 <figure className="border-border-strong border-l-2 pl-4">
-                  <figcaption className="t-eyebrow text-fg-muted">
+                  <figcaption className="t-label text-fg-muted">
                     Illustrative, not a real person
                   </figcaption>
                   <p className="mt-2 max-w-[46rem] text-[1rem] leading-[1.7]">{c.example_day}</p>
