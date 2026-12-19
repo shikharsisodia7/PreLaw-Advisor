@@ -21,6 +21,12 @@ The production target is **Vercel** (Node.js runtime / Fluid Compute) plus a man
    Alternatively, copy a verified local database with `pg_dump --no-owner --no-privileges` of the public-data tables. Never copy `auth_*` or workspace tables between environments.
 4. Grant the first admin after they sign up: `PRELAW_ENV_FILE=… npm run admin:grant -- email@example.com`.
 
+### Neon free plan limit
+
+The reference deployment runs on Neon's free plan, installed through the Vercel Marketplace. It includes 100 compute-hours a month. When they run out, Neon pauses the database until the next billing period starts. Every page that reads data then fails with `53000 Your account or project has exceeded the quota`, and the scheduled data jobs fail too. No data is lost.
+
+This happened on 2026-12-19. Crawlers were walking every sort, page and filter combination of the school directory, which kept the database awake around the clock. `src/app/robots.ts` now blocks every URL with a query string, and `src/app/sitemap.ts` lists the real pages instead. To check usage, open Vercel → Storage → the Neon database → Usage. If it runs out again, the free choice is to wait for the reset; upgrading the Neon plan brings the database back right away but costs money.
+
 ## 2. Vercel project
 
 | Variable                       | Value                                                                                                                                                                                                                                                                  |

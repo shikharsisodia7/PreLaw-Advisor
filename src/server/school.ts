@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import {
   aba509Basics,
@@ -55,10 +56,11 @@ export const SCHOOL_TABS = [
 ] as const;
 export type SchoolTab = (typeof SCHOOL_TABS)[number]["key"];
 
-export async function getSchoolBySlug(slug: string) {
+/** One lookup per request: the profile's metadata and page both ask for the same school. */
+export const getSchoolBySlug = cache(async (slug: string) => {
   const rows = await getDb().select().from(lawSchools).where(eq(lawSchools.slug, slug)).limit(1);
   return rows[0] ?? null;
-}
+});
 export type School = NonNullable<Awaited<ReturnType<typeof getSchoolBySlug>>>;
 
 /** Resolve snapshot ids to citation data (organization, title, URL, dates). */
