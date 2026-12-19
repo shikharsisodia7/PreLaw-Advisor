@@ -5,6 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ThemeSync } from "@/components/layout/theme-toggle";
+import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 // One geometric sans for headings and text, as application portals use.
@@ -16,7 +17,7 @@ const sans = Figtree({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.BETTER_AUTH_URL || "http://localhost:3000"),
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "PreLaw Advisor — law school research & application planning",
     template: "%s · PreLaw Advisor",
