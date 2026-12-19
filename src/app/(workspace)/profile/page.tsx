@@ -674,9 +674,7 @@ export default async function ProfilePage({
             </Field>
           </div>
           <fieldset className="border-border mt-6 border-t pt-5">
-            <legend className="t-label text-fg-muted float-left mb-3 w-full">
-              Field of study
-            </legend>
+            <legend className="t-label text-fg-muted float-left mb-3 w-full">Field of study</legend>
             <div className="clear-left grid gap-x-5 gap-y-4 sm:grid-cols-2">
               {MAJOR_FIELDS.map((f) => {
                 const m = major(f.kind, f.position);

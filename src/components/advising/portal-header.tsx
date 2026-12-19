@@ -11,13 +11,7 @@ export function PortalHeader({
   description?: ReactNode;
   actions?: ReactNode;
 }>) {
-  return (
-    <WorkspaceHeader
-      title={title}
-      description={description}
-      actions={actions}
-    />
-  );
+  return <WorkspaceHeader title={title} description={description} actions={actions} />;
 }
 
 /**

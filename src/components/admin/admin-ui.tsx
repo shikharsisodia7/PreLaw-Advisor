@@ -39,11 +39,7 @@ export function AdminHeader({
           {back.label}
         </Link>
       ) : null}
-      <WorkspaceHeader
-        title={title}
-        description={description}
-        actions={actions}
-      />
+      <WorkspaceHeader title={title} description={description} actions={actions} />
     </div>
   );
 }

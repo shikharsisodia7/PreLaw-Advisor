@@ -111,7 +111,9 @@ export function PageMasthead({
         >
           <div className="min-w-0">
             <h1 className="t-h1">{title}</h1>
-            {meta ? <p className={cn("mt-2 text-[1.0625rem] font-semibold", t.lead)}>{meta}</p> : null}
+            {meta ? (
+              <p className={cn("mt-2 text-[1.0625rem] font-semibold", t.lead)}>{meta}</p>
+            ) : null}
             {lead ? (
               <p className={cn("mt-4 max-w-3xl text-[1.0625rem] leading-relaxed", t.lead)}>
                 {lead}
@@ -172,7 +174,7 @@ export function ArrowLink({
     <Link
       href={href}
       className={cn(
-        "decoration-1 inline-flex items-center text-[0.9375rem] font-bold underline underline-offset-4 hover:decoration-2",
+        "inline-flex items-center text-[0.9375rem] font-bold underline decoration-1 underline-offset-4 hover:decoration-2",
         invert ? "text-white" : "text-primary hover:text-primary-strong",
         className,
       )}

@@ -207,7 +207,10 @@ export function MissingCostLines({ missing }: Readonly<{ missing: readonly CostK
   if (!missing.length) return null;
   const labels = missing.map((k) => COST_LABELS[k]);
   return (
-    <p role="note" className="border-warning/40 bg-warning-soft rounded-md border px-4 py-3 text-sm">
+    <p
+      role="note"
+      className="border-warning/40 bg-warning-soft rounded-md border px-4 py-3 text-sm"
+    >
       {missing.includes("tuition") ? (
         <>
           <strong className="font-semibold">Tuition is not entered.</strong> Every total below
