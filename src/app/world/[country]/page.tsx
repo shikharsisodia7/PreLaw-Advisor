@@ -57,7 +57,6 @@ export default async function CountryPage({
           { href: "/world", label: "World" },
           { label: found.country.country_name },
         ]}
-        eyebrow="Law schools by country"
         title={found.country.country_name}
         lead={`${schools.length} ${schools.length === 1 ? "school is" : "schools are"} listed for this country, ${found.country.with_website} with an official website.`}
       />
@@ -122,11 +121,7 @@ export default async function CountryPage({
       </Band>
       {california.length ? (
         <Band tone="fog" labelledBy="ca-h">
-          <SectionIntro
-            id="ca-h"
-            eyebrow="Outside the ABA list"
-            title="California schools by State Bar classification"
-          >
+          <SectionIntro id="ca-h" title="California schools by State Bar classification">
             <p>
               California lets people qualify for its bar through some schools the ABA does not
               approve. This is the State Bar of California&rsquo;s own grouping, copied as published

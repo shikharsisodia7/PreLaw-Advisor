@@ -280,7 +280,6 @@ export default async function CostsPage({
   return (
     <div className="space-y-8">
       <WorkspaceHeader
-        section="Finances"
         title="Offers & cost calculator"
         description="Compare what the schools that admitted you cost after the scholarships you recorded, and work through your own numbers. Every figure is labeled by where it comes from; none is a guaranteed cost."
         actions={

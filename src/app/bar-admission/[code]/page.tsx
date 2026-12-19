@@ -76,8 +76,8 @@ export default async function JurisdictionPage({
   return (
     <div className="bg-band pb-20">
       <PageMasthead
-        eyebrow={KIND_LABELS[j.kind]}
         title={`Bar admission in ${j.name}`}
+        meta={KIND_LABELS[j.kind]}
         lead={`Admission to practice in ${j.name} is decided by ${authority}. The facts below come from NCBE, each with its source and the date it was read; the authority's own rules govern.`}
         breadcrumbs={[
           { href: "/", label: "Home" },

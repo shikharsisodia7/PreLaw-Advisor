@@ -122,7 +122,7 @@ function MenuRow({
                 alignRight ? "right-0" : "left-0",
               )}
             >
-              <p className="t-eyebrow text-fg-muted border-border border-b px-5 pt-4 pb-3">
+              <p className="t-label text-fg-muted border-border border-b px-5 pt-4 pb-3">
                 {g.label}
               </p>
               <ul className="divide-border divide-y">
@@ -166,7 +166,7 @@ export function DesktopNav({ groups }: Readonly<{ groups: NavGroup[] }>) {
           <Link
             href={DIRECTORY_LINK.href}
             aria-current={isUnder(pathname, DIRECTORY_LINK.href) ? "page" : undefined}
-            className="nav-item mr-1 inline-flex items-center px-2 text-[0.8125rem] font-extrabold tracking-[0.12em] whitespace-nowrap uppercase 2xl:mr-2 2xl:px-3.5"
+            className="nav-item mr-1 inline-flex items-center px-2 text-[0.9375rem] font-bold whitespace-nowrap 2xl:mr-2 2xl:px-3.5"
           >
             {DIRECTORY_LINK.label}
           </Link>

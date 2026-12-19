@@ -276,7 +276,6 @@ export default async function BarAdmissionPage({
   return (
     <>
       <PageMasthead
-        eyebrow="After law school"
         title="Bar admission & the MPRE"
         lead="Every U.S. jurisdiction sets its own rules for admission to practice. This page gathers what the National Conference of Bar Examiners (NCBE) publishes about the MPRE and the NextGen bar exam, and links each jurisdiction's official admitting authority."
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Bar admission" }]}
@@ -385,7 +384,7 @@ export default async function BarAdmissionPage({
                 />
               )}
             </div>
-            <p className="t-meta border-border-strong mt-6 max-w-3xl border-l-2 pl-3">
+            <p className="t-meta mt-6 max-w-3xl">
               Application deadlines and fees are not listed here. Open a jurisdiction for its exam
               format, MPRE time limit, education and foreign-education rules, admission on motion,
               UBE score transfer and character and fitness, each with its source, or see

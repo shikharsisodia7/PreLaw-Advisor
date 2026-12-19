@@ -41,7 +41,6 @@ export default async function MajorsPage({ searchParams }: Readonly<{ searchPara
     <div>
       <PageMasthead
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Undergraduate majors" }]}
-        eyebrow="Explore"
         title="There is no pre-law major"
         lead="Law schools do not require a specific undergraduate major, and they do not prefer one. Applicants are admitted from the sciences, the humanities, the social sciences, business, engineering and the arts."
         aside={
@@ -75,7 +74,7 @@ export default async function MajorsPage({ searchParams }: Readonly<{ searchPara
               many and carries no special weight in admissions. Pre-law <em>advising</em> is a
               different thing: a service most colleges offer to students in every major.
             </p>
-            <p className="border-rule bg-band-warm border-l-4 px-5 py-4">
+            <p className="border-rule bg-band-warm rounded-md border px-5 py-4">
               PreLaw Advisor does not rank majors and does not use your major to assess or predict
               anything. On your profile it is simply a record of what you studied.
             </p>
@@ -87,7 +86,6 @@ export default async function MajorsPage({ searchParams }: Readonly<{ searchPara
         <SplitFeature
           heading={
             <>
-              <p className="t-eyebrow text-primary">One special case</p>
               <h2 id="patent-h" className="t-h2 mt-3">
                 Patent practice before the USPTO
               </h2>
@@ -130,7 +128,6 @@ export default async function MajorsPage({ searchParams }: Readonly<{ searchPara
       <Band labelledBy="browse-h" id="browse">
         <SectionIntro
           id="browse-h"
-          eyebrow="Fields of study"
           title="Find your field"
           action={
             <ButtonLink href={user ? "/profile" : "/sign-up"} variant="secondary">
@@ -221,7 +218,7 @@ export default async function MajorsPage({ searchParams }: Readonly<{ searchPara
         ) : null}
 
         <section aria-labelledby="groups-h" className="mt-12">
-          <h3 id="groups-h" className="t-eyebrow text-fg border-rule border-b pb-2">
+          <h3 id="groups-h" className="t-label text-fg border-rule border-b pb-2">
             Browse by group
           </h3>
           <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">

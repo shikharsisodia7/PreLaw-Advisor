@@ -521,7 +521,6 @@ export default async function AdvisorStudentPage({
           All students
         </Link>
         <PortalHeaderCard
-          eyebrow="Advisor Portal · Student record"
           title={name}
           aside={
             <div>

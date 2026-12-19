@@ -119,7 +119,6 @@ export default async function AdvisingPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Advising"
         title="My advisors"
         description="Connect with a prelaw advisor at your school. Connecting shares nothing: you choose what each advisor can see, one category or item at a time, and you can stop sharing whenever you like."
       />

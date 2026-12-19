@@ -434,9 +434,6 @@ export default async function ApplicationPage({
 
       <header className="border-border grid gap-6 border-b pb-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end">
         <div className="min-w-0">
-          <p className="t-eyebrow text-primary text-[0.6875rem]">
-            Application · {data.cycle.replace("-", "–")} cycle
-          </p>
           <h1 className="t-h2 mt-1.5">{data.school.name}</h1>
           <p className="text-fg-muted mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.9375rem]">
             <Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge>

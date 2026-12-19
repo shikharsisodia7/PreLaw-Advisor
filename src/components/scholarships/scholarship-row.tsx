@@ -148,7 +148,7 @@ export function ScholarshipRow({
       </div>
       <dl className="sm:border-border space-y-1.5 text-sm sm:border-l sm:pl-5">
         <div>
-          <dt className="t-eyebrow text-fg-muted">Deadline</dt>
+          <dt className="t-label text-fg-muted">Deadline</dt>
           <dd>
             <ScholarshipDeadline s={s} withCycle />
           </dd>

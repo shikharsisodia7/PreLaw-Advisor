@@ -68,7 +68,6 @@ export default async function ComparePage({
       <>
         <PageMasthead
           tone="slate"
-          eyebrow="Plan"
           title="Compare schools"
           lead="Put up to four schools side by side: admissions figures, cost, employment and bar passage, each from its official source."
           breadcrumbs={[{ href: "/", label: "Home" }, { label: "Compare schools" }]}
@@ -741,7 +740,6 @@ export default async function ComparePage({
   return (
     <>
       <PageMasthead
-        eyebrow="Plan"
         title="Compare schools"
         lead="The latest verified figures for each school, side by side, each from the year shown. The comparison describes the schools. It does not pick a winner."
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Compare schools" }]}
@@ -775,7 +773,7 @@ export default async function ComparePage({
           ) : null}
 
           <nav aria-label="Categories" className="flex flex-wrap items-center gap-2">
-            <span className="t-eyebrow text-fg-muted mr-2">Sections shown</span>
+            <span className="t-label text-fg-muted mr-2">Sections shown</span>
             {CATEGORIES.map((c) => (
               <Link
                 key={c.key}

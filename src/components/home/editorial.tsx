@@ -10,7 +10,6 @@ import { cn } from "@/lib/cn";
 export function EditorialRow({
   image,
   alt,
-  eyebrow,
   title,
   id,
   children,
@@ -21,7 +20,6 @@ export function EditorialRow({
 }: Readonly<{
   image: StaticImageData;
   alt: string;
-  eyebrow?: string;
   title: ReactNode;
   id: string;
   children: ReactNode;
@@ -49,17 +47,11 @@ export function EditorialRow({
         />
       </div>
       <div className="min-w-0">
-        {eyebrow ? <p className="t-eyebrow text-primary">{eyebrow}</p> : null}
-        <h2 id={id} className={cn("t-h1", !!eyebrow && "mt-3")}>
+        <h2 id={id} className="t-h1">
           {title}
         </h2>
         <div className="mt-5 space-y-4 text-[1.0625rem] leading-relaxed">{children}</div>
       </div>
     </div>
   );
-}
-
-/** A short rule under a heading, as printed section openings use. */
-export function HeadingRule({ className }: Readonly<{ className?: string }>) {
-  return <span aria-hidden className={cn("bg-fg mt-6 block h-[3px] w-12", className)} />;
 }

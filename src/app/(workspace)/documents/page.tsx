@@ -67,7 +67,6 @@ export default async function DocumentsPage({
   return (
     <div className="space-y-7">
       <WorkspaceHeader
-        section="My Applications"
         title="Documents"
         description="Private storage for your planning copies: résumé, statements, unofficial transcripts, award and decision letters. Only you can open these files, and download links expire after one minute."
       />

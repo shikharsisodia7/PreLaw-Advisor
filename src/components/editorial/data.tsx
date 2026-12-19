@@ -42,7 +42,7 @@ export function StatStrip({
     >
       {stats.map((s) => (
         <div key={s.label} className="bg-surface px-5 py-5">
-          <dt className="t-eyebrow text-fg-muted">{s.label}</dt>
+          <dt className="t-label text-fg-muted">{s.label}</dt>
           <dd className="t-data mt-1.5">{s.value}</dd>
           {s.note ? <dd className="t-meta mt-1.5">{s.note}</dd> : null}
         </div>
@@ -182,7 +182,7 @@ export function SourceBlock({
   if (!sources.length) return null;
   return (
     <section aria-labelledby={`${id}-h`} className="rule-top pt-6">
-      <h2 id={`${id}-h`} className="t-eyebrow text-fg">
+      <h2 id={`${id}-h`} className="t-label text-fg">
         {title}
       </h2>
       {children ? <p className="t-meta mt-3 max-w-3xl">{children}</p> : null}
@@ -226,7 +226,7 @@ export function DataFreshness({
   children: ReactNode;
   className?: string;
 }>) {
-  return <p className={cn("t-meta border-border-strong border-l-2 pl-3", className)}>{children}</p>;
+  return <p className={cn("t-meta", className)}>{children}</p>;
 }
 
 /** A titled group of filter controls. */
@@ -241,7 +241,7 @@ export function FilterGroup({
 }>) {
   return (
     <fieldset className={cn("min-w-0", className)}>
-      <legend className="t-eyebrow text-fg border-rule mb-3 w-full border-b pb-2">{legend}</legend>
+      <legend className="t-label text-fg border-rule mb-3 w-full border-b pb-2">{legend}</legend>
       <div className="space-y-2.5">{children}</div>
     </fieldset>
   );

@@ -35,7 +35,6 @@ export default async function StudentResourcesPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Advising"
         title="Resources"
         description="Guides and links advisors have published, and notes your advisors chose to share with you."
       />

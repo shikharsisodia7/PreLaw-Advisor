@@ -113,7 +113,6 @@ export default async function OpportunityPage({
           { href: "/experience", label: "Experience Finder" },
           { label: o.title },
         ]}
-        eyebrow={labelOf(CATEGORY_LABELS, o.category)}
         title={o.title}
         lead={o.organization}
         aside={
@@ -248,7 +247,7 @@ export default async function OpportunityPage({
             aria-label="Status and actions"
           >
             <div className="border-border bg-surface rounded-lg border p-5">
-              <h2 className="t-eyebrow text-fg-muted">Availability</h2>
+              <h2 className="t-label text-fg-muted">Availability</h2>
               <div className="mt-2">
                 <AvailabilityDetail listing={o} today={today} windowDays={o.windowDays} />
               </div>
@@ -265,7 +264,7 @@ export default async function OpportunityPage({
               ) : null}
             </div>
             <div className="border-border bg-surface rounded-lg border p-5">
-              <h2 className="t-eyebrow text-fg-muted">Your list</h2>
+              <h2 className="t-label text-fg-muted">Your list</h2>
               <YourList signedIn={!!user} saved={saved} path={path} onSave={onSave} />
             </div>
             <p className="text-sm">
@@ -284,7 +283,7 @@ function ClosureBanner({ notice }: Readonly<{ notice: { title: string; detail: s
   return (
     <section
       aria-labelledby="closed-h"
-      className="border-warning/40 bg-warning-soft rounded-md border-l-4 px-4 py-3"
+      className="border-warning/40 bg-warning-soft rounded-md border px-4 py-3"
     >
       <h2 id="closed-h" className="text-base font-bold">
         {notice.title}

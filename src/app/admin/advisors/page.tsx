@@ -90,7 +90,6 @@ export default async function AdminAdvisorsPage({
   return (
     <div className="space-y-10">
       <AdminHeader
-        section="Advisors"
         title="Advisor roles"
         description="Grant an advisor role to an existing account, set the institution that groups advisors for the faculty-administrator report, and deactivate advisors who leave. Every change is written to the audit log. Administrators get no access to student records through this feature."
       />

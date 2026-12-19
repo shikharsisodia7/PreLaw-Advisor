@@ -68,7 +68,6 @@ export default async function OverridesPage({
   return (
     <div className="space-y-10">
       <AdminHeader
-        section="Review"
         title="Overrides"
         description="Manual corrections with a required reason and official source URL. While an override is active, ingestion cannot change that field; new source values arrive as pending candidates instead."
       />

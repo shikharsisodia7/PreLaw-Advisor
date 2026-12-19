@@ -94,7 +94,7 @@ function AnswerBlock({ turn }: Readonly<{ turn: Turn }>) {
     <article className="space-y-3" aria-label={`Answer to: ${turn.question}`}>
       <div className="flex justify-end">
         <div className="bg-band max-w-[85%] rounded-lg rounded-br-sm px-4 py-2.5 text-[0.9375rem]">
-          <p className="t-eyebrow text-fg-muted text-[0.625rem]">You asked</p>
+          <p className="t-label text-fg-muted">You asked</p>
           <p className="mt-0.5 whitespace-pre-line">{turn.question}</p>
           <p className="t-meta mt-1">
             {turn.shared.length
@@ -107,8 +107,8 @@ function AnswerBlock({ turn }: Readonly<{ turn: Turn }>) {
 
       <section
         className={cn(
-          "bg-surface border-border rounded-lg border border-l-4 px-4 py-4 sm:px-5",
-          a.generated ? "border-l-warning" : "border-l-border-strong",
+          "bg-surface rounded-lg border px-4 py-4 sm:px-5",
+          a.generated ? "border-warning/50" : "border-border",
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">

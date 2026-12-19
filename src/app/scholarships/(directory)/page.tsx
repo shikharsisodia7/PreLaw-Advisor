@@ -174,7 +174,6 @@ export default async function ScholarshipsPage({ searchParams }: Readonly<{ sear
     <div className="pb-24">
       <PageMasthead
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Scholarship Finder" }]}
-        eyebrow="Pay for law school"
         title="Scholarship Finder"
         lead="Outside scholarships for prelaw and law students from bar associations, bar foundations, affinity and professional legal organizations, and public-interest groups. Each listing was read on the provider's own page; the source and the date it was verified are on every record."
         aside={
@@ -256,7 +255,7 @@ export default async function ScholarshipsPage({ searchParams }: Readonly<{ sear
             pages={pages}
             href={(p) => directoryHref(scholarshipFiltersToQuery(f, { page: p }), view)}
           />
-          <p className="t-meta border-border-strong mt-8 max-w-2xl border-l-2 pl-3">
+          <p className="t-meta mt-8 max-w-2xl">
             Status is worked out from the provider&rsquo;s published dates each time you load the
             page: a deadline that has passed always shows &ldquo;Closed for this cycle&rdquo;.
             Amounts are shown only as the provider states them, and an amount filter leaves out

@@ -282,7 +282,6 @@ export default async function ApplicationsPage({
   return (
     <div className="space-y-7">
       <WorkspaceHeader
-        section="My Applications"
         title="Application overview"
         description="One record per school and cycle, each with a checklist built from that school's verified requirements, plus essays, recommendations, documents, decision and offers."
         actions={<ButtonLink href="/schools">Add a school</ButtonLink>}

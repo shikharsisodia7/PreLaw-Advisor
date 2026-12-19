@@ -39,7 +39,7 @@ export function MastheadSearch({
 }>) {
   return (
     <form method="get" action={action} role="search">
-      <label htmlFor={id} className={cn("t-eyebrow text-fg-muted block", srOnlyLabel && "sr-only")}>
+      <label htmlFor={id} className={cn("t-label text-fg-muted block", srOnlyLabel && "sr-only")}>
         {label}
       </label>
       <div className="mt-2 flex gap-2">
@@ -304,7 +304,7 @@ export function KeyFacts({
 }>) {
   return (
     <section aria-label={title} className="bg-surface border-border rounded-lg border">
-      <h2 className="t-eyebrow text-fg-muted border-border border-b px-5 py-3">{title}</h2>
+      <h2 className="t-label text-fg-muted border-border border-b px-5 py-3">{title}</h2>
       <dl className="divide-border divide-y px-5 text-[0.9375rem]">
         {items.map((it) => (
           <div
@@ -340,7 +340,7 @@ export function OnThisPage({
         className,
       )}
     >
-      <p className="t-eyebrow text-fg border-rule border-b pb-2">On this page</p>
+      <p className="t-label text-fg border-rule border-b pb-2">On this page</p>
       <ul className="mt-3 space-y-1.5 text-[0.9375rem]">
         {sections.map((s) => (
           <li key={s.id}>

@@ -54,7 +54,6 @@ export default async function PathwaysPage() {
           { href: "/careers", label: "Legal careers" },
           { label: "Pathways" },
         ]}
-        eyebrow="Legal careers"
         title="J.D. and non-J.D. pathways"
         lead="Some legal careers are the practice of law and need a J.D. and a license. Many others work closely with the law and need neither. This page explains the difference."
       />

@@ -154,7 +154,6 @@ export default async function DegreesPage() {
     <div>
       <PageMasthead
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Degrees & program types" }]}
-        eyebrow="Explore"
         title="Degrees & program types"
         lead="Law schools offer one professional degree, the J.D., in several formats, and a number of other degrees and programs around it. This page explains what each one is. It is separate from areas of law, which describe what the study is about."
         aside={
@@ -335,7 +334,7 @@ export default async function DegreesPage() {
                     </DataTable>
                     {cat === "joint_degree" && pairings.length ? (
                       <div className="border-border border-t px-5 py-4 sm:px-6">
-                        <h3 className="t-eyebrow text-fg-muted">Verified pairings</h3>
+                        <h3 className="t-label text-fg-muted">Verified pairings</h3>
                         <ul className="mt-3 grid gap-x-8 sm:grid-cols-2">
                           {pairings.map((p) => (
                             <li

@@ -96,7 +96,6 @@ export default async function MethodologyPage() {
           { href: "/about", label: "About" },
           { label: "Data & methodology" },
         ]}
-        eyebrow="About"
         title="Data sources & methods"
         lead="This page explains where each figure comes from, how it is checked before it is published, and what you see when a school has not published something."
       />

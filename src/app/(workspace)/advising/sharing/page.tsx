@@ -52,7 +52,6 @@ export default async function SharingPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Advising"
         title="Privacy & sharing"
         description="Nothing is shared by default. Each advisor sees only the categories and items you turn on for them, and you can revoke any of it at any time."
       />

@@ -147,7 +147,6 @@ export default async function ResourcesPage({ searchParams }: Readonly<{ searchP
     <div className="pb-24">
       <PageMasthead
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Resource Library" }]}
-        eyebrow="Research"
         title="Resource Library"
         lead="Official and authoritative pages for the road to law school, from the LSAT and applications to paying for school and bar admission. Every link goes to the organization's own site, and every description is ours."
         actions={
@@ -350,7 +349,7 @@ function LibraryByCategory({
 
 function AboutTheLibrary() {
   return (
-    <div className="t-meta border-border-strong mt-10 max-w-3xl space-y-2 border-l-2 pl-3">
+    <div className="t-meta mt-10 max-w-3xl space-y-2">
       <p>
         Every resource links to the organization that publishes it: test owners, the ABA Section of
         Legal Education, bar admission authorities, federal agencies, nonprofits, professional

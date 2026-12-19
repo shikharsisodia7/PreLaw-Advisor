@@ -536,7 +536,6 @@ export default async function ProfilePage({
   return (
     <div className="space-y-7">
       <WorkspaceHeader
-        section="Preparation"
         title="Applicant profile"
         description="Your academic record and plans, private to you. Scores and GPA are used only to show where your numbers fall beside each school's published percentiles. Every field is optional; fill in what you know."
       />
@@ -675,9 +674,7 @@ export default async function ProfilePage({
             </Field>
           </div>
           <fieldset className="border-border mt-6 border-t pt-5">
-            <legend className="t-eyebrow text-fg-muted float-left mb-3 w-full text-[0.6875rem]">
-              Field of study
-            </legend>
+            <legend className="t-label text-fg-muted float-left mb-3 w-full">Field of study</legend>
             <div className="clear-left grid gap-x-5 gap-y-4 sm:grid-cols-2">
               {MAJOR_FIELDS.map((f) => {
                 const m = major(f.kind, f.position);
@@ -699,7 +696,7 @@ export default async function ProfilePage({
             </div>
           </fieldset>
           <fieldset className="border-border mt-6 border-t pt-5">
-            <legend className="t-eyebrow text-fg-muted float-left mb-3 w-full text-[0.6875rem]">
+            <legend className="t-label text-fg-muted float-left mb-3 w-full">
               Grade point average
             </legend>
             <div className="clear-left grid gap-x-5 gap-y-4 sm:grid-cols-2">

@@ -201,7 +201,6 @@ export default async function OpportunitiesAdminPage({
   return (
     <div className="space-y-10">
       <AdminHeader
-        section="Experience Finder"
         title="Experience Finder review"
         description={
           <>

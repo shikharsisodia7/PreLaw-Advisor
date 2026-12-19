@@ -442,7 +442,7 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
               ))}
             </ul>
           ) : (
-            <p className="border-border-strong text-fg-muted border-l-2 pl-3 text-sm">
+            <p className="text-fg-muted text-sm">
               {deadlineAbsenceText(deadlineState, cycle.label)} See the{" "}
               <Link className="link" href={`/schools/${school.slug}?tab=requirements`}>
                 Requirements

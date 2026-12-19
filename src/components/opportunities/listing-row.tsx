@@ -166,7 +166,7 @@ export function ListingRow({
       </div>
       <dl className="sm:border-border space-y-1.5 text-sm sm:border-l sm:pl-5">
         <div>
-          <dt className="t-eyebrow text-fg-muted">Deadline</dt>
+          <dt className="t-label text-fg-muted">Deadline</dt>
           <dd>
             <DeadlineText listing={{ ...l, deadlineText: null }} />
             {l.cycle ? <span className="t-meta block">{l.cycle}</span> : null}

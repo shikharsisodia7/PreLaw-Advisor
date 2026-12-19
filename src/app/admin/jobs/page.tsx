@@ -59,7 +59,6 @@ export default async function JobsPage({
   return (
     <div className="space-y-10">
       <AdminHeader
-        section="Pipeline"
         title="Data jobs"
         description="Queue a data job, optionally for one school. A queued job is a request: ingestion never runs inside a web request, and crawled findings still go to the review queue."
       />

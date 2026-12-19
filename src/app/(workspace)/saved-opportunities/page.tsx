@@ -58,7 +58,6 @@ export default async function SavedOpportunitiesPage({
   return (
     <div className="space-y-7">
       <WorkspaceHeader
-        section="Preparation"
         title="Saved opportunities"
         description="Private to you. Track where you are with each internship or program you saved from the Experience Finder, with your own target dates."
         actions={
@@ -80,14 +79,14 @@ export default async function SavedOpportunitiesPage({
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
             {SAVED_STATUSES.filter((st) => counts[st] > 0).map((st) => (
               <div key={st}>
-                <dt className="t-eyebrow text-fg-muted">{SAVED_STATUS_LABELS[st]}</dt>
+                <dt className="t-label text-fg-muted">{SAVED_STATUS_LABELS[st]}</dt>
                 <dd className="text-lg font-bold">{counts[st]}</dd>
               </div>
             ))}
           </dl>
           {upcoming.length ? (
             <div className="mt-5">
-              <h3 className="t-eyebrow text-fg-muted">Upcoming dates</h3>
+              <h3 className="t-label text-fg-muted">Upcoming dates</h3>
               <ul className="mt-2 space-y-1 text-sm">
                 {upcoming.slice(0, 8).map((d) => (
                   <li key={d.uid}>
@@ -150,13 +149,13 @@ export default async function SavedOpportunitiesPage({
                     {r.listing ? (
                       <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
                         <div>
-                          <dt className="t-eyebrow text-fg-muted">Deadline</dt>
+                          <dt className="t-label text-fg-muted">Deadline</dt>
                           <dd>
                             <DeadlineText listing={r.listing} />
                           </dd>
                         </div>
                         <div>
-                          <dt className="t-eyebrow text-fg-muted">Availability</dt>
+                          <dt className="t-label text-fg-muted">Availability</dt>
                           <dd>
                             <AvailabilityBadge
                               listing={r.listing}

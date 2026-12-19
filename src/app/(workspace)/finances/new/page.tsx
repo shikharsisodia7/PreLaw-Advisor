@@ -52,7 +52,6 @@ export default async function NewScenarioPage({
   return (
     <div className="space-y-8">
       <WorkspaceHeader
-        section="Financial planning"
         title="New cost scenario"
         description="Every amount is your own assumption. A school's published figures can fill in the cost lines."
         actions={

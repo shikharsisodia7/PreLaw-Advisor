@@ -21,7 +21,7 @@ export default async function SignUpPage({
         Your profile, applications, essays and documents are private to you.
       </p>
       {pilotMode() ? (
-        <p className="border-info bg-info-soft mb-6 border-l-4 px-4 py-3 text-sm">
+        <p className="border-info/40 bg-info-soft mb-6 rounded-md border px-4 py-3 text-sm">
           PreLaw Advisor is in a small pilot. Accounts can be created only with an invited email
           address. Every school page, search and comparison works without an account.
         </p>

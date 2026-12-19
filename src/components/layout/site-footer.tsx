@@ -47,7 +47,7 @@ export function SiteFooter() {
           <div className="grid gap-x-8 gap-y-10 pt-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             {[...NAV_GROUPS, ...(advisors ? [advisors] : [])].map((g) => (
               <nav key={g.key} aria-label={`${g.label} (footer)`} className="min-w-0">
-                <p className="t-eyebrow text-white/70">{g.label}</p>
+                <p className="t-label text-white/70">{g.label}</p>
                 <ul className="mt-4 space-y-3 text-[0.9375rem]">
                   {/* "Report an issue" is in the bar below, so it is not repeated here. */}
                   {g.links

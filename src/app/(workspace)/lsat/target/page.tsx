@@ -163,7 +163,6 @@ export default async function TargetPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="LSAT Center"
         title="Target and test date"
         description="Set a goal and a weekly routine. The numbers below compare your goal with scores you recorded."
       />

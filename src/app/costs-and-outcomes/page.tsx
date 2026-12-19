@@ -122,7 +122,6 @@ export default async function CostsOutcomesPage() {
       <PageMasthead
         tone="slate"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Costs & outcomes" }]}
-        eyebrow="Plan"
         title="Costs & outcomes"
         lead="Every ABA-approved school must publish what it charges and what happens to its graduates. These are the most useful figures for comparing schools, provided you know what each one counts."
         aside={

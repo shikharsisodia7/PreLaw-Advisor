@@ -20,7 +20,6 @@ export default async function AuditPage() {
   return (
     <div className="space-y-5">
       <AdminHeader
-        section="Audit"
         title="Audit log"
         description="Every administrator action with who, when and what, newest first (latest 300). The log is append-only: entries cannot be edited or removed from here."
         actions={<ExportLinks dataset="audit" label="Export the full log" />}

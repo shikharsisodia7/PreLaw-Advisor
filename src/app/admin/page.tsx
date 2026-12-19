@@ -122,7 +122,6 @@ export default async function AdminOverview() {
   return (
     <div className="space-y-10">
       <AdminHeader
-        section="Overview"
         title="Data administration"
         description="What needs attention across the data pipeline: changes waiting for review, student reports, queued jobs, open errors and coverage. Nothing here changes published data by itself."
       />

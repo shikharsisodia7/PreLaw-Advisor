@@ -524,7 +524,6 @@ export default async function RecommendersPage({
   return (
     <div className="space-y-7">
       <WorkspaceHeader
-        section="My Applications"
         title="Recommenders"
         description="A private planning tracker for your letters of recommendation. PreLaw Advisor is not connected to LSAC and cannot see whether a letter has arrived, so update each status yourself."
       />

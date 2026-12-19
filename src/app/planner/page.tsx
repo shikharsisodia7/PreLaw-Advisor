@@ -62,7 +62,6 @@ export default async function PlannerPage() {
     <div>
       <PageMasthead
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Application planner" }]}
-        eyebrow="Plan"
         title="One place for the whole application cycle"
         lead={`Applying to law school means keeping track of many small things for many schools at once. The planner holds them together for the ${cycle.label} cycle and the ones after it.`}
         actions={
@@ -80,7 +79,7 @@ export default async function PlannerPage() {
       />
 
       <Band labelledBy="parts-h">
-        <SectionIntro eyebrow="The workspace" id="parts-h" title="What the workspace keeps" />
+        <SectionIntro id="parts-h" title="What the workspace keeps" />
         <ol className="border-fg mt-10 border-t-2">
           {PARTS.map((p, i) => (
             <li

@@ -128,7 +128,6 @@ export default async function CompareCareersPage({ searchParams }: Readonly<{ se
           { href: "/careers", label: "Legal careers" },
           { label: "Compare" },
         ]}
-        eyebrow="Legal careers"
         title="Compare careers"
         lead={`Up to ${MAX_COMPARE} careers side by side. Requirements and verified official figures only; no career is ranked or called better than another.`}
       />

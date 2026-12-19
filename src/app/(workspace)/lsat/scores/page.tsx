@@ -338,7 +338,6 @@ export default async function ScoresPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="LSAT Center"
         title="Score history"
         description="Every attempt you record: official tests, practice tests, diagnostics and simulated tests. Scores are what you enter; nothing is imported from LSAC."
         actions={

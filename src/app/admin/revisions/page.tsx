@@ -70,7 +70,6 @@ export default async function RevisionsPage({
   return (
     <div className="space-y-5">
       <AdminHeader
-        section="Audit"
         title="Revision history"
         description="Every value applied to a published record, across all schools and tables, newest first. The history is append-only: a revision records what a value replaced and who applied it, and is never edited."
       />

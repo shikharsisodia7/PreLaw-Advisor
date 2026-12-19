@@ -64,7 +64,7 @@ test("an applicant can run a full application workflow", async ({ page }) => {
   // Deadline
   await page.goto("/deadlines");
   await page.getByLabel("Title").fill("Scholarship essay due");
-  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByRole("textbox", { name: "Date", exact: true }).fill("2027-01-15");
   await page.getByRole("button", { name: "Add deadline" }).click();
   await expect(page.getByText("Deadline added.")).toBeVisible();
   await expect(page.getByText("No time published").first()).toBeVisible();

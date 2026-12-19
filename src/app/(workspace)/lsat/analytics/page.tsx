@@ -478,7 +478,6 @@ export default async function AnalyticsPage({
   return (
     <div className="space-y-12">
       <WorkspaceHeader
-        section="LSAT Center"
         title="Analytics"
         description="Descriptive summaries of the attempts and study sessions you recorded. Each kind of attempt is summarized on its own, and nothing here predicts a future score."
       />

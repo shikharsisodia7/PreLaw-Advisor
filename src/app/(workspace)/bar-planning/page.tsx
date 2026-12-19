@@ -366,7 +366,6 @@ export default async function BarPlanningPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Planning"
         title="Bar & MPRE planning"
         description="Keep your MPRE results beside the published minimums of the jurisdictions you are considering, compare those jurisdictions side by side, and track what to confirm with each admitting authority."
         actions={

@@ -151,7 +151,6 @@ export default async function ChangesPage({
   return (
     <div className="space-y-5">
       <AdminHeader
-        section="Review"
         title="Review queue"
         description="Candidate changes from ingestion and crawling. Nothing here is published until you approve it; rejecting leaves the published value unchanged."
         actions={
@@ -253,7 +252,7 @@ export default async function ChangesPage({
                   </Badge>
                 </div>
                 {c.validationErrors.length ? (
-                  <p className="t-eyebrow text-fg-muted mt-3">Reason for review</p>
+                  <p className="t-label text-fg-muted mt-3">Reason for review</p>
                 ) : null}
                 {c.validationErrors.length ? (
                   <ul className="text-warning mt-1 list-disc pl-5 text-xs">

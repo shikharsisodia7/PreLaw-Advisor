@@ -63,7 +63,7 @@ export type ListingDefaults = Partial<{
 function Group({ legend, children }: Readonly<{ legend: string; children: ReactNode }>) {
   return (
     <fieldset className="border-border space-y-4 border-t pt-4">
-      <legend className="t-eyebrow text-fg-muted pr-2">{legend}</legend>
+      <legend className="t-label text-fg-muted pr-2">{legend}</legend>
       {children}
     </fieldset>
   );

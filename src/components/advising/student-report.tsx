@@ -94,10 +94,8 @@ function ReportFrame({
   return (
     <article className="border-border bg-surface print-plain mx-auto max-w-[52rem] rounded-lg border px-6 py-8 sm:px-10">
       <header className="border-border-strong border-b pb-3">
-        <p className="t-eyebrow text-fg-muted text-[0.6875rem]">{kind}</p>
-        <h1 className="mt-1 text-[1.5rem] font-bold tracking-tight">
-          {s.student?.name ?? "Student"}
-        </h1>
+        <h1 className="text-[1.5rem] font-bold tracking-tight">{s.student?.name ?? "Student"}</h1>
+        <p className="text-fg-muted mt-0.5 text-sm font-semibold">{kind}</p>
         <p className="t-meta mt-1">
           Prepared by {advisorName} on {formatDayInZone(new Date(), tz)} · connected since{" "}
           {formatDayInZone(s.relationship.respondedAt ?? s.relationship.createdAt, tz)}

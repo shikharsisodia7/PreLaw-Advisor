@@ -223,7 +223,7 @@ export async function CostsTab({ school, sp, signedIn }: Readonly<TabProps>) {
                 href={signedIn ? "/costs" : "/sign-in?next=/costs"}
                 className="text-primary mt-3 inline-block text-sm font-medium hover:underline"
               >
-                Model costs with your own scholarship offers →
+                Model costs with your own scholarship offers
               </Link>
             </div>
           ) : (

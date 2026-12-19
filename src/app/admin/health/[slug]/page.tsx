@@ -122,7 +122,6 @@ export default async function SchoolHealth({
   return (
     <div className="space-y-6">
       <AdminHeader
-        section="Data health · School"
         title={school.name}
         description="Coverage, crawl targets, review items, errors, overrides and revisions for one school."
         back={{ href: "/admin/health", label: "Coverage" }}

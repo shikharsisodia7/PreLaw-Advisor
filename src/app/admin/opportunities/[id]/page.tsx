@@ -422,7 +422,6 @@ export default async function ListingAdminPage({
       <FlashMessage sp={sp} />
       <header className="space-y-3">
         <AdminHeader
-          section="Experience Finder · Listing"
           title={o.title}
           description={o.organization}
           back={{ href: "/admin/opportunities", label: "Review queues" }}
@@ -431,7 +430,7 @@ export default async function ListingAdminPage({
         <ListingFacts detail={detail} />
         <ListingLinks o={o} published={published} />
         <div className="max-w-xl pt-2">
-          <p className="t-eyebrow text-fg-muted">What students see</p>
+          <p className="t-label text-fg-muted">What students see</p>
           <AvailabilityDetail listing={o} today={today} windowDays={detail.windowDays} />
         </div>
       </header>

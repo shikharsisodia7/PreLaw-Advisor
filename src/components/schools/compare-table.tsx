@@ -52,7 +52,7 @@ export function CompareTable({
           <tr>
             <th
               scope="col"
-              className="t-eyebrow text-fg-muted bg-surface-muted border-border sticky left-0 z-30 rounded-tl-lg border-b px-3 py-4 text-left align-bottom sm:px-4 lg:top-[6.75rem]"
+              className="t-label text-fg-muted bg-surface-muted border-border sticky left-0 z-30 rounded-tl-lg border-b px-3 py-4 text-left align-bottom sm:px-4 lg:top-[6.75rem]"
             >
               Measure
             </th>

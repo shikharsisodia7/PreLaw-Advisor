@@ -106,7 +106,7 @@ function formatNote(testFormat: Attempt["testFormat"]) {
 function ScoreCard({ a }: Readonly<{ a: Attempt }>) {
   return (
     <div className="border-border bg-surface rounded-lg border p-5">
-      <p className="text-fg-muted text-xs font-semibold tracking-wide uppercase">Scaled score</p>
+      <p className="t-label text-fg-muted">Scaled score</p>
       <p className="num mt-1 text-5xl leading-none font-bold">{a.lsatScore ?? "—"}</p>
       <p className="mt-3">
         <KindBadge kind={a.attemptKind} />
@@ -230,7 +230,6 @@ export default async function AttemptPage({ params, searchParams }: Readonly<Pro
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="LSAT Center · Score history"
         title={
           <span className="inline-flex flex-wrap items-baseline gap-x-3">
             {shortDate(a.testDate)}

@@ -621,7 +621,6 @@ export default async function DeadlinesPage({
   return (
     <div className="space-y-7">
       <WorkspaceHeader
-        section="My Applications"
         title="Deadlines & calendar"
         description="Your deadlines plus every other dated record in your workspace. Dates are calendar days. When a school publishes only a date, no time is shown, so confirm exact cut-off times on the school's own site."
         actions={

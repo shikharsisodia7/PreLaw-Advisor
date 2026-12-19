@@ -61,7 +61,6 @@ export default async function ProblemsPage({
   return (
     <div className="space-y-5">
       <AdminHeader
-        section="Data health"
         title="Pipeline problems"
         description="Broken source links from the latest link check, and unresolved parser failures and ABA schema changes from the latest run of each job. A blocked or unreachable link is not listed as broken: it could not be checked."
       />

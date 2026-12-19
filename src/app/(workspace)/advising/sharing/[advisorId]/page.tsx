@@ -75,7 +75,6 @@ export default async function AdvisorSharingPage({
   return (
     <div className="space-y-10">
       <WorkspaceHeader
-        section="Advising"
         title={`Sharing with ${advisor.displayName}`}
         description="Nothing is shared unless you check it here. Unchecking a box and saving revokes it immediately."
         actions={

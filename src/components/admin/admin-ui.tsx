@@ -15,15 +15,13 @@ export const ISSUE_STATUS_TONE: Record<string, Tone> = {
   rejected: "neutral",
 };
 
-/** The opening of an admin page: section eyebrow, title, one-line purpose, optional actions. */
+/** The opening of an admin page: title, one-line purpose, optional actions. */
 export function AdminHeader({
-  section = "Data administration",
   title,
   description,
   actions,
   back,
 }: Readonly<{
-  section?: string;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -41,12 +39,7 @@ export function AdminHeader({
           {back.label}
         </Link>
       ) : null}
-      <WorkspaceHeader
-        section={section}
-        title={title}
-        description={description}
-        actions={actions}
-      />
+      <WorkspaceHeader title={title} description={description} actions={actions} />
     </div>
   );
 }

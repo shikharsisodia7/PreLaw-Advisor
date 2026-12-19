@@ -52,7 +52,7 @@ export function StatTile({
 }>) {
   return (
     <div className={cn("border-border bg-surface rounded-lg border px-4 py-4", className)}>
-      <div className="t-eyebrow text-fg-muted">{label}</div>
+      <div className="t-label text-fg-muted">{label}</div>
       <div className="num text-fg mt-1.5 text-[2rem] leading-none font-bold tracking-tight">
         {value}
       </div>

@@ -137,7 +137,7 @@ export function CostCalculator({ schools }: Readonly<{ schools: SchoolCost[] }>)
           </div>
         ) : null}
         {source ? (
-          <p className="t-meta border-success/40 bg-success-soft/60 rounded-md border-l-4 px-3 py-2">
+          <p className="t-meta border-success/40 bg-success-soft/60 rounded-md border px-3 py-2">
             {source}
           </p>
         ) : null}

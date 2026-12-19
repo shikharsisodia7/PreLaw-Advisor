@@ -154,8 +154,8 @@ function Tuition({ r }: Readonly<{ r: DirectoryRow }>) {
 function Evidence({ r, ev, max }: Readonly<{ r: DirectoryRow; ev?: AreaEvidence[]; max: number }>) {
   if (!ev?.length) return null;
   return (
-    <div className="border-primary/40 mt-3 border-l-2 pl-3">
-      <p className="t-eyebrow text-fg-muted mb-1.5">Why this school matches</p>
+    <div className="mt-3">
+      <p className="t-label text-fg-muted mb-1.5">Why this school matches</p>
       <EvidenceList evidence={ev.slice(0, max)} compact />
       {ev.length > max ? (
         <Link href={`/schools/${r.slug}?tab=programs`} className="link t-meta">
@@ -232,7 +232,7 @@ export function ResultsTable({
   href,
 }: ResultProps & { sort: string; href: (k: string) => string }) {
   const sample = rows.find((r) => r.stats_year) ?? rows[0];
-  const head = "t-eyebrow text-fg-muted px-2.5 py-3 text-left align-bottom font-bold";
+  const head = "t-label text-fg-muted px-2.5 py-3 text-left align-bottom font-bold";
   return (
     <div className="mt-5 hidden md:block">
       <div className="border-border bg-surface overflow-x-auto rounded-lg border">

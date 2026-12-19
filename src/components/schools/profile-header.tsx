@@ -36,8 +36,8 @@ export function ProfileBand({
         />
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-10">
           <div className="min-w-0">
-            <p className="t-eyebrow text-field-accent">{location}</p>
-            <h1 className="t-h1 mt-2.5">{name}</h1>
+            <h1 className="t-h1">{name}</h1>
+            <p className="mt-2 text-[1.0625rem] font-semibold text-white/95">{location}</p>
             <dl className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-[0.9375rem]">
               {facts.map((f) => (
                 <div key={f.label} className="flex items-center">
@@ -100,7 +100,7 @@ export function KeyFacts({
               ruleClasses(i),
             )}
           >
-            <dt className="t-eyebrow text-fg-muted">{it.label}</dt>
+            <dt className="t-label text-fg-muted">{it.label}</dt>
             <dd className="t-data mt-2 text-[1.625rem] whitespace-nowrap sm:text-[2rem]">
               {it.value ?? <Missing className="text-base" />}
             </dd>

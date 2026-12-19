@@ -233,7 +233,7 @@ function RecurringLists({ recurring }: Readonly<{ recurring: RecurringResult }>)
     <div className="space-y-4">
       {recurring.categories.length ? (
         <div>
-          <h3 className="t-eyebrow text-fg-muted text-[0.6875rem]">Question types</h3>
+          <h3 className="t-label text-fg-muted">Question types</h3>
           <ol className="divide-border mt-1 divide-y text-[0.9375rem]">
             {recurring.categories.slice(0, 4).map((r) => (
               <li key={`${r.section}-${r.key}`} className="flex justify-between gap-3 py-1.5">
@@ -249,7 +249,7 @@ function RecurringLists({ recurring }: Readonly<{ recurring: RecurringResult }>)
       ) : null}
       {recurring.mistakes.length ? (
         <div>
-          <h3 className="t-eyebrow text-fg-muted text-[0.6875rem]">Reasons</h3>
+          <h3 className="t-label text-fg-muted">Reasons</h3>
           <ol className="divide-border mt-1 divide-y text-[0.9375rem]">
             {recurring.mistakes.slice(0, 4).map((r) => (
               <li key={r.key} className="flex justify-between gap-3 py-1.5">
@@ -507,7 +507,6 @@ export default async function LsatOverviewPage() {
   return (
     <div className="space-y-8">
       <WorkspaceHeader
-        section="LSAT Center"
         title="LSAT overview"
         description="Your official and practice scores, kept apart, with your target, study routine and the patterns in questions you missed. Every number here is one you entered; nothing is imported or predicted."
         actions={

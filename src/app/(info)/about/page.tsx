@@ -17,7 +17,6 @@ export default function AboutPage() {
       <PageMasthead
         tone="slate"
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "About" }]}
-        eyebrow="About"
         title="About PreLaw Advisor"
         lead="PreLaw Advisor helps prospective law students research schools with official data and manage every part of their applications in one private workspace, from the first search to the final deposit."
       />

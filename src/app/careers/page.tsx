@@ -110,7 +110,6 @@ export default async function CareersPage({ searchParams }: Readonly<{ searchPar
     <div className="pb-20">
       <PageMasthead
         breadcrumbs={[{ href: "/", label: "Home" }, { label: "Legal careers" }]}
-        eyebrow="Explore"
         title="Legal careers"
         lead={
           counts.total

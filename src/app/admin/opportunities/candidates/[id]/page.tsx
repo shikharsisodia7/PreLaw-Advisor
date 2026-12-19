@@ -125,7 +125,6 @@ export default async function CandidatePage({
     <div className="space-y-10">
       <div>
         <AdminHeader
-          section="Experience Finder · Candidate"
           title={c.title ?? "Untitled lead"}
           description="A lead only. A listing is created when a reviewer reads the official application page and records the details."
           back={{ href: "/admin/opportunities", label: "Review queues" }}
