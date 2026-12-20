@@ -160,7 +160,7 @@ means a restored copy of production public data in Postgres 18 with every change
 | Mobile responsiveness         | Partially verified            | No horizontal scroll at 1920–375 px on 10 production pages                                                                                           | Production-verified                                                   |
 | Dark mode                     | Partially verified            | Reviewed page by page (124 pages); hydration, not-found and contrast issues fixed                                                                    | Production-verified (public pages)                                    |
 | GitHub synchronization        | Up to date                    | Pull requests #5–#18 merged to `main`                                                                                                                | Up to date                                                            |
-| Production deployment         | Successful (previous release) | Deployed from `main` on 2026-12-14; previous release kept for rollback                                                                               | Production-verified                                                   |
+| Production deployment         | Successful (previous release) | Deployed from `main` on 2026-12-19 (#22–#24); database paused since 2026-12-19 09:48 UTC (Neon free quota, see below)                                | Production-verified                                                   |
 | Institutional pilot readiness | Unconfirmed                   | Handoff guide written; no SCU approval, review or hosting exists                                                                                     | External decision                                                     |
 
 What remains and why:
@@ -169,6 +169,7 @@ What remains and why:
 - **Paid AI models (owner's call).** The team is on the AI Gateway free tier, so production uses `google/gemini-2.5-flash`. A paid model needs gateway credit.
 - **Weekly review (owner's call).** Each Monday refresh adds changed values to `/admin/changes`. A value a reviewer rejected is not proposed again, but new ones wait for a reviewer. The queue was empty on 2026-12-14.
 - **Real-user performance.** Speed Insights is installed. Compare its field numbers with the lab ones above once a week of visits has built up.
+- **Database paused until Neon's quota resets (external).** On 2026-12-19 at about 09:48 UTC the Neon free plan's 100 compute-hours ran out and Neon paused the database. Every page that reads data returns an error, and the scheduled data jobs fail, until the next billing period starts; no data is lost. Crawlers walking the directory's sort, page and filter URLs kept the database awake. #22 blocks query-string URLs in robots.txt and adds a sitemap. The only way back sooner is a paid Neon plan.
 - **Speed Insights Plus subscription (owner's call).** Vercel's billing shows a Speed Insights Plus charge of $0.33 a day (about $10 a month) on the team since at least 2026-11-29, before this project added Speed Insights. An earlier entry here called it the free tier; that was wrong. Turning it off is an account setting, left to the owner.
 - **Thin categories (external).** Civil rights (40), legal aid (41) and policy research (42) now reach the 40–60 target. 17 of the 45 new listings have no open cycle on the page yet, and the organizations that refused the crawler or offer no undergraduate internship are in each file's `skipped` list. 20 schools refused the contacts crawl.
 - **Sonar smells (internal).** 239 remain: 216 are deliberate sequential crawling and 23 are reviewed false positives or intended patterns. All are listed in the triage below.
@@ -327,3 +328,11 @@ The owner authorized these on 2026-12-13. All six are done; the change log has t
   pages, and fixed what they found (a keyboard-unreachable preview, reflow on `/admin/changes`,
   target size on issue pages). One more Sonar smell was fixed; 239 remain, all triaged. The
   Speed Insights entry was corrected: the team pays for Speed Insights Plus (see above).
+- 2026-12-19: The Neon free plan ran out of compute-hours and paused the production database (see
+  "What remains"). #22 keeps crawlers off query-string URLs, adds `/sitemap.xml`, stops hiding
+  `/costs-and-outcomes` behind the `/costs` rule, looks a school up once per request and fixes
+  `metadataBase` in production. #21 and #23 were Dependabot security updates (vite, semver); no
+  alerts remain open. #24 removed the template habits from the design after a pass against the
+  taste-skill and impeccable guides: kickers above headings, spaced capitals, side-bar callouts,
+  routine arrows, the short heading rules and the home stat strip. Facts those kickers carried
+  moved under the title. Local checks: unit 851, integration 336, E2E all passed.
