@@ -54,31 +54,35 @@ jobs:
           cache: npm
       - run: npm ci
         if: steps.cfg.outputs.enabled == 'true'
+      - name: Check the database is reachable
+        id: db
+        if: steps.cfg.outputs.enabled == 'true'
+        run: npx tsx scripts/db/check-reachable.ts
       - name: Annual ABA datasets
-        if: steps.cfg.outputs.enabled == 'true' && inputs.annual
+        if: steps.db.outputs.reachable == 'true' && inputs.annual
         run: |
           npm run data:aba509
           npm run data:employment
           npm run data:bar
       - name: Current-cycle requirements and deadlines (to review)
-        if: steps.cfg.outputs.enabled == 'true'
+        if: steps.db.outputs.reachable == 'true'
         run: npm run data:admissions
         continue-on-error: true
       - name: Re-verify published opportunities
-        if: steps.cfg.outputs.enabled == 'true'
+        if: steps.db.outputs.reachable == 'true'
         run: npm run data:opportunities -- reverify --limit 100
         continue-on-error: true
       - name: Check official links
-        if: steps.cfg.outputs.enabled == 'true'
+        if: steps.db.outputs.reachable == 'true'
         run: npm run data:links
         continue-on-error: true
       - name: Verification and coverage report
-        if: steps.cfg.outputs.enabled == 'true'
+        if: steps.db.outputs.reachable == 'true'
         run: |
           npm run data:verify
           npm run data:coverage -- --json .data/coverage.json --md .data/COVERAGE.md
       - uses: actions/upload-artifact@v4
-        if: steps.cfg.outputs.enabled == 'true' && always()
+        if: steps.db.outputs.reachable == 'true' && always()
         with:
           name: coverage-${{ github.run_id }}
           path: |
