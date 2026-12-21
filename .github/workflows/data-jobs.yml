@@ -57,8 +57,12 @@ jobs:
           cache: npm
       - run: npm ci
         if: steps.cfg.outputs.enabled == 'true'
-      - name: Run queued requests
+      - name: Check the database is reachable
+        id: db
         if: steps.cfg.outputs.enabled == 'true'
+        run: npx tsx scripts/db/check-reachable.ts
+      - name: Run queued requests
+        if: steps.db.outputs.reachable == 'true'
         env:
           MAX_JOBS: ${{ inputs.max || 10 }}
         run: npm run data:queue -- --max "$MAX_JOBS"
@@ -67,14 +71,14 @@ jobs:
       # be downloaded (and committed by an operator). Nothing is uploaded when no coverage job ran.
       - name: Check for regenerated coverage files
         id: coverage
-        if: steps.cfg.outputs.enabled == 'true' && always()
+        if: steps.db.outputs.reachable == 'true' && always()
         run: |
           if [ -n "$(git status --porcelain -- docs/coverage/coverage.json docs/coverage/COVERAGE.md)" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "::notice::A queued coverage job regenerated the coverage report; it is uploaded as an artifact."
           fi
       - uses: actions/upload-artifact@v4
-        if: steps.cfg.outputs.enabled == 'true' && always() && steps.coverage.outputs.changed == 'true'
+        if: steps.db.outputs.reachable == 'true' && always() && steps.coverage.outputs.changed == 'true'
         with:
           name: coverage-${{ github.run_id }}
           path: |
