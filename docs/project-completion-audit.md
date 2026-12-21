@@ -169,8 +169,8 @@ What remains and why:
 - **Paid AI models (owner's call).** The team is on the AI Gateway free tier, so production uses `google/gemini-2.5-flash`. A paid model needs gateway credit.
 - **Weekly review (owner's call).** Each Monday refresh adds changed values to `/admin/changes`. A value a reviewer rejected is not proposed again, but new ones wait for a reviewer. The queue was empty on 2026-12-14.
 - **Real-user performance.** Speed Insights is installed. Compare its field numbers with the lab ones above once a week of visits has built up.
-- **Database paused until Neon's quota resets (external).** On 2026-12-19 at about 09:48 UTC the Neon free plan's 100 compute-hours ran out and Neon paused the database. Every page that reads data returns an error, and the scheduled data jobs fail, until the next billing period starts; no data is lost. Crawlers walking the directory's sort, page and filter URLs kept the database awake. #22 blocks query-string URLs in robots.txt and adds a sitemap. The only way back sooner is a paid Neon plan.
-- **Speed Insights Plus subscription (owner's call).** Vercel's billing shows a Speed Insights Plus charge of $0.33 a day (about $10 a month) on the team since at least 2026-11-29, before this project added Speed Insights. An earlier entry here called it the free tier; that was wrong. Turning it off is an account setting, left to the owner.
+- **Database paused until Neon's quota resets (external).** On 2026-12-19 at about 09:48 UTC the Neon free plan's 100 compute-hours ran out and Neon paused the database. Every page that reads data returns an error until the next billing period starts; no data is lost. Since #26 the scheduled data workflows check the database first and end with a warning instead of failing while it is stopped. Crawlers walking the directory's sort, page and filter URLs kept the database awake. #22 blocks query-string URLs in robots.txt and adds a sitemap. The only way back sooner is a paid Neon plan.
+- **Speed Insights Plus (resolved).** The add-on's switch in team billing was found off on 2026-12-20, and the invoice for the period ending 2026-12-25 has no Speed Insights Plus line. The remaining team cost is the Pro plan ($20) and usage over its credit, mostly build minutes from the team's other projects; this project was about 5% of build minutes in that period.
 - **Thin categories (external).** Civil rights (40), legal aid (41) and policy research (42) now reach the 40–60 target. 17 of the 45 new listings have no open cycle on the page yet, and the organizations that refused the crawler or offer no undergraduate internship are in each file's `skipped` list. 20 schools refused the contacts crawl.
 - **Sonar smells (internal).** 239 remain: 216 are deliberate sequential crawling and 23 are reviewed false positives or intended patterns. All are listed in the triage below.
 
@@ -336,3 +336,8 @@ The owner authorized these on 2026-12-13. All six are done; the change log has t
   taste-skill and impeccable guides: kickers above headings, spaced capitals, side-bar callouts,
   routine arrows, the short heading rules and the home stat strip. Facts those kickers carried
   moved under the title. Local checks: unit 851, integration 336, E2E all passed.
+- 2026-12-21: #26 makes `data-jobs.yml` and `data-refresh.yml` run `scripts/db/check-reachable.ts`
+  first; a database stopped for its quota (SQLSTATE 53000) ends the run with a warning, and any
+  other error still fails it. Checked by a manual run against the stopped production database.
+  #27 pins parse5 to 8.1.1 through `overrides` for GHSA-wp8c-jm64-5g84 (cheerio 1.2.0 still asks
+  for 7.x); `npm audit` is back to 0. Unit 855.
