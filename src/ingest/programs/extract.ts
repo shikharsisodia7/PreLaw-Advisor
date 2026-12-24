@@ -9,7 +9,7 @@
  * inferred: a school that mentions environmental law in a news story has not thereby been
  * found to offer an environmental law program.
  */
-import * as cheerio from "cheerio";
+import * as dom from "@/ingest/html";
 import {
   asciiLower,
   isLineTerminator,
@@ -757,27 +757,24 @@ export function extractPrograms(
   page: PageContext;
   findings: ProgramFinding[];
 } {
-  const $ = cheerio.load(html);
-  const title = clean($("title").first().text());
-  $("script, style, noscript, template, svg, iframe, form").remove();
+  const doc = dom.parseHtml(html);
+  const title = clean(dom.text(dom.first("title", doc)));
+  dom.removeAll("script, style, noscript, template, svg, iframe, form", doc);
   // Icon fonts print their glyph names as text.
-  $("[class*=material-icons], [class*=material-symbols], [aria-hidden=true]").remove();
-  const h1 = clean($("h1").first().text());
+  dom.removeAll("[class*=material-icons], [class*=material-symbols], [aria-hidden=true]", doc);
+  const h1 = clean(dom.text(dom.first("h1", doc)));
   const topic = classifyPage(pageUrl, title, h1);
   const page: PageContext = { url: pageUrl, title, h1, topic };
 
   // Site-wide chrome repeats on every page and says nothing about this page's subject.
-  const chrome = new Set<unknown>();
-  $("nav, header, footer, [role=navigation], [role=banner], [role=contentinfo], aside").each(
-    (_i, el) => {
-      chrome.add(el);
-      $(el)
-        .find("*")
-        .each((_j, d) => {
-          chrome.add(d);
-        });
-    },
-  );
+  const chrome = new Set<dom.Element>();
+  for (const el of dom.all(
+    "nav, header, footer, [role=navigation], [role=banner], [role=contentinfo], aside",
+    doc,
+  )) {
+    chrome.add(el);
+    for (const d of dom.all("*", el)) chrome.add(d);
+  }
 
   const out = new Map<string, ProgramFinding>();
   const listed: ProgramFinding[] = [];
@@ -789,39 +786,43 @@ export function extractPrograms(
 
   const resolve = (href: string | undefined) => resolveHref(href, pageUrl);
 
-  $("h1, h2, h3, h4, h5, li, a, dt, td, th, summary, button, strong, figcaption").each((_i, el) => {
-    const node = $(el);
-    const tag = (el as { tagName?: string }).tagName?.toLowerCase() ?? "";
+  const candidates = dom.all(
+    "h1, h2, h3, h4, h5, li, a, dt, td, th, summary, button, strong, figcaption",
+    doc,
+  );
+  for (const el of candidates) {
+    const tag = el.name.toLowerCase();
+    const links = dom.childrenNamed(el, "a");
     // A list item or cell that only wraps a link is read through the link itself.
     if (
       LINK_WRAPPER_TAGS.has(tag) &&
-      node.children("a").length === 1 &&
-      clean(node.text()) === clean(node.children("a").first().text())
+      links.length === 1 &&
+      clean(dom.text(el)) === clean(dom.text(links[0]))
     )
-      return;
-    const rawText = clean(node.text());
-    if (!rawText || rawText.length > 160) return;
-    const linkHref = tag === "a" ? node.attr("href") : node.find("a").first().attr("href");
+      continue;
+    const rawText = clean(dom.text(el));
+    if (!rawText || rawText.length > 160) continue;
+    const linkHref = tag === "a" ? dom.attr(el, "href") : dom.attr(dom.first("a", el), "href");
     const href = resolve(linkHref);
     // A link that leaves the law school's site points at someone else's program.
-    if (tag === "a" && href && !withinSchoolSite(href, schoolSite)) return;
+    if (tag === "a" && href && !withinSchoolSite(href, schoolSite)) continue;
     const url = href && withinSchoolSite(href, schoolSite) ? href : null;
     const text = canonicalName(rawText);
-    if (!text) return;
+    if (!text) continue;
     const inChrome = chrome.has(el);
 
     // Joint degrees are recognised by the pairing itself.
     const pairings = findDegreePairings(text);
     if (pairings.length) {
       for (const f of jointDegreeFindings(text, rawText, pairings, url, topic)) add(f);
-      return;
+      continue;
     }
 
-    if (!plausibleName(text)) return;
+    if (!plausibleName(text)) continue;
     const named = namedFinding(text, rawText, url, topic, inChrome);
     if (named) {
       add(named);
-      return;
+      continue;
     }
     if (isListedConcentration(topic, inChrome, tag, text)) {
       listed.push({
@@ -834,7 +835,7 @@ export function extractPrograms(
         confidence: 0.6,
       });
     }
-  });
+  }
 
   const distinct = new Map(listed.map((f) => [f.name.toLowerCase(), f]));
   if (distinct.size <= MAX_LISTED_CONCENTRATIONS) for (const f of distinct.values()) add(f);
@@ -876,39 +877,45 @@ export function scoreProgramLinks(
   baseUrl: string,
   schoolSite: string,
 ): ProgramLink[] {
-  const $ = cheerio.load(html);
+  const doc = dom.parseHtml(html);
   const out = new Map<string, ProgramLink>();
-  $("a[href]").each((_i, el) => {
-    const href = $(el).attr("href") ?? "";
-    if (!href || href.startsWith("#") || /^(javascript|mailto|tel):/i.test(href)) return;
-    let u: URL;
-    try {
-      u = new URL(href, baseUrl);
-    } catch {
-      return;
-    }
-    if (u.protocol !== "https:" && u.protocol !== "http:") return;
-    u.hash = "";
-    u.search = "";
-    const url = u.toString();
-    if (!withinSchoolSite(url, schoolSite)) return;
-    const text = clean($(el).text()).slice(0, 100);
-    let path = u.pathname;
-    try {
-      path = decodeURIComponent(u.pathname);
-    } catch {
-      // A malformed escape: score the raw path.
-    }
-    path = path.replace(/[-_/]+/g, " ");
-    if (LINK_EXCLUDE.test(`${u.pathname} ${text}`)) return;
-    let score = 0;
-    for (const [re, w] of LINK_SCORES) if (re.test(text) || re.test(path)) score += w;
-    if (score < 3) return;
-    // Index pages sit near the top of a site; a deep path is more likely one program's page.
-    const depth = u.pathname.split("/").filter(Boolean).length;
-    if (depth > 5) score -= 2;
-    const prev = out.get(url);
-    if (!prev || prev.score < score) out.set(url, { url, text, score });
-  });
+  for (const el of dom.all("a[href]", doc)) {
+    const link = programLink(el, baseUrl, schoolSite);
+    if (!link) continue;
+    const prev = out.get(link.url);
+    if (!prev || prev.score < link.score) out.set(link.url, link);
+  }
   return [...out.values()].sort((a, b) => b.score - a.score);
+}
+
+function programLink(el: dom.Element, baseUrl: string, schoolSite: string): ProgramLink | null {
+  const href = dom.attr(el, "href") ?? "";
+  if (!href || href.startsWith("#") || /^(javascript|mailto|tel):/i.test(href)) return null;
+  let u: URL;
+  try {
+    u = new URL(href, baseUrl);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  u.hash = "";
+  u.search = "";
+  const url = u.toString();
+  if (!withinSchoolSite(url, schoolSite)) return null;
+  const text = clean(dom.text(el)).slice(0, 100);
+  let path = u.pathname;
+  try {
+    path = decodeURIComponent(u.pathname);
+  } catch {
+    // A malformed escape: score the raw path.
+  }
+  path = path.replace(/[-_/]+/g, " ");
+  if (LINK_EXCLUDE.test(`${u.pathname} ${text}`)) return null;
+  let score = 0;
+  for (const [re, w] of LINK_SCORES) if (re.test(text) || re.test(path)) score += w;
+  if (score < 3) return null;
+  // Index pages sit near the top of a site; a deep path is more likely one program's page.
+  const depth = u.pathname.split("/").filter(Boolean).length;
+  if (depth > 5) score -= 2;
+  return { url, text, score };
 }

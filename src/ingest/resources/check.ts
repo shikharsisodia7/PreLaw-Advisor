@@ -24,9 +24,6 @@ export type ResourceCheck = {
  * User-Agent, robots.txt respected, per-host spacing, no retries past a refusal. It reads only
  * the page title, first heading and meta description, which is enough for a person to confirm
  * the page is the one described. It never tries to get past a bot challenge.
- *
- * It deliberately avoids cheerio: importing it installs undici's stricter global dispatcher,
- * which rejects the very large response headers some official sites (ets.org) send.
  */
 export async function checkResourceUrl(
   url: string,

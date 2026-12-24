@@ -1,4 +1,13 @@
-import * as cheerio from "cheerio";
+import {
+  type AnyNode,
+  type Element,
+  all,
+  attr,
+  first,
+  parseHtml,
+  removeAll,
+  text,
+} from "@/ingest/html";
 import { normalizeText, parseHttpUrl, urlKey } from "@/lib/opportunities/normalize";
 
 /*
@@ -53,61 +62,68 @@ function sameSiteOrApplicationHost(link: URL, base: URL): boolean {
 }
 
 /** Text of an element with a space between child nodes ("Legal Intern" + "Remote"). */
-function spacedText($: cheerio.CheerioAPI, el: Parameters<cheerio.CheerioAPI>[0]): string {
+function spacedText(el: AnyNode | null): string {
   const parts: string[] = [];
-  const walk = (node: { type: string; data?: string; children?: unknown[] }) => {
-    if (node.type === "text" && node.data) parts.push(node.data);
-    else if (node.children) for (const c of node.children) walk(c as typeof node);
+  const walk = (node: AnyNode) => {
+    if (node.type === "text") {
+      if (node.data) parts.push(node.data);
+    } else if ("children" in node) for (const c of node.children) walk(c);
   };
-  $(el).each((_, n) => walk(n as unknown as { type: string; children?: unknown[] }));
+  if (el) walk(el);
   return parts.join(" ").replace(/\s+/g, " ").trim();
 }
 
 /** The page's <title> (falling back to its first heading). */
 export function pageTitle(html: string): string | null {
-  const $ = cheerio.load(html);
-  const t = ($("title").first().text() || $("h1").first().text()).replace(/\s+/g, " ").trim();
+  const doc = parseHtml(html);
+  const t = (text(first("title", doc)) || text(first("h1", doc))).replace(/\s+/g, " ").trim();
   return t ? t.slice(0, 200) : null;
 }
 
 export function extractLeads(html: string, pageUrl: string, max = 25): Lead[] {
   const base = parseHttpUrl(pageUrl);
   if (!base) return [];
-  const $ = cheerio.load(html);
-  $("script, style, noscript, form, iframe, header nav, footer").remove();
+  const doc = parseHtml(html);
+  removeAll("script, style, noscript, form, iframe, header nav, footer", doc);
   const seen = new Set<string>([urlKey(pageUrl)]);
   const out: Lead[] = [];
-  $("a[href]").each((_, el) => {
-    if (out.length >= max) return false;
-    const href = $(el).attr("href") ?? "";
-    if (/^(mailto:|tel:|javascript:|#)/i.test(href)) return;
-    let abs: URL;
-    try {
-      abs = new URL(href, base);
-    } catch {
-      return;
-    }
-    if (abs.protocol !== "https:" && abs.protocol !== "http:") return;
-    abs.hash = "";
-    if (!sameSiteOrApplicationHost(abs, base)) return;
-    if (/\.(jpe?g|png|gif|svg|css|js|zip|mp4|mp3)$/i.test(abs.pathname)) return;
-    const title = spacedText($, el).slice(0, 200);
-    if (title.length < 6 || SKIP_WORDS.test(title)) return;
-    if (!LEAD_WORDS.test(title) && !PATH_WORDS.test(abs.pathname.replace(/[-_/.]/g, " "))) return;
-    const key = urlKey(abs.toString());
-    if (!key || seen.has(key)) return;
-    seen.add(key);
-    const context = spacedText($, $(el).parent()).slice(0, 300);
-    out.push({ title, url: abs.toString(), context });
-  });
+  for (const el of all("a[href]", doc)) {
+    if (out.length >= max) break;
+    const lead = leadFrom(el, base, seen);
+    if (lead) out.push(lead);
+  }
   return out;
+}
+
+function leadFrom(el: Element, base: URL, seen: Set<string>): Lead | null {
+  const href = attr(el, "href") ?? "";
+  if (/^(mailto:|tel:|javascript:|#)/i.test(href)) return null;
+  let abs: URL;
+  try {
+    abs = new URL(href, base);
+  } catch {
+    return null;
+  }
+  if (abs.protocol !== "https:" && abs.protocol !== "http:") return null;
+  abs.hash = "";
+  if (!sameSiteOrApplicationHost(abs, base)) return null;
+  if (/\.(jpe?g|png|gif|svg|css|js|zip|mp4|mp3)$/i.test(abs.pathname)) return null;
+  const title = spacedText(el).slice(0, 200);
+  if (title.length < 6 || SKIP_WORDS.test(title)) return null;
+  if (!LEAD_WORDS.test(title) && !PATH_WORDS.test(abs.pathname.replace(/[-_/.]/g, " ")))
+    return null;
+  const key = urlKey(abs.toString());
+  if (!key || seen.has(key)) return null;
+  seen.add(key);
+  const context = spacedText(el.parent).slice(0, 300);
+  return { title, url: abs.toString(), context };
 }
 
 /** Plain text of a page (for re-verification excerpt checks). */
 export function pageText(html: string): string {
-  const $ = cheerio.load(html);
-  $("script, style, noscript, iframe").remove();
-  return $("body").text().replace(/\s+/g, " ").trim();
+  const doc = parseHtml(html);
+  removeAll("script, style, noscript, iframe", doc);
+  return text(first("body", doc)).replace(/\s+/g, " ").trim();
 }
 
 /** Whether a reviewer's evidence excerpt still appears on the page (normalized comparison). */
