@@ -341,3 +341,12 @@ The owner authorized these on 2026-12-13. All six are done; the change log has t
   other error still fails it. Checked by a manual run against the stopped production database.
   #27 pins parse5 to 8.1.1 through `overrides` for GHSA-wp8c-jm64-5g84 (cheerio 1.2.0 still asks
   for 7.x); `npm audit` is back to 0. Unit 855.
+- 2026-12-23: Six domutils advisories were published (GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr
+  high, four moderate), and the CI audit gate failed. cheerio 1.2.0, and its unreleased main branch,
+  still pull domutils 3 through css-select 5, and overriding domutils breaks cheerio. The crawlers
+  now use `src/ingest/html.ts` instead: parse5 with the htmlparser2 tree adapter (the parser cheerio
+  used), selectors compiled by css-select 7 and the tree walked by domutils 4. css-select's own
+  search skips `<template>` content, unlike cheerio's, so the helper walks with domutils, which does
+  not. On the 329 cached pages in `.data/crawl-cache`, all seven parser outputs (programs, program
+  links, leads, title, page text, visible text, NCBE chart) were identical before and after.
+  cheerio is removed; `npm audit` is 0. Unit 859.

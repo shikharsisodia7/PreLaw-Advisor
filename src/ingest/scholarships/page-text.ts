@@ -1,5 +1,5 @@
 import { skipSpace } from "@/lib/linear-text";
-import * as cheerio from "cheerio";
+import { first, parseHtml, removeAll } from "@/ingest/html";
 import { normalizeText } from "@/lib/opportunities/normalize";
 
 /*
@@ -50,8 +50,8 @@ type Node = { type: string; name?: string; data?: string; children?: Node[] };
 
 /** Visible text of an HTML page, with a line break between block elements. */
 export function visibleText(html: string): string {
-  const $ = cheerio.load(html);
-  $("script, style, noscript, iframe, form, svg, template").remove();
+  const doc = parseHtml(html);
+  removeAll("script, style, noscript, iframe, form, svg, template", doc);
   const out: string[] = [];
   const walk = (node: Node) => {
     if (node.type === "text" && node.data) {
@@ -63,7 +63,7 @@ export function visibleText(html: string): string {
     for (const c of node.children ?? []) walk(c);
     if (block) out.push("\n");
   };
-  const body = $("body").get(0) as unknown as Node | undefined;
+  const body = first("body", doc) as unknown as Node | null;
   if (body) walk(body);
   return collapseLineBreaks(out.join("").replace(/[ \t ]+/g, " ")).trim();
 }

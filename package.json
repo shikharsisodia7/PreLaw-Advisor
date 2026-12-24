@@ -57,11 +57,15 @@
     "@vercel/speed-insights": "2.1.1",
     "ai": "7.0.111",
     "better-auth": "1.7.29",
-    "cheerio": "1.2.0",
+    "css-select": "7.0.0",
+    "domhandler": "6.0.1",
+    "domutils": "4.1.2",
     "drizzle-orm": "0.45.3",
     "fflate": "0.8.3",
     "lucide-react": "1.47.0",
     "next": "16.4.6",
+    "parse5": "8.1.1",
+    "parse5-htmlparser2-tree-adapter": "8.0.2",
     "pg": "8.23.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -98,7 +102,6 @@
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
     },
-    "css-what": "^8.1.0",
-    "parse5": "8.1.1"
+    "css-what": "^8.1.0"
   }
 }

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import * as cheerio from "cheerio";
+import * as dom from "@/ingest/html";
 
 /**
  * Parser for the chart pages of NCBE's online Comprehensive Guide to Bar Admission Requirements
@@ -35,51 +35,37 @@ export function cleanCell(s: string): string {
 
 const PHONE_ONLY = /\bvc_hidden-(lg|md|sm|xl)\b/;
 
-function isPhoneOnly($: cheerio.CheerioAPI, el: Parameters<cheerio.CheerioAPI>[0]): boolean {
-  return $(el)
-    .parents("[class]")
-    .toArray()
-    .some((p) => PHONE_ONLY.test($(p).attr("class") ?? ""));
+function isPhoneOnly(el: dom.Element): boolean {
+  return dom.ancestors(el).some((p) => PHONE_ONLY.test(dom.attr(p, "class") ?? ""));
 }
 
-function parseTable($: cheerio.CheerioAPI): ChartTable | null {
-  const table = $("table.wpDataTable")
-    .toArray()
-    .find((t) => !isPhoneOnly($, t));
+function parseTable(doc: dom.Document): ChartTable | null {
+  const table = dom.all("table.wpDataTable", doc).find((t) => !isPhoneOnly(t));
   if (!table) return null;
-  const headers = $(table)
-    .find("thead th")
-    .toArray()
-    .map((th) => cleanCell($(th).text()));
-  const rows = $(table)
-    .find("tbody tr")
-    .toArray()
-    .map((tr) =>
-      $(tr)
-        .find("td")
-        .toArray()
-        .map((td) => cleanCell($(td).text())),
-    )
+  const headers = dom.all("thead th", table).map((th) => cleanCell(dom.text(th)));
+  const rows = dom
+    .all("tbody tr", table)
+    .map((tr) => dom.all("td", tr).map((td) => cleanCell(dom.text(td))))
     .filter((r) => r.some((c) => c !== ""));
   return { headers, rows };
 }
 
-function parseRemarks($: cheerio.CheerioAPI): ChartRemark[] {
+function parseRemarks(doc: dom.Document): ChartRemark[] {
   const out: ChartRemark[] = [];
-  for (const panel of $(".vc_tta-panel").toArray()) {
-    if (isPhoneOnly($, panel)) continue;
-    const question = cleanCell($(panel).find(".vc_tta-title-text").first().text());
+  for (const panel of dom.all(".vc_tta-panel", doc)) {
+    if (isPhoneOnly(panel)) continue;
+    const question = cleanCell(dom.text(dom.first(".vc_tta-title-text", panel)));
     let last: ChartRemark | null = null;
-    for (const p of $(panel).find(".vc_tta-panel-body p").toArray()) {
-      const strong = cleanCell($(p).find("strong").first().text());
-      const all = cleanCell($(p).text());
-      if (!all) continue;
-      if (strong && all.startsWith(strong)) {
-        last = { question, jurisdiction: strong, text: cleanCell(all.slice(strong.length)) };
+    for (const p of dom.all(".vc_tta-panel-body p", panel)) {
+      const strong = cleanCell(dom.text(dom.first("strong", p)));
+      const whole = cleanCell(dom.text(p));
+      if (!whole) continue;
+      if (strong && whole.startsWith(strong)) {
+        last = { question, jurisdiction: strong, text: cleanCell(whole.slice(strong.length)) };
         out.push(last);
       } else if (last) {
         // A paragraph without a bold name continues the previous jurisdiction's remark.
-        last.text = `${last.text} ${all}`;
+        last.text = `${last.text} ${whole}`;
       }
     }
   }
@@ -88,14 +74,16 @@ function parseRemarks($: cheerio.CheerioAPI): ChartRemark[] {
 
 /** Parse one chart page. Never throws on unexpected markup: missing parts come back empty. */
 export function parseCompGuideChart(html: string): ParsedChart {
-  const $ = cheerio.load(html);
-  const modified = $('meta[property="article:modified_time"]').attr("content") ?? "";
-  const title = cleanCell($("h1").first().text()) || cleanCell($("title").text());
+  const doc = dom.parseHtml(html);
+  const modified =
+    dom.attr(dom.first('meta[property="article:modified_time"]', doc), "content") ?? "";
+  const title =
+    cleanCell(dom.text(dom.first("h1", doc))) || cleanCell(dom.text(dom.all("title", doc)));
   return {
     title,
     modifiedOn: /^\d{4}-\d{2}-\d{2}/.test(modified) ? modified.slice(0, 10) : null,
-    table: parseTable($),
-    remarks: parseRemarks($),
+    table: parseTable(doc),
+    remarks: parseRemarks(doc),
   };
 }
 
