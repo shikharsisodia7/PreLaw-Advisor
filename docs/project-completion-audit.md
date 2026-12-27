@@ -169,7 +169,7 @@ What remains and why:
 - **Paid AI models (owner's call).** The team is on the AI Gateway free tier, so production uses `google/gemini-2.5-flash`. A paid model needs gateway credit.
 - **Weekly review (owner's call).** Each Monday refresh adds changed values to `/admin/changes`. A value a reviewer rejected is not proposed again, but new ones wait for a reviewer. The queue was empty on 2026-12-14.
 - **Real-user performance.** Speed Insights is installed. Compare its field numbers with the lab ones above once a week of visits has built up.
-- **Database paused until Neon's quota resets (external).** On 2026-12-19 at about 09:48 UTC the Neon free plan's 100 compute-hours ran out and Neon paused the database. Every page that reads data returns an error until the next billing period starts; no data is lost. Since #26 the scheduled data workflows check the database first and end with a warning instead of failing while it is stopped. Crawlers walking the directory's sort, page and filter URLs kept the database awake. #22 blocks query-string URLs in robots.txt and adds a sitemap. The only way back sooner is a paid Neon plan.
+- **Database blocked until Neon's monthly allowance resets on 2027-01-01 (external).** On 2026-12-19 the database used the free plan's 5 GB of monthly network transfer, and Neon has refused connections since. The Neon console shows the reset at 2027-01-01 00:00 UTC. Every page that reads data returns an error until then; no data is lost. Since #26 the scheduled data workflows check the database first and end with a warning instead of failing while it is stopped. Crawlers caused the transfer: on 2026-12-15 Vercel logged about 9,400 requests, 5,400 of them to `/schools` and school profiles (Semrush, Exa, OpenAI and unnamed cloud hosts), and every request re-read the database (17 to 73 KB a page). Public reads are now cached for a day, so a repeat request reads nothing, and SEO-tool crawlers are asked to stay out (see the 2026-12-26 entry). The database also holds 404 MB of its 0.5 GB storage allowance; the scheduled jobs now keep only cited page bytes and stop at 90%.
 - **Speed Insights Plus (resolved).** The add-on's switch in team billing was found off on 2026-12-20, and the invoice for the period ending 2026-12-25 has no Speed Insights Plus line. The remaining team cost is the Pro plan ($20) and usage over its credit, mostly build minutes from the team's other projects; this project was about 5% of build minutes in that period.
 - **Thin categories (external).** Civil rights (40), legal aid (41) and policy research (42) now reach the 40–60 target. 17 of the 45 new listings have no open cycle on the page yet, and the organizations that refused the crawler or offer no undergraduate internship are in each file's `skipped` list. 20 schools refused the contacts crawl.
 - **Sonar smells (internal).** 239 remain: 216 are deliberate sequential crawling and 23 are reviewed false positives or intended patterns. All are listed in the triage below.
@@ -350,3 +350,20 @@ The owner authorized these on 2026-12-13. All six are done; the change log has t
   not. On the 329 cached pages in `.data/crawl-cache`, all seven parser outputs (programs, program
   links, leads, title, page text, visible text, NCBE chart) were identical before and after.
   cheerio is removed; `npm audit` is 0. Unit 859.
+- 2026-12-26: Found the real cause of the outage in the Neon console: the free plan's 5 GB of monthly
+  network transfer, not compute hours, ran out on 2026-12-19. Vercel's request logs put it on crawlers
+  re-rendering public pages, each of which read the database again. Public loaders (school profiles,
+  the directory, home, guides, careers, bar admission, Experience and Scholarship Finder, world) now
+  go through `src/lib/public-cache.ts`, which keeps results in each server instance's memory for up
+  to a day and serves the last good copy if a reload fails. Vercel's data cache was tried first and
+  dropped: it is billed per 8 KB read and write, and the last billing period's usage was $18.84 of the
+  Pro plan's $20 credit. Admin publish actions and data jobs bump `public_data_version` (migration
+  0042), and instances check it at most every 30 seconds. Measured through a byte-counting proxy on
+  the local database with a production build: first views read 0.2 to 73 KB, repeat views 0.
+  robots.txt now asks ten SEO-tool crawlers to stay out. Storage was at 404 of 512 MB because each
+  weekly crawl archived about 1,500 pages. Scheduled runs now apply the rule
+  `scripts/db/sync-public-data.sh` already used: only page bytes that published or pending data
+  cites are kept, binary files are not, and URL, hash and size always stay. Text pages are stored
+  gzip-compressed. The reachability check stops the jobs at 90% of the storage allowance.
+  `npm run data:trim-snapshots` applies the same rule to older rows; it has not been run on
+  production. Unit 870, integration 339.

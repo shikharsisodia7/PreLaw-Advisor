@@ -10,6 +10,7 @@ import { dbErrorMessage } from "@/ingest/store";
 import { ENTITY_TABLES } from "@/server/entity-registry";
 import { approveCandidate, rejectCandidate } from "@/server/review-core";
 import { type ActionResult, fail, ok } from "./result";
+import { refreshPublicData } from "@/lib/public-cache";
 
 const uuid = z.string().uuid();
 
@@ -42,6 +43,7 @@ export async function approveChange(id: string, note: string): Promise<ActionRes
   });
   if (!res.ok) return fail(res.error, res.code);
   revalidatePath("/admin");
+  await refreshPublicData();
   return ok();
 }
 
@@ -167,6 +169,7 @@ export async function createOverride(input: z.input<typeof overrideSchema>): Pro
     allowAutoReplace: d.allowAutoReplace,
   });
   revalidatePath("/admin/overrides");
+  await refreshPublicData();
   return ok();
 }
 
@@ -182,5 +185,6 @@ export async function revokeOverride(id: string): Promise<ActionResult> {
   if (!r[0]) return fail("Override not found or already revoked.", "not_found");
   await audit(admin.id, "revoke_override", r[0].t, r[0].e, { overrideId: id });
   revalidatePath("/admin/overrides");
+  await refreshPublicData();
   return ok();
 }

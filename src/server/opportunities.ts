@@ -39,6 +39,7 @@ import {
 } from "@/lib/opportunities/filters";
 import type { ListingStatus } from "@/lib/opportunities/availability";
 import { findDuplicates } from "@/lib/opportunities/normalize";
+import { publicCached } from "@/lib/public-cache";
 
 /*
  * Experience Finder loaders.
@@ -224,7 +225,7 @@ function orderFor(f: OpportunityFilters, today: string): SQL[] {
  * Published listings only, filtered and paginated. Open listings come first (closed and expired
  * ones appear only with `includeClosed`), then upcoming fixed deadlines.
  */
-export async function listPublishedOpportunities(
+async function listPublishedOpportunitiesUncached(
   f: OpportunityFilters,
   today: string,
   pageSize = 20,
@@ -262,7 +263,7 @@ export async function listPublishedOpportunities(
 }
 
 /** One published listing by slug (null when unknown or not published). */
-export async function getPublishedOpportunity(slug: string) {
+async function getPublishedOpportunityUncached(slug: string) {
   if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
   const db = getDb();
   const [row] = await db
@@ -287,7 +288,7 @@ export async function getPublishedOpportunity(slug: string) {
  * default directory shows), so category links never promise listings the directory then hides.
  * `byStatus` counts every published listing by its status.
  */
-export async function publishedFacets(today: string) {
+async function publishedFacetsUncached(today: string) {
   const db = getDb();
   const status = listingStatusSql(today);
   const [byCategory, byState, byStatus] = await Promise.all([
@@ -331,7 +332,7 @@ export async function publishedFacets(today: string) {
   };
 }
 
-export async function listActivePracticeAreas() {
+async function listActivePracticeAreasUncached() {
   return await getDb()
     .select({ id: practiceAreas.id, slug: practiceAreas.slug, name: practiceAreas.name })
     .from(practiceAreas)
@@ -722,3 +723,21 @@ export async function getSource(id: string) {
     .limit(1);
   return row ?? null;
 }
+
+// Public reads, cached for every visitor (see src/lib/public-cache.ts).
+export const listPublishedOpportunities = publicCached(
+  "opportunities.listPublishedOpportunities",
+  listPublishedOpportunitiesUncached,
+);
+export const getPublishedOpportunity = publicCached(
+  "opportunities.getPublishedOpportunity",
+  getPublishedOpportunityUncached,
+);
+export const publishedFacets = publicCached(
+  "opportunities.publishedFacets",
+  publishedFacetsUncached,
+);
+export const listActivePracticeAreas = publicCached(
+  "opportunities.listActivePracticeAreas",
+  listActivePracticeAreasUncached,
+);

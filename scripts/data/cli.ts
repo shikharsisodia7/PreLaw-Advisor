@@ -36,6 +36,10 @@
  *                                            reverify re-reads provider pages; expire flags
  *                                            past deadlines. --publish-reviewed is the site
  *                                            owner's explicit opt-in to list seed records)
+ *   npm run data:trim-snapshots [-- --since 2026-09-01]
+ *                                           (keeps stored page bytes only where published or
+ *                                            pending data cites them, as the scheduled jobs do;
+ *                                            URL, hash and size stay on every snapshot)
  *   npm run data:resources [-- check [--slug <slug> --limit N]]
  *                                           (loads the Resource Library seed; "check" re-checks
  *                                            every link and flags moved/broken ones for review)
@@ -140,7 +144,9 @@ type ExecHooks = { onRun?: (runId: string) => void; onStatus?: (status: string) 
 
 async function exec(cmd: string | undefined, args: Args, hooks: ExecHooks = {}) {
   const { getDb } = await import("@/lib/db/client");
-  const { startRun, finishRun } = await import("@/ingest/store");
+  const { startRun, finishRun, trimSnapshotArchive } = await import("@/ingest/store");
+  const { bumpPublicDataVersion } = await import("@/lib/public-data-version");
+  const { sql } = await import("drizzle-orm");
   const db = getDb();
   const dryRun = !!args.flags["dry-run"];
   const school = typeof args.flags.school === "string" ? args.flags.school : undefined;
@@ -152,6 +158,10 @@ async function exec(cmd: string | undefined, args: Args, hooks: ExecHooks = {}) 
     job: Parameters<typeof startRun>[1],
     fn: (ctx: Awaited<ReturnType<typeof startRun>>) => Promise<T>,
   ) => {
+    // The database's clock, because snapshot `created_at` is set by the database.
+    const since = new Date(
+      (await db.execute<{ t: string }>(sql`select now()::text as t`)).rows[0]!.t,
+    );
     const ctx = await startRun(db, job, { ...args.flags, argv: args._ }, { dryRun });
     hooks.onRun?.(ctx.runId);
     console.info(`▶ ${job}${dryRun ? " (dry run)" : ""} — run ${ctx.runId}`);
@@ -169,6 +179,14 @@ async function exec(cmd: string | undefined, args: Args, hooks: ExecHooks = {}) 
       await finishRun(ctx, { fatal: err instanceof Error ? err.message : String(err) }, true);
       hooks.onStatus?.("failed");
       throw err;
+    } finally {
+      // Scheduled jobs write straight to the hosted database; keep only cited page bytes there.
+      if (!dryRun && process.env.SNAPSHOT_RETENTION === "cited") {
+        const trimmed = await trimSnapshotArchive(db, since);
+        if (trimmed) console.info(`Trimmed stored bytes from ${trimmed} uncited snapshot(s).`);
+      }
+      // Public pages cache reads in memory until this number changes (src/lib/public-cache.ts).
+      if (!dryRun) await bumpPublicDataVersion(db);
     }
   };
 
@@ -367,6 +385,18 @@ async function exec(cmd: string | undefined, args: Args, hooks: ExecHooks = {}) 
     case "links": {
       const { runLinkCheckJob } = await import("@/ingest/jobs/links");
       await run("verify", (ctx) => runLinkCheckJob(ctx, { school, limit }));
+      break;
+    }
+    case "trim-snapshots": {
+      // One-off: apply the hosted retention rule to snapshots written before it existed.
+      const since = flag("since") ?? "1970-01-01";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) throw new Error("--since must look like 2026-09-01");
+      if (dryRun) {
+        console.info("Dry run: nothing trimmed.");
+        break;
+      }
+      const trimmed = await trimSnapshotArchive(db, new Date(`${since}T00:00:00Z`));
+      console.info(`Trimmed stored bytes from ${trimmed} snapshot(s) created since ${since}.`);
       break;
     }
     default:

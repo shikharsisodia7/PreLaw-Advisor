@@ -10,6 +10,7 @@ import { PageMasthead } from "@/components/editorial/layout";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit";
 import { FlashMessage } from "@/components/ui/flash";
+import { publicQuery } from "@/lib/public-cache";
 
 export const metadata: Metadata = {
   title: "Report an issue",
@@ -34,11 +35,13 @@ export default async function ReportPage({ searchParams }: Readonly<{ searchPara
   const sent = one("ok") === "1";
   const number = one("n");
 
-  const schools = await getDb()
-    .select({ slug: lawSchools.slug, name: lawSchools.name })
-    .from(lawSchools)
-    .where(eq(lawSchools.directoryStatus, "active"))
-    .orderBy(asc(lawSchools.name));
+  const schools = await publicQuery(
+    getDb()
+      .select({ slug: lawSchools.slug, name: lawSchools.name })
+      .from(lawSchools)
+      .where(eq(lawSchools.directoryStatus, "active"))
+      .orderBy(asc(lawSchools.name)),
+  );
   const school = schools.find((s) => s.slug === schoolSlug);
   const backHref = pagePath.startsWith("/") && !pagePath.startsWith("//") ? pagePath : null;
 

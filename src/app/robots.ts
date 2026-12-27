@@ -27,6 +27,25 @@ export const PRIVATE_PATHS = [
   "/recommenders",
 ];
 
+/**
+ * SEO-tool crawlers build backlink and keyword indexes for their customers; they send no readers.
+ * In December 2026 Semrush alone requested school profiles hundreds of times a day. They all honour
+ * robots.txt, so they are asked to stay out entirely. Search engines and AI search keep the
+ * rules above.
+ */
+export const SEO_TOOL_CRAWLERS = [
+  "SemrushBot",
+  "SemrushBot-SA",
+  "AhrefsBot",
+  "MJ12bot",
+  "DotBot",
+  "BLEXBot",
+  "DataForSeoBot",
+  "Barkrowler",
+  "SeekportBot",
+  "serpstatbot",
+];
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
@@ -34,6 +53,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         disallow: [...PRIVATE_PATHS, "/*?", "/report", "/experience/*/report"],
       },
+      { userAgent: SEO_TOOL_CRAWLERS, disallow: "/" },
     ],
     sitemap: `${siteUrl()}/sitemap.xml`,
   };

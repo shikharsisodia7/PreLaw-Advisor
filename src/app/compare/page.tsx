@@ -25,6 +25,7 @@ import { EmptyState } from "@/components/ui/states";
 import { ButtonLink } from "@/components/ui/button";
 import { PageMasthead } from "@/components/editorial/layout";
 import { CompareCharts } from "@/components/data/compare-charts";
+import { publicExecute, publicQuery } from "@/lib/public-cache";
 
 export const metadata: Metadata = {
   title: "Compare schools",
@@ -85,16 +86,18 @@ export default async function ComparePage({
     );
   }
   const db = getDb();
-  const schools = await db
-    .select({ id: lawSchools.id, slug: lawSchools.slug })
-    .from(lawSchools)
-    .where(inArray(lawSchools.slug, slugs));
+  const schools = await publicQuery(
+    db
+      .select({ id: lawSchools.id, slug: lawSchools.slug })
+      .from(lawSchools)
+      .where(inArray(lawSchools.slug, slugs)),
+  );
   const ordered = slugs
     .map((s) => schools.find((x) => x.slug === s))
     .filter((x): x is { id: string; slug: string } => !!x);
   const dir = ordered.length
     ? (
-        await db.execute<Row>(
+        await publicExecute<Row>(
           sql`select * from school_directory where id in (${sql.join(
             ordered.map((o) => sql`${o.id}::uuid`),
             sql`, `,
@@ -105,7 +108,7 @@ export default async function ComparePage({
   const cycle = currentCycle().label;
   const deadlines = ordered.length
     ? (
-        await db.execute<{
+        await publicExecute<{
           law_school_id: string;
           label: string;
           deadline_date: string;
@@ -122,7 +125,7 @@ export default async function ComparePage({
     : [];
   const living = ordered.length
     ? (
-        await db.execute<{ law_school_id: string; amount: string }>(sql`
+        await publicExecute<{ law_school_id: string; amount: string }>(sql`
           select distinct on (law_school_id) law_school_id, amount::text from cost_of_attendance_components
           where component = 'living_off_campus' and verification_status = 'verified' and law_school_id in (${sql.join(
             ordered.map((o) => sql`${o.id}::uuid`),
@@ -146,43 +149,51 @@ export default async function ComparePage({
     facultyRows,
   ] = ordered.length
     ? await Promise.all([
-        db.execute<{ law_school_id: string; kind: string; n: number }>(sql`
+        publicExecute<{ law_school_id: string; kind: string; n: number }>(sql`
           select law_school_id, kind, count(*)::int as n from programs
           where verification_status = 'verified' and status = 'active' and law_school_id in (${idList})
           group by 1, 2`),
-        db.execute<{ law_school_id: string; name: string; slug: string }>(sql`
+        publicExecute<{ law_school_id: string; name: string; slug: string }>(sql`
           select distinct e.law_school_id, coalesce(pa.name, a.name) as name, coalesce(pa.slug, a.slug) as slug
           from school_practice_area_evidence e
           join practice_areas a on a.id = e.practice_area_id
           left join practice_areas pa on pa.id = a.parent_id
           where e.law_school_id in (${idList})
           order by 2`),
-        db.execute<{ law_school_id: string; received: number | null; reduced: number | null }>(sql`
+        publicExecute<{
+          law_school_id: string;
+          received: number | null;
+          reduced: number | null;
+        }>(sql`
           select distinct on (law_school_id) law_school_id, students_receiving as received,
             reduced_or_eliminated as reduced
           from conditional_scholarship_statistics
           where verification_status = 'verified' and law_school_id in (${idList})
           order by law_school_id, report_year desc, academic_year desc`),
-        db.execute<{ law_school_id: string; total_jd: number | null; report_year: number }>(sql`
+        publicExecute<{ law_school_id: string; total_jd: number | null; report_year: number }>(sql`
           select distinct on (law_school_id) law_school_id, total_jd, report_year
           from enrollment_statistics
           where verification_status = 'verified' and law_school_id in (${idList})
           order by law_school_id, report_year desc`),
         // Why a current-cycle value is absent (rolling admission, unread page…).
-        db.execute<{ law_school_id: string; dimension: string; state: string }>(sql`
+        publicExecute<{ law_school_id: string; dimension: string; state: string }>(sql`
           select s.law_school_id, s.dimension, s.state from school_coverage_states s
           left join admissions_cycles c on c.id = s.cycle_id
           where (c.label = ${cycle} or s.cycle_id is null) and s.law_school_id in (${idList})`),
-        db.execute<{ law_school_id: string; test: string; accepted: boolean | null }>(sql`
+        publicExecute<{ law_school_id: string; test: string; accepted: boolean | null }>(sql`
           select t.law_school_id, t.test::text as test, t.accepted from test_policies t
           join admissions_cycles c on c.id = t.cycle_id
           where c.label = ${cycle} and t.verification_status = 'verified' and t.law_school_id in (${idList})`),
-        db.execute<{ law_school_id: string; transfers_in: number | null; report_year: number }>(sql`
+        publicExecute<{
+          law_school_id: string;
+          transfers_in: number | null;
+          report_year: number;
+        }>(sql`
           select distinct on (law_school_id) law_school_id, transfers_in, report_year
           from transfer_statistics
           where verification_status = 'verified' and law_school_id in (${idList})
           order by law_school_id, report_year desc`),
-        db.execute<{
+        publicExecute<{
           law_school_id: string;
           full_time_faculty: number | null;
           report_year: number;

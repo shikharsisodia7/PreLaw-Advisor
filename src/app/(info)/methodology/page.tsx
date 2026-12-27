@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
+import { publicExecute } from "@/lib/public-cache";
+
 import { currentCycle } from "@/lib/cycles";
 import { COVERAGE_STATE_LABELS } from "@/ingest/coverage-states";
 import { CIP_SOURCE_URL } from "@/lib/taxonomy/cip";
 import { PageMasthead } from "@/components/editorial/layout";
 import { ABOUT_LINKS, DocLayout, DocSection, SectionNav } from "@/components/editorial/doc";
+
+/** Pipeline status changes often enough that an hour-old copy is the right trade. */
+const HOUR = 60 * 60;
 
 export const metadata: Metadata = {
   title: "Data sources & methods",
@@ -65,11 +69,14 @@ export default async function MethodologyPage() {
     pending: number;
   } = { runs: [], pending: 0 };
   try {
-    const db = getDb();
-    const runs = await db.execute<{ job: string; finished_at: string | null; status: string }>(sql`
-      select distinct on (job) job, finished_at::text, status from ingestion_runs where dry_run = false order by job, started_at desc`);
-    const pending = await db.execute<{ n: number }>(
+    const runs = await publicExecute<{ job: string; finished_at: string | null; status: string }>(
+      sql`
+      select distinct on (job) job, finished_at::text, status from ingestion_runs where dry_run = false order by job, started_at desc`,
+      HOUR,
+    );
+    const pending = await publicExecute<{ n: number }>(
       sql`select count(*)::int as n from candidate_changes where status = 'pending'`,
+      HOUR,
     );
     latest = { runs: runs.rows, pending: pending.rows[0]?.n ?? 0 };
   } catch {

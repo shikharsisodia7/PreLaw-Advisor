@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { sql } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
+import { publicExecute } from "@/lib/public-cache";
 import { ScholarshipResources } from "@/components/data/scholarship-resources";
 import { ArrowLink, Band, PageMasthead } from "@/components/editorial/layout";
 import { DataFreshness, SourceBlock } from "@/components/editorial/data";
@@ -22,7 +22,7 @@ type Years = { ay: string | null; emp: number | null; bar: number | null; y509: 
 
 async function years(): Promise<Years> {
   try {
-    const r = await getDb().execute<Years>(sql`
+    const r = await publicExecute<Years>(sql`
       select
         (select max(academic_year) from tuition_costs where verification_status = 'verified') as ay,
         (select max(graduation_year) from employment_reports where verification_status = 'verified') as emp,

@@ -42,6 +42,7 @@ import {
   type ListingInput,
 } from "@/lib/opportunities/schemas";
 import { type ActionResult, fail, ok } from "./result";
+import { refreshPublicData } from "@/lib/public-cache";
 
 /*
  * Experience Finder actions. Every action resolves the session itself and validates input.
@@ -130,10 +131,11 @@ async function audit(
     .values({ adminId: actorId, action, entityTable, entityId, details });
 }
 
-function revalidateAll(slug?: string) {
+async function revalidateAll(slug?: string) {
   revalidatePath("/experience");
   if (slug) revalidatePath(`/experience/${slug}`);
   revalidatePath("/admin/opportunities");
+  await refreshPublicData();
 }
 
 /** Read-on date: today or up to 30 days ago (never in the future). */
@@ -691,7 +693,7 @@ export async function createListingFromCandidate(
       });
       return o!.id;
     });
-    revalidateAll();
+    await revalidateAll();
     return ok({ id });
   } catch (err) {
     return dbFail(err);
@@ -813,7 +815,7 @@ export async function updateListing(
       });
       return false;
     });
-    revalidateAll(o.slug);
+    await revalidateAll(o.slug);
     return ok({ pending });
   } catch (err) {
     return dbFail(err);
@@ -931,7 +933,7 @@ export async function approveListingRevision(
       return fail("This proposed edit was already decided.", "invalid");
     return dbFail(err);
   }
-  revalidateAll(o.slug);
+  await revalidateAll(o.slug);
   return ok();
 }
 
@@ -1067,7 +1069,7 @@ export async function verifyListing(
   } catch (err) {
     return dbFail(err);
   }
-  revalidateAll(o.slug);
+  await revalidateAll(o.slug);
   return ok();
 }
 
@@ -1138,7 +1140,7 @@ export async function recordManualCheck(input: {
   } catch (err) {
     return dbFail(err);
   }
-  revalidateAll(o.slug);
+  await revalidateAll(o.slug);
   return ok();
 }
 
@@ -1185,7 +1187,7 @@ export async function setListingClosed(
   } catch (err) {
     return dbFail(err);
   }
-  revalidateAll(o.slug);
+  await revalidateAll(o.slug);
   return ok();
 }
 
@@ -1233,7 +1235,7 @@ export async function publishListing(id: string, note?: string): Promise<ActionR
   } catch (err) {
     return dbFail(err);
   }
-  revalidateAll(o.slug);
+  await revalidateAll(o.slug);
   return ok();
 }
 
@@ -1268,7 +1270,7 @@ export async function unpublishListing(id: string, note: string): Promise<Action
   } catch (err) {
     return dbFail(err);
   }
-  revalidateAll(o.slug);
+  await revalidateAll(o.slug);
   return ok();
 }
 

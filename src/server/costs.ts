@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
+import { publicCached } from "@/lib/public-cache";
 
 /**
  * Latest verified full-time tuition, fees and living estimates per school. The year is the latest
@@ -30,7 +31,7 @@ type CostRow = {
   living_on: string | null;
 };
 
-export async function latestCosts(schoolIds: string[]) {
+async function latestCostsUncached(schoolIds: string[]) {
   if (!schoolIds.length) return new Map<string, CostRow>();
   const rows = await getDb().execute<CostRow>(sql`
     select s.id as law_school_id, s.institution_type::text as institution_type, y.academic_year,
@@ -52,3 +53,6 @@ export async function latestCosts(schoolIds: string[]) {
     )})`);
   return new Map(rows.rows.map((r) => [r.law_school_id, r]));
 }
+
+// Public reads, cached for every visitor (see src/lib/public-cache.ts).
+export const latestCosts = publicCached("costs.latestCosts", latestCostsUncached);

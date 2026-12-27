@@ -7,6 +7,7 @@
  */
 import { isDeepStrictEqual } from "node:util";
 import { loadEnv } from "../lib/load-env";
+import { unpackSnapshotBytes } from "@/ingest/snapshot-bytes";
 
 loadEnv();
 const { getDb, getPool } = await import("@/lib/db/client");
@@ -23,7 +24,7 @@ const counts = new Map(CASES.map((c) => [c.id, { inputs: 0, mismatches: 0 }]));
 let pages = 0;
 for (const row of rows.rows) {
   pages++;
-  const html = Buffer.from(row.raw).toString("utf8");
+  const html = unpackSnapshotBytes(Buffer.from(row.raw)).toString("utf8");
   // Line cases see both the raw markup lines and the visible text lines the parsers read.
   const lines = [...html.split("\n"), ...htmlToText(html).split("\n")];
   for (const c of CASES) {

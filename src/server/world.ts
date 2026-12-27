@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
+import { publicCached } from "@/lib/public-cache";
 
 export type WorldSchool = {
   id: string;
@@ -56,7 +57,7 @@ const SELECT = sql`
   left join lateral (select category, marker_note, source_url from state_bar_schools
     where world_school_id = w.id order by last_seen_at desc limit 1) sb on true`;
 
-export async function worldSummary() {
+async function worldSummaryUncached() {
   const r = await getDb().execute<{
     schools: number;
     countries: number;
@@ -75,7 +76,7 @@ export async function worldSummary() {
   return r.rows[0]!;
 }
 
-export async function listCountries() {
+async function listCountriesUncached() {
   const r = await getDb().execute<{
     country_name: string;
     country_code: string | null;
@@ -93,7 +94,7 @@ export async function listCountries() {
   return r.rows.map((c) => ({ ...c, slug: countrySlug(c.country_name) }));
 }
 
-export async function schoolsInCountry(slug: string) {
+async function schoolsInCountryUncached(slug: string) {
   const countries = await listCountries();
   const country = countries.find((c) => c.slug === slug);
   if (!country) return null;
@@ -102,7 +103,7 @@ export async function schoolsInCountry(slug: string) {
   return { country, schools: r.rows };
 }
 
-export async function searchWorldSchools(q: string, limit = 60) {
+async function searchWorldSchoolsUncached(q: string, limit = 60) {
   const escaped = q.replace(/[%_\\]/g, (c) => `\\${c}`);
   const like = `%${escaped}%`;
   const r = await getDb().execute<WorldSchool>(sql`
@@ -112,7 +113,7 @@ export async function searchWorldSchools(q: string, limit = 60) {
   return r.rows;
 }
 
-export async function getWorldSchool(qid: string) {
+async function getWorldSchoolUncached(qid: string) {
   if (!/^Q\d+$/.test(qid)) return null;
   const r = await getDb().execute<WorldSchool>(sql`${SELECT} where w.wikidata_id = ${qid}`);
   const school = r.rows[0];
@@ -144,7 +145,7 @@ export type StateBarSchool = {
 };
 
 /** Schools the State Bar of California lists outside the ABA list, grouped as the Bar groups them. */
-export async function listStateBarSchools() {
+async function listStateBarSchoolsUncached() {
   const r = await getDb().execute<StateBarSchool>(sql`
     select s.id, s.name, s.category, s.branch_note, s.marker_note, s.city, s.website_url,
       s.source_url, s.retrieved_at, w.wikidata_id
@@ -153,3 +154,17 @@ export async function listStateBarSchools() {
     order by array_position(array['jointly_accredited','state_accredited','unaccredited_correspondence','unaccredited_distance','unaccredited_fixed_facility'], s.category), s.name`);
   return r.rows;
 }
+
+// Public reads, cached for every visitor (see src/lib/public-cache.ts).
+export const worldSummary = publicCached("world.worldSummary", worldSummaryUncached);
+export const listCountries = publicCached("world.listCountries", listCountriesUncached);
+export const schoolsInCountry = publicCached("world.schoolsInCountry", schoolsInCountryUncached);
+export const searchWorldSchools = publicCached(
+  "world.searchWorldSchools",
+  searchWorldSchoolsUncached,
+);
+export const getWorldSchool = publicCached("world.getWorldSchool", getWorldSchoolUncached);
+export const listStateBarSchools = publicCached(
+  "world.listStateBarSchools",
+  listStateBarSchoolsUncached,
+);

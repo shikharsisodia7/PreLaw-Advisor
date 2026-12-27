@@ -9,6 +9,7 @@ import {
   type BarRequirementsSeed,
 } from "@/lib/bar/requirements";
 import requirementsSeed from "@/lib/bar/requirements-seed.json";
+import { publicCached } from "@/lib/public-cache";
 
 export type JurisdictionRow = typeof barJurisdictions.$inferSelect & {
   /** From the code catalog (NCBE decisions table); the table has no column for it. */
@@ -18,12 +19,12 @@ export type JurisdictionRow = typeof barJurisdictions.$inferSelect & {
 const catalog = new Map<string, BarJurisdiction>(BAR_JURISDICTIONS.map((j) => [j.code, j]));
 
 /** Published jurisdictions (public table). Empty until `npm run data:bar-jurisdictions` runs. */
-export async function listJurisdictions(): Promise<JurisdictionRow[]> {
+async function listJurisdictionsUncached(): Promise<JurisdictionRow[]> {
   const rows = await getDb().select().from(barJurisdictions).orderBy(asc(barJurisdictions.name));
   return rows.map((r) => ({ ...r, nextgenFirst: catalog.get(r.code)?.nextgenFirst ?? null }));
 }
 
-export async function getJurisdiction(code: string): Promise<JurisdictionRow | null> {
+async function getJurisdictionUncached(code: string): Promise<JurisdictionRow | null> {
   if (!/^[A-Za-z]{2}$/.test(code)) return null;
   const all = await listJurisdictions();
   return all.find((r) => r.code === code.toUpperCase()) ?? null;
@@ -58,7 +59,7 @@ const seedGaps = new Map(
 );
 
 /** Published bar admission facts for these jurisdictions (public table), keyed by code. */
-export async function getJurisdictionFacts(
+async function getJurisdictionFactsUncached(
   codes: string[],
 ): Promise<Map<string, JurisdictionFacts>> {
   const out = new Map<string, JurisdictionFacts>();
@@ -103,3 +104,11 @@ export async function getJurisdictionFacts(
   }
   return out;
 }
+
+// Public reads, cached for every visitor (see src/lib/public-cache.ts).
+export const listJurisdictions = publicCached("bar.listJurisdictions", listJurisdictionsUncached);
+export const getJurisdiction = publicCached("bar.getJurisdiction", getJurisdictionUncached);
+export const getJurisdictionFacts = publicCached(
+  "bar.getJurisdictionFacts",
+  getJurisdictionFactsUncached,
+);

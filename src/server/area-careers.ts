@@ -2,9 +2,10 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import type { RequiresJd } from "@/lib/careers/types";
+import { publicCached } from "@/lib/public-cache";
 
 /** Active careers linked to an area of law (or to one of its subareas), alphabetical. */
-export async function careersForArea(
+async function careersForAreaUncached(
   areaSlug: string,
 ): Promise<{ slug: string; title: string; requires_jd: RequiresJd }[]> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(areaSlug) || areaSlug.length > 80) return [];
@@ -18,3 +19,6 @@ export async function careersForArea(
     order by c.title`);
   return r.rows;
 }
+
+// Public reads, cached for every visitor (see src/lib/public-cache.ts).
+export const careersForArea = publicCached("areaCareers.careersForArea", careersForAreaUncached);

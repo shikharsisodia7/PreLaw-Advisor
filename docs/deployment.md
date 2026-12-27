@@ -23,9 +23,15 @@ The production target is **Vercel** (Node.js runtime / Fluid Compute) plus a man
 
 ### Neon free plan limit
 
-The reference deployment runs on Neon's free plan, installed through the Vercel Marketplace. It includes 100 compute-hours a month. When they run out, Neon pauses the database until the next billing period starts. Every page that reads data then fails with `53000 Your account or project has exceeded the quota`, and the scheduled data jobs fail too. No data is lost.
+The reference deployment runs on Neon's free plan, installed through the Vercel Marketplace. Each Neon project gets 100 compute-hours, 5 GB of network transfer (data read out of the database) and 0.5 GB of storage. When a monthly allowance runs out, Neon refuses connections until the next billing period starts. Every page that reads data then fails with `53000 Your account or project has exceeded the quota`, and the scheduled data jobs end with a warning. No data is lost. A database that grows past its storage allowance is blocked the same way until space is freed.
 
-This happened on 2026-12-19. Crawlers were walking every sort, page and filter combination of the school directory, which kept the database awake around the clock. `src/app/robots.ts` now blocks every URL with a query string, and `src/app/sitemap.ts` lists the real pages instead. To check usage, open Vercel → Storage → the Neon database → Usage. If it runs out again, the free choice is to wait for the reset; upgrading the Neon plan brings the database back right away but costs money.
+This happened on 2026-12-19, when the network transfer ran out. Crawlers requested school profiles thousands of times a day, and every request read the database again. Three things now keep it within the plan:
+
+- Public reads go through `src/lib/public-cache.ts`: each server instance keeps them in memory for up to a day, so a repeat request reads nothing. It does not use Vercel's data cache, which is billed per read and write. Admin publish actions and data jobs bump the one-row `public_data_version` table (migration 0042), and every instance drops its copy within 30 seconds.
+- `src/app/robots.ts` blocks every URL with a query string and asks SEO-tool crawlers to stay out entirely, and `src/app/sitemap.ts` lists the real pages.
+- The scheduled jobs keep only page bytes that published or pending data cites, and stop at 90% of the storage allowance (see `docs/ingestion.md#scheduled-refresh`).
+
+To check usage, open Vercel → Storage → the Neon database → Open in Neon; the banner and the Projects page show the allowances and the reset date. If one runs out again, the free choice is to wait for the reset; upgrading the Neon plan brings the database back right away but costs money.
 
 ## 2. Vercel project
 

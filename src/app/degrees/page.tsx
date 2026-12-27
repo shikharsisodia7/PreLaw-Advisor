@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
+import { publicExecute } from "@/lib/public-cache";
 import { PROGRAM_CATEGORIES, type ProgramCategory } from "@/lib/taxonomy/program-types";
 import { listDegreePairings, listProgramTypes } from "@/server/taxonomy";
 import { Band, PageMasthead, SectionIntro, SplitFeature } from "@/components/editorial/layout";
@@ -142,7 +142,7 @@ export default async function DegreesPage() {
   const [types, pairings, formats] = await Promise.all([
     listProgramTypes(),
     listDegreePairings(),
-    getDb().execute<{ total: number; part_time: number; distance: number }>(sql`
+    publicExecute<{ total: number; part_time: number; distance: number }>(sql`
       select count(*)::int as total,
         count(*) filter (where offers_part_time)::int as part_time,
         count(*) filter (where offers_distance_jd)::int as distance

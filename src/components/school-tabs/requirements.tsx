@@ -13,6 +13,7 @@ import { COVERAGE_STATE_LABELS, isCoverageState } from "@/ingest/coverage-states
 import { Badge } from "@/components/ui/badge";
 import type { ReactNode } from "react";
 import { KeyValue, Note, SectionHeading, YearPicker, type TabProps } from "./shared";
+import { publicQuery } from "@/lib/public-cache";
 
 type Requirements = Awaited<ReturnType<typeof loadRequirements>>;
 
@@ -203,17 +204,19 @@ export async function RequirementsTab({ school, sp }: Readonly<TabProps>) {
   // What the school reported to the ABA for this cycle (the 509 report of the prior fall).
   const reportYear = cycle.entryYear - 1;
   const basics = (
-    await getDb()
-      .select()
-      .from(aba509Basics)
-      .where(
-        and(
-          eq(aba509Basics.lawSchoolId, school.id),
-          eq(aba509Basics.reportYear, reportYear),
-          eq(aba509Basics.verificationStatus, "verified"),
-        ),
-      )
-      .limit(1)
+    await publicQuery(
+      getDb()
+        .select()
+        .from(aba509Basics)
+        .where(
+          and(
+            eq(aba509Basics.lawSchoolId, school.id),
+            eq(aba509Basics.reportYear, reportYear),
+            eq(aba509Basics.verificationStatus, "verified"),
+          ),
+        )
+        .limit(1),
+    )
   )[0];
   const basicsSources = await sourcesFor([basics?.snapshotId]);
   const req = r.requirements.find((x) => x.track === "full_time") ?? r.requirements[0] ?? null;
