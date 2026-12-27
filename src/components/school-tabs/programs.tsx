@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { sql } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
+import { publicExecute } from "@/lib/public-cache";
 import {
   PROGRAM_CATEGORIES,
   programType,
@@ -172,7 +172,7 @@ export async function ProgramsTab({ school, sp }: Readonly<TabProps>) {
   const year = pickYear(years, sp.year);
   const [d, state] = await Promise.all([
     loadCurricular(school.id, year ?? 0),
-    getDb().execute<{ state: CoverageState; reason: string; determined_at: string }>(
+    publicExecute<{ state: CoverageState; reason: string; determined_at: string }>(
       sql`select state, reason, determined_at::text from school_coverage_states
           where law_school_id = ${school.id} and dimension = 'programOfferings' limit 1`,
     ),

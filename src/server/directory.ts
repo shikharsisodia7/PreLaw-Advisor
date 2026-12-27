@@ -7,6 +7,7 @@ import { statesInRegion } from "@/lib/geo";
 import type { DirectoryFilters } from "@/lib/search-parse";
 import { normalizeDegreePairing, PROGRAM_TYPE_KEYS } from "@/lib/taxonomy/program-types";
 import { isShareGroup, SHARE_GROUP_LABELS, type ShareGroup } from "@/lib/demographic-groups";
+import { publicCached } from "@/lib/public-cache";
 
 export const PAGE_SIZE = 24;
 
@@ -477,7 +478,7 @@ function orderFor(f: ExploreFilters, sort: SortKey): SQL {
   return sql.raw(`d.${s.col} ${s.dir === "asc" ? "ASC" : "DESC"} NULLS LAST, d.name ASC`);
 }
 
-export async function searchDirectory(f: ExploreFilters, sort: SortKey, page: number) {
+async function searchDirectoryUncached(f: ExploreFilters, sort: SortKey, page: number) {
   const db = getDb();
   const where = sql.join(whereClauses(f), sql` AND `);
   const order = orderFor(f, sort);
@@ -680,7 +681,7 @@ export type UnknownExclusion = {
  * filter but have no value for this one. They are not shown, and the page says so: a school
  * with nothing reported has not failed the filter.
  */
-export async function directoryUnknownExclusions(f: ExploreFilters): Promise<UnknownExclusion[]> {
+async function directoryUnknownExclusionsUncached(f: ExploreFilters): Promise<UnknownExclusion[]> {
   const cycle = currentCycle().label;
   const active = UNKNOWN_SPECS.filter((spec) =>
     spec.keys.some((k) => f[k] !== undefined && f[k] !== false && f[k] !== ""),
@@ -712,7 +713,7 @@ export async function directoryUnknownExclusions(f: ExploreFilters): Promise<Unk
 }
 
 /** How many schools matching the filters are in each state or territory (for the map view). */
-export async function directoryStateCounts(f: ExploreFilters) {
+async function directoryStateCountsUncached(f: ExploreFilters) {
   const where = sql.join(whereClauses(f), sql` AND `);
   const r = await getDb().execute<{ state: string; schools: number }>(sql`
     SELECT d.state, count(*)::int AS schools FROM ${fromFor(f)}
@@ -752,7 +753,7 @@ async function latestReportCoverage(
 }
 
 /** Which 509 report years the faculty, transfer and enrollment-share filters read. */
-export async function studentBodyCoverage() {
+async function studentBodyCoverageUncached() {
   const [faculty, transfers, demographics] = await Promise.all([
     latestReportCoverage("faculty_statistics", "full_time_faculty"),
     latestReportCoverage("transfer_statistics", "transfers_in"),
@@ -762,7 +763,7 @@ export async function studentBodyCoverage() {
 }
 
 /** Facet counts shown next to filters so users see how much verified data each covers. */
-export async function directoryFacets() {
+async function directoryFacetsUncached() {
   const db = getDb();
   const cycle = currentCycle().label;
   const r = await db.execute<{
@@ -848,3 +849,19 @@ export async function directoryFacets() {
     studentBody,
   };
 }
+
+// Public reads, cached for every visitor (see src/lib/public-cache.ts).
+export const searchDirectory = publicCached("directory.searchDirectory", searchDirectoryUncached);
+export const directoryUnknownExclusions = publicCached(
+  "directory.directoryUnknownExclusions",
+  directoryUnknownExclusionsUncached,
+);
+export const directoryStateCounts = publicCached(
+  "directory.directoryStateCounts",
+  directoryStateCountsUncached,
+);
+export const studentBodyCoverage = publicCached(
+  "directory.studentBodyCoverage",
+  studentBodyCoverageUncached,
+);
+export const directoryFacets = publicCached("directory.directoryFacets", directoryFacetsUncached);

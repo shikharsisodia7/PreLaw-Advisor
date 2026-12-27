@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db/client";
 import { htmlToText } from "@/ingest/admissions/extract";
 import { safeExternalUrl } from "@/components/data/source";
 import { AdminHeader } from "@/components/admin/admin-ui";
+import { unpackSnapshotBytes } from "@/ingest/snapshot-bytes";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export default async function SnapshotPage({
   }
   let preview = "Binary content (spreadsheet or PDF) — open the official source to view it.";
   if (raw && /html|text|json/i.test(s.contentType ?? "")) {
-    const text = raw.toString("utf8");
+    const text = unpackSnapshotBytes(raw).toString("utf8");
     preview = /html/i.test(s.contentType ?? "") ? htmlToText(text) : text;
     preview = preview.slice(0, 20000);
   }

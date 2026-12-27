@@ -19,6 +19,7 @@ import {
   type ResourceCategory,
 } from "@/lib/resources/labels";
 import type { LinkStatus } from "@/lib/resources/link-status";
+import { publicCached } from "@/lib/public-cache";
 
 /*
  * Resource Library queries. The catalog is public reference data read with the owner
@@ -77,7 +78,7 @@ export function filterConditions(f: ResourceFilters): SQL[] {
  * first when searching and the category's own resources first on a category page. It is never
  * a ranking of organizations.
  */
-export async function listResources(f: ResourceFilters): Promise<PublicResource[]> {
+async function listResourcesUncached(f: ResourceFilters): Promise<PublicResource[]> {
   const order: SQL[] = [];
   const terms = searchTerms(f.q);
   if (terms.length) {
@@ -93,7 +94,7 @@ export async function listResources(f: ResourceFilters): Promise<PublicResource[
 }
 
 /** Active resources per category (a resource counts in every category it belongs to). */
-export async function categoryCounts(): Promise<Record<ResourceCategory, number>> {
+async function categoryCountsUncached(): Promise<Record<ResourceCategory, number>> {
   const rows = await getDb().execute<{ category: string; n: number }>(sql`
     select c as category, count(*)::int as n
     from library_resources, unnest(categories) as c
@@ -107,7 +108,7 @@ export async function categoryCounts(): Promise<Record<ResourceCategory, number>
   return out;
 }
 
-export async function activeResourceTotal(): Promise<number> {
+async function activeResourceTotalUncached(): Promise<number> {
   const [r] = await getDb()
     .select({ n: sql<number>`count(*)::int` })
     .from(lr)
@@ -120,7 +121,7 @@ export async function activeResourceTotal(): Promise<number> {
  * category, in the order given) so one topic does not crowd out the rest; verified resources
  * before not-machine-verified ones, editorial order after that.
  */
-export async function relatedResources(
+async function relatedResourcesUncached(
   categories: readonly ResourceCategory[],
   opts: {
     limit?: number;
@@ -254,3 +255,15 @@ export async function recentResourceChecks(resourceId: string, limit = 5) {
     .orderBy(desc(libraryResourceChecks.checkedAt))
     .limit(limit);
 }
+
+// Public reads, cached for every visitor (see src/lib/public-cache.ts).
+export const listResources = publicCached("resources.listResources", listResourcesUncached);
+export const categoryCounts = publicCached("resources.categoryCounts", categoryCountsUncached);
+export const activeResourceTotal = publicCached(
+  "resources.activeResourceTotal",
+  activeResourceTotalUncached,
+);
+export const relatedResources = publicCached(
+  "resources.relatedResources",
+  relatedResourcesUncached,
+);

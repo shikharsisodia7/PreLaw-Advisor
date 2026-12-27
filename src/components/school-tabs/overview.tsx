@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { sql } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
+import { publicExecute } from "@/lib/public-cache";
 import { currentCycle } from "@/lib/cycles";
 import { formatDateOnly } from "@/lib/deadlines";
 import { accreditationExplanation, deadlineAbsenceText } from "@/lib/coverage-text";
@@ -261,11 +261,11 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
   const cycle = currentCycle();
   const contacts = await contactSources(school);
   const [dir] = (
-    await getDb().execute<DirRow>(sql`select * from school_directory where id = ${school.id}`)
+    await publicExecute<DirRow>(sql`select * from school_directory where id = ${school.id}`)
   ).rows;
   const identity = await loadIdentity(school);
   const deadlines = (
-    await getDb().execute<{
+    await publicExecute<{
       label: string;
       deadline_date: string;
       kind: string;
@@ -280,7 +280,7 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
   const deadlineState = deadlines.length
     ? undefined
     : (
-        await getDb().execute<{ state: string }>(sql`
+        await publicExecute<{ state: string }>(sql`
           select s.state from school_coverage_states s join admissions_cycles c on c.id = s.cycle_id
           where s.law_school_id = ${school.id} and c.label = ${cycle.label} and s.dimension = 'applicationDeadline'
           limit 1`)
@@ -293,7 +293,7 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
 
   // Every verified year on file, one row per report year.
   const admHist = (
-    await getDb().execute<{
+    await publicExecute<{
       report_year: number;
       lsat_50: number | null;
       applications: number | null;
@@ -304,7 +304,7 @@ export async function OverviewTab({ school, ctx }: Readonly<TabProps>) {
       order by report_year`)
   ).rows;
   const barHist = (
-    await getDb().execute<{ report_year: number; pass_pct: string | null }>(sql`
+    await publicExecute<{ report_year: number; pass_pct: string | null }>(sql`
       select report_year, pass_pct from bar_passage_reports
       where law_school_id = ${school.id} and kind = 'first_time' and verification_status = 'verified'
       order by report_year`)

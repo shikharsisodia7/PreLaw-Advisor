@@ -10,6 +10,7 @@ import type {
   RequiresJd,
   RequiresLicense,
 } from "@/lib/careers/types";
+import { publicCached } from "@/lib/public-cache";
 
 /*
  * Read models for the Legal Career Explorer. Careers are public reference data, so these
@@ -32,7 +33,7 @@ type ListRow = {
 };
 
 /** Every active career, with the area slugs it links to and search aliases from the catalog. */
-export async function listCareers(): Promise<CareerListItem[]> {
+async function listCareersUncached(): Promise<CareerListItem[]> {
   const r = await getDb().execute<ListRow>(sql`
     select c.slug, c.title, c.family, c.pathway, c.short_description, c.education_minimum,
       c.requires_jd, c.requires_license, c.career_settings, c.sort_order,
@@ -60,7 +61,7 @@ export async function listCareers(): Promise<CareerListItem[]> {
 }
 
 /** Areas of law that at least one active career links to, for the area filter. */
-export async function careerAreaOptions(): Promise<{ slug: string; name: string }[]> {
+async function careerAreaOptionsUncached(): Promise<{ slug: string; name: string }[]> {
   const r = await getDb().execute<{ slug: string; name: string }>(sql`
     select distinct a.slug, a.name
     from legal_career_practice_areas l
@@ -204,7 +205,7 @@ export type CareerDetail = {
 
 const SCHOOL_LIMIT = 40;
 
-export async function getCareer(slug: string): Promise<CareerDetail | null> {
+async function getCareerUncached(slug: string): Promise<CareerDetail | null> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 80) return null;
   const [career] = await careerRows([slug]);
   if (!career) return null;
@@ -258,7 +259,7 @@ export async function getCareer(slug: string): Promise<CareerDetail | null> {
 export type CompareCareer = { career: CareerRow; labor: LaborRow | null; areas: CareerAreaRow[] };
 
 /** Careers for side-by-side comparison, in the order requested. Unknown slugs are skipped. */
-export async function getCareersForCompare(slugs: string[]): Promise<CompareCareer[]> {
+async function getCareersForCompareUncached(slugs: string[]): Promise<CompareCareer[]> {
   const rows = await careerRows(slugs);
   const ids = rows.map((r) => r.id);
   const [labor, areas] = await Promise.all([laborFor(ids), areasFor(ids)]);
@@ -273,7 +274,7 @@ export async function getCareersForCompare(slugs: string[]): Promise<CompareCare
 }
 
 /** Counts for page leads. */
-export async function careerCounts() {
+async function careerCountsUncached() {
   const r = await getDb().execute<{ total: number; non_jd: number; no_license: number }>(sql`
     select count(*)::int as total,
       count(*) filter (where requires_jd = 'not_required')::int as non_jd,
@@ -281,3 +282,16 @@ export async function careerCounts() {
     from legal_careers where status = 'active'`);
   return r.rows[0] ?? { total: 0, non_jd: 0, no_license: 0 };
 }
+
+// Public reads, cached for every visitor (see src/lib/public-cache.ts).
+export const listCareers = publicCached("careers.listCareers", listCareersUncached);
+export const careerAreaOptions = publicCached(
+  "careers.careerAreaOptions",
+  careerAreaOptionsUncached,
+);
+export const getCareer = publicCached("careers.getCareer", getCareerUncached);
+export const getCareersForCompare = publicCached(
+  "careers.getCareersForCompare",
+  getCareersForCompareUncached,
+);
+export const careerCounts = publicCached("careers.careerCounts", careerCountsUncached);

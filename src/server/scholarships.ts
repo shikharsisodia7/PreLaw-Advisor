@@ -14,6 +14,7 @@ import { withUserScope } from "@/lib/db/user-scope";
 import { DEFAULT_TIME_ZONE, addDays } from "@/lib/deadlines";
 import { RECORDED_CLAIM_DAYS, type ScholarshipStatus } from "@/lib/scholarships/status";
 import { stagesFor, type ScholarshipFilters } from "@/lib/scholarships/filters";
+import { publicCached } from "@/lib/public-cache";
 
 /*
  * Scholarship Finder loaders.
@@ -175,7 +176,7 @@ export function scholarshipOrder(f: ScholarshipFilters, today: string): SQL[] {
 
 export type ScholarshipListRow = PublicScholarship & { status: ScholarshipStatus };
 
-export async function listPublicScholarships(
+async function listPublicScholarshipsUncached(
   f: ScholarshipFilters,
   today: string,
   pageSize = 25,
@@ -199,7 +200,7 @@ export async function listPublicScholarships(
 }
 
 /** Totals for the directory header and empty states. */
-export async function scholarshipFacets(today: string) {
+async function scholarshipFacetsUncached(today: string) {
   const rows = await getDb()
     .select({ status: scholarshipStatusSql(today), n: sql<number>`count(*)::int` })
     .from(s)
@@ -213,7 +214,7 @@ export async function scholarshipFacets(today: string) {
 }
 
 /** Areas of law that at least one verified scholarship is linked to. */
-export async function scholarshipAreas() {
+async function scholarshipAreasUncached() {
   return await getDb()
     .selectDistinct({ id: practiceAreas.id, slug: practiceAreas.slug, name: practiceAreas.name })
     .from(externalScholarshipPracticeAreas)
@@ -224,7 +225,7 @@ export async function scholarshipAreas() {
 }
 
 /** States that at least one verified scholarship is limited to. */
-export async function scholarshipStates(): Promise<string[]> {
+async function scholarshipStatesUncached(): Promise<string[]> {
   const rows = await getDb()
     .select({ st: sql<string>`unnest(${s.geographyStates})` })
     .from(s)
@@ -233,7 +234,7 @@ export async function scholarshipStates(): Promise<string[]> {
 }
 
 /** One verified scholarship by slug (null when unknown or not verified). */
-export async function getPublicScholarship(slug: string, today: string) {
+async function getPublicScholarshipUncached(slug: string, today: string) {
   if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
   const db = getDb();
   const [row] = await db
@@ -498,3 +499,25 @@ export async function getScholarshipAdminDetail(id: string, today: string) {
   ]);
   return { ...row.s, status: row.status, areas, checks, revisions };
 }
+
+// Public reads, cached for every visitor (see src/lib/public-cache.ts).
+export const listPublicScholarships = publicCached(
+  "scholarships.listPublicScholarships",
+  listPublicScholarshipsUncached,
+);
+export const scholarshipFacets = publicCached(
+  "scholarships.scholarshipFacets",
+  scholarshipFacetsUncached,
+);
+export const scholarshipAreas = publicCached(
+  "scholarships.scholarshipAreas",
+  scholarshipAreasUncached,
+);
+export const scholarshipStates = publicCached(
+  "scholarships.scholarshipStates",
+  scholarshipStatesUncached,
+);
+export const getPublicScholarship = publicCached(
+  "scholarships.getPublicScholarship",
+  getPublicScholarshipUncached,
+);

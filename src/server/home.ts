@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { currentCycle } from "@/lib/cycles";
+import { publicCached } from "@/lib/public-cache";
 
 export type StateCount = { state: string; schools: number };
 export type UpcomingDeadline = {
@@ -14,7 +15,7 @@ export type UpcomingDeadline = {
 };
 
 /** Number of active ABA-listed schools in each state or territory. */
-export async function schoolsByState(): Promise<StateCount[]> {
+async function schoolsByStateUncached(): Promise<StateCount[]> {
   const r = await getDb().execute<{ state: string; schools: number }>(sql`
     select state, count(*)::int as schools from law_schools
     where directory_status = 'active' and state is not null group by state`);
@@ -22,7 +23,7 @@ export async function schoolsByState(): Promise<StateCount[]> {
 }
 
 /** Every school's latest published median LSAT, for the distribution chart. */
-export async function medianLsats(): Promise<{ values: number[]; year: number | null }> {
+async function medianLsatsUncached(): Promise<{ values: number[]; year: number | null }> {
   const r = await getDb().execute<{ lsat_50: number; stats_year: number | null }>(sql`
     select lsat_50, stats_year from school_directory
     where directory_status = 'active' and lsat_50 is not null`);
@@ -37,7 +38,7 @@ export async function medianLsats(): Promise<{ values: number[]; year: number | 
  * The next verified application deadlines across all schools for the current cycle. Dates that
  * mark when an application opens are not deadlines and are left out.
  */
-export async function upcomingDeadlines(limit = 10): Promise<UpcomingDeadline[]> {
+async function upcomingDeadlinesUncached(limit = 10): Promise<UpcomingDeadline[]> {
   const cycle = currentCycle();
   const r = await getDb().execute<{
     slug: string;
@@ -87,7 +88,7 @@ export type HomeFacts = {
  * Live counts for the home page, each from published, verified records only. Nothing here is
  * typed in by hand; a count that cannot be read is left out of the page rather than guessed.
  */
-export async function homeFacts(): Promise<HomeFacts> {
+async function homeFactsUncached(): Promise<HomeFacts> {
   const r = await getDb().execute<HomeFacts>(sql`
     select
       (select count(*)::int from law_schools where directory_status = 'active') as schools,
@@ -111,3 +112,9 @@ export async function homeFacts(): Promise<HomeFacts> {
         where verification_status = 'verified') as scholarships`);
   return r.rows[0]!;
 }
+
+// Public reads, cached for every visitor (see src/lib/public-cache.ts).
+export const schoolsByState = publicCached("home.schoolsByState", schoolsByStateUncached);
+export const medianLsats = publicCached("home.medianLsats", medianLsatsUncached);
+export const upcomingDeadlines = publicCached("home.upcomingDeadlines", upcomingDeadlinesUncached);
+export const homeFacts = publicCached("home.homeFacts", homeFactsUncached);

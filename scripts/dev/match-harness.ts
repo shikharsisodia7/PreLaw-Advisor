@@ -1,5 +1,6 @@
 /** Offline evaluation of Council-list ↔ disclosure matching using archived snapshots. */
 import { loadEnv } from "../lib/load-env";
+import { unpackSnapshotBytes } from "@/ingest/snapshot-bytes";
 loadEnv();
 const { getDb, getPool } = await import("@/lib/db/client");
 const { sourceSnapshots, lawSchools } = await import("@/db/schema");
@@ -9,12 +10,14 @@ const { parseIdentity, pdfText } = await import("@/ingest/aba/parseIdentity");
 const db = getDb();
 const snap = async (t: string) =>
   L.htmlToLines(
-    (
-      await db
-        .select()
-        .from(sourceSnapshots)
-        .where(like(sourceSnapshots.title, `%${t}%`))
-    )[0]!.rawContent!.toString("utf8"),
+    unpackSnapshotBytes(
+      (
+        await db
+          .select()
+          .from(sourceSnapshots)
+          .where(like(sourceSnapshots.title, `%${t}%`))
+      )[0]!.rawContent!,
+    ).toString("utf8"),
   );
 const entries = L.parseAlphabeticalList(await snap("— alphabetical"));
 const schools = await db.select().from(lawSchools).where(isNotNull(lawSchools.abaSchoolCode));
@@ -25,7 +28,7 @@ const pdfs = await db
 const idByName = new Map<string, Awaited<ReturnType<typeof parseIdentity>>>();
 for (const p of pdfs) {
   if (!p.rawContent) continue;
-  const idn = parseIdentity(await pdfText(p.rawContent));
+  const idn = parseIdentity(await pdfText(unpackSnapshotBytes(p.rawContent)));
   if (idn) idByName.set(idn.officialName, idn);
 }
 const cands = schools.map((s) => ({

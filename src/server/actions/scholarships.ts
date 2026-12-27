@@ -16,6 +16,7 @@ import { getSessionUser } from "@/lib/session";
 import { assertReviewer } from "@/lib/opportunities/auth";
 import { adminCheckSchema, savedScholarshipUpdateSchema } from "@/lib/scholarships/schemas";
 import { type ActionResult, fail, ok } from "./result";
+import { refreshPublicData } from "@/lib/public-cache";
 
 /*
  * Scholarship Finder actions. Every action resolves the session itself and validates input.
@@ -206,6 +207,7 @@ async function reviewerAction(
   revalidatePath(`/admin/scholarships/${row.id}`);
   revalidatePath("/scholarships");
   revalidatePath(`/scholarships/${row.slug}`);
+  await refreshPublicData();
   return ok();
 }
 

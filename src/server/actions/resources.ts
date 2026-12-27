@@ -8,6 +8,7 @@ import { getDb } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
 import { assertAdmin, getSessionUser } from "@/lib/session";
 import { type ActionResult, fail, ok } from "./result";
+import { refreshPublicData } from "@/lib/public-cache";
 
 /*
  * Resource Library actions. Bookmarks are written only through withUserScope (RLS). Retiring is
@@ -149,6 +150,7 @@ export async function retireResource(input: { id: string; reason: string }): Pro
     });
   revalidateLibrary();
   revalidatePath("/admin/resources");
+  await refreshPublicData();
   return ok();
 }
 
@@ -184,5 +186,6 @@ export async function reinstateResource(id: string): Promise<ActionResult> {
     });
   revalidateLibrary();
   revalidatePath("/admin/resources");
+  await refreshPublicData();
   return ok();
 }

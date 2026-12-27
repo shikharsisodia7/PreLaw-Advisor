@@ -37,6 +37,8 @@ jobs:
     timeout-minutes: 180
     env:
       DATABASE_URL: ${{ secrets.PRELAW_DATABASE_URL }}
+      # Keep only page bytes that published or pending data cites (scripts/data/cli.ts).
+      SNAPSHOT_RETENTION: cited
       CRAWL_CACHE_DIR: .data/crawl-cache
     steps:
       - name: Check configuration

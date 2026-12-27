@@ -231,6 +231,17 @@ A migration that adds a public table must also
 `GRANT SELECT, INSERT, UPDATE, DELETE ON <table> TO prelaw_ingest`; `tests/integration/ingest-role.test.ts`
 fails until it does.
 
+**Storage.** The hosted database has a 0.5 GB allowance, and Neon blocks a database that grows past
+it. Both workflows set `SNAPSHOT_RETENTION=cited`. After each job, `trimSnapshotArchive`
+(`src/ingest/store.ts`) applies the same rule as `scripts/db/sync-public-data.sh` to the snapshots
+the job wrote: a page keeps its bytes only while a published or pending row cites it, binary files
+keep none, and URL, hash, size and retrieval time stay on every snapshot so the evidence can be
+fetched again. Text pages are stored gzip-compressed (`src/ingest/snapshot-bytes.ts`; read them
+through `unpackSnapshotBytes`). Before any job runs, `scripts/db/check-reachable.ts` stops the
+workflow with a warning once the database reaches 90% of `DB_STORAGE_LIMIT_MB` (512 by default). To
+apply the rule to snapshots written before it existed, run `npm run data:trim-snapshots` against
+that database.
+
 ## Admin-requested jobs (`npm run data:queue`)
 
 Admins queue jobs from **Admin > Data jobs** or a school's data-health page

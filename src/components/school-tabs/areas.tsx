@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { sql } from "drizzle-orm";
 import type { CoverageState } from "@/db/schema";
-import { getDb } from "@/lib/db/client";
+import { publicExecute } from "@/lib/public-cache";
 import { COVERAGE_STATE_LABELS } from "@/ingest/coverage-states";
 import { areasForSchool } from "@/server/taxonomy";
 import { DataFreshness } from "@/components/editorial/data";
@@ -15,7 +15,7 @@ import { Note, SectionHeading, type TabProps } from "./shared";
 export async function AreasTab({ school }: Readonly<TabProps>) {
   const [evidence, state] = await Promise.all([
     areasForSchool(school.id),
-    getDb().execute<{ state: CoverageState; reason: string }>(
+    publicExecute<{ state: CoverageState; reason: string }>(
       sql`select state, reason from school_coverage_states
           where law_school_id = ${school.id} and dimension = 'practiceAreaMapping' limit 1`,
     ),

@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { sql } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
+import { publicExecute } from "@/lib/public-cache";
 import { stateName } from "@/lib/geo";
 import { getSessionUser } from "@/lib/session";
 import {
@@ -192,7 +192,7 @@ export default async function SchoolPage({
     : "overview";
   const [user, keyRows, sources] = await Promise.all([
     getSessionUser(),
-    getDb().execute<Key>(sql`
+    publicExecute<Key>(sql`
       select stats_year, lsat_25, lsat_50, lsat_75, gpa_25, gpa_50, gpa_75, first_year_enrollment, ft_resident_tuition,
         ft_resident_per_credit, tuition_year, first_time_pass_pct, bar_class, bar_req_ft_lt_pct,
         employment_class

@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { ArrowRight, Search } from "lucide-react";
-import { getDb } from "@/lib/db/client";
+import { publicExecute } from "@/lib/public-cache";
 import { currentCycle } from "@/lib/cycles";
 import { formatDateOnly } from "@/lib/deadlines";
 import { getSessionUser } from "@/lib/session";
@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 
 /** Report years of the latest verified ABA data, for the data section. */
 async function dataYears() {
-  const r = await getDb().execute<{
+  const r = await publicExecute<{
     y509: number | null;
     yemp: number | null;
     ybar: number | null;

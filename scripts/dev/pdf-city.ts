@@ -1,4 +1,5 @@
 import { loadEnv } from "../lib/load-env";
+import { unpackSnapshotBytes } from "@/ingest/snapshot-bytes";
 loadEnv();
 const { getDb, getPool } = await import("@/lib/db/client");
 const { sourceSnapshots } = await import("@/db/schema");
@@ -10,7 +11,7 @@ const rows = await getDb()
   .from(sourceSnapshots)
   .where(or(...names.map((n) => like(sourceSnapshots.title, `%${n}%2025 Standard 509%`))));
 for (const r of rows) {
-  const t = await pdfText(r.rawContent!);
+  const t = await pdfText(unpackSnapshotBytes(r.rawContent!));
   console.log("-----", r.title, "\n", JSON.stringify(t.slice(0, 330)));
 }
 await getPool().end();

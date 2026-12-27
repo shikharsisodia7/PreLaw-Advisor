@@ -4,6 +4,7 @@ import { lawSchools } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
 import { LEGAL_CAREERS } from "@/lib/careers/catalog";
 import { siteUrl } from "@/lib/site-url";
+import { publicQuery } from "@/lib/public-cache";
 
 // Built per request: crawlers fetch it rarely, and a build-time copy would go stale as schools
 // change status.
@@ -47,11 +48,13 @@ export function sitemapEntries(base: string, schoolSlugs: string[]): MetadataRou
 
 async function activeSchoolSlugs(): Promise<string[]> {
   try {
-    const rows = await getDb()
-      .select({ slug: lawSchools.slug })
-      .from(lawSchools)
-      .where(eq(lawSchools.directoryStatus, "active"))
-      .orderBy(asc(lawSchools.slug));
+    const rows = await publicQuery(
+      getDb()
+        .select({ slug: lawSchools.slug })
+        .from(lawSchools)
+        .where(eq(lawSchools.directoryStatus, "active"))
+        .orderBy(asc(lawSchools.slug)),
+    );
     return rows.map((r) => r.slug);
   } catch (err) {
     // The pages without a lookup are still worth listing while the database is unavailable.

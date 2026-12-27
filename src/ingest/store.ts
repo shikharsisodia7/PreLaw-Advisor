@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import type { FetchFailure, FetchSuccess } from "./http";
 import { sha256Hex } from "./normalize";
+import { packSnapshotBytes } from "./snapshot-bytes";
 import { mayReplaceWithoutReview } from "@/lib/data-registry";
 import { allPassed, failures, type CheckResult } from "./validate";
 import { ordinal } from "@/lib/compare";
@@ -399,11 +400,67 @@ export async function saveSnapshot(
       effectiveYear: args.effectiveYear ?? null,
       effectiveCycle: args.effectiveCycle ?? null,
       parserVersion: args.parserVersion ?? null,
-      rawContent: archive ? args.fetched.body : null,
+      rawContent: archive ? packSnapshotBytes(args.fetched.body, args.fetched.contentType) : null,
       rawReference: prior[0] ? `snapshot:${prior[0].id}` : null,
     })
     .returning({ id: sourceSnapshots.id });
   return row!.id;
+}
+
+/**
+ * Hosted-database retention for raw snapshot bytes. This is the rule
+ * `scripts/db/sync-public-data.sh` applies when it copies data to production, applied to rows a
+ * scheduled job wrote there directly:
+ *
+ * - binary files (PDF, XLSX) are not kept;
+ * - a crawled page keeps its bytes only while a row that is published or awaiting review cites
+ *   it (or cites a snapshot that points at it).
+ *
+ * URL, hash, size and retrieval time always stay, so the evidence can be fetched again. Only
+ * snapshots created at or after `since` are touched, and the scheduled workflows never run two
+ * jobs at once, so nothing another run is still about to cite is trimmed. A repeat retrieval
+ * stores no bytes of its own and points at the first copy, so citations are read from every
+ * snapshot in the window, not only the ones that hold bytes.
+ */
+export async function trimSnapshotArchive(db: Database, since: Date): Promise<number> {
+  const tables = await db.execute<{ table_name: string }>(sql`
+    select c.table_name from information_schema.columns c
+    join pg_tables t on t.schemaname = c.table_schema and t.tablename = c.table_name
+    where c.table_schema = 'public' and c.column_name = 'snapshot_id'
+      and c.table_name not in ('source_snapshots', 'ingestion_errors', 'school_coverage_states')
+    order by c.table_name`);
+  const citing = tables.rows.map(({ table_name }) =>
+    table_name === "candidate_changes"
+      ? sql`select snapshot_id as id from candidate_changes
+              where status in ('pending', 'approved') and snapshot_id in (select id from run_window)`
+      : sql`select snapshot_id as id from ${sql.identifier(table_name)}
+              where snapshot_id in (select id from run_window)`,
+  );
+  const cited = citing.length
+    ? sql.join(citing, sql` union `)
+    : sql`select null::uuid as id where false`;
+  const res = await db.execute<{ id: string }>(sql`
+    with run_window as (
+      select id from source_snapshots where created_at >= ${since}
+    ),
+    recent as (
+      select id from source_snapshots where created_at >= ${since} and raw_content is not null
+    ),
+    cited as (${cited}),
+    keep as (
+      select id from cited
+      union
+      select substr(r.raw_reference, 10)::uuid from source_snapshots r
+      join cited c on c.id = r.id
+      where r.raw_reference ~ '^snapshot:[0-9a-f-]{36}$'
+    )
+    update source_snapshots s set raw_content = null
+    from recent
+    where s.id = recent.id
+      and (s.content_type is null or s.content_type !~* 'html|text|json'
+           or s.id not in (select id from keep where id is not null))
+    returning s.id`);
+  return res.rows.length;
 }
 
 // ── Change-detecting upsert ─────────────────────────────────────────────────

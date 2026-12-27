@@ -41,6 +41,7 @@ import { currentCycle } from "@/lib/cycles";
 import { getDb } from "@/lib/db/client";
 import { withUserScope } from "@/lib/db/user-scope";
 import { highestOfficialLsat } from "@/lib/lsat/official";
+import { publicCached } from "@/lib/public-cache";
 
 export const SCHOOL_TABS = [
   { key: "overview", label: "Overview" },
@@ -56,15 +57,20 @@ export const SCHOOL_TABS = [
 ] as const;
 export type SchoolTab = (typeof SCHOOL_TABS)[number]["key"];
 
-/** One lookup per request: the profile's metadata and page both ask for the same school. */
-export const getSchoolBySlug = cache(async (slug: string) => {
-  const rows = await getDb().select().from(lawSchools).where(eq(lawSchools.slug, slug)).limit(1);
-  return rows[0] ?? null;
-});
+/**
+ * One lookup per request: the profile's metadata and page both ask for the same school.
+ * Across requests the row comes from the public data cache.
+ */
+export const getSchoolBySlug = cache(
+  publicCached("school.bySlug", async (slug: string) => {
+    const rows = await getDb().select().from(lawSchools).where(eq(lawSchools.slug, slug)).limit(1);
+    return rows[0] ?? null;
+  }),
+);
 export type School = NonNullable<Awaited<ReturnType<typeof getSchoolBySlug>>>;
 
 /** Resolve snapshot ids to citation data (organization, title, URL, dates). */
-export async function sourcesFor(
+async function sourcesForUncached(
   ids: (string | null | undefined)[],
 ): Promise<Map<string, SourceRef>> {
   const unique = [...new Set(ids.filter((x): x is string => !!x))];
@@ -107,7 +113,7 @@ export function withVerification<
 }
 
 /** Years for which verified 509 admissions statistics exist, newest first. */
-export async function stat509Years(schoolId: string): Promise<number[]> {
+async function stat509YearsUncached(schoolId: string): Promise<number[]> {
   const rows = await getDb()
     .selectDistinct({ y: admissionsStatistics.reportYear })
     .from(admissionsStatistics)
@@ -127,7 +133,7 @@ export function pickYear(available: number[], requested: string | undefined): nu
   return available[0] ?? null;
 }
 
-export async function loadAdmissions(schoolId: string, year: number) {
+async function loadAdmissionsUncached(schoolId: string, year: number) {
   const db = getDb();
   const [stats, basics, enrollment, attrition, transfers, demographics] = await Promise.all([
     db
@@ -218,7 +224,7 @@ export async function loadAdmissions(schoolId: string, year: number) {
   };
 }
 
-export async function loadCosts(schoolId: string, year: number) {
+async function loadCostsUncached(schoolId: string, year: number) {
   const db = getDb();
   const academicYear = `${year}-${year + 1}`;
   const [tuition, coa, grants, conditional] = await Promise.all([
@@ -270,7 +276,7 @@ export async function loadCosts(schoolId: string, year: number) {
   return { academicYear, tuition, coa, grants, conditional, sources };
 }
 
-export async function employmentYears(schoolId: string): Promise<number[]> {
+async function employmentYearsUncached(schoolId: string): Promise<number[]> {
   const rows = await getDb()
     .select({ y: employmentReports.reportYear })
     .from(employmentReports)
@@ -284,7 +290,7 @@ export async function employmentYears(schoolId: string): Promise<number[]> {
   return rows.map((r) => r.y);
 }
 
-export async function loadEmployment(schoolId: string, year: number) {
+async function loadEmploymentUncached(schoolId: string, year: number) {
   const db = getDb();
   const report = (
     await db
@@ -309,7 +315,7 @@ export async function loadEmployment(schoolId: string, year: number) {
   return { report, outcomes, sources };
 }
 
-export async function barYears(schoolId: string): Promise<number[]> {
+async function barYearsUncached(schoolId: string): Promise<number[]> {
   const rows = await getDb()
     .selectDistinct({ y: barPassageReports.reportYear })
     .from(barPassageReports)
@@ -323,7 +329,7 @@ export async function barYears(schoolId: string): Promise<number[]> {
   return rows.map((r) => r.y);
 }
 
-export async function loadBar(schoolId: string, year: number) {
+async function loadBarUncached(schoolId: string, year: number) {
   const db = getDb();
   const reports = await db
     .select()
@@ -364,7 +370,7 @@ export async function loadBar(schoolId: string, year: number) {
   return { first, ultimate, jurisdictions, history, sources };
 }
 
-export async function loadCurricular(schoolId: string, year: number) {
+async function loadCurricularUncached(schoolId: string, year: number) {
   const db = getDb();
   const [cur, fac] = await Promise.all([
     db
@@ -403,7 +409,7 @@ export async function loadCurricular(schoolId: string, year: number) {
   return { curricular: cur[0] ?? null, faculty: fac[0] ?? null, programs: progs, sources };
 }
 
-export async function cyclesForSchool(schoolId: string) {
+async function cyclesForSchoolUncached(schoolId: string) {
   const db = getDb();
   const rows = await db
     .selectDistinct({
@@ -430,7 +436,7 @@ export async function cyclesForSchool(schoolId: string) {
   return rows;
 }
 
-export async function loadRequirements(schoolId: string, cycleLabel: string) {
+async function loadRequirementsUncached(schoolId: string, cycleLabel: string) {
   const db = getDb();
   const cycle = (
     await db.select().from(admissionsCycles).where(eq(admissionsCycles.label, cycleLabel)).limit(1)
@@ -529,7 +535,7 @@ export async function loadRequirements(schoolId: string, cycleLabel: string) {
   };
 }
 
-export async function loadIdentity(school: School) {
+async function loadIdentityUncached(school: School) {
   const db = getDb();
   const [aliases, accreditation] = await Promise.all([
     db.select().from(lawSchoolAliases).where(eq(lawSchoolAliases.lawSchoolId, school.id)),
@@ -548,7 +554,7 @@ export async function loadIdentity(school: School) {
 }
 
 /** All snapshots behind any data for this school (Sources tab). */
-export async function allSourcesForSchool(schoolId: string) {
+async function allSourcesForSchoolUncached(schoolId: string) {
   const res = await getDb().execute<{
     id: string;
     title: string;
@@ -689,7 +695,7 @@ function tuitionFact(fact: FactKey, residency: string, basis: string, ids: SQL) 
  * Where each figure for these schools comes from: per school, the source snapshot of the row
  * behind each fact, with its verification status. Facts without a stored source are absent.
  */
-export async function factSourcesFor(
+async function factSourcesForUncached(
   schoolIds: string[],
   cycleLabel: string = currentCycle().label,
 ): Promise<Map<string, Map<FactKey, SourceRef>>> {
@@ -810,7 +816,7 @@ export async function factSourcesFor(
  * verified row behind the admissions, tuition, employment and bar-passage figures (the same rows
  * the `school_directory` view reads).
  */
-export async function keyFactSources(schoolId: string): Promise<Map<KeyFact, SourceRef>> {
+async function keyFactSourcesUncached(schoolId: string): Promise<Map<KeyFact, SourceRef>> {
   const all = (await factSourcesFor([schoolId])).get(schoolId) ?? new Map<FactKey, SourceRef>();
   const out = new Map<KeyFact, SourceRef>();
   for (const k of ["admissions", "tuition", "employment", "bar"] as const) {
@@ -828,7 +834,7 @@ export type ContactField = "admissionsEmail" | "financialAidUrl";
  * the field to its current value, and when it was approved. A value with no such revision gets no
  * citation (and is not shown as verified).
  */
-export async function contactSources(
+async function contactSourcesUncached(
   school: Pick<School, "id" | "admissionsEmail" | "financialAidUrl">,
 ): Promise<Map<ContactField, SourceRef>> {
   const r = await getDb().execute<{
@@ -851,3 +857,24 @@ export async function contactSources(
   }
   return out;
 }
+
+// Public reads, cached for every visitor (see src/lib/public-cache.ts).
+export const sourcesFor = publicCached("school.sourcesFor", sourcesForUncached);
+export const stat509Years = publicCached("school.stat509Years", stat509YearsUncached);
+export const loadAdmissions = publicCached("school.loadAdmissions", loadAdmissionsUncached);
+export const loadCosts = publicCached("school.loadCosts", loadCostsUncached);
+export const employmentYears = publicCached("school.employmentYears", employmentYearsUncached);
+export const loadEmployment = publicCached("school.loadEmployment", loadEmploymentUncached);
+export const barYears = publicCached("school.barYears", barYearsUncached);
+export const loadBar = publicCached("school.loadBar", loadBarUncached);
+export const loadCurricular = publicCached("school.loadCurricular", loadCurricularUncached);
+export const cyclesForSchool = publicCached("school.cyclesForSchool", cyclesForSchoolUncached);
+export const loadRequirements = publicCached("school.loadRequirements", loadRequirementsUncached);
+export const loadIdentity = publicCached("school.loadIdentity", loadIdentityUncached);
+export const allSourcesForSchool = publicCached(
+  "school.allSourcesForSchool",
+  allSourcesForSchoolUncached,
+);
+export const factSourcesFor = publicCached("school.factSourcesFor", factSourcesForUncached);
+export const keyFactSources = publicCached("school.keyFactSources", keyFactSourcesUncached);
+export const contactSources = publicCached("school.contactSources", contactSourcesUncached);

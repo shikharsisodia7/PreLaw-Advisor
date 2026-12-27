@@ -3,6 +3,7 @@
  * of it.   npx tsx scripts/dev/identity-head.ts <slug-fragment> [...]
  */
 import { loadEnv } from "../lib/load-env";
+import { unpackSnapshotBytes } from "@/ingest/snapshot-bytes";
 
 loadEnv();
 const { getDb, getPool } = await import("@/lib/db/client");
@@ -30,7 +31,7 @@ for (const frag of process.argv.slice(2)) {
       console.log(`----- ${s.slug}: snapshot has no archived bytes`);
       continue;
     }
-    const text = await pdfText(snap.rawContent);
+    const text = await pdfText(unpackSnapshotBytes(snap.rawContent));
     console.log(`----- ${s.slug}\n${JSON.stringify(text.slice(0, 500))}`);
     console.log(parseIdentity(text));
   }

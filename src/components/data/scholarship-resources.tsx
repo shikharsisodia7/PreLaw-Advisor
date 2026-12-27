@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { ExternalLink } from "lucide-react";
 import { externalScholarships } from "@/db/schema";
 import { getDb } from "@/lib/db/client";
+import { publicQuery } from "@/lib/public-cache";
 
 /**
  * Where to look for money beyond a school's own grants. Links only: no provider's database is
@@ -53,10 +54,12 @@ export function AidResourceList() {
 export async function ScholarshipResources({
   headingLevel = 2,
 }: Readonly<{ headingLevel?: 2 | 3 }>) {
-  const [row] = await getDb()
-    .select({ n: sql<number>`count(*)::int` })
-    .from(externalScholarships)
-    .where(eq(externalScholarships.verificationStatus, "verified"));
+  const [row] = await publicQuery(
+    getDb()
+      .select({ n: sql<number>`count(*)::int` })
+      .from(externalScholarships)
+      .where(eq(externalScholarships.verificationStatus, "verified")),
+  );
   const verified = row?.n ?? 0;
   const H = headingLevel === 2 ? "h2" : "h3";
   return (

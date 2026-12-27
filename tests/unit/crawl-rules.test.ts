@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import robots, { PRIVATE_PATHS } from "@/app/robots";
+import robots, { PRIVATE_PATHS, SEO_TOOL_CRAWLERS } from "@/app/robots";
 import { sitemapEntries, STATIC_PATHS } from "@/app/sitemap";
 
 function rule() {
@@ -28,6 +28,13 @@ describe("robots.txt", () => {
   it("does not hide public pages that share a prefix with a private one", () => {
     const blocked = asList(rule().disallow).filter((p) => !p.includes("*") && !p.endsWith("$"));
     expect(blocked.some((p) => "/costs-and-outcomes".startsWith(p))).toBe(false);
+  });
+
+  it("asks SEO-tool crawlers to stay out entirely, and leaves search engines alone", () => {
+    const rules = [robots().rules].flat();
+    const seo = rules.find((r) => asList(r.userAgent).includes("SemrushBot"));
+    expect(asList(seo?.disallow)).toEqual(["/"]);
+    expect(SEO_TOOL_CRAWLERS.some((ua) => /google|bing|applebot|duckduck/i.test(ua))).toBe(false);
   });
 
   it("points crawlers at the sitemap", () => {

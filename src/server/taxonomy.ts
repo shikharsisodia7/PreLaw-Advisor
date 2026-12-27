@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { NON_DEGREE_SERIES, normalizeMajor, rankMajorMatches } from "@/lib/taxonomy/cip";
 import { normalizeAreaName } from "@/lib/taxonomy/practice-areas";
+import { publicCached } from "@/lib/public-cache";
 
 /*
  * Read models for the taxonomies. Every school ↔ area relationship returned here comes from
@@ -21,7 +22,7 @@ export type AreaSummary = {
   school_count: number;
 };
 
-export async function listAreas(): Promise<AreaSummary[]> {
+async function listAreasUncached(): Promise<AreaSummary[]> {
   const r = await getDb().execute<AreaSummary>(sql`
     select a.id, a.slug, a.name, a.short_description, a.parent_id, p.slug as parent_slug, a.featured,
       (select count(distinct e.law_school_id)::int
@@ -42,7 +43,7 @@ export function groupAreas(areas: AreaSummary[]): AreaGroup[] {
   return top.map((a) => ({ ...a, children: areas.filter((c) => c.parent_id === a.id) }));
 }
 
-export async function featuredAreas(limit = 12): Promise<AreaSummary[]> {
+async function featuredAreasUncached(limit = 12): Promise<AreaSummary[]> {
   const all = await listAreas();
   return all
     .filter((a) => a.featured > 0)
@@ -77,7 +78,7 @@ export type AreaEvidence = {
   verified_at: string | null;
 };
 
-export async function getArea(slug: string) {
+async function getAreaUncached(slug: string) {
   const db = getDb();
   const area = (
     await db.execute<AreaDetail>(sql`
@@ -128,7 +129,7 @@ export async function getArea(slug: string) {
 }
 
 /** Verified evidence for one school, for its Areas of Law section. */
-export async function areasForSchool(lawSchoolId: string): Promise<AreaEvidence[]> {
+async function areasForSchoolUncached(lawSchoolId: string): Promise<AreaEvidence[]> {
   const r = await getDb().execute<AreaEvidence>(sql`
     select e.link_id, s.slug as school_slug, s.name as school_name, s.city, s.state,
       a.slug as area_slug, a.name as area_name, e.relationship_type, e.evidence_title,
@@ -146,7 +147,7 @@ export async function areasForSchool(lawSchoolId: string): Promise<AreaEvidence[
  * a program type, only evidence of that type is returned, matching the directory filter: a
  * search for intellectual property clinics shows the clinic, not an IP certificate.
  */
-export async function evidenceForSchools(
+async function evidenceForSchoolsUncached(
   schoolIds: string[],
   areaSlug: string,
   programKind?: string,
@@ -174,7 +175,7 @@ export async function evidenceForSchools(
 }
 
 /** Resolve free text ("privacy law", "IP") to an area slug through names and aliases. */
-export async function resolveAreaSlug(
+async function resolveAreaSlugUncached(
   text: string,
 ): Promise<{ slug: string; name: string } | null> {
   const key = normalizeAreaName(text);
@@ -200,7 +201,7 @@ export type ProgramTypeRow = {
   school_count: number;
 };
 
-export async function listProgramTypes(): Promise<ProgramTypeRow[]> {
+async function listProgramTypesUncached(): Promise<ProgramTypeRow[]> {
   const r = await getDb().execute<ProgramTypeRow>(sql`
     select t.key, t.name, t.plural_name, t.category, t.description, t.aba_relationship, t.sort_order,
       count(p.id)::int as program_count, count(distinct p.law_school_id)::int as school_count
@@ -212,7 +213,7 @@ export async function listProgramTypes(): Promise<ProgramTypeRow[]> {
 
 export type PairingRow = { degree_pairing: string; school_count: number };
 
-export async function listDegreePairings(): Promise<PairingRow[]> {
+async function listDegreePairingsUncached(): Promise<PairingRow[]> {
   const r = await getDb().execute<PairingRow>(sql`
     select degree_pairing, count(distinct law_school_id)::int as school_count
     from programs
@@ -270,7 +271,7 @@ export async function searchMajors(query: string, limit = 12): Promise<MajorResu
 
 export type SeriesRow = { code: string; title: string; program_count: number };
 
-export async function listMajorSeries(): Promise<SeriesRow[]> {
+async function listMajorSeriesUncached(): Promise<SeriesRow[]> {
   const r = await getDb().execute<SeriesRow>(sql`
     select s.code, s.title,
       (select count(*)::int from cip_fields f where f.series_code = s.code and f.level = 6) as program_count
@@ -283,7 +284,7 @@ export async function listMajorSeries(): Promise<SeriesRow[]> {
   return r.rows;
 }
 
-export async function majorsInSeries(seriesCode: string) {
+async function majorsInSeriesUncached(seriesCode: string) {
   if (!/^\d{2}$/.test(seriesCode) || NON_DEGREE_SERIES.has(seriesCode)) return null;
   const db = getDb();
   const series = (
@@ -309,7 +310,7 @@ export async function majorsInSeries(seriesCode: string) {
   return { series, groups };
 }
 
-export async function getMajor(code: string): Promise<MajorResult | null> {
+async function getMajorUncached(code: string): Promise<MajorResult | null> {
   if (!/^\d{2}\.\d{2}(\d{2})?$/.test(code)) return null;
   const r = await getDb().execute<MajorResult>(sql`
     select f.code, f.title, f.level::int, s.title as series
@@ -317,7 +318,7 @@ export async function getMajor(code: string): Promise<MajorResult | null> {
   return r.rows[0] ?? null;
 }
 
-export async function taxonomyCounts() {
+async function taxonomyCountsUncached() {
   const r = await getDb().execute<{
     areas: number;
     subareas: number;
@@ -335,3 +336,23 @@ export async function taxonomyCounts() {
       (select count(*)::int from programs where verification_status = 'verified' and status = 'active') as programs`);
   return r.rows[0]!;
 }
+
+// Public reads, cached for every visitor (see src/lib/public-cache.ts).
+export const listAreas = publicCached("taxonomy.listAreas", listAreasUncached);
+export const featuredAreas = publicCached("taxonomy.featuredAreas", featuredAreasUncached);
+export const getArea = publicCached("taxonomy.getArea", getAreaUncached);
+export const areasForSchool = publicCached("taxonomy.areasForSchool", areasForSchoolUncached);
+export const evidenceForSchools = publicCached(
+  "taxonomy.evidenceForSchools",
+  evidenceForSchoolsUncached,
+);
+export const resolveAreaSlug = publicCached("taxonomy.resolveAreaSlug", resolveAreaSlugUncached);
+export const listProgramTypes = publicCached("taxonomy.listProgramTypes", listProgramTypesUncached);
+export const listDegreePairings = publicCached(
+  "taxonomy.listDegreePairings",
+  listDegreePairingsUncached,
+);
+export const listMajorSeries = publicCached("taxonomy.listMajorSeries", listMajorSeriesUncached);
+export const majorsInSeries = publicCached("taxonomy.majorsInSeries", majorsInSeriesUncached);
+export const getMajor = publicCached("taxonomy.getMajor", getMajorUncached);
+export const taxonomyCounts = publicCached("taxonomy.taxonomyCounts", taxonomyCountsUncached);
